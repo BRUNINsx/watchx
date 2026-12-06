@@ -20,8 +20,8 @@ android {
         applicationId = "com.watchx.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         vectorDrawables.useSupportLibrary = true
     }
@@ -114,9 +114,12 @@ dependencies {
     implementation("org.libtorrent4j:libtorrent4j-android-arm64:$lt4j")
     implementation("org.libtorrent4j:libtorrent4j-android-arm:$lt4j")
 
+    implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
+    implementation("androidx.mediarouter:mediarouter:1.8.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
     testImplementation(platform("androidx.compose:compose-bom:2025.10.01"))

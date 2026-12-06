@@ -33,9 +33,46 @@ class ScreensTest {
         rule.onRoot().captureRoboImage(out + name + ".png")
     }
 
+    /** A colorful square standing in for a gallery picture. */
+    private fun fakePhoto(): String {
+        val size = 384
+        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(0f, 0f, size.toFloat(), size.toFloat(), 0xFFF0B6C6.toInt(), 0xFF6B4FD8.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, size.toFloat(), size.toFloat(), p)
+        p.shader = null; p.color = 0xFFF3ECE6.toInt()
+        c.drawCircle(size / 2f, size * 0.40f, size * 0.17f, p)
+        c.drawOval(android.graphics.RectF(size * 0.18f, size * 0.64f, size * 0.82f, size * 1.15f), p)
+        val f = java.io.File(Graph.context.filesDir, "avatars/test.jpg").apply { parentFile?.mkdirs() }
+        f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+        return f.absolutePath
+    }
+
+    @Test
+    fun intro() {
+        val app = Graph.app
+        app.showIntro = true
+        rule.mainClock.autoAdvance = false
+        rule.setContent { WatchXTheme { WatchXRoot(app) } }
+        var last = 0L
+        val keys = listOf(250L, 560L, 820L, 1120L, 1380L, 1620L, 1900L, 2300L)
+        // Every 40 ms for the animated preview, plus the key frames.
+        val times = ((0L..2720L step 40L).toList() + keys).distinct().sorted()
+        java.io.File(out + "intro").mkdirs()
+        times.forEach { t ->
+            rule.mainClock.advanceTimeBy(t - last)
+            last = t
+            val k = keys.indexOf(t)
+            if (k >= 0) rule.onRoot().captureRoboImage(out + "00-intro-${k + 1}.png")
+            if (t % 40L == 0L) rule.onRoot().captureRoboImage(out + "intro/f%05d.png".format(t))
+        }
+    }
+
     @Test
     fun screens() {
         val app = Graph.app
+        app.showIntro = false
         rule.setContent { WatchXTheme { WatchXRoot(app) } }
         shot("01-onboarding", 2500)
 
@@ -57,6 +94,7 @@ class ScreensTest {
         shot("07-library", 2000)
         rule.runOnUiThread { app.goTab(Tab.Youtube) }
         shot("08-youtube", 2500)
+        rule.runOnUiThread { Graph.store.setPhoto(null, fakePhoto()) }
         rule.runOnUiThread { app.navigate(Route.Settings) }
         shot("09-settings", 2000)
         rule.runOnUiThread { app.navigate(Route.Addons) }

@@ -96,6 +96,7 @@ fun WatchXRoot(app: AppState) {
             if (needsProfile) OnboardingScreen(app) else AppRoutes(app)
         }
         if (!app.pipMode) ToastHost(app)
+        if (app.showIntro && !app.pipMode) IntroOverlay { app.showIntro = false }
     }
 }
 

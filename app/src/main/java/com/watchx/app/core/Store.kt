@@ -66,7 +66,15 @@ class Store(private val file: File) {
 
     fun select(id: String) = commit { d -> if (d.profiles.any { it.id == id }) d.copy(activeId = id) else d }
 
+    fun setPhoto(id: String?, path: String?) {
+        val target = id ?: _data.value.activeId
+        val old = _data.value.profiles.firstOrNull { it.id == target }?.photo
+        updateProfile(target) { it.copy(photo = path) }
+        if (old != null && old != path) runCatching { File(old).delete() }
+    }
+
     fun deleteProfile(id: String) = commit { d ->
+        d.profiles.firstOrNull { it.id == id }?.photo?.let { runCatching { File(it).delete() } }
         val rest = d.profiles.filter { it.id != id }
         d.copy(profiles = rest, activeId = if (d.activeId == id) rest.firstOrNull()?.id ?: "" else d.activeId)
     }

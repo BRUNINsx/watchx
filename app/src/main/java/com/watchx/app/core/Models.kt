@@ -366,6 +366,8 @@ data class Profile(
     val roomDraft: RoomDraft? = null,
     val lastInvite: String? = null,
     val lastRoomName: String? = null,
+    /** Local file with the profile picture (stays on this device). */
+    val photo: String? = null,
 ) {
     fun isFavorite(m: Meta) = favorites.any { it.id == m.id && it.type == m.type }
     val continueWatching get() = history.filter { !it.finished }

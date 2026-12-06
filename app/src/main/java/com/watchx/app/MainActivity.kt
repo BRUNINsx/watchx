@@ -174,7 +174,7 @@ class MainActivity : ComponentActivity() {
 
     private fun shouldPip(): Boolean {
         val u = app.player.ui.value
-        return app.route == Route.Player && u.mode != PlayMode.None && (u.playing || app.roomState.value.active)
+        return app.route == Route.Player && u.mode != PlayMode.None && u.casting == null && (u.playing || app.roomState.value.active)
     }
 
     private fun pipParams(): PictureInPictureParams? {
@@ -219,8 +219,10 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         // PiP window dismissed: stop solo playback quietly.
-        if (app.pipMode && !app.roomState.value.active) app.player.pause()
-        if (!app.roomState.value.active && app.route == Route.Player && !app.pipMode && !isChangingConfigurations) app.player.pause()
+        // Casting keeps going with the screen off.
+        val casting = app.player.remote != null
+        if (app.pipMode && !app.roomState.value.active && !casting) app.player.pause()
+        if (!app.roomState.value.active && app.route == Route.Player && !app.pipMode && !isChangingConfigurations && !casting) app.player.pause()
         app.player.saveProgress()
     }
 

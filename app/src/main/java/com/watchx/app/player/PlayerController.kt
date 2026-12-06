@@ -31,6 +31,7 @@ import com.watchx.app.core.Settings
 import com.watchx.app.core.SubtitleInfo
 import com.watchx.app.core.UserError
 import com.watchx.app.core.await
+import com.watchx.app.cast.RemoteTarget
 import com.watchx.app.torrent.TorrentEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -71,6 +72,9 @@ data class PlayerUi(
     val isTorrent: Boolean = false,
     val resumedFrom: Long = 0,
     val generation: Int = 0,
+    /** Name of the TV/Chromecast playing this video, if any. */
+    val casting: String? = null,
+    val castReady: Boolean = false,
 )
 
 /** Bridge used when the YouTube iframe player is the active surface. */
@@ -110,6 +114,17 @@ class PlayerController(
     var onUserChange: () -> Unit = {}
     var onProgress: (Selection, Long, Long) -> Unit = { _, _, _ -> }
     var onEnded: () -> Unit = {}
+    /** A new video was resolved (the cast manager re-sends it to the TV). */
+    var onMediaResolved: () -> Unit = {}
+    var onStopped: () -> Unit = {}
+
+    /** Resolved media of the current video (URL, headers, subtitles). */
+    var lastMedia: Resolved? = null; private set
+    /** Active TV/Chromecast. While set, every control is routed to it and the local player stays paused. */
+    var remote: RemoteTarget? = null; private set
+    private var remoteStart = 0L to true
+    private var remoteReady = false
+    private var remoteEnded = false
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
@@ -117,38 +132,44 @@ class PlayerController(
             if (state == Player.STATE_READY && !ready) {
                 ready = true
                 if (startAt > 150) p.seekTo(startAt)
-                target?.let { applySync(it.first + if (it.second) SystemClock.elapsedRealtime() - it.third else 0, it.second) }
+                if (remote != null) p.playWhenReady = false
+                else target?.let { applySync(it.first + if (it.second) SystemClock.elapsedRealtime() - it.third else 0, it.second) }
                     ?: run { p.playWhenReady = wantPlaying }
             }
+            val casting = remote != null
             _ui.update {
                 it.copy(
                     loading = state == Player.STATE_IDLE && it.error == null && it.loading,
-                    buffering = state == Player.STATE_BUFFERING,
-                    ended = state == Player.STATE_ENDED,
+                    buffering = if (casting) it.buffering else state == Player.STATE_BUFFERING,
+                    ended = if (casting) it.ended else state == Player.STATE_ENDED,
                     duration = p.duration.takeIf { d -> d > 0 } ?: it.duration,
                 )
             }
             if (state == Player.STATE_READY) _ui.update { it.copy(loading = false) }
-            if (state == Player.STATE_ENDED) { saveProgress(); onEnded() }
+            if (state == Player.STATE_ENDED && !casting) { saveProgress(); onEnded() }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (remote != null) return
             positionNow()
             _ui.update { it.copy(playing = isPlaying) }
             if (!isPlaying) saveProgress()
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (remote != null) return
             positionNow()
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST && SystemClock.elapsedRealtime() > suppressUntil) onUserChange()
         }
 
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+            if (remote != null) return
             positionNow()
             if (reason == Player.DISCONTINUITY_REASON_SEEK && SystemClock.elapsedRealtime() > suppressUntil) onUserChange()
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            if (remote != null) return // the TV may well play what this phone cannot decode
             _ui.update { it.copy(error = describe(error), loading = false, buffering = false) }
         }
 
@@ -194,6 +215,7 @@ class PlayerController(
 
     /** Current position. Safe from any thread: off the main thread it extrapolates the last snapshot. */
     fun positionNow(): Long {
+        remote?.let { return it.position() }
         if (!onMain()) {
             val p = snapPos
             return if (snapPlaying) p + ((SystemClock.elapsedRealtime() - snapAt) * snapSpeed).toLong() else p
@@ -210,12 +232,12 @@ class PlayerController(
         return pos
     }
 
-    fun bufferedNow(): Long = if (onMain()) exo?.bufferedPosition ?: 0 else 0
-    fun durationNow(): Long = when (_ui.value.mode) {
+    fun bufferedNow(): Long = if (remote != null) 0 else if (onMain()) exo?.bufferedPosition ?: 0 else 0
+    fun durationNow(): Long = remote?.duration()?.takeIf { it > 0 } ?: when (_ui.value.mode) {
         PlayMode.Youtube -> youtube?.duration() ?: 0
         else -> exo?.duration?.takeIf { it > 0 } ?: _ui.value.duration
     }
-    fun isPlayingNow(): Boolean = if (onMain()) isPlayingMain().also { snapPlaying = it } else snapPlaying
+    fun isPlayingNow(): Boolean = remote?.isPlaying() ?: if (onMain()) isPlayingMain().also { snapPlaying = it } else snapPlaying
 
     private fun isPlayingMain(): Boolean = when (_ui.value.mode) {
         PlayMode.Youtube -> youtube?.isPlaying() ?: false
@@ -233,7 +255,12 @@ class PlayerController(
         ready = false
         target = if (following) Triple(startMs, play, SystemClock.elapsedRealtime()) else null
         val yt = sel.stream.ytId ?: if (sel.media.isYoutube) sel.media.id else null
+        lastMedia = null
+        remoteStart = startMs to play
+        remoteReady = false
+        remoteEnded = false
         _ui.value = PlayerUi(
+            casting = remote?.name,
             selection = sel, meta = meta ?: _ui.value.meta?.takeIf { it.id == sel.media.id && it.type == sel.media.type },
             mode = if (yt != null) PlayMode.Youtube else PlayMode.Exo, loading = true,
             following = following, isTorrent = sel.stream.isTorrent, resumedFrom = if (startMs > 5_000 && !following) startMs else 0,
@@ -241,6 +268,7 @@ class PlayerController(
         )
         if (yt != null) {
             exo?.stop()
+            if (remote != null) onMediaResolved()
             startTicker()
             return
         }
@@ -264,6 +292,8 @@ class PlayerController(
             try {
                 val media = resolve(sel, settings) { phase -> if (gen == generation) _ui.update { it.copy(phase = phase) } }
                 if (gen != generation) return@launch
+                lastMedia = media
+                if (remote != null) onMediaResolved()
                 val item = MediaItem.Builder()
                     .setUri(media.uri)
                     .apply { media.mime?.let { setMimeType(it) } }
@@ -272,7 +302,7 @@ class PlayerController(
                 val factory = DefaultMediaSourceFactory(dataSources(media.headers, media.uri.scheme == "torrent"))
                 p.setMediaSource(factory.createMediaSource(item), if (startMs > 150 && !following) startMs else 0)
                 p.prepare()
-                p.playWhenReady = if (following) false else play
+                p.playWhenReady = if (following || remote != null) false else play
                 _ui.update { it.copy(phase = "Carregando…") }
                 startTicker()
             } catch (e: Exception) {
@@ -364,6 +394,7 @@ class PlayerController(
             while (isActive) {
                 delay(500)
                 positionNow()
+                if (remote != null) remoteChanged()
                 n++
                 if (n % 2 == 1) continue
                 val sel = _ui.value.selection ?: continue
@@ -401,16 +432,17 @@ class PlayerController(
 
     // ---- Controls -------------------------------------------------------------------------
 
-    fun play() { suppressUntil = 0; if (_ui.value.mode == PlayMode.Youtube) youtube?.play() else exo?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() }; if (_ui.value.mode == PlayMode.Youtube) onUserChange() }
-    fun pause() { if (_ui.value.mode == PlayMode.Youtube) { youtube?.pause(); onUserChange() } else exo?.pause() }
+    fun play() { remote?.let { if (remoteEnded) it.seek(0); it.play(); remoteEnded = false; remoteChanged(); onUserChange(); return }; suppressUntil = 0; if (_ui.value.mode == PlayMode.Youtube) youtube?.play() else exo?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() }; if (_ui.value.mode == PlayMode.Youtube) onUserChange() }
+    fun pause() { remote?.let { it.pause(); remoteChanged(); onUserChange(); return }; if (_ui.value.mode == PlayMode.Youtube) { youtube?.pause(); onUserChange() } else exo?.pause() }
     fun toggle() = if (isPlayingNow()) pause() else play()
     fun seekTo(ms: Long) {
         val d = durationNow()
         val t = if (d > 0) ms.coerceIn(0, d) else ms.coerceAtLeast(0)
+        remote?.let { it.seek(t); remoteChanged(); onUserChange(); return }
         if (_ui.value.mode == PlayMode.Youtube) { youtube?.seek(t); onUserChange() } else exo?.seekTo(t)
     }
     fun seekBy(delta: Long) = seekTo(positionNow() + delta)
-    fun setSpeed(s: Float) { exo?.setPlaybackSpeed(s); _ui.update { it.copy(speed = s) } }
+    fun setSpeed(s: Float) { if (remote != null) return; exo?.setPlaybackSpeed(s); _ui.update { it.copy(speed = s) } }
 
     fun retry() {
         val u = _ui.value
@@ -420,6 +452,8 @@ class PlayerController(
 
     fun stop() {
         saveProgress()
+        if (remote != null) onStopped()
+        lastMedia = null
         loadJob?.cancel()
         ticker?.cancel()
         generation++
@@ -444,7 +478,7 @@ class PlayerController(
     /** Guest: follow the host timeline (port of the web `sync`), with gentle speed nudges. */
     fun syncTo(pos: Long, playing: Boolean) {
         target = Triple(pos, playing, SystemClock.elapsedRealtime())
-        if (!ready) return
+        if (!ready && remote == null) return
         applySync(pos, playing)
     }
 
@@ -452,6 +486,13 @@ class PlayerController(
         val cur = positionNow()
         val drift = cur - pos
         suppressUntil = SystemClock.elapsedRealtime() + 800
+        remote?.let { r ->
+            if (!remoteReady) return
+            if (abs(drift) > if (playing) 3000 else 600) r.seek(pos)
+            if (playing && !r.isPlaying()) r.play() else if (!playing && r.isPlaying()) r.pause()
+            remoteChanged()
+            return
+        }
         if (_ui.value.mode == PlayMode.Youtube) {
             val yt = youtube ?: return
             if (abs(drift) > if (playing) 1200 else 300) yt.seek(pos)
@@ -470,6 +511,70 @@ class PlayerController(
             p.setPlaybackSpeed(1f)
             if (abs(drift) > 150) p.seekTo(pos)
             if (p.playWhenReady) p.pause()
+        }
+    }
+
+    // ---- Remote playback (Chromecast / DLNA) -------------------------------------------------
+
+    /** Switches output to [t]: the local player pauses and keeps its place for when casting ends. */
+    fun beginRemote(t: RemoteTarget) {
+        val pos = if (_ui.value.mode == PlayMode.None) 0 else positionNow()
+        val playing = isPlayingNow() || (_ui.value.loading && wantPlaying)
+        remote?.stop()
+        suppressUntil = SystemClock.elapsedRealtime() + 1500
+        exo?.pause()
+        remote = t
+        remoteStart = (if (pos > 0) pos else startAt) to (playing || _ui.value.following)
+        remoteReady = false
+        remoteEnded = false
+        _ui.update { it.copy(casting = t.name, castReady = false) }
+    }
+
+    /** Where the TV should start: the guest follows the host, everyone else continues from here. */
+    fun remoteStartPoint(): Pair<Long, Boolean> {
+        target?.let { (pos, playing, at) -> return (pos + if (playing) SystemClock.elapsedRealtime() - at else 0) to playing }
+        return remoteStart
+    }
+
+    fun remoteLoaded() {
+        remoteReady = true
+        _ui.update { it.copy(castReady = true, loading = false) }
+        target?.let { applySync(it.first + if (it.second) SystemClock.elapsedRealtime() - it.third else 0, it.second) }
+        remoteChanged()
+    }
+
+    /** Mirrors the TV state into the UI. */
+    fun remoteChanged() {
+        val r = remote ?: return
+        val ended = r.isEnded()
+        _ui.update {
+            it.copy(
+                playing = r.isPlaying(), buffering = remoteReady && r.isBuffering(), ended = ended,
+                duration = r.duration().takeIf { d -> d > 0 } ?: it.duration,
+            )
+        }
+        if (ended && !remoteEnded && remoteReady) { remoteEnded = true; saveProgress(); onEnded() }
+    }
+
+    /** Back to the phone: continue locally from where the TV was. */
+    fun endRemote(resume: Boolean) {
+        val r = remote ?: return
+        val pos = r.position()
+        val playing = r.isPlaying()
+        remote = null
+        remoteReady = false
+        _ui.update { it.copy(casting = null, castReady = false) }
+        if (_ui.value.mode == PlayMode.Exo) {
+            val p = exo ?: return
+            if (pos > 0) p.seekTo(pos)
+            suppressUntil = SystemClock.elapsedRealtime() + 800
+            val t = target
+            when {
+                t != null -> applySync(t.first + if (t.second) SystemClock.elapsedRealtime() - t.third else 0, t.second)
+                resume && playing -> p.play()
+                else -> p.pause()
+            }
+            _ui.update { it.copy(playing = p.isPlaying, buffering = p.playbackState == Player.STATE_BUFFERING) }
         }
     }
 

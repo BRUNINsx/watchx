@@ -7,6 +7,7 @@ import com.watchx.app.core.Stremio
 import com.watchx.app.room.Room
 import com.watchx.app.room.RoomProfile
 import com.watchx.app.call.CallManager
+import com.watchx.app.cast.CastManager
 import com.watchx.app.player.PlayerController
 import com.watchx.app.torrent.TorrentEngine
 import com.watchx.app.ui.AppState
@@ -30,6 +31,7 @@ object Graph {
     lateinit var player: PlayerController; private set
     lateinit var call: CallManager; private set
     lateinit var app: AppState; private set
+    lateinit var cast: CastManager; private set
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val torrent: TorrentEngine by lazy { TorrentEngine(context) }
     val torrentStarted get() = torrentInit
@@ -57,6 +59,11 @@ object Graph {
             scope.launch { app.toast(msg, ToastKind.Error) }
         }
         app = AppState(player, call)
+        cast = CastManager(context, http, player, { torrentInit = true; torrent }, scope, { store.profile?.settings ?: com.watchx.app.core.Settings() }) { msg, error ->
+            scope.launch { app.toast(msg, if (error) ToastKind.Error else ToastKind.Success) }
+        }
+        player.onMediaResolved = { cast.push() }
+        player.onStopped = { cast.disconnect(resume = false) }
     }
 }
 

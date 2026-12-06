@@ -89,6 +89,8 @@ class AppState(val player: PlayerController, val call: CallManager) {
     var stack by mutableStateOf(listOf<Route>(Route.Main)); private set
     var tab by mutableStateOf(Tab.Home)
     var pipMode by mutableStateOf(false)
+    /** Opening animation, once per app start. */
+    var showIntro by mutableStateOf(true)
     var pendingInvite by mutableStateOf<String?>(null)
     var roomSheet by mutableStateOf<String?>(null)
 

@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -189,7 +190,7 @@ fun Tag(text: String, color: Color = Wx.lavender, modifier: Modifier = Modifier)
 }
 
 @Composable
-fun Avatar(name: String, color: Color, size: Dp = 40.dp, speaking: Boolean = false, modifier: Modifier = Modifier) {
+fun Avatar(name: String, color: Color, size: Dp = 40.dp, speaking: Boolean = false, modifier: Modifier = Modifier, photo: String? = null) {
     val ring by animateFloatAsState(if (speaking) 1f else 0f, tween(180), label = "ring")
     Box(
         modifier
@@ -201,6 +202,10 @@ fun Avatar(name: String, color: Color, size: Dp = 40.dp, speaking: Boolean = fal
         contentAlignment = Alignment.Center,
     ) {
         Text(name.trim().take(2).uppercase(), color = color, fontWeight = FontWeight.W800, fontSize = (size.value * 0.34f).sp)
+        val bmp = rememberLocalImage(photo)
+        if (bmp != null) {
+            androidx.compose.foundation.Image(bmp, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
     }
 }
 
@@ -422,3 +427,19 @@ fun BoxScope.TopScrim(height: Dp = 140.dp) {
 fun Divider(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(Wx.line))
 
 fun BorderStroke.none() = this
+
+private val localImages = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(16)
+
+/** Small local pictures (profile photos): decoded once off the main thread and kept in memory. */
+@Composable
+private fun rememberLocalImage(path: String?): androidx.compose.ui.graphics.ImageBitmap? {
+    if (path.isNullOrBlank()) return null
+    val img by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(localImages.get(path), path) {
+        if (value != null) return@produceState
+        val decoded: androidx.compose.ui.graphics.ImageBitmap? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { android.graphics.BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+        }
+        if (decoded != null) { localImages.put(path, decoded); value = decoded }
+    }
+    return img
+}

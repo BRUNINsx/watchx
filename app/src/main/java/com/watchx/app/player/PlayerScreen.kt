@@ -64,6 +64,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.testTag
+import androidx.compose.animation.animateColorAsState
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -191,7 +195,7 @@ fun PlayerScreen(app: AppState) {
     }
 }
 
-private enum class Sheet { Tracks, More }
+private enum class Sheet { Tracks, More, Cast }
 
 @Composable
 private fun PlayerStage(
@@ -256,6 +260,9 @@ private fun PlayerStage(
             controller, settings.resizeMode, settings.subtitleScale,
             subtitleLift = if (visible && !pip) 0.07f else 0f, modifier = Modifier.fillMaxSize(),
         )
+        AnimatedVisibility(ui.casting != null, enter = fadeIn(tween(500)), exit = fadeOut(tween(400)), modifier = Modifier.fillMaxSize()) {
+            CastingLayer(ui, showLabel = !visible || locked, fullscreen = fullscreen)
+        }
 
         if (!pip) {
             // Gesture layer: taps, double taps, long press 2x, vertical swipes for light and volume.
@@ -337,7 +344,11 @@ private fun PlayerStage(
                             val sel = ui.selection
                             Text(sel?.media?.name ?: "", color = Color.White, fontWeight = FontWeight.W800, fontSize = if (fullscreen) 17.sp else 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val sub = listOfNotNull(sel?.videoId?.let { episodeLabel(it) }, sel?.stream?.quality?.ifEmpty { null }, if (ui.isTorrent) "torrent" else null).joinToString("  ·  ")
-                            if (sub.isNotEmpty()) Text(sub, color = Color(0xB3FFFFFF), fontSize = 12.sp, maxLines = 1)
+                            if (ui.casting != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                                WxIcon("cast", size = 12.dp, tint = Wx.lavender)
+                                Spacer(Modifier.width(5.dp))
+                                Text(if (ui.castReady) "Na ${ui.casting}" else "Conectando a ${ui.casting}…", color = Wx.lavender, fontSize = 12.sp, fontWeight = FontWeight.W700, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            } else if (sub.isNotEmpty()) Text(sub, color = Color(0xB3FFFFFF), fontSize = 12.sp, maxLines = 1)
                         }
                         if (room.active) {
                             Row(
@@ -350,8 +361,9 @@ private fun PlayerStage(
                             }
                             Spacer(Modifier.width(6.dp))
                         }
-                        if (ui.mode == PlayMode.Exo) IconBtn("cc", { sheet = Sheet.Tracks }, size = 40.dp, iconSize = 19.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
-                        IconBtn("pip", { (activity as? MainActivity)?.enterPip() }, size = 40.dp, iconSize = 19.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
+                        IconBtn("cast", { sheet = Sheet.Cast }, Modifier.testTag("cast-btn"), size = 40.dp, iconSize = 19.dp, bg = if (ui.casting != null) Wx.lavender else Color.Transparent, border = Color.Transparent, tint = if (ui.casting != null) Wx.onPrimary else Color.White)
+                        if (ui.mode == PlayMode.Exo && ui.casting == null) IconBtn("cc", { sheet = Sheet.Tracks }, size = 40.dp, iconSize = 19.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
+                        if (ui.casting == null) IconBtn("pip", { (activity as? MainActivity)?.enterPip() }, size = 40.dp, iconSize = 19.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
                         IconBtn("more", { sheet = Sheet.More }, size = 40.dp, iconSize = 19.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
                     }
                     // Center
@@ -389,7 +401,7 @@ private fun PlayerStage(
                         if (fullscreen || ui.mode == PlayMode.Exo || room.active) Row(verticalAlignment = Alignment.CenterVertically) {
                             val small = 38.dp
                             IconBtn("lock", { locked = true; lockHint++ }, size = small, iconSize = 17.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
-                            if (ui.mode == PlayMode.Exo && !room.active) {
+                            if (ui.mode == PlayMode.Exo && !room.active && ui.casting == null) {
                                 Box(
                                     Modifier.height(small).clip(RoundedCornerShape(19.dp)).pressable({ sheet = Sheet.More }).padding(horizontal = 10.dp),
                                     contentAlignment = Alignment.Center,
@@ -554,6 +566,7 @@ private fun PlayerStage(
     when (sheet) {
         Sheet.Tracks -> TracksSheet(app, ui) { sheet = null }
         Sheet.More -> MoreSheet(app, ui, settings, room) { sheet = null }
+        Sheet.Cast -> CastSheet(app, ui) { sheet = null }
         null -> Unit
     }
     @Suppress("UNUSED_EXPRESSION") density
@@ -740,7 +753,7 @@ private fun MoreSheet(app: AppState, ui: PlayerUi, settings: Settings, room: Roo
                     }
                 }
             }
-            if (ui.mode == PlayMode.Exo && !room.active) {
+            if (ui.mode == PlayMode.Exo && !room.active && ui.casting == null) {
                 item { SheetLabel("VELOCIDADE") }
                 item {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -813,6 +826,175 @@ private fun SoloInfo(app: AppState, modifier: Modifier) {
         }
         Spacer(Modifier.height(18.dp))
         Text("Dica: toque duas vezes nas laterais para pular, segure para 2x e deslize para ajustar brilho e volume em tela cheia.", style = MaterialTheme.typography.bodySmall, color = Wx.faint)
+    }
+}
+
+@Composable
+private fun CastingLayer(ui: PlayerUi, showLabel: Boolean, fullscreen: Boolean) {
+    val t = rememberInfiniteTransition(label = "castRings")
+    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "p")
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0A0F)), contentAlignment = Alignment.Center) {
+        Img(ui.meta?.art ?: ui.selection?.media?.art, Modifier.fillMaxSize().graphicsLayer { alpha = 0.22f })
+        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x5515121C), Color(0xF00B0A0F)))))
+        // Waves leaving the "TV", like a signal.
+        Canvas(Modifier.fillMaxSize()) {
+            val c = center
+            val maxR = size.minDimension * 0.62f
+            for (i in 0 until 3) {
+                val f = (phase + i / 3f) % 1f
+                drawCircle(Wx.lavender.copy(alpha = (1f - f) * 0.28f), radius = maxR * (0.18f + f * 0.82f), center = c, style = Stroke(width = (1.5f + 2.5f * (1f - f)) * density))
+            }
+        }
+        AnimatedVisibility(showLabel, enter = fadeIn(tween(300)) + scaleIn(initialScale = 0.92f), exit = fadeOut(tween(200))) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.size(if (fullscreen) 68.dp else 52.dp).clip(RoundedCornerShape(22.dp))
+                        .background(Brush.linearGradient(listOf(Wx.primary, Wx.lavender))),
+                    contentAlignment = Alignment.Center,
+                ) { WxIcon("cast", size = if (fullscreen) 30.dp else 24.dp, tint = Wx.onPrimary) }
+                Spacer(Modifier.height(12.dp))
+                Text(if (ui.castReady) "TRANSMITINDO PARA" else "CONECTANDO A", color = Wx.lavender, fontSize = 10.5.sp, fontWeight = FontWeight.W800, letterSpacing = 1.6.sp)
+                Spacer(Modifier.height(2.dp))
+                Text(ui.casting ?: "", color = Color.White, fontSize = if (fullscreen) 22.sp else 17.sp, fontWeight = FontWeight.W800, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CastRadar(active: Boolean, size: androidx.compose.ui.unit.Dp) {
+    val t = rememberInfiniteTransition(label = "radar")
+    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "p")
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            if (active) for (i in 0 until 2) {
+                val f = (phase + i / 2f) % 1f
+                drawCircle(Wx.lavender.copy(alpha = (1f - f) * 0.5f), radius = this.size.minDimension / 2 * (0.45f + 0.55f * f), style = Stroke(2.dp.toPx()))
+            }
+        }
+        Box(Modifier.size(size * 0.62f).clip(CircleShape).background(Wx.lavender.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            WxIcon("cast", size = size * 0.3f, tint = Wx.lavender)
+        }
+    }
+}
+
+@Composable
+private fun CastSheet(app: AppState, ui: PlayerUi, onDismiss: () -> Unit) {
+    val cast = Graph.cast
+    val devices by cast.devices.collectAsState()
+    val scanning by cast.scanning.collectAsState()
+    val conn by cast.conn.collectAsState()
+    val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    DisposableEffect(Unit) {
+        if (ui.mode != PlayMode.Youtube) cast.startScan()
+        onDispose { cast.stopScan() }
+    }
+    WxSheet("Transmitir", onDismiss) {
+        Column(Modifier.fillMaxWidth().heightIn560().verticalScroll(rememberScrollState())) {
+            if (ui.mode == PlayMode.Youtube) {
+                Text("Vídeos do YouTube são transmitidos pelo app do YouTube. Abra por lá e toque no ícone de transmitir.", color = Wx.muted, fontSize = 13.sp)
+            } else {
+                Text("Chromecast, Google TV e Smart TVs (DLNA) na mesma rede Wi-Fi que o seu celular.", color = Wx.muted, fontSize = 13.sp)
+                Spacer(Modifier.height(16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CastRadar(scanning, 46.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            when {
+                                scanning && devices.isEmpty() -> "Procurando aparelhos…"
+                                devices.isEmpty() -> "Nenhum aparelho encontrado"
+                                devices.size == 1 -> "1 aparelho encontrado"
+                                else -> "${devices.size} aparelhos encontrados"
+                            },
+                            color = Wx.text, fontWeight = FontWeight.W800, fontSize = 15.sp,
+                        )
+                        Text(
+                            if (scanning) "Deixe a TV ligada e no mesmo Wi-Fi." else "Não achou? Confira o Wi-Fi e procure de novo.",
+                            color = Wx.faint, fontSize = 12.sp,
+                        )
+                    }
+                    AnimatedVisibility(!scanning, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+                        IconBtn("refresh", { cast.startScan() }, size = 38.dp, iconSize = 17.dp)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                devices.forEachIndexed { i, d ->
+                    val active = conn.device?.id == d.id
+                    var shown by remember(d.id) { mutableStateOf(false) }
+                    LaunchedEffect(d.id) { delay(40L * i); shown = true }
+                    AnimatedVisibility(shown, enter = fadeIn(tween(260)) + slideInVertically(spring(dampingRatio = 0.8f)) { it / 2 }) {
+                        CastDeviceRow(d, active, active && conn.connecting) { if (!active) cast.connect(d) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                AnimatedVisibility(conn.device != null || ui.casting != null) {
+                    WxButton("Parar transmissão", { cast.disconnect() }, style = BtnStyle.Danger, icon = "close", modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Wx.lineSoft))
+            Spacer(Modifier.height(14.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).pressable({
+                    scope.launch {
+                        runCatching { cast.handoffIntent() }
+                            .onSuccess { intent ->
+                                if (app.player.remote == null) app.player.pause()
+                                runCatching { ctx.startActivity(intent) }.onFailure { app.toast("Nenhum app de vídeo encontrado.", com.watchx.app.ui.ToastKind.Error) }
+                                onDismiss()
+                            }
+                            .onFailure { app.toast(it.message ?: "Não foi possível abrir em outro app.", com.watchx.app.ui.ToastKind.Error) }
+                    }
+                }, scaleDown = 0.98f).padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Wx.plum).border(1.dp, Wx.plumLine, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    WxIcon("openext", size = 19.dp, tint = Wx.pink)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Abrir em outro app", color = Wx.text, fontWeight = FontWeight.W800, fontSize = 15.sp)
+                    Text(if (ui.mode == PlayMode.Youtube) "App do YouTube, navegador…" else "Web Video Caster, VLC, MX Player…", color = Wx.muted, fontSize = 12.sp)
+                }
+                WxIcon("arrow", size = 17.dp, tint = Wx.faint)
+            }
+            if (ui.mode != PlayMode.Youtube) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Torrents e links protegidos passam pelo seu celular: mantenha o WatchX aberto em segundo plano. Alguns Chromecasts não abrem MKV/HEVC; se falhar, prefira uma fonte MP4 1080p.",
+                    color = Wx.faint, fontSize = 11.5.sp, lineHeight = 16.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CastDeviceRow(d: com.watchx.app.cast.CastDevice, active: Boolean, connecting: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    val bg by animateColorAsState(if (active) Wx.lavender.copy(alpha = 0.14f) else Wx.surface, tween(260), label = "bg")
+    val line by animateColorAsState(if (active) Wx.lavender.copy(alpha = 0.55f) else Wx.line, tween(260), label = "line")
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(bg).border(1.dp, line, shape).pressable(onClick, scaleDown = 0.97f).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(if (active) Wx.lavender else Color(0x14FFFFFF)), contentAlignment = Alignment.Center) {
+            WxIcon(if (d.kind == com.watchx.app.cast.CastKind.Chromecast) "cast" else "tv", size = 20.dp, tint = if (active) Wx.onPrimary else Wx.text)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(d.name, color = Wx.text, fontWeight = FontWeight.W800, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (d.kind == com.watchx.app.cast.CastKind.Chromecast) "Google Cast" else "${d.detail} · DLNA",
+                color = Wx.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        when {
+            connecting -> Spinner(22.dp)
+            active -> Box(Modifier.size(26.dp).clip(CircleShape).background(Wx.mint), contentAlignment = Alignment.Center) { WxIcon("check", size = 14.dp, tint = Wx.onPrimary) }
+        }
     }
 }
 

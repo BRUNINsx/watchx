@@ -16,3 +16,6 @@
 -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
 -keep class com.watchx.app.core.** { *; }
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+
+# Google Cast reads the options provider class name from the manifest.
+-keep class com.watchx.app.cast.CastOptionsProvider { *; }
