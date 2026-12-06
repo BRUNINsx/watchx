@@ -1,0 +1,18 @@
+-keep class org.webrtc.** { *; }
+-dontwarn org.webrtc.**
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class ** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.watchx.app.**$$serializer { *; }
+-keepclassmembers class com.watchx.app.** { *** Companion; }
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+-keep class org.libtorrent4j.swig.** { *; }
+-dontwarn org.libtorrent4j.**
+-dontobfuscate
+-keep class org.libtorrent4j.** { *; }
+-keep class com.pierfrancescosoffritti.androidyoutubeplayer.** { *; }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keep class com.watchx.app.core.** { *; }
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod

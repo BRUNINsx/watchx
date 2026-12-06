@@ -1,0 +1,2 @@
+{ "name": "watchx-interop", "private": true, "type": "module",
+  "dependencies": { "aedes": "^0.51.3", "ws": "^8.18.0" } }

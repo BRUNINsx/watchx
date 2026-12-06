@@ -1,0 +1,577 @@
+package com.watchx.app.player
+
+import android.content.Context
+import android.net.Uri
+import android.os.Looper
+import android.os.SystemClock
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import com.watchx.app.core.Meta
+import com.watchx.app.core.Selection
+import com.watchx.app.core.Settings
+import com.watchx.app.core.SubtitleInfo
+import com.watchx.app.core.UserError
+import com.watchx.app.core.await
+import com.watchx.app.torrent.TorrentEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import kotlin.math.abs
+
+enum class PlayMode { None, Exo, Youtube }
+
+data class TrackOption(val key: String, val label: String, val detail: String, val selected: Boolean, val type: Int, val groupIndex: Int, val trackIndex: Int)
+
+data class PlayerUi(
+    val selection: Selection? = null,
+    val meta: Meta? = null,
+    val mode: PlayMode = PlayMode.None,
+    val loading: Boolean = false,
+    val phase: String = "Preparando seu vídeo…",
+    val error: String? = null,
+    val playing: Boolean = false,
+    val buffering: Boolean = false,
+    val ended: Boolean = false,
+    val duration: Long = 0,
+    val speed: Float = 1f,
+    val audio: List<TrackOption> = emptyList(),
+    val subs: List<TrackOption> = emptyList(),
+    val video: List<TrackOption> = emptyList(),
+    val subsOff: Boolean = true,
+    val aspect: Float = 16f / 9f,
+    val following: Boolean = false,
+    val isTorrent: Boolean = false,
+    val resumedFrom: Long = 0,
+    val generation: Int = 0,
+)
+
+/** Bridge used when the YouTube iframe player is the active surface. */
+interface YoutubeBridge {
+    fun play()
+    fun pause()
+    fun seek(ms: Long)
+    fun position(): Long
+    fun duration(): Long
+    fun isPlaying(): Boolean
+}
+
+/** Owns the ExoPlayer, resolves addon streams into media and keeps watch-party sync. */
+class PlayerController(
+    private val context: Context,
+    private val http: OkHttpClient,
+    private val torrent: () -> TorrentEngine,
+    private val scope: CoroutineScope,
+) {
+    private val _ui = MutableStateFlow(PlayerUi())
+    val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
+
+    var exo: ExoPlayer? = null; private set
+    var youtube: YoutubeBridge? = null
+    private var loadJob: Job? = null
+    private var ticker: Job? = null
+    private var generation = 0
+    private var startAt = 0L
+    private var wantPlaying = true
+    private var suppressUntil = 0L
+    private var ready = false
+    private var target: Triple<Long, Boolean, Long>? = null
+    private var settings = Settings()
+    private var torrentUsed = false
+
+    /** Called when the host changes playback (play/pause/seek). */
+    var onUserChange: () -> Unit = {}
+    var onProgress: (Selection, Long, Long) -> Unit = { _, _, _ -> }
+    var onEnded: () -> Unit = {}
+
+    private val listener = object : Player.Listener {
+        override fun onPlaybackStateChanged(state: Int) {
+            val p = exo ?: return
+            if (state == Player.STATE_READY && !ready) {
+                ready = true
+                if (startAt > 150) p.seekTo(startAt)
+                target?.let { applySync(it.first + if (it.second) SystemClock.elapsedRealtime() - it.third else 0, it.second) }
+                    ?: run { p.playWhenReady = wantPlaying }
+            }
+            _ui.update {
+                it.copy(
+                    loading = state == Player.STATE_IDLE && it.error == null && it.loading,
+                    buffering = state == Player.STATE_BUFFERING,
+                    ended = state == Player.STATE_ENDED,
+                    duration = p.duration.takeIf { d -> d > 0 } ?: it.duration,
+                )
+            }
+            if (state == Player.STATE_READY) _ui.update { it.copy(loading = false) }
+            if (state == Player.STATE_ENDED) { saveProgress(); onEnded() }
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            positionNow()
+            _ui.update { it.copy(playing = isPlaying) }
+            if (!isPlaying) saveProgress()
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            positionNow()
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST && SystemClock.elapsedRealtime() > suppressUntil) onUserChange()
+        }
+
+        override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+            positionNow()
+            if (reason == Player.DISCONTINUITY_REASON_SEEK && SystemClock.elapsedRealtime() > suppressUntil) onUserChange()
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _ui.update { it.copy(error = describe(error), loading = false, buffering = false) }
+        }
+
+        override fun onTracksChanged(tracks: Tracks) = refreshTracks(tracks)
+
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+            if (videoSize.width > 0 && videoSize.height > 0) {
+                val a = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                _ui.update { it.copy(aspect = a) }
+            }
+        }
+
+        override fun onPlaybackParametersChanged(p: PlaybackParameters) { _ui.update { it.copy(speed = p.speed) } }
+    }
+
+    private fun ensurePlayer(): ExoPlayer {
+        exo?.let { return it }
+        val renderers = DefaultRenderersFactory(context)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setEnableDecoderFallback(true)
+        val selector = DefaultTrackSelector(context)
+        val load = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(20_000, 90_000, 1_200, 2_500)
+            .setBackBuffer(30_000, true)
+            .build()
+        val p = ExoPlayer.Builder(context, renderers)
+            .setTrackSelector(selector)
+            .setLoadControl(load)
+            .setSeekBackIncrementMs(10_000)
+            .setSeekForwardIncrementMs(10_000)
+            .build()
+        p.addListener(listener)
+        p.setHandleAudioBecomingNoisy(true)
+        exo = p
+        return p
+    }
+
+    @Volatile private var snapPos = 0L
+    @Volatile private var snapAt = 0L
+    @Volatile private var snapPlaying = false
+    @Volatile private var snapSpeed = 1f
+    private fun onMain() = Looper.myLooper() == Looper.getMainLooper()
+
+    /** Current position. Safe from any thread: off the main thread it extrapolates the last snapshot. */
+    fun positionNow(): Long {
+        if (!onMain()) {
+            val p = snapPos
+            return if (snapPlaying) p + ((SystemClock.elapsedRealtime() - snapAt) * snapSpeed).toLong() else p
+        }
+        val pos = when (_ui.value.mode) {
+            PlayMode.Youtube -> youtube?.position() ?: 0
+            PlayMode.Exo -> exo?.currentPosition ?: 0
+            PlayMode.None -> 0
+        }
+        snapPos = pos
+        snapAt = SystemClock.elapsedRealtime()
+        snapPlaying = isPlayingMain()
+        snapSpeed = if (_ui.value.mode == PlayMode.Exo) exo?.playbackParameters?.speed ?: 1f else 1f
+        return pos
+    }
+
+    fun bufferedNow(): Long = if (onMain()) exo?.bufferedPosition ?: 0 else 0
+    fun durationNow(): Long = when (_ui.value.mode) {
+        PlayMode.Youtube -> youtube?.duration() ?: 0
+        else -> exo?.duration?.takeIf { it > 0 } ?: _ui.value.duration
+    }
+    fun isPlayingNow(): Boolean = if (onMain()) isPlayingMain().also { snapPlaying = it } else snapPlaying
+
+    private fun isPlayingMain(): Boolean = when (_ui.value.mode) {
+        PlayMode.Youtube -> youtube?.isPlaying() ?: false
+        else -> exo?.let { it.playWhenReady && it.playbackState != Player.STATE_ENDED } ?: false
+    }
+
+    /** Load a selection. [following] = watch-party guest (host controls playback). */
+    fun load(sel: Selection, startMs: Long, play: Boolean, settings: Settings, meta: Meta? = null, following: Boolean = false, inRoom: Boolean = false) {
+        this.settings = settings
+        loadJob?.cancel()
+        generation++
+        val gen = generation
+        startAt = startMs
+        wantPlaying = play
+        ready = false
+        target = if (following) Triple(startMs, play, SystemClock.elapsedRealtime()) else null
+        val yt = sel.stream.ytId ?: if (sel.media.isYoutube) sel.media.id else null
+        _ui.value = PlayerUi(
+            selection = sel, meta = meta ?: _ui.value.meta?.takeIf { it.id == sel.media.id && it.type == sel.media.type },
+            mode = if (yt != null) PlayMode.Youtube else PlayMode.Exo, loading = true,
+            following = following, isTorrent = sel.stream.isTorrent, resumedFrom = if (startMs > 5_000 && !following) startMs else 0,
+            generation = gen,
+        )
+        if (yt != null) {
+            exo?.stop()
+            startTicker()
+            return
+        }
+        val p = ensurePlayer()
+        p.stop()
+        p.setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+            !inRoom,
+        )
+        p.setPlaybackSpeed(1f)
+        (p.trackSelector as? DefaultTrackSelector)?.let { ts ->
+            ts.setParameters(
+                ts.buildUponParameters()
+                    .setPreferredAudioLanguages("pt", "por", "en")
+                    .setPreferredTextLanguage(settings.subtitleLang.takeIf { it.isNotBlank() })
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, settings.subtitleLang.isBlank())
+                    .clearOverrides()
+            )
+        }
+        loadJob = scope.launch {
+            try {
+                val media = resolve(sel, settings) { phase -> if (gen == generation) _ui.update { it.copy(phase = phase) } }
+                if (gen != generation) return@launch
+                val item = MediaItem.Builder()
+                    .setUri(media.uri)
+                    .apply { media.mime?.let { setMimeType(it) } }
+                    .setSubtitleConfigurations(media.subtitles.mapNotNull { s -> subtitleConfig(s) })
+                    .build()
+                val factory = DefaultMediaSourceFactory(dataSources(media.headers, media.uri.scheme == "torrent"))
+                p.setMediaSource(factory.createMediaSource(item), if (startMs > 150 && !following) startMs else 0)
+                p.prepare()
+                p.playWhenReady = if (following) false else play
+                _ui.update { it.copy(phase = "Carregando…") }
+                startTicker()
+            } catch (e: Exception) {
+                if (gen == generation) _ui.update { it.copy(error = e.message ?: "Não foi possível abrir esta fonte.", loading = false) }
+            }
+        }
+    }
+
+    data class Resolved(val uri: Uri, val headers: Map<String, String>, val mime: String?, val subtitles: List<SubtitleInfo>)
+
+    private suspend fun resolve(sel: Selection, s: Settings, phase: (String) -> Unit): Resolved {
+        val st = sel.stream
+        val subs = st.subtitles
+        st.infoHash?.let { hash ->
+            if (!Regex("^[a-f0-9]{40}$").matches(hash)) throw UserError("Hash do torrent inválido.")
+            val server = s.streamingServer.trim().trimEnd('/')
+            if (s.torrentEngine || server.isEmpty()) {
+                phase("Conectando ao torrent…")
+                torrentUsed = true
+                val tf = torrent().open(hash, st.fileIdx, st.trackers, st.filename)
+                phase("Baixando o início do vídeo…")
+                return Resolved(torrent().uri(tf), emptyMap(), mimeFor(tf.name), subs)
+            }
+            return Resolved(Uri.parse("$server/$hash/${st.fileIdx ?: "null"}"), emptyMap(), null, subs)
+        }
+        val url = st.url ?: throw UserError(
+            if (st.externalUrl != null) "Este complemento só oferece reprodução externa. Escolha uma fonte direta."
+            else "Esta fonte não oferece vídeo compatível."
+        )
+        val headers = st.requestHeaders
+        var mime = mimeFor(Uri.parse(url).path ?: "")
+        if (mime == null && (url.startsWith("http"))) {
+            mime = withTimeoutOrNull(5_000) {
+                runCatching {
+                    val req = Request.Builder().url(url).head().apply { headers.forEach { (k, v) -> header(k, v) } }.build()
+                    http.newCall(req).await().use { r -> r.header("Content-Type") }
+                }.getOrNull()
+            }?.let { ct ->
+                when {
+                    ct.contains("mpegurl", true) -> MimeTypes.APPLICATION_M3U8
+                    ct.contains("dash+xml", true) -> MimeTypes.APPLICATION_MPD
+                    else -> null
+                }
+            }
+        }
+        return Resolved(Uri.parse(url), headers, mime, subs)
+    }
+
+    private fun mimeFor(path: String): String? {
+        val p = path.lowercase()
+        return when {
+            p.endsWith(".m3u8") || p.contains(".m3u8?") -> MimeTypes.APPLICATION_M3U8
+            p.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+            p.endsWith(".mkv") -> MimeTypes.VIDEO_MATROSKA
+            p.endsWith(".mp4") || p.endsWith(".m4v") -> MimeTypes.VIDEO_MP4
+            p.endsWith(".webm") -> MimeTypes.VIDEO_WEBM
+            else -> null
+        }
+    }
+
+    private fun subtitleConfig(s: SubtitleInfo): MediaItem.SubtitleConfiguration? {
+        val path = Uri.parse(s.url).path?.lowercase() ?: ""
+        val mime = when {
+            path.endsWith(".vtt") -> MimeTypes.TEXT_VTT
+            path.endsWith(".ass") || path.endsWith(".ssa") -> MimeTypes.TEXT_SSA
+            path.endsWith(".ttml") || path.endsWith(".dfxp") -> MimeTypes.APPLICATION_TTML
+            else -> MimeTypes.APPLICATION_SUBRIP
+        }
+        return MediaItem.SubtitleConfiguration.Builder(Uri.parse(s.url))
+            .setMimeType(mime)
+            .setLanguage(s.lang)
+            .setLabel(s.label + " · complemento")
+            .setId("addon:" + s.id)
+            .build()
+    }
+
+    private fun dataSources(headers: Map<String, String>, withTorrent: Boolean): DataSource.Factory {
+        val httpFactory = OkHttpDataSource.Factory(http).setDefaultRequestProperties(headers)
+        val base = DefaultDataSource.Factory(context, httpFactory)
+        if (!withTorrent) return base
+        val torrentFactory = torrent().dataSourceFactory()
+        return DataSource.Factory { SchemeSwitchingDataSource(base.createDataSource(), torrentFactory.createDataSource()) }
+    }
+
+    private fun startTicker() {
+        ticker?.cancel()
+        ticker = scope.launch {
+            var n = 0
+            while (isActive) {
+                delay(500)
+                positionNow()
+                n++
+                if (n % 2 == 1) continue
+                val sel = _ui.value.selection ?: continue
+                if (_ui.value.isTorrent && n % 2 == 0) runCatching { torrent().refreshStats() }
+                if (n % 5 == 0 && isPlayingNow()) {
+                    val d = durationNow()
+                    onProgress(sel, positionNow(), if (d > 0) d else 0)
+                }
+                if (_ui.value.mode == PlayMode.Exo) exo?.duration?.takeIf { it > 0 && it != _ui.value.duration }?.let { d -> _ui.update { it.copy(duration = d) } }
+            }
+        }
+    }
+
+    fun saveProgress() {
+        val sel = _ui.value.selection ?: return
+        val pos = positionNow()
+        if (pos > 1000) onProgress(sel, pos, durationNow().coerceAtLeast(0))
+    }
+
+    fun ytReady() {
+        ready = true
+        val yt = youtube ?: return
+        target?.let { applySync(it.first + if (it.second) SystemClock.elapsedRealtime() - it.third else 0, it.second); return }
+        if (startAt > 150) yt.seek(startAt)
+        if (wantPlaying) yt.play()
+        _ui.update { it.copy(loading = false) }
+    }
+
+    fun ytState(playing: Boolean, buffering: Boolean, ended: Boolean) {
+        _ui.update { it.copy(playing = playing, buffering = buffering, ended = ended, loading = false) }
+        if (ended) { saveProgress(); onEnded() }
+    }
+
+    fun ytError(msg: String) = _ui.update { it.copy(error = msg, loading = false) }
+
+    // ---- Controls -------------------------------------------------------------------------
+
+    fun play() { suppressUntil = 0; if (_ui.value.mode == PlayMode.Youtube) youtube?.play() else exo?.let { if (it.playbackState == Player.STATE_ENDED) it.seekTo(0); it.play() }; if (_ui.value.mode == PlayMode.Youtube) onUserChange() }
+    fun pause() { if (_ui.value.mode == PlayMode.Youtube) { youtube?.pause(); onUserChange() } else exo?.pause() }
+    fun toggle() = if (isPlayingNow()) pause() else play()
+    fun seekTo(ms: Long) {
+        val d = durationNow()
+        val t = if (d > 0) ms.coerceIn(0, d) else ms.coerceAtLeast(0)
+        if (_ui.value.mode == PlayMode.Youtube) { youtube?.seek(t); onUserChange() } else exo?.seekTo(t)
+    }
+    fun seekBy(delta: Long) = seekTo(positionNow() + delta)
+    fun setSpeed(s: Float) { exo?.setPlaybackSpeed(s); _ui.update { it.copy(speed = s) } }
+
+    fun retry() {
+        val u = _ui.value
+        val sel = u.selection ?: return
+        load(sel, positionNow().takeIf { it > 0 } ?: startAt, true, settings, u.meta, u.following)
+    }
+
+    fun stop() {
+        saveProgress()
+        loadJob?.cancel()
+        ticker?.cancel()
+        generation++
+        exo?.stop()
+        exo?.clearMediaItems()
+        youtube?.pause()
+        _ui.value = PlayerUi()
+        if (torrentUsed) runCatching { torrent().closeAll() }
+    }
+
+    fun release() {
+        stop()
+        exo?.release()
+        exo = null
+    }
+
+    @androidx.annotation.VisibleForTesting
+    internal fun debugUi(f: (PlayerUi) -> PlayerUi) = _ui.update(f)
+
+    fun setFollowing(f: Boolean) = _ui.update { it.copy(following = f) }
+
+    /** Guest: follow the host timeline (port of the web `sync`), with gentle speed nudges. */
+    fun syncTo(pos: Long, playing: Boolean) {
+        target = Triple(pos, playing, SystemClock.elapsedRealtime())
+        if (!ready) return
+        applySync(pos, playing)
+    }
+
+    private fun applySync(pos: Long, playing: Boolean) {
+        val cur = positionNow()
+        val drift = cur - pos
+        suppressUntil = SystemClock.elapsedRealtime() + 800
+        if (_ui.value.mode == PlayMode.Youtube) {
+            val yt = youtube ?: return
+            if (abs(drift) > if (playing) 1200 else 300) yt.seek(pos)
+            if (playing && !yt.isPlaying()) yt.play() else if (!playing && yt.isPlaying()) yt.pause()
+            return
+        }
+        val p = exo ?: return
+        if (playing) {
+            when {
+                abs(drift) > 2500 -> { p.seekTo(pos); p.setPlaybackSpeed(1f) }
+                abs(drift) > 300 -> p.setPlaybackSpeed(if (drift > 0) 0.92f else 1.08f)
+                else -> if (p.playbackParameters.speed != 1f) p.setPlaybackSpeed(1f)
+            }
+            if (!p.playWhenReady) p.play()
+        } else {
+            p.setPlaybackSpeed(1f)
+            if (abs(drift) > 150) p.seekTo(pos)
+            if (p.playWhenReady) p.pause()
+        }
+    }
+
+    // ---- Tracks ---------------------------------------------------------------------------
+
+    private fun refreshTracks(tracks: Tracks) {
+        val audio = mutableListOf<TrackOption>()
+        val subs = mutableListOf<TrackOption>()
+        val video = mutableListOf<TrackOption>()
+        tracks.groups.forEachIndexed { gi, g ->
+            for (ti in 0 until g.length) {
+                if (!g.isTrackSupported(ti, true)) continue
+                val f = g.getTrackFormat(ti)
+                val sel = g.isTrackSelected(ti)
+                when (g.type) {
+                    C.TRACK_TYPE_AUDIO -> audio += TrackOption("a$gi:$ti", langName(f.language, f.label, "Áudio ${audio.size + 1}"), audioDetail(f), sel, g.type, gi, ti)
+                    C.TRACK_TYPE_TEXT -> subs += TrackOption("t$gi:$ti", langName(f.language, f.label?.substringBefore(" · "), "Legenda ${subs.size + 1}"), if (f.id?.startsWith("addon:") == true || f.label?.contains("complemento") == true) "Complemento" else "Embutida", sel, g.type, gi, ti)
+                    C.TRACK_TYPE_VIDEO -> if (f.height > 0) video += TrackOption("v$gi:$ti", "${f.height}p", if (f.bitrate > 0) "%.1f Mbps".format(f.bitrate / 1e6) else "", sel, g.type, gi, ti)
+                }
+            }
+        }
+        val anySub = subs.any { it.selected }
+        _ui.update { it.copy(audio = audio, subs = subs, video = video.distinctBy { v -> v.label }.sortedByDescending { v -> v.label.removeSuffix("p").toIntOrNull() ?: 0 }, subsOff = !anySub) }
+    }
+
+    private fun audioDetail(f: Format): String {
+        val ch = when (f.channelCount) { 1 -> "Mono"; 2 -> "Estéreo"; 6 -> "5.1"; 8 -> "7.1"; else -> if (f.channelCount > 0) "${f.channelCount}ch" else "" }
+        val codec = when {
+            f.sampleMimeType?.contains("eac3") == true -> "E-AC3"
+            f.sampleMimeType?.contains("ac3") == true -> "AC3"
+            f.sampleMimeType?.contains("dts") == true -> "DTS"
+            f.sampleMimeType?.contains("truehd") == true -> "TrueHD"
+            f.sampleMimeType?.contains("opus") == true -> "Opus"
+            f.sampleMimeType?.contains("mp4a") == true || f.sampleMimeType?.contains("aac") == true -> "AAC"
+            else -> ""
+        }
+        return listOf(codec, ch).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    private fun langName(lang: String?, label: String?, fallback: String): String {
+        if (!label.isNullOrBlank() && lang.isNullOrBlank()) return label
+        val l = lang?.lowercase() ?: return label ?: fallback
+        val name = when (l.substringBefore('-')) {
+            "pt", "por", "pob" -> if (l.contains("br") || l == "pob") "Português (Brasil)" else "Português"
+            "en", "eng" -> "English"; "es", "spa" -> "Español"; "fr", "fre", "fra" -> "Français"
+            "de", "ger", "deu" -> "Deutsch"; "it", "ita" -> "Italiano"; "ja", "jpn" -> "日本語"
+            "ko", "kor" -> "한국어"; "zh", "chi", "zho" -> "中文"; "ru", "rus" -> "Русский"
+            "und" -> label ?: fallback
+            else -> java.util.Locale.forLanguageTag(l).getDisplayLanguage(java.util.Locale("pt", "BR")).replaceFirstChar { it.uppercase() }.ifBlank { l }
+        }
+        return if (!label.isNullOrBlank() && label != name && !label.equals(l, true)) "$name · $label" else name
+    }
+
+    fun selectTrack(opt: TrackOption?) {
+        val p = exo ?: return
+        val ts = p.trackSelector as? DefaultTrackSelector ?: return
+        val type = opt?.type ?: C.TRACK_TYPE_TEXT
+        val b = ts.buildUponParameters()
+        if (opt == null) {
+            b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        } else {
+            val group = p.currentTracks.groups.getOrNull(opt.groupIndex) ?: return
+            b.setTrackTypeDisabled(type, false)
+            b.setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, opt.trackIndex))
+        }
+        ts.setParameters(b)
+    }
+
+    fun autoQuality() {
+        val p = exo ?: return
+        val ts = p.trackSelector as? DefaultTrackSelector ?: return
+        ts.setParameters(ts.buildUponParameters().clearOverridesOfType(C.TRACK_TYPE_VIDEO))
+    }
+
+    private fun describe(e: PlaybackException): String = when (e.errorCode) {
+        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "O servidor de vídeo recusou o acesso. Escolha outra fonte."
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+            "Falha de conexão com o servidor de vídeo. Verifique a internet e tente novamente."
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> "O vídeo não foi encontrado no servidor."
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED, PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "Formato de vídeo não suportado. Escolha outra fonte."
+        PlaybackException.ERROR_CODE_DECODER_INIT_FAILED, PlaybackException.ERROR_CODE_DECODING_FAILED,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED, PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES ->
+            "Seu aparelho não decodifica este vídeo (codec). Tente uma versão 1080p/H.264."
+        PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW -> "A transmissão ao vivo avançou. Toque para tentar novamente."
+        else -> e.cause?.message?.takeIf { it.length < 140 && Regex("[a-zà-ú]{4}").containsMatchIn(it) } ?: "Não foi possível reproduzir esta fonte. Tente outra."
+    }
+}
+
+/** Routes torrent:// to the torrent engine and everything else to the HTTP/file stack. */
+private class SchemeSwitchingDataSource(private val normal: DataSource, private val torrent: DataSource) : DataSource {
+    private var current: DataSource? = null
+    override fun addTransferListener(transferListener: TransferListener) {
+        normal.addTransferListener(transferListener); torrent.addTransferListener(transferListener)
+    }
+    override fun open(dataSpec: DataSpec): Long {
+        val ds = if (dataSpec.uri.scheme == "torrent") torrent else normal
+        current = ds
+        return ds.open(dataSpec)
+    }
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int = current!!.read(buffer, offset, length)
+    override fun getUri(): Uri? = current?.uri
+    override fun getResponseHeaders(): Map<String, List<String>> = current?.responseHeaders ?: emptyMap()
+    override fun close() { current?.close(); current = null }
+}

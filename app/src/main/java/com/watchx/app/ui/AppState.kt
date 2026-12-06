@@ -1,0 +1,339 @@
+package com.watchx.app.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.watchx.app.Graph
+import com.watchx.app.call.CallManager
+import com.watchx.app.core.CINEMETA
+import com.watchx.app.core.CatalogDef
+import com.watchx.app.core.Meta
+import com.watchx.app.core.Profile
+import com.watchx.app.core.Selection
+import com.watchx.app.core.StreamInfo
+import com.watchx.app.core.Video
+import com.watchx.app.player.PlayerController
+import com.watchx.app.room.RoomState
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+sealed interface Route {
+    data object Main : Route
+    data class Details(val meta: Meta, val sharedKey: String? = null) : Route
+    data object Player : Route
+    data object Settings : Route
+    data object Addons : Route
+    data object Profiles : Route
+}
+
+enum class Tab(val icon: String, val label: String) {
+    Home("home", "Início"),
+    Explore("film", "Cinema"),
+    Youtube("youtube", "YouTube"),
+    Rooms("users", "Salas"),
+    Library("heart", "Minha lista"),
+}
+
+enum class ToastKind { Info, Success, Error }
+
+data class Toast(val text: String, val kind: ToastKind = ToastKind.Info, val id: Long = System.nanoTime())
+
+data class HomeRow(val id: String, val eyebrow: String, val title: String, val items: List<Meta>, val loading: Boolean = false, val error: String? = null, val catalog: CatalogDef? = null)
+
+/** Open movies that always play (Blender Foundation, HTTPS). */
+val OPEN_MOVIES = listOf(
+    Meta(
+        id = "wx:bigbuckbunny", type = "movie", name = "Big Buck Bunny", releaseInfo = "2008", imdbRating = "6.4",
+        genres = listOf("Animação", "Comédia"),
+        poster = "https://images.metahub.space/poster/medium/tt1254207/img",
+        background = "https://images.metahub.space/background/medium/tt1254207/img",
+        description = "Um coelho tranquilo, três pequenos encrenqueiros e uma grande ideia. Curta de animação da Blender Foundation, disponível para assistir agora.",
+        directUrl = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+    ),
+    Meta(
+        id = "wx:sintel", type = "movie", name = "Sintel · Trailer", releaseInfo = "2010", imdbRating = "7.4",
+        genres = listOf("Fantasia", "Animação"),
+        poster = "https://images.metahub.space/poster/medium/tt1727587/img",
+        background = "https://images.metahub.space/background/medium/tt1727587/img",
+        description = "Uma jovem embarca em uma jornada para encontrar seu pequeno dragão. Trailer oficial do projeto aberto da Blender Foundation.",
+        directUrl = "https://media.w3.org/2010/05/sintel/trailer.mp4",
+    ),
+    Meta(
+        id = "wx:tearsofsteel", type = "movie", name = "Tears of Steel", releaseInfo = "2012", imdbRating = "5.4",
+        genres = listOf("Ficção científica", "Ação"),
+        poster = "https://images.metahub.space/poster/medium/tt2285752/img",
+        background = "https://images.metahub.space/background/medium/tt2285752/img",
+        description = "Uma equipe tenta salvar o mundo em uma Amsterdã futurista. Curta aberto da Blender Foundation.",
+        directUrl = "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
+    ),
+)
+
+val OPEN_YOUTUBE = listOf(
+    Selection.youtube("aqz-KE-bpKQ", "Big Buck Bunny · Blender"),
+    Selection.youtube("eRsGyueVLvQ", "Sintel · Blender"),
+    Selection.youtube("R6MlUcmOul8", "Tears of Steel · Blender"),
+)
+
+/** UI controller: navigation, toasts, home catalogs and the glue between player, room and call. */
+class AppState(val player: PlayerController, val call: CallManager) {
+    val store = Graph.store
+    val stremio = Graph.stremio
+    val room = Graph.room
+    private val scope = Graph.scope
+
+    var stack by mutableStateOf(listOf<Route>(Route.Main)); private set
+    var tab by mutableStateOf(Tab.Home)
+    var pipMode by mutableStateOf(false)
+    var pendingInvite by mutableStateOf<String?>(null)
+    var roomSheet by mutableStateOf<String?>(null)
+
+    private val _toast = MutableStateFlow<Toast?>(null)
+    val toast: StateFlow<Toast?> = _toast.asStateFlow()
+    private var toastJob: Job? = null
+
+    val homeRows = mutableStateListOf<HomeRow>()
+    var hero by mutableStateOf<List<Meta>>(emptyList()); private set
+    private var homeKey = ""
+
+    val explore by lazy { com.watchx.app.ui.screens.ExploreModel(this) }
+    val youtube by lazy { com.watchx.app.ui.screens.YoutubeModel(this) }
+
+    val route get() = stack.last()
+    val profile: Profile? get() = store.profile
+
+    init {
+        player.onProgress = { sel, pos, dur -> store.progress(sel, pos, dur) }
+        player.onUserChange = { if (room.state.value.isHost) room.playbackChanged() }
+        player.onEnded = { onEnded() }
+        room.localPlayback = { sel ->
+            val cur = player.ui.value.selection
+            if (sel != null && cur != null && sel.key == cur.key) player.positionNow() to player.isPlayingNow() else null
+        }
+        room.onPlayback = { sel, pos, playing, changed ->
+            scope.launch {
+                val following = !room.state.value.isHost
+                val current = player.ui.value.selection
+                if (sel == null) {
+                    if (current != null && following) player.stop()
+                } else if (changed || current?.key != sel.key) {
+                    val s = store.profile?.settings ?: com.watchx.app.core.Settings()
+                    player.load(sel, pos, playing, s, following = following, inRoom = true)
+                    if (route != Route.Player) navigate(Route.Player)
+                } else if (following) player.syncTo(pos, playing)
+            }
+        }
+        room.onSignal = { from, data -> call.onSignal(from, data) }
+        room.onPeerLeft = { call.onPeerLeft(it) }
+        room.onError = { msg -> scope.launch { toast(msg, ToastKind.Error) } }
+        room.onChat = { m ->
+            scope.launch { if (route != Route.Player && tab != Tab.Rooms && !m.system) toast("${m.name}: ${m.text}") }
+        }
+        scope.launch {
+            var lastActive = false
+            room.state.collect { s ->
+                call.onRoomState(s)
+                player.setFollowing(s.active && !s.isHost && player.ui.value.selection != null)
+                if (lastActive && !s.active) call.leave()
+                lastActive = s.active
+            }
+        }
+    }
+
+    // ---- navigation --------------------------------------------------------------------
+
+    fun navigate(r: Route) {
+        stack = if (r == Route.Player) stack.filter { it != Route.Player } + r else stack + r
+    }
+
+    fun back(): Boolean {
+        if (stack.size <= 1) {
+            if (tab != Tab.Home) { tab = Tab.Home; return true }
+            return false
+        }
+        val leaving = stack.last()
+        stack = stack.dropLast(1)
+        if (leaving == Route.Player && !room.state.value.active) player.stop()
+        return true
+    }
+
+    fun goTab(t: Tab) {
+        stack = listOf(Route.Main)
+        tab = t
+    }
+
+    fun toast(text: String, kind: ToastKind = ToastKind.Info) {
+        _toast.value = Toast(text, kind)
+        toastJob?.cancel()
+        toastJob = scope.launch { delay(if (kind == ToastKind.Error) 5200 else 3400); _toast.value = null }
+    }
+
+    fun dismissToast() { _toast.value = null }
+
+    // ---- playback ----------------------------------------------------------------------
+
+    fun openDetails(m: Meta, sharedKey: String? = null) {
+        if (m.isYoutube) { play(Selection.youtube(m.id, m.name)); return }
+        navigate(Route.Details(m, sharedKey))
+    }
+
+    fun resumeFor(sel: Selection): Long =
+        profile?.history?.firstOrNull { h ->
+            val s = h.parsed
+            s != null && s.videoId == sel.videoId && s.media.type == sel.media.type && !h.finished
+        }?.position?.toLong() ?: 0L
+
+    /** Start (solo), choose (host) or suggest (guest). */
+    fun play(sel: Selection, start: Long? = null, meta: Meta? = null) {
+        val pos = start ?: resumeFor(sel)
+        val rs = room.state.value
+        if (rs.active) {
+            if (rs.isHost) {
+                room.choose(sel, pos)
+                navigate(Route.Player)
+            } else {
+                room.suggest(sel)
+                toast("Sugestão enviada para a fila.", ToastKind.Success)
+            }
+            return
+        }
+        val s = profile?.settings ?: com.watchx.app.core.Settings()
+        player.load(sel, pos, true, s, meta = meta)
+        navigate(Route.Player)
+    }
+
+    /** Open a room (if needed) with this selection already on screen. */
+    fun playTogether(sel: Selection) {
+        val rs = room.state.value
+        if (rs.active) { play(sel); return }
+        val pos = resumeFor(sel)
+        room.create("Sessão de " + sel.media.name.take(40)) {
+            scope.launch {
+                room.choose(sel, pos)
+                navigate(Route.Player)
+                toast("Sala criada. Toque em convidar para chamar a turma.", ToastKind.Success)
+            }
+        }
+    }
+
+    fun playDirect(url: String, title: String) = runCatching {
+        val u = java.net.URI(url.trim())
+        require(u.scheme == "http" || u.scheme == "https" || u.scheme == "content" || u.scheme == "file")
+        play(Selection.direct(url.trim(), title))
+    }.onFailure { toast("Use um link HTTP ou HTTPS para vídeo MP4, MKV ou HLS.", ToastKind.Error) }
+
+    // ---- next episode ------------------------------------------------------------------
+
+    fun nextEpisode(): Video? {
+        val ui = player.ui.value
+        val sel = ui.selection ?: return null
+        val meta = ui.meta ?: return null
+        if (!meta.isSeries) return null
+        val eps = meta.videos.filter { it.season > 0 }.sortedWith(compareBy({ it.season }, { it.episode }))
+        val i = eps.indexOfFirst { it.id == sel.videoId || sel.videoId.endsWith(":${it.season}:${it.episode}") }
+        return if (i >= 0) eps.getOrNull(i + 1) else null
+    }
+
+    private var autoNextJob: Job? = null
+
+    fun playNextEpisode() {
+        val ui = player.ui.value
+        val sel = ui.selection ?: return
+        val meta = ui.meta ?: return
+        val next = nextEpisode() ?: return
+        val p = profile ?: return
+        if (room.state.value.active && !room.state.value.isHost) return
+        autoNextJob?.cancel()
+        autoNextJob = scope.launch {
+            toast("Buscando ${next.label}…")
+            val res = runCatching { stremio.streams(meta, next.id, p.addons) }.getOrNull()
+            val prev = sel.stream
+            val pick = res?.sources?.map { StreamInfo(it) }?.filter { it.playable }?.let { list ->
+                list.firstOrNull { it.bingeGroup != null && it.bingeGroup == prev.bingeGroup }
+                    ?: list.firstOrNull { it.addonUrl == prev.addonUrl && it.quality == prev.quality }
+                    ?: list.firstOrNull { it.addonUrl == prev.addonUrl }
+            }
+            if (pick == null) {
+                toast("Escolha uma fonte para ${next.label}.")
+                navigate(Route.Details(meta.copy(), null))
+                return@launch
+            }
+            val src = com.watchx.app.core.withSubtitles(pick.raw, res.subtitles)
+            val newSel = Selection(meta, src, stremio.streamVideoId(meta, next.id, pick.raw))
+            play(newSel, 0, meta)
+        }
+    }
+
+    private fun onEnded() {
+        val s = profile?.settings ?: return
+        if (s.autoplayNext && nextEpisode() != null && (!room.state.value.active || room.state.value.isHost)) playNextEpisode()
+    }
+
+    // ---- home --------------------------------------------------------------------------
+
+    fun loadHome(force: Boolean = false) {
+        val p = profile ?: return
+        val key = p.id + "|" + p.addons.joinToString { it.url }
+        if (!force && key == homeKey && homeRows.isNotEmpty()) return
+        homeKey = key
+        homeRows.clear()
+        homeRows += HomeRow("open", "SEM ESPERA", "Prontos para o play", OPEN_MOVIES)
+        homeRows += HomeRow("movies", "CINEMA", "O que está em alta", emptyList(), loading = true)
+        homeRows += HomeRow("series", "SÉRIES", "Só mais um episódio", emptyList(), loading = true)
+        val extra = p.addons.filter { it.url != CINEMETA }.flatMap { a ->
+            a.catalogs.filter { !it.needsExtra && (it.type == "movie" || it.type == "series" || it.type == "anime" || it.type == "tv") }
+        }.take(10)
+        extra.forEach { c -> homeRows += HomeRow(c.key, c.addonName.uppercase(), c.name.ifBlank { "Catálogo" }, emptyList(), loading = true, catalog = c) }
+        fun set(id: String, items: List<Meta>?, err: String?) {
+            val i = homeRows.indexOfFirst { it.id == id }
+            if (i >= 0) homeRows[i] = homeRows[i].copy(items = items ?: emptyList(), loading = false, error = err)
+        }
+        scope.launch {
+            runCatching { stremio.catalog("movie") }
+                .onSuccess { list -> set("movies", list, null); hero = list.filter { it.background.isNotEmpty() }.take(7) }
+                .onFailure { set("movies", null, it.message); if (hero.isEmpty()) hero = OPEN_MOVIES }
+        }
+        scope.launch {
+            runCatching { stremio.catalog("series") }.onSuccess { set("series", it, null) }.onFailure { set("series", null, it.message) }
+        }
+        extra.forEach { c ->
+            scope.launch {
+                runCatching { stremio.catalog(c.type, addon = c.addonUrl, id = c.id) }
+                    .onSuccess { set(c.key, it, null) }.onFailure { set(c.key, null, it.message) }
+            }
+        }
+    }
+
+    // ---- rooms -------------------------------------------------------------------------
+
+    fun createRoom(name: String, withCurrent: Boolean) {
+        val cur = player.ui.value.selection
+        val pos = player.positionNow()
+        room.create(name) {
+            scope.launch {
+                goTab(Tab.Rooms)
+                toast("Sala criada. Envie o convite para a turma.", ToastKind.Success)
+                if (withCurrent && cur != null) { room.choose(cur, pos); navigate(Route.Player) }
+            }
+        }
+    }
+
+    fun joinRoom(code: String) {
+        if (player.ui.value.selection != null) player.stop()
+        room.join(code) { scope.launch { goTab(Tab.Rooms); toast("Você entrou na sala.", ToastKind.Success) } }
+    }
+
+    fun leaveRoom() {
+        call.leave()
+        room.leave()
+        if (stack.contains(Route.Player)) { stack = stack.filter { it != Route.Player } }
+        player.stop()
+        toast("Você saiu da sala.")
+    }
+
+    val roomState: StateFlow<RoomState> get() = room.state
+}
