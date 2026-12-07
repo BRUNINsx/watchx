@@ -1,0 +1,69 @@
+import { Store, CINEMETA, PROFILE_COLORS } from '../core.js';
+
+const KEY = 'watchx.web.v1';
+export const EXTRA_SETTINGS = { autoNext: true, skip: 10, subLang: 'por', subSize: 'M' };
+
+/** The original WatchX store plus what the 1.1 app added (photo, profile management, addons). */
+export class WxStore extends Store {
+  constructor() {
+    super();
+    this.data.profiles.forEach((p) => (p.settings = { ...EXTRA_SETTINGS, ...p.settings }));
+  }
+  create(name) {
+    const p = super.create(name);
+    p.settings = { ...EXTRA_SETTINGS, ...p.settings };
+    this.persist();
+    return p;
+  }
+  get profiles() { return this.data.profiles; }
+  edit(fn, id) {
+    const p = id ? this.data.profiles.find((x) => x.id === id) : this.profile;
+    if (!p) return false;
+    fn(p);
+    return this.persist();
+  }
+  setPhoto(id, dataUrl) { return this.edit((p) => { if (dataUrl) p.photo = dataUrl; else delete p.photo; }, id); }
+  setColor(color) { return this.edit((p) => (p.color = color)); }
+  setSettings(patch) { return this.edit((p) => (p.settings = { ...p.settings, ...patch })); }
+  addAddon(addon) {
+    return this.edit((p) => {
+      p.addons = [...p.addons.filter((a) => a.url !== addon.url), addon];
+    });
+  }
+  removeAddon(url) { return this.edit((p) => (p.addons = p.addons.filter((a) => a.url !== url))); }
+  deleteProfile(id) {
+    this.data.profiles = this.data.profiles.filter((p) => p.id !== id);
+    if (this.data.activeId === id) this.data.activeId = this.data.profiles[0]?.id || '';
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
+      raw.profiles = (raw.profiles || []).filter((p) => p.id !== id);
+      raw.activeId = this.data.activeId;
+      localStorage.setItem(KEY, JSON.stringify(raw));
+    } catch {}
+    this.remember();
+  }
+  signOut() {
+    this.data.activeId = '';
+    this.activeDirty = true;
+    this.persist();
+  }
+  exportJson() { return JSON.stringify({ watchx: 1, profiles: this.data.profiles.map(({ privateKey, publicKey, roomDraft, ...p }) => p) }, null, 2); }
+  importJson(text) {
+    const raw = JSON.parse(text);
+    const list = Array.isArray(raw?.profiles) ? raw.profiles : [];
+    let n = 0;
+    list.forEach((p) => {
+      if (!p?.id || !p?.name) return;
+      const clean = { favorites: [], history: [], addons: [], ...p, settings: { ...EXTRA_SETTINGS, ...(p.settings || {}) } };
+      const i = this.data.profiles.findIndex((x) => x.id === p.id);
+      if (i >= 0) this.data.profiles[i] = { ...this.data.profiles[i], ...clean };
+      else this.data.profiles.push(clean);
+      n++;
+    });
+    if (!this.data.activeId && this.data.profiles[0]) { this.data.activeId = this.data.profiles[0].id; this.activeDirty = true; }
+    this.persist();
+    return n;
+  }
+}
+
+export { CINEMETA, PROFILE_COLORS };
