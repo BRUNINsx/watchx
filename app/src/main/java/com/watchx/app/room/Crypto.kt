@@ -84,7 +84,7 @@ class Invite(val secret: ByteArray, val host: String, val broker: String) {
     val appLink get() = "watchx://join/$encoded"
 
     companion object {
-        const val WEB_ORIGIN = "https://watchx.bnzeraz.chatgpt.site"
+        const val WEB_ORIGIN = "https://bruninsx.github.io/watchx"
 
         private fun q(s: String) = WxJson.encodeToString(kotlinx.serialization.json.JsonPrimitive.serializer(), kotlinx.serialization.json.JsonPrimitive(s))
 

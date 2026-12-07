@@ -62,6 +62,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="watchx.bnzeraz.chatgpt.site" />
             </intent-filter>
+            <!-- Web invites on the new site: https://bruninsx.github.io/watchx/#join=… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="bruninsx.github.io" android:pathPrefix="/watchx" />
+            </intent-filter>
             <!-- stremio://…/manifest.json addon install links -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

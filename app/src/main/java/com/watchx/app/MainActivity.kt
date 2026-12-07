@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
                 if (code.isNotBlank()) join(code.removePrefix("join/"))
             }
             data.scheme == "stremio" -> installAddon(data.toString())
-            data.host == "watchx.bnzeraz.chatgpt.site" -> {
+            data.host == "watchx.bnzeraz.chatgpt.site" || (data.host == "bruninsx.github.io" && (data.path ?: "").startsWith("/watchx")) -> {
                 val frag = data.fragment ?: ""
                 if (frag.startsWith("join=")) join(data.toString()) else app.goTab(Tab.Home)
             }
