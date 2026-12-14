@@ -65,3 +65,12 @@ Vertical 1080×1920, ~47 s, um corte por compasso da música. Feito para o pedid
 - **VFX à mão (GSAP):** transições whip, whip vertical, zoom, flash + tremida de câmera, glitch (saltos em `tl.set` + faixas RGB), giro retrato↔paisagem; brilho que pulsa em cada batida; faixa de luz em cada compasso; auroras e partículas; punch-in de 1.2–1.35× (mais que isso corta a interface); títulos palavra por palavra saindo do desfocado com separação de cor; `data-motion-blur="on"` na raiz (render ~1 quadro/s).
 - **Regras que o check cobrou:** não animar `letterSpacing` (use `scaleX`); textos 2+ palavras precisam ~0.5 s + 0.3 s/palavra na tela; a última linha fica ≥ 2 s; títulos dentro de x 130–950 e y 300–1250; vídeo menor que a vaga → `tpad=stop_mode=clone` no corte.
 - **Entrega:** uma versão com música e outra muda (`ffmpeg -an`), porque o TikTok/Instagram pode silenciar música com direitos autorais; o mp3 nunca vai para o git.
+
+## Variante horizontal: "apresentação do app para o YouTube" (projeto `videos/watchx-apresentacao`)
+
+1920×1080, mesma música e mesmos cortes de compasso, mas sem cortes secos: **uma tela contínua**. Cada funcionalidade é uma "estação" (celular de um lado, eyebrow numerado + título grande + uma frase curta do outro, lados alternando), espalhadas num caminho sinuoso com leve inclinação. A câmera (`#cam` com escala/rotação em volta do centro + `#world` com a translação) desliza de uma estação para a outra com `expo.inOut` em ~0.8 s, afastando até 0.74× no meio e chegando na batida. Palavras sobem de dentro de uma máscara, a palavra de destaque ganha um traço de marca-texto que cresce, o celular sobe no lugar enquanto a câmera chega.
+
+- Vídeos de cada estação começam ~0.55 s antes e terminam ~0.3 s depois da vez dela, para a câmera nunca ver tela vazia no caminho.
+- **Nunca posicione um tween em tempo negativo** (ex.: `t0 - 0.45` na primeira estação): o GSAP empurra a timeline inteira para frente e tudo sai da batida (os primeiros ~0.5 s ficam pretos). O template trava isso com `Math.max(0, …)` e um `throw` se algum filho começar antes de 0.
+- `fromTo` da câmera em vários pontos da timeline precisa de `immediateRender: false` (senão o último criado define a posição inicial e a abertura mostra o lugar errado).
+- Com `data-motion-blur="on"`, um zoom lento contínuo na câmera deixa a imagem toda levemente borrada nas partes paradas: a câmera fica parada entre as viagens; o movimento de "vida" vem dos celulares flutuando e das partículas.
