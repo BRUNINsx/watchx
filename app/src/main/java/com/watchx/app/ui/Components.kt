@@ -49,6 +49,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -231,16 +238,39 @@ fun SectionHeader(title: String, eyebrow: String? = null, modifier: Modifier = M
 }
 
 @Composable
-fun Img(url: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, fallbackIcon: String = "film") {
+fun Img(url: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, fallbackIcon: String = "film") =
+    Img(listOfNotNull(url), modifier, contentScale, fallbackIcon)
+
+/**
+ * Image with fallbacks: each candidate is retried once after a short pause (on-demand artwork servers often fail the
+ * first request), then the next candidate is tried.
+ */
+@Composable
+fun Img(urls: List<String>, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, fallbackIcon: String = "film") {
+    val list = remember(urls) { urls.filter { it.isNotBlank() }.distinct() }
+    var index by remember(list) { mutableIntStateOf(0) }
+    var attempt by remember(list) { mutableIntStateOf(0) }
+    var failed by remember(list) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     Box(modifier.background(Brush.linearGradient(listOf(Color(0xFF1F1A2B), Color(0xFF15121C)))), contentAlignment = Alignment.Center) {
         WxIcon(fallbackIcon, size = 26.dp, tint = Color(0x33FFFFFF))
-        if (!url.isNullOrBlank()) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(260).build(),
-                contentDescription = null,
-                contentScale = contentScale,
-                modifier = Modifier.fillMaxSize(),
-            )
+        val url = list.getOrNull(index)
+        if (url != null && !failed) {
+            key(url, attempt) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(260).build(),
+                    contentDescription = null,
+                    contentScale = contentScale,
+                    modifier = Modifier.fillMaxSize(),
+                    onError = {
+                        scope.launch {
+                            if (attempt == 0) { delay(1400); attempt = 1 }
+                            else if (index < list.lastIndex) { attempt = 0; index++ }
+                            else failed = true
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -274,7 +304,7 @@ fun PosterCard(
                 .pressable(onClick, scaleDown = 0.94f)
         ) {
             Img(
-                meta.poster.ifEmpty { meta.background },
+                meta.posterUrls,
                 Modifier.matchParentSize().sharedPoster(sharedKey).clip(RoundedCornerShape(18.dp)).border(1.dp, Wx.lineSoft, RoundedCornerShape(18.dp)),
             )
             if (meta.imdbRating.isNotEmpty()) {

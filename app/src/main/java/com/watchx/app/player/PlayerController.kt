@@ -49,7 +49,12 @@ import kotlin.math.abs
 
 enum class PlayMode { None, Exo, Youtube }
 
-data class TrackOption(val key: String, val label: String, val detail: String, val selected: Boolean, val type: Int, val groupIndex: Int, val trackIndex: Int)
+data class TrackOption(
+    val key: String, val label: String, val detail: String, val selected: Boolean, val type: Int, val groupIndex: Int, val trackIndex: Int,
+    val lang: String? = null,
+    /** Format id: "addon:<subtitle id>" for subtitles that came from an addon. */
+    val fid: String? = null,
+)
 
 data class PlayerUi(
     val selection: Selection? = null,
@@ -75,6 +80,12 @@ data class PlayerUi(
     /** Name of the TV/Chromecast playing this video, if any. */
     val casting: String? = null,
     val castReady: Boolean = false,
+    /** Every subtitle the addons offer for this video (only the chosen ones are loaded into the player). */
+    val addonSubs: List<SubtitleInfo> = emptyList(),
+    val subsSearching: Boolean = false,
+    val subsSearched: Boolean = false,
+    /** Subtitle being loaded after the user picked it. */
+    val subLoading: String? = null,
 )
 
 /** Bridge used when the YouTube iframe player is the active surface. */
@@ -109,6 +120,10 @@ class PlayerController(
     private var target: Triple<Long, Boolean, Long>? = null
     private var settings = Settings()
     private var torrentUsed = false
+    /** Addon subtitles currently loaded into the media item. */
+    private var attachedSubs = listOf<SubtitleInfo>()
+    /** Format id of the subtitle to select once the reloaded media reports its tracks. */
+    private var pendingSub: String? = null
 
     /** Called when the host changes playback (play/pause/seek). */
     var onUserChange: () -> Unit = {}
@@ -117,6 +132,8 @@ class PlayerController(
     /** A new video was resolved (the cast manager re-sends it to the TV). */
     var onMediaResolved: () -> Unit = {}
     var onStopped: () -> Unit = {}
+    /** Short message for the user (toast). */
+    var onNotice: (String) -> Unit = {}
 
     /** Resolved media of the current video (URL, headers, subtitles). */
     var lastMedia: Resolved? = null; private set
@@ -170,6 +187,19 @@ class PlayerController(
 
         override fun onPlayerError(error: PlaybackException) {
             if (remote != null) return // the TV may well play what this phone cannot decode
+            val bad = pendingSub
+            val media = lastMedia
+            if (bad != null && media != null) {
+                // The subtitle just picked broke loading: drop it and carry on without it.
+                val p = exo ?: return
+                pendingSub = null
+                attachedSubs = attachedSubs.filter { "addon:" + it.id != bad }
+                p.setMediaSource(mediaSource(media, attachedSubs), p.currentPosition)
+                p.prepare()
+                _ui.update { it.copy(subLoading = null) }
+                onNotice("Essa legenda não abriu. Escolha outra.")
+                return
+            }
             _ui.update { it.copy(error = describe(error), loading = false, buffering = false) }
         }
 
@@ -265,7 +295,10 @@ class PlayerController(
             mode = if (yt != null) PlayMode.Youtube else PlayMode.Exo, loading = true,
             following = following, isTorrent = sel.stream.isTorrent, resumedFrom = if (startMs > 5_000 && !following) startMs else 0,
             generation = gen,
+            addonSubs = sel.stream.subtitles.distinctBy { it.url },
         )
+        attachedSubs = emptyList()
+        pendingSub = null
         if (yt != null) {
             exo?.stop()
             if (remote != null) onMediaResolved()
@@ -294,13 +327,8 @@ class PlayerController(
                 if (gen != generation) return@launch
                 lastMedia = media
                 if (remote != null) onMediaResolved()
-                val item = MediaItem.Builder()
-                    .setUri(media.uri)
-                    .apply { media.mime?.let { setMimeType(it) } }
-                    .setSubtitleConfigurations(media.subtitles.mapNotNull { s -> subtitleConfig(s) })
-                    .build()
-                val factory = DefaultMediaSourceFactory(dataSources(media.headers, media.uri.scheme == "torrent"))
-                p.setMediaSource(factory.createMediaSource(item), if (startMs > 150 && !following) startMs else 0)
+                attachedSubs = initialSubs(media.subtitles, settings.subtitleLang)
+                p.setMediaSource(mediaSource(media, attachedSubs), if (startMs > 150 && !following) startMs else 0)
                 p.prepare()
                 p.playWhenReady = if (following || remote != null) false else play
                 _ui.update { it.copy(phase = "Carregando…") }
@@ -363,6 +391,75 @@ class PlayerController(
         }
     }
 
+    /**
+     * Only subtitles in the preferred language are loaded up front (ExoPlayer downloads every sidecar file when it
+     * prepares); the rest are listed in the player and loaded when picked.
+     */
+    private fun initialSubs(all: List<SubtitleInfo>, pref: String): List<SubtitleInfo> {
+        if (pref.isBlank()) return emptyList()
+        val fam = SubtitleInfo.langFamily(pref)
+        val mine = all.filter { it.family == fam }
+        // Brazilian Portuguese first for "por".
+        return (if (fam == "pt") mine.sortedBy { if (it.lang.lowercase() in setOf("pob", "pt-br", "ptbr", "pb")) 0 else 1 } else mine).take(3)
+    }
+
+    private fun mediaSource(media: Resolved, subs: List<SubtitleInfo>) =
+        DefaultMediaSourceFactory(dataSources(media.headers, media.uri.scheme == "torrent")).createMediaSource(
+            MediaItem.Builder()
+                .setUri(media.uri)
+                .apply { media.mime?.let { setMimeType(it) } }
+                .setSubtitleConfigurations(subs.mapNotNull { s -> subtitleConfig(s) })
+                .build()
+        )
+
+    /** Turns on an addon subtitle; loads it into the player first if needed (keeps position and play state). */
+    fun useSubtitle(s: SubtitleInfo) {
+        val p = exo ?: return
+        val fid = "addon:" + s.id
+        textOption(p.currentTracks, fid)?.let { selectTrack(it); return }
+        val media = lastMedia ?: return
+        attachedSubs = (attachedSubs.filter { it.id != s.id } + s).takeLast(6)
+        pendingSub = fid
+        val pos = p.currentPosition
+        val play = p.playWhenReady
+        suppressUntil = SystemClock.elapsedRealtime() + 2500
+        p.setMediaSource(mediaSource(media, attachedSubs), pos)
+        p.prepare()
+        p.playWhenReady = play
+        _ui.update { it.copy(subLoading = s.id) }
+        val gen = generation
+        scope.launch {
+            delay(20_000)
+            if (gen == generation && pendingSub == fid) {
+                pendingSub = null
+                _ui.update { it.copy(subLoading = null) }
+                onNotice("A legenda demorou para carregar. Tente outra.")
+            }
+        }
+    }
+
+    fun addSubtitleOptions(list: List<SubtitleInfo>) = _ui.update {
+        it.copy(addonSubs = (it.addonSubs + list).distinctBy { s -> s.url }, subsSearching = false, subsSearched = true)
+    }
+
+    fun setSubsSearching() = _ui.update { it.copy(subsSearching = true) }
+
+    private fun textOption(tracks: Tracks, fid: String): TrackOption? {
+        tracks.groups.forEachIndexed { gi, g ->
+            if (g.type != C.TRACK_TYPE_TEXT) return@forEachIndexed
+            for (ti in 0 until g.length) {
+                val f = g.getTrackFormat(ti)
+                if (f.id?.contains(fid) == true) return TrackOption("t$gi:$ti", "", "", g.isTrackSelected(ti), g.type, gi, ti, f.language, f.id)
+            }
+        }
+        return null
+    }
+
+    private fun exoLang(code: String): String = when (code.lowercase()) {
+        "pob", "pt-br", "ptbr", "pb" -> "pt-BR"
+        else -> SubtitleInfo.langFamily(code).ifEmpty { "und" }
+    }
+
     private fun subtitleConfig(s: SubtitleInfo): MediaItem.SubtitleConfiguration? {
         val path = Uri.parse(s.url).path?.lowercase() ?: ""
         val mime = when {
@@ -373,7 +470,7 @@ class PlayerController(
         }
         return MediaItem.SubtitleConfiguration.Builder(Uri.parse(s.url))
             .setMimeType(mime)
-            .setLanguage(s.lang)
+            .setLanguage(exoLang(s.lang))
             .setLabel(s.label + " · complemento")
             .setId("addon:" + s.id)
             .build()
@@ -590,14 +687,21 @@ class PlayerController(
                 val f = g.getTrackFormat(ti)
                 val sel = g.isTrackSelected(ti)
                 when (g.type) {
-                    C.TRACK_TYPE_AUDIO -> audio += TrackOption("a$gi:$ti", langName(f.language, f.label, "Áudio ${audio.size + 1}"), audioDetail(f), sel, g.type, gi, ti)
-                    C.TRACK_TYPE_TEXT -> subs += TrackOption("t$gi:$ti", langName(f.language, f.label?.substringBefore(" · "), "Legenda ${subs.size + 1}"), if (f.id?.startsWith("addon:") == true || f.label?.contains("complemento") == true) "Complemento" else "Embutida", sel, g.type, gi, ti)
+                    C.TRACK_TYPE_AUDIO -> audio += TrackOption("a$gi:$ti", langName(f.language, f.label, "Áudio ${audio.size + 1}"), audioDetail(f), sel, g.type, gi, ti, f.language, f.id)
+                    C.TRACK_TYPE_TEXT -> subs += TrackOption("t$gi:$ti", langName(f.language, f.label?.substringBefore(" · "), "Legenda ${subs.size + 1}"), if (f.id?.contains("addon:") == true || f.label?.contains("complemento") == true) "Complemento" else "Embutida", sel, g.type, gi, ti, f.language, f.id)
                     C.TRACK_TYPE_VIDEO -> if (f.height > 0) video += TrackOption("v$gi:$ti", "${f.height}p", if (f.bitrate > 0) "%.1f Mbps".format(f.bitrate / 1e6) else "", sel, g.type, gi, ti)
                 }
             }
         }
         val anySub = subs.any { it.selected }
         _ui.update { it.copy(audio = audio, subs = subs, video = video.distinctBy { v -> v.label }.sortedByDescending { v -> v.label.removeSuffix("p").toIntOrNull() ?: 0 }, subsOff = !anySub) }
+        pendingSub?.let { fid ->
+            subs.firstOrNull { it.fid?.contains(fid) == true }?.let { opt ->
+                pendingSub = null
+                _ui.update { it.copy(subLoading = null) }
+                if (!opt.selected) selectTrack(opt)
+            }
+        }
     }
 
     private fun audioDetail(f: Format): String {

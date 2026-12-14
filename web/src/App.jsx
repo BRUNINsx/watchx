@@ -195,6 +195,20 @@ export default function App() {
     setMode('full');
   }, [mode, pushLayer, toast]);
 
+  // Another source for what is playing: same video, same point.
+  const switchSource = useCallback((sel, meta) => {
+    const r = roomRef.current;
+    if (r?.active && !r.isHost) { toast('Só o anfitrião troca a fonte da sala.'); return; }
+    const cur = playRef.current?.sel;
+    let pos;
+    if (cur && cur.videoId === sel.videoId && playerRef.current) {
+      const p = playerRef.current.position();
+      if (p > 1000) pos = p;
+    }
+    toast('Trocando de fonte…', 'info');
+    startPlay(sel, pos, meta);
+  }, [startPlay, toast]);
+
   const playTogether = useCallback(async (sel, meta) => {
     if (meta?.videos?.length) setMetas((m) => ({ ...m, [meta.id]: meta }));
     const r = roomRef.current;
@@ -265,9 +279,14 @@ export default function App() {
 
   // ---------- render ----------
   const ctx = {
-    store, profile, bump, toast, open, openDetails, goTab, goBack, tab, startPlay, playTogether, setSources,
+    store, profile, bump, toast, open, openDetails, goTab, goBack, tab, startPlay, playTogether, setSources, switchSource,
     room, roomState, call: callRef.current, joinRoom, createRoom, leaveRoom, joinCode, setJoinCode, play, mode, expandPlayer, inviteLink,
   };
+
+  // While switching inside the full player the sheet lives in the player, so it also shows in fullscreen.
+  const sheetHome = useRef('root');
+  if (sources) sheetHome.current = sources.replace && play && mode === 'full' ? 'dock' : 'root';
+  const sourcesSheet = <SourcesSheet ctx={ctx} req={sources} onClose={() => setSources(null)} />;
 
   const top = stack[stack.length - 1];
   let page;
@@ -311,14 +330,16 @@ export default function App() {
             onChange={() => roomRef.current?.playbackChanged()}
             onEnded={() => { bump(); if (roomRef.current?.isHost && roomRef.current.queue.length) toast('Vídeo concluído. Escolha o próximo na fila.', 'info'); }}
             onError={toast}
+            onSettings={(patch) => { store.setSettings(patch); }}
             onClose={closePlayer}
             onExpand={expandPlayer}
             onCollapse={collapsePlayer}
-            onSources={play.sel.source.ytId ? null : () => {
+            onSources={play.sel.source.ytId || play.sel.media.directUrl || following ? null : (filter) => {
               const meta = metas[play.sel.media.id] || play.sel.media;
-              setSources({ meta, videoId: play.sel.videoId, label: episodeOf(play.sel.videoId)?.label, replace: true });
+              setSources({ meta, videoId: play.sel.videoId, label: episodeOf(play.sel.videoId)?.label, replace: true, current: play.sel.source, filter });
             }}
           />
+          {sheetHome.current === 'dock' && sourcesSheet}
         </div>
       )}
 
@@ -346,7 +367,7 @@ export default function App() {
         </div>
       )}
 
-      <SourcesSheet ctx={ctx} req={sources} onClose={() => setSources(null)} />
+      {sheetHome.current !== 'dock' && sourcesSheet}
       <Toasts items={toasts} />
       {intro && <Intro onDone={() => { sessionStorage.setItem('wx.intro', '1'); setIntro(false); }} />}
     </div>

@@ -1,4 +1,4 @@
-import { streamUrl } from '../core.js';
+import { streamUrl, fetchJson, addonResource, addonSupports, videoIdFor } from '../core.js';
 
 export const LANGS = {
   por: 'Português', pt: 'Português', pob: 'Português (BR)', 'pt-br': 'Português (BR)', ptbr: 'Português (BR)', pb: 'Português (BR)',
@@ -8,6 +8,67 @@ export const LANGS = {
 export const langLabel = (c = '') => LANGS[c.toLowerCase()] || c.toUpperCase() || 'Legenda';
 export const isPt = (c = '') => /^(por|pt|pob|pt-br|ptbr|pb)$/i.test(c);
 export const langMatches = (code, pref) => (pref === 'por' ? isPt(code) : pref === 'eng' ? /^(eng|en)$/i.test(code) : pref === 'spa' ? /^(spa|es)$/i.test(code) : false);
+
+const FAMILIES = { pt: /^(por|pt|pob|pt-br|ptbr|pb|pt_br)$/i, en: /^(eng|en)$/i, es: /^(spa|es|spn|es-419)$/i, fr: /^(fre|fra|fr)$/i, de: /^(ger|deu|de)$/i, it: /^(ita|it)$/i, ja: /^(jpn|ja)$/i };
+const FAMILY_NAMES = { pt: 'Português', en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', it: 'Italiano', ja: '日本語' };
+/** Groups language codes: pob, por and pt-br are all "pt". */
+export const langFamily = (c = '') => Object.keys(FAMILIES).find((k) => FAMILIES[k].test(c)) || String(c).toLowerCase();
+export const familyLabel = (f) => FAMILY_NAMES[f] || (f ? f.toUpperCase() : 'Outros');
+export const prefFamily = (pref) => ({ por: 'pt', eng: 'en', spa: 'es' })[pref] || '';
+const ORDER = { pt: 0, en: 1, es: 2 };
+export const familyOrder = (f) => ORDER[f] ?? (f ? 10 : 99);
+
+/** Keeps only what the player needs of each subtitle, best languages first, so history and rooms stay small. */
+export function slimSubs(list = []) {
+  const seen = new Set();
+  return list
+    .filter((s) => s && /^https:\/\//i.test(s.url || '') && !seen.has(s.url) && seen.add(s.url))
+    .map((s) => ({ id: String(s.id || s.url), url: s.url, lang: s.lang || '', ...(s.subtitleFileName || s.name ? { name: String(s.subtitleFileName || s.name).slice(0, 90) } : {}) }))
+    .sort((a, b) => familyOrder(langFamily(a.lang)) - familyOrder(langFamily(b.lang)) || (a.lang === 'pob' ? -1 : b.lang === 'pob' ? 1 : 0))
+    .slice(0, 48);
+}
+
+const OPENSUBTITLES = 'https://opensubtitles-v3.strem.io/manifest.json';
+const pathId = (id) => encodeURIComponent(id).replace(/%3A/gi, ':');
+/** Subtitles from the installed subtitle addons, plus OpenSubtitles when none of them is it. */
+export async function findSubtitles(media, videoId, profile, signal) {
+  if (!media || media.type === 'youtube' || media.directUrl) return [];
+  const vid = videoIdFor(media, videoId);
+  const imdb = String(media.imdbId || media.id || '').match(/^tt\d+/)?.[0];
+  const ep = String(vid).match(/:\d+:\d+$/)?.[0];
+  const addons = (profile?.addons || []).filter((a) => addonSupports(a, 'subtitles', media.type, vid));
+  const ask = (url) => Promise.race([fetchJson(url, signal), new Promise((_, no) => setTimeout(() => no(Error('timeout')), 12000))]);
+  const jobs = addons.map((a) => ask(addonResource(a.url, 'subtitles/' + encodeURIComponent(media.type) + '/' + pathId(vid) + '.json')));
+  if (imdb && !addons.some((a) => /opensubtitles/i.test(a.url))) {
+    jobs.push(ask(addonResource(OPENSUBTITLES, 'subtitles/' + media.type + '/' + pathId(imdb + (media.type === 'series' && ep ? ep : '')) + '.json')));
+  }
+  const all = (await Promise.allSettled(jobs)).flatMap((r) => (r.status === 'fulfilled' ? r.value?.subtitles || [] : []));
+  return slimSubs(all);
+}
+
+/** https for protocol-relative and plain http image links (iPhone blocks mixed content). */
+export const secure = (u) => {
+  if (!u) return '';
+  const s = String(u).trim();
+  if (s.startsWith('//')) return 'https:' + s;
+  if (/^http:\/\/(?!localhost|127\.|192\.168\.)/i.test(s)) return 'https://' + s.slice(7);
+  return s;
+};
+const hubId = (m) => {
+  const id = String(m?.imdbId || String(m?.id || '').split(':')[0]);
+  return /^tt\d+$/.test(id) ? id : '';
+};
+const uniq = (a) => [...new Set(a.filter(Boolean))];
+/** Poster candidates: the catalog's own, then the metahub copies (fixes covers that only appeared in the details). */
+export function posterUrls(m) {
+  const id = hubId(m);
+  return uniq([secure(m?.poster), id && `https://images.metahub.space/poster/medium/${id}/img`, id && `https://images.metahub.space/poster/small/${id}/img`, secure(m?.background)]);
+}
+/** Wide art candidates for heroes and rows. */
+export function artUrls(m) {
+  const id = hubId(m);
+  return uniq([secure(m?.background), id && `https://images.metahub.space/background/medium/${id}/img`, secure(m?.poster), id && `https://images.metahub.space/poster/medium/${id}/img`]);
+}
 
 const human = (b) => (b >= 2 ** 30 ? (b / 2 ** 30).toFixed(1) + ' GB' : (b / 2 ** 20).toFixed(0) + ' MB');
 

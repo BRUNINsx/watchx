@@ -3,7 +3,7 @@ import { streamUrl, isM3u8, loadYouTube, fmtTime, selKey } from '../core.js';
 import { Icon, Sheet, Btn, Spinner } from '../ui.jsx';
 import { loadSubtitle, cueAt, vttUrl } from './subs.js';
 import { airplaySupported, remoteSupported, handoffTargets, isIOS } from './cast.js';
-import { langLabel, langMatches, episodeOf } from '../lib/media.js';
+import { langLabel, langMatches, episodeOf, secure, findSubtitles, langFamily, familyLabel, familyOrder, prefFamily } from '../lib/media.js';
 
 // One <video> for the whole app: iOS lets an element play with sound once a tap has started it.
 let shared = null;
@@ -28,6 +28,7 @@ export function unlockVideo() {
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const SUB_PX = { P: 15, M: 19, G: 24, GG: 30 };
+const DELAYS = [-2000, -1000, -500, 0, 500, 1000, 2000];
 const YT_ERRORS = {
   2: 'Link do YouTube inválido.', 5: 'O navegador não conseguiu reproduzir este vídeo.', 100: 'Este vídeo foi removido ou é privado.',
   101: 'O canal não permite incorporar este vídeo.', 150: 'O canal não permite incorporar este vídeo.', 153: 'O YouTube não autorizou este endereço. Abra no YouTube.',
@@ -102,9 +103,16 @@ const Player = forwardRef(function Player(props, ref) {
   const [speed, setSpeed] = useState(1);
   const [ripple, setRipple] = useState(null);
   const [resumeChip, setResumeChip] = useState((props.start || 0) > 5000 && !following);
-  const [subIdx, setSubIdx] = useState(-1);
+  const [subUrl, setSubUrl] = useState('');
   const [cues, setCues] = useState([]);
   const [subErr, setSubErr] = useState('');
+  const [subLoading, setSubLoading] = useState(false);
+  const [extraSubs, setExtraSubs] = useState([]);
+  const [subsSearch, setSubsSearch] = useState('idle');
+  const [langTab, setLangTab] = useState(null);
+  const [subSize, setSubSize] = useState(settings.subSize || 'M');
+  const [subDelay, setSubDelay] = useState(0);
+  const [stallChip, setStallChip] = useState(false);
   const [airplay, setAirplay] = useState(false);
   const [remote, setRemote] = useState('disconnected');
   const [remoteOk, setRemoteOk] = useState(false);
@@ -116,6 +124,10 @@ const Player = forwardRef(function Player(props, ref) {
   const [nextIn, setNextIn] = useState(null);
   const [directUrl, setDirectUrl] = useState('');
   const subs = sel.source.subtitles || [];
+  const allSubs = useMemo(() => {
+    const seen = new Set();
+    return [...subs, ...extraSubs].filter((s) => s?.url && !seen.has(s.url) && seen.add(s.url));
+  }, [subs, extraSubs]);
 
   // ---------- media primitives ----------
   const video = () => sharedVideo();
@@ -247,7 +259,7 @@ const Player = forwardRef(function Player(props, ref) {
       v.addEventListener('loadedmetadata', onMeta);
       v.addEventListener('error', onErr);
       cleanup = () => { v.removeEventListener('loadedmetadata', onMeta); v.removeEventListener('error', onErr); };
-      v.poster = sel.media.background || sel.media.poster || '';
+      v.poster = secure(sel.media.background || sel.media.poster || '');
       if (isM3u8(sel.source.url || url) && !nativeHls) await useHls();
       else { v.src = url; v.load(); }
     })().catch((e) => fail(e?.message || 'Não foi possível abrir este vídeo.'));
@@ -330,34 +342,79 @@ const Player = forwardRef(function Player(props, ref) {
   useEffect(() => {
     setStalled(false);
     if (!loading || error || blocked) return;
-    const id = setTimeout(() => setStalled(true), 25000);
+    const id = setTimeout(() => setStalled(true), 15000);
     return () => clearTimeout(id);
   }, [loading, error, blocked, attempt, selKey(sel)]);
+  // Buffering for a while after it already played: offer another source.
+  useEffect(() => {
+    setStallChip(false);
+    if (!loading || error || blocked || !ready.current) return;
+    const id = setTimeout(() => setStallChip(true), 7000);
+    return () => clearTimeout(id);
+  }, [loading, error, blocked, selKey(sel)]);
 
   // ---------- subtitles ----------
+  const pref = settings.subLang || 'por';
+  const liveKey = useRef('');
+  const subPicked = useRef(false);
+  const searching = useRef('idle');
+  const searchSubs = useCallback(async (auto) => {
+    if (yt || searching.current !== 'idle') return;
+    const key = selKey(sel);
+    searching.current = 'loading'; setSubsSearch('loading');
+    let found = [];
+    try { found = await findSubtitles(sel.media, sel.videoId, profile); } catch {}
+    if (liveKey.current !== key) return;
+    searching.current = 'done'; setSubsSearch('done');
+    setExtraSubs(found);
+    if (auto && !subPicked.current && pref !== 'off') {
+      const m = found.find((s) => langMatches(s.lang || '', pref));
+      if (m) setSubUrl(m.url);
+    }
+  }, [selKey(sel), yt]);
   useEffect(() => {
-    const pref = settings.subLang || 'por';
-    const i = pref === 'off' ? -1 : subs.findIndex((s) => langMatches(s.lang || '', pref));
-    setSubIdx(i);
+    liveKey.current = selKey(sel);
+    subPicked.current = false; searching.current = 'idle';
+    setExtraSubs([]); setSubsSearch('idle'); setLangTab(null); setSubDelay(0);
+    const m = pref === 'off' ? null : subs.find((s) => langMatches(s.lang || '', pref));
+    setSubUrl(m?.url || '');
+    // No subtitle in your language came with the source: look for one in the background.
+    if (pref !== 'off' && !m && !yt) searchSubs(true);
   }, [selKey(sel)]);
+  const chooseSub = (url) => { subPicked.current = true; setSubErr(''); setSubUrl(url); };
   useEffect(() => {
-    setCues([]); setSubErr('');
-    if (subIdx < 0 || !subs[subIdx]) return;
+    setCues([]); setSubErr(''); setSubLoading(false);
+    const s = allSubs.find((x) => x.url === subUrl);
+    if (!subUrl || !s) return;
     const ac = new AbortController();
-    loadSubtitle(subs[subIdx].url, ac.signal).then((c) => {
+    setSubLoading(true);
+    loadSubtitle(s.url, ac.signal).then((c) => {
+      setSubLoading(false);
+      if (!c.length) throw Error('vazia');
       setCues(c);
-      if (!yt && c.length) {
+      if (!yt) {
         const v = video();
         v.querySelectorAll('track').forEach((t) => t.remove());
         const t = document.createElement('track');
-        t.kind = 'subtitles'; t.label = langLabel(subs[subIdx].lang); t.srclang = (subs[subIdx].lang || 'und').slice(0, 3); t.src = vttUrl(c);
+        t.kind = 'subtitles'; t.label = langLabel(s.lang); t.srclang = (s.lang || 'und').slice(0, 3); t.src = vttUrl(c);
         v.appendChild(t);
         setTimeout(() => t.track && (t.track.mode = 'hidden'), 0);
       }
-    }).catch((e) => { if (!ac.signal.aborted) setSubErr('Não foi possível carregar essa legenda no navegador.'); });
+    }).catch(() => {
+      if (ac.signal.aborted) return;
+      setSubLoading(false);
+      setSubErr('Essa legenda não abriu. Escolha outra.');
+      if (subPicked.current) p.current.onError?.('Essa legenda não abriu. Escolha outra.');
+      setSubUrl('');
+    });
     return () => ac.abort();
-  }, [subIdx, selKey(sel)]);
-  const subText = useMemo(() => (cues.length ? cueAt(cues, pos) : ''), [cues, pos]);
+  }, [subUrl, selKey(sel)]);
+  const subText = useMemo(() => (cues.length ? cueAt(cues, pos - subDelay) : ''), [cues, pos, subDelay]);
+  const fams = useMemo(() => [...new Set(allSubs.map((s) => langFamily(s.lang)))].sort((a, b) => familyOrder(a) - familyOrder(b)), [allSubs]);
+  const tab = langTab ?? (fams.includes(prefFamily(pref)) ? prefFamily(pref) : 'all');
+  const listed = tab === 'all' ? allSubs : allSubs.filter((s) => langFamily(s.lang) === tab);
+  const openTracks = () => { setMenu('tracks'); if (subsSearch === 'idle') searchSubs(false); };
+  const openSources = (filter) => { setMenu(null); setStallChip(false); p.current.onSources?.(filter); };
 
   // ---------- chrome visibility ----------
   const poke = useCallback(() => setUi(true), []);
@@ -439,7 +496,7 @@ const Player = forwardRef(function Player(props, ref) {
   const chooseAudio = (i) => {
     if (hls.current) hls.current.audioTrack = i;
     else { const t = video().audioTracks; if (t) for (let j = 0; j < t.length; j++) t[j].enabled = j === i; }
-    setAudio(i); setMenu(null);
+    setAudio(i);
   };
 
   // Next episode countdown after the end.
@@ -460,7 +517,7 @@ const Player = forwardRef(function Player(props, ref) {
   const subtitle = [ep?.label, sel.source.ytId ? 'YouTube' : (sel.source.name || '').split('\n')[0]].filter(Boolean).join(' · ');
   const casting = remote === 'connected' || wireless;
   const castable = !yt;
-  const subPx = (SUB_PX[settings.subSize] || 19) * (mode === 'inline' ? 0.82 : 1);
+  const subPx = (SUB_PX[subSize] || 19) * (mode === 'inline' ? 0.82 : 1);
   const showChrome = yt || ui || !playing || !!error || blocked;
 
   return (
@@ -488,7 +545,7 @@ const Player = forwardRef(function Player(props, ref) {
           {!locked && mode !== 'mini' && (
             <>
               <button className={'p-btn' + (casting ? ' on' : '')} aria-label="Transmitir" onClick={() => { setCastOpen(true); setMenu(null); }}><Icon name="cast" /></button>
-              {!yt && subs.length > 0 && <button className={'p-btn' + (subIdx >= 0 ? ' on' : '')} aria-label="Legendas" onClick={() => setMenu(menu === 'subs' ? null : 'subs')}><Icon name="cc" /></button>}
+              {!yt && <button className={'p-btn' + (subUrl ? ' on' : '')} aria-label="Áudio e legendas" data-test="cc-btn" onClick={() => (menu === 'tracks' ? setMenu(null) : openTracks())}><Icon name="cc" /></button>}
               {canPip && <button className="p-btn p-hide-inline" aria-label="Picture-in-picture" onClick={pip}><Icon name="pip" /></button>}
               {!yt && <button className="p-btn" aria-label="Mais opções" onClick={() => setMenu(menu === 'more' ? null : 'more')}><Icon name="more" /></button>}
             </>
@@ -503,7 +560,7 @@ const Player = forwardRef(function Player(props, ref) {
             {!following && <button className="p-skip" aria-label={'Voltar ' + (settings.skip || 10) + ' segundos'} onClick={() => { seek(Math.max(0, now() - skip)); poke(); }}><Icon name="replay" size={30} /><small>{settings.skip || 10}</small></button>}
             <button className="p-play" aria-label={playing ? 'Pausar' : 'Reproduzir'} disabled={following} style={following ? { opacity: 0.85 } : null}
               onClick={() => { if (following) return; isPlaying() ? pause() : play(); poke(); }}>
-              <Icon name={playing ? 'pause' : 'play'} size={28} />
+              {loading ? <Spinner /> : <Icon name={playing ? 'pause' : 'play'} size={28} />}
             </button>
             {!following && <button className="p-skip fwd" aria-label={'Avançar ' + (settings.skip || 10) + ' segundos'} onClick={() => { seek(now() + skip); poke(); }}><Icon name="fwd" size={30} /><small>{settings.skip || 10}</small></button>}
           </div>
@@ -512,6 +569,11 @@ const Player = forwardRef(function Player(props, ref) {
         {resumeChip && !yt && !error && (
           <div className="p-resume">
             <button className="p-chip" onClick={() => { seek(0); setResumeChip(false); }}><Icon name="replay" size={15} />Continuando de {fmtTime(props.start || 0)} · <b>Do início</b></button>
+          </div>
+        )}
+        {stallChip && !error && p.current.onSources && (
+          <div className="p-stall">
+            <button className="p-chip" data-test="stall-chip" onClick={() => openSources()}><Icon name="layers" size={15} />Travando? <b>Trocar fonte</b></button>
           </div>
         )}
         {following && !error && (
@@ -528,6 +590,7 @@ const Player = forwardRef(function Player(props, ref) {
                 <>
                   <button className="txt" onClick={() => setMenu(menu === 'speed' ? null : 'speed')} disabled={following}>{speed}x</button>
                   <button className="p-btn p-hide-inline" aria-label="Ajustar à tela" onClick={() => setFill(!fill)}><Icon name="aspect" size={19} /></button>
+                  {p.current.onSources && <button className="txt" data-test="sources-btn" onClick={() => openSources()}><Icon name="layers" size={16} />Fontes</button>}
                   <div className="grow" />
                   {next && !following && <button className="txt" onClick={() => next.go()}><Icon name="next" size={16} />Próximo</button>}
                   {mode === 'inline'
@@ -542,18 +605,6 @@ const Player = forwardRef(function Player(props, ref) {
           <div style={{ position: 'absolute', right: 8, bottom: 52 }}><button className="p-btn" aria-label="Tela cheia" onClick={() => p.current.onExpand?.()}><Icon name="expand" size={19} /></button></div>
         )}
 
-        {menu === 'subs' && (
-          <div className="p-menu" onPointerUp={(e) => e.stopPropagation()}>
-            <h4>Legendas</h4>
-            <button className={subIdx < 0 ? 'on' : ''} onClick={() => { setSubIdx(-1); setMenu(null); }}><span className="grow">Desligada</span>{subIdx < 0 && <Icon name="check" size={17} />}</button>
-            {subs.map((s, i) => (
-              <button key={s.id || s.url} className={subIdx === i ? 'on' : ''} onClick={() => { setSubIdx(i); setMenu(null); }}>
-                <span className="grow">{langLabel(s.lang)} <span className="faint small">#{i + 1}</span></span>{subIdx === i && <Icon name="check" size={17} />}
-              </button>
-            ))}
-            {subErr && <p className="small" style={{ color: 'var(--danger)', margin: '6px 12px' }}>{subErr}</p>}
-          </div>
-        )}
         {menu === 'speed' && (
           <div className="p-menu" style={{ top: 'auto', bottom: 'calc(var(--sab) + 60px)', left: 'calc(var(--sal) + 10px)', right: 'auto', width: 200 }} onPointerUp={(e) => e.stopPropagation()}>
             <h4>Velocidade</h4>
@@ -569,26 +620,27 @@ const Player = forwardRef(function Player(props, ref) {
                 {[...levels].sort((a, b) => b.h - a.h).map((l) => <button key={l.i} className={level === l.i ? 'on' : ''} onClick={() => chooseLevel(l.i)}><span className="grow">{l.h ? l.h + 'p' : Math.round(l.br / 1000) + ' kbps'}</span>{level === l.i && <Icon name="check" size={17} />}</button>)}
               </>
             )}
-            {audios.length > 1 && (
-              <>
-                <h4>Áudio</h4>
-                {audios.map((a) => <button key={a.i} className={audio === a.i ? 'on' : ''} onClick={() => chooseAudio(a.i)}><span className="grow">{a.name}</span>{audio === a.i && <Icon name="check" size={17} />}</button>)}
-              </>
-            )}
             <h4>Vídeo</h4>
+            <button onClick={openTracks}><Icon name="cc" size={18} /><span className="grow">Áudio e legendas</span></button>
             <button onClick={() => { setFill(!fill); setMenu(null); }}><Icon name="aspect" size={18} /><span className="grow">{fill ? 'Mostrar inteiro' : 'Preencher a tela'}</span></button>
             {isIOS && video().webkitEnterFullscreen && <button onClick={() => { setMenu(null); video().webkitEnterFullscreen(); }}><Icon name="expand" size={18} /><span className="grow">Tela cheia do iPhone</span></button>}
-            {p.current.onSources && !inRoom && <button onClick={() => { setMenu(null); p.current.onSources(); }}><Icon name="layers" size={18} /><span className="grow">Outras fontes</span></button>}
+            {p.current.onSources && <button onClick={() => openSources()}><Icon name="layers" size={18} /><span className="grow">Trocar de fonte</span></button>}
           </div>
         )}
       </div>
 
       <div className="p-center">
-        {loading && !error && !blocked && (
+        {loading && !error && !blocked && (!ready.current || stalled || following || locked || !showChrome) && (
           <div className="p-msg">
             <Spinner />
-            <b style={{ fontSize: 14 }}>{stalled ? 'O servidor de vídeo está demorando…' : sel.source.infoHash ? 'Conectando ao torrent…' : 'Preparando seu vídeo…'}</b>
-            {stalled && <Btn kind="secondary" size="sm" icon="refresh" onClick={() => setAttempt((a) => a + 1)}>Tentar de novo</Btn>}
+            <b style={{ fontSize: 14 }}>{stalled ? 'O servidor de vídeo está demorando…' : ready.current ? 'Carregando…' : sel.source.infoHash ? 'Conectando ao torrent…' : 'Preparando seu vídeo…'}</b>
+            {stalled && <p className="small" style={{ margin: 0, maxWidth: 300 }}>{sel.source.infoHash ? 'Poucas pessoas compartilhando esse torrent. Outra fonte pode abrir mais rápido.' : 'Essa fonte está lenta. Tente de novo ou escolha outra.'}</p>}
+            {stalled && (
+              <div className="row wrap" style={{ justifyContent: 'center', pointerEvents: 'auto' }}>
+                <Btn kind="secondary" size="sm" icon="refresh" onClick={() => setAttempt((a) => a + 1)}>Tentar de novo</Btn>
+                {p.current.onSources && <Btn size="sm" icon="layers" data-test="slow-switch" onClick={() => openSources()}>Trocar fonte</Btn>}
+              </div>
+            )}
           </div>
         )}
         {blocked && !error && (
@@ -602,9 +654,10 @@ const Player = forwardRef(function Player(props, ref) {
             <div className="ib"><Icon name="info" size={24} /></div>
             <b>Vamos tentar outra fonte?</b>
             <p>{error}</p>
+            {following && <p className="small" style={{ marginTop: -4 }}>Peça ao anfitrião para trocar a fonte da sala.</p>}
             <div className="row wrap" style={{ justifyContent: 'center' }}>
               <Btn size="sm" icon="refresh" onClick={() => setAttempt((a) => a + 1)}>Tentar de novo</Btn>
-              {p.current.onSources && !following && <Btn size="sm" kind="secondary" icon="layers" onClick={() => p.current.onSources()}>Outras fontes</Btn>}
+              {p.current.onSources && <Btn size="sm" kind="secondary" icon="layers" onClick={() => openSources()}>Outras fontes</Btn>}
               {yt && <a className="btn secondary sm" target="_blank" rel="noopener noreferrer" href={'https://www.youtube.com/watch?v=' + (sel.source.ytId || sel.media.id)}>Abrir no YouTube</a>}
               {!yt && directUrl && <Btn size="sm" kind="secondary" icon="openext" onClick={() => setCastOpen(true)}>Abrir em outro app</Btn>}
             </div>
@@ -619,6 +672,60 @@ const Player = forwardRef(function Player(props, ref) {
           </div>
         )}
       </div>
+
+      <Sheet open={menu === 'tracks'} onClose={() => setMenu(null)} title="Áudio e legendas">
+        <div className="tracks" data-test="tracks-sheet" onPointerUp={(e) => e.stopPropagation()}>
+          <h4>Idioma do áudio</h4>
+          {audios.length > 1 ? (
+            <div className="chips">
+              {audios.map((a) => <button key={a.i} className={'chip' + (audio === a.i ? ' on' : '')} onClick={() => chooseAudio(a.i)}>{a.name}</button>)}
+            </div>
+          ) : (
+            <p className="muted small" style={{ margin: '0 2px 8px' }}>Esta fonte tem um só idioma de áudio.</p>
+          )}
+          {p.current.onSources && (
+            <button className="item" data-test="dub-sources" onClick={() => openSources('pt')}>
+              <span className="ico"><Icon name="layers" /></span>
+              <span className="grow"><b className="h3">Quer outro idioma?</b><div className="muted small">Ver fontes dubladas em português</div></span>
+              <Icon name="arrow" size={18} />
+            </button>
+          )}
+
+          <h4>Legendas</h4>
+          {fams.length > 1 && (
+            <div className="chips">
+              <button className={'chip' + (tab === 'all' ? ' on' : '')} onClick={() => setLangTab('all')}>Todas</button>
+              {fams.map((f) => <button key={f} className={'chip' + (tab === f ? ' on' : '')} onClick={() => setLangTab(f)}>{familyLabel(f)}</button>)}
+            </div>
+          )}
+          <div className="list">
+            <button className={'item' + (!subUrl ? ' on' : '')} onClick={() => chooseSub('')}>
+              <span className="grow"><b className="h3">Desligada</b></span>{!subUrl && <Icon name="check" size={18} color="var(--mint)" />}
+            </button>
+            {listed.map((s) => (
+              <button key={s.url} className={'item' + (subUrl === s.url ? ' on' : '')} onClick={() => chooseSub(s.url)}>
+                <span className="grow" style={{ minWidth: 0 }}>
+                  <b className="h3">{langLabel(s.lang)}</b>
+                  {s.name && <div className="muted small clamp1">{s.name}</div>}
+                </span>
+                {subUrl === s.url && (subLoading ? <Spinner /> : <Icon name="check" size={18} color="var(--mint)" />)}
+              </button>
+            ))}
+          </div>
+          {subsSearch === 'loading' && <div className="row muted small" style={{ margin: '10px 4px' }}><Spinner />Buscando mais legendas…</div>}
+          {subsSearch === 'done' && !allSubs.length && <p className="muted small" style={{ margin: '10px 4px' }}>Nenhuma legenda encontrada para este vídeo.</p>}
+          {subErr && <p className="small" style={{ color: 'var(--danger)', margin: '8px 4px' }}>{subErr}</p>}
+
+          <h4>Tamanho da legenda</h4>
+          <div className="chips">
+            {Object.keys(SUB_PX).map((k) => <button key={k} className={'chip' + (subSize === k ? ' on' : '')} onClick={() => { setSubSize(k); p.current.onSettings?.({ subSize: k }); }}>{k}</button>)}
+          </div>
+          <h4>Sincronia da legenda</h4>
+          <div className="chips">
+            {DELAYS.map((d) => <button key={d} className={'chip' + (subDelay === d ? ' on' : '')} onClick={() => setSubDelay(d)}>{d === 0 ? 'Normal' : (d > 0 ? '+' : '') + d / 1000 + 's'}</button>)}
+          </div>
+        </div>
+      </Sheet>
 
       <CastSheet open={castOpen} onClose={() => setCastOpen(false)} yt={yt} sel={sel} url={directUrl} castable={castable}
         airplay={airplay} remoteOk={remoteOk} remote={remote} wireless={wireless} usingHls={!!hls.current} onError={props.onError} />

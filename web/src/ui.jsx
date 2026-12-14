@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ICONS, FILLED } from './icons.js';
+import { posterUrls } from './lib/media.js';
 
 export const LOGO_PATH =
   'M39 164 C36 139 49 90 62 65 C68 51 80 47 92 58 L124 90 C131 97 139 97 146 90 L180 56 C192 47 205 51 211 65 C224 99 231 140 229 165 C239 173 249 183 244 191 C240 198 226 197 217 197 C195 219 168 227 135 227 C101 227 73 219 51 198 C34 199 17 198 18 187 C19 179 27 171 39 164 Z M76 137 C86 125 99 121 111 126 C121 130 125 136 136 136 C148 136 154 128 165 126 C180 121 192 126 201 140 C211 155 214 172 203 186 C190 202 163 204 136 204 C108 204 84 201 72 188 C59 174 62 152 76 137 Z M112 163 C112 176 107 184 100 184 C93 184 88 176 88 163 C88 150 93 142 100 142 C107 142 112 150 112 163 Z M158 146 C153 142 148 145 148 151 L148 176 C148 181 152 184 157 181 L174 169 C179 166 179 161 174 158 Z M136 7 C134 25 131 29 116 32 C131 35 134 39 136 57 C138 39 141 35 156 32 C141 29 138 25 136 7 Z';
@@ -101,15 +102,29 @@ export function Empty({ icon = 'info', title, text, children }) {
   );
 }
 
-export function Img({ src, alt = '', className = '', fallback = 'film' }) {
-  const [state, setState] = useState(src ? 'loading' : 'error');
-  useEffect(() => setState(src ? 'loading' : 'error'), [src]);
+/** Image with a retry and fallbacks: src may be one URL or a list of candidates, tried in order. */
+export function Img({ src, alt = '', className = '', fallback = 'film', bare = false, eager = false, style }) {
+  const list = (Array.isArray(src) ? src : [src]).filter(Boolean);
+  const sig = list.join('|');
+  const [at, setAt] = useState({ i: 0, retry: 0 });
+  const [state, setState] = useState(list.length ? 'loading' : 'error');
+  useEffect(() => { setAt({ i: 0, retry: 0 }); setState(list.length ? 'loading' : 'error'); }, [sig]);
+  const timer = useRef();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const url = list[at.i];
+  const failed = () => {
+    // First miss on a candidate: wait and ask again (metahub renders new posters on demand), then move on.
+    if (at.retry === 0) { timer.current = setTimeout(() => setAt((a) => ({ ...a, retry: 1 })), 1400); return; }
+    if (at.i + 1 < list.length) setAt({ i: at.i + 1, retry: 0 });
+    else setState('error');
+  };
+  const shownUrl = url && at.retry ? url + (url.includes('?') ? '&' : '?') + 'r=1' : url;
   return (
     <>
-      {state !== 'ok' && <span className="ph"><Icon name={fallback} size={26} /></span>}
-      {src && state !== 'error' && (
-        <img src={src} alt={alt} loading="lazy" decoding="async" className={(state === 'ok' ? 'ok ' : '') + className}
-          onLoad={() => setState('ok')} onError={() => setState('error')} referrerPolicy="no-referrer" />
+      {!bare && state !== 'ok' && <span className="ph"><Icon name={fallback} size={26} /></span>}
+      {url && state !== 'error' && (
+        <img key={shownUrl} src={shownUrl} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" style={style} className={(state === 'ok' ? 'ok ' : '') + className}
+          onLoad={() => setState('ok')} onError={failed} referrerPolicy="no-referrer" />
       )}
     </>
   );
@@ -120,7 +135,7 @@ export function Poster({ meta, onClick, progress }) {
   return (
     <button className="poster" onClick={() => onClick(meta)}>
       <div className="art">
-        <Img src={meta.poster} alt={meta.name} />
+        <Img src={posterUrls(meta)} alt={meta.name} />
         {meta.imdbRating && <span className="tag gold rate">★ {meta.imdbRating}</span>}
         {progress > 0 && <div className="pbar"><i style={{ width: Math.min(100, progress * 100) + '%' }} /></div>}
       </div>

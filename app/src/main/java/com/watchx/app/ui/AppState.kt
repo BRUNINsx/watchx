@@ -105,6 +105,10 @@ class AppState(val player: PlayerController, val call: CallManager) {
     val explore by lazy { com.watchx.app.ui.screens.ExploreModel(this) }
     val youtube by lazy { com.watchx.app.ui.screens.YoutubeModel(this) }
 
+    /** Test hook: when set, source sheets show this instead of asking the addons. */
+    @androidx.annotation.VisibleForTesting
+    var debugStreams: com.watchx.app.core.StreamResult? = null
+
     val route get() = stack.last()
     val profile: Profile? get() = store.profile
 
@@ -112,6 +116,7 @@ class AppState(val player: PlayerController, val call: CallManager) {
         player.onProgress = { sel, pos, dur -> store.progress(sel, pos, dur) }
         player.onUserChange = { if (room.state.value.isHost) room.playbackChanged() }
         player.onEnded = { onEnded() }
+        player.onNotice = { msg -> scope.launch { toast(msg) } }
         room.localPlayback = { sel ->
             val cur = player.ui.value.selection
             if (sel != null && cur != null && sel.key == cur.key) player.positionNow() to player.isPlayingNow() else null
@@ -206,6 +211,40 @@ class AppState(val player: PlayerController, val call: CallManager) {
         val s = profile?.settings ?: com.watchx.app.core.Settings()
         player.load(sel, pos, true, s, meta = meta)
         navigate(Route.Player)
+    }
+
+    /**
+     * Swap the source of what is playing and continue from the same point. In a room only the host can, and the
+     * new source goes to everyone.
+     */
+    fun switchSource(sel: Selection, meta: Meta?) {
+        val rs = room.state.value
+        if (rs.active && !rs.isHost) { toast("Só o anfitrião troca a fonte da sala."); return }
+        val cur = player.ui.value
+        val here = player.positionNow()
+        val pos = if (here > 1000 && cur.selection?.videoId == sel.videoId) here else resumeFor(sel)
+        if (rs.active) {
+            room.choose(sel, pos)
+            toast("Fonte trocada para toda a sala.", ToastKind.Success)
+            return
+        }
+        val s = profile?.settings ?: com.watchx.app.core.Settings()
+        player.load(sel, pos, true, s, meta = meta ?: cur.meta)
+        if (route != Route.Player) navigate(Route.Player)
+        toast("Trocando de fonte…")
+    }
+
+    /** Ask the subtitle addons (and OpenSubtitles) for more subtitles for what is playing. */
+    fun findSubtitles() {
+        val ui = player.ui.value
+        val sel = ui.selection ?: return
+        val p = profile ?: return
+        if (ui.subsSearching || sel.media.isYoutube) return
+        player.setSubsSearching()
+        scope.launch {
+            val found = runCatching { stremio.subtitles(ui.meta ?: sel.media, sel.videoId, p.addons) }.getOrDefault(emptyList())
+            if (player.ui.value.selection?.key == sel.key) player.addSubtitleOptions(found.mapNotNull { com.watchx.app.core.SubtitleInfo.from(it) })
+        }
     }
 
     /** Open a room (if needed) with this selection already on screen. */
