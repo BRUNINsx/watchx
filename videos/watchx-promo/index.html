@@ -1,0 +1,379 @@
+<!doctype html>
+<html
+  lang="pt-BR"
+  data-composition-variables='[{"id":"hook","type":"string","label":"Legenda (gancho)","default":"Isso levou só 30 minutos com o Claude 😳"}]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Manrope";
+        src: url("assets/fonts/manrope.ttf") format("truetype");
+        font-weight: 200 800;
+      }
+      @font-face {
+        font-family: "Noto Color Emoji";
+        src: url("assets/fonts/NotoColorEmoji.ttf") format("truetype");
+      }
+      :root {
+        --ground: #050407;
+        --ink: #f5f5fc;
+        --muted: #9fa4bb;
+        --faint: #6d6880;
+        --primary: #9c74ff;
+        --violet: #b394ff;
+        --lav: #c2b4ff;
+        --panel: #15121c;
+        --surface: #1b1724;
+        --raised: #241d30;
+        --line: #2e2540;
+        --font-display: "Manrope", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: var(--font-display); color: var(--ink); }
+
+      /* ---------- the room ---------- */
+      #room { position: absolute; inset: 0; transform-origin: 50% 52%; }
+      #wall {
+        position: absolute; inset: 0 0 560px 0;
+        background:
+          linear-gradient(180deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.15) 22%, rgba(0,0,0,.25) 70%, rgba(0,0,0,.7) 100%),
+          repeating-linear-gradient(90deg, #17110c 0 34px, #2a1e14 34px 40px, #1f160f 40px 74px, #070504 74px 86px);
+      }
+      #ceiling { position: absolute; left: 0; right: 0; top: 0; height: 150px; background: linear-gradient(180deg, #0c0a08, rgba(12,10,8,0)); }
+      #tv-glow {
+        position: absolute; left: -160px; top: 420px; width: 1400px; height: 980px;
+        background: radial-gradient(ellipse at 50% 50%, rgba(156,116,255,.42) 0%, rgba(156,116,255,.12) 38%, rgba(0,0,0,0) 68%);
+        mix-blend-mode: screen;
+      }
+      #desk {
+        position: absolute; left: 0; right: 0; top: 1360px; bottom: 0;
+        background: linear-gradient(180deg, #0f0c0a 0%, #060505 40%, #020202 100%);
+      }
+      #desk-edge { position: absolute; left: 0; right: 0; top: 1360px; height: 3px; background: rgba(194,180,255,.10); }
+      #desk-wash {
+        position: absolute; left: 0; right: 0; top: 1360px; height: 420px;
+        background: radial-gradient(ellipse at 52% 0%, rgba(156,116,255,.20), rgba(0,0,0,0) 60%);
+      }
+
+      /* TV */
+      #tv { position: absolute; left: 36px; top: 600px; width: 1008px; height: 576px; background: #050505; border-radius: 8px; box-shadow: 0 30px 80px rgba(0,0,0,.8), 0 0 0 2px #121014; }
+      #screen { position: absolute; left: 10px; top: 10px; width: 988px; height: 556px; overflow: hidden; background: #08070b; border-radius: 2px; }
+      #screen-ui { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+      #screen-glare { position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.045) 0%, rgba(255,255,255,0) 35%); pointer-events: none; }
+      #tv-stand { position: absolute; left: 470px; top: 1176px; width: 140px; height: 184px; background: linear-gradient(180deg,#0a090b,#030303); }
+
+      /* laptop */
+      #laptop { position: absolute; left: 190px; top: 1395px; width: 560px; }
+      #lap-lid { width: 560px; height: 330px; background: #0b0a0d; border-radius: 12px 12px 0 0; padding: 12px; box-shadow: 0 0 0 2px #16141a; }
+      #lap-screen { width: 100%; height: 100%; background: #0d0c10; border-radius: 4px; overflow: hidden; position: relative; }
+      #lap-base { width: 640px; height: 20px; margin-left: -40px; background: linear-gradient(180deg,#1b191f,#0a090b); border-radius: 0 0 14px 14px; }
+      .lap-row { position: absolute; left: 22px; right: 22px; height: 22px; border-radius: 6px; background: var(--raised); }
+      #lap-logo { position: absolute; right: 26px; top: 30px; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; }
+      #lap-logo img { width: 28px; height: 28px; }
+
+      /* orb lamp */
+      #orb {
+        position: absolute; left: 820px; top: 1420px; width: 220px; height: 220px; border-radius: 50%;
+        background: radial-gradient(circle at 40% 35%, #efe6ff 0%, #c2b4ff 22%, #9c74ff 55%, #5b3bb8 100%);
+        box-shadow: 0 0 90px 30px rgba(156,116,255,.45), 0 0 220px 80px rgba(156,116,255,.18);
+      }
+      #orb-reflect {
+        position: absolute; left: 760px; top: 1650px; width: 340px; height: 90px; border-radius: 50%;
+        background: radial-gradient(ellipse, rgba(156,116,255,.45), rgba(156,116,255,0) 70%);
+        filter: blur(6px);
+      }
+
+      /* hook caption (TikTok-style text) */
+      #hook-wrap { position: absolute; left: 60px; top: 1232px; width: 560px; text-align: center; }
+      #hook {
+        font-family: "Manrope", "Noto Color Emoji", sans-serif; font-weight: 700; font-size: 44px; line-height: 1.18;
+        color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.85);
+      }
+
+      #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 45%, rgba(0,0,0,.65) 100%); pointer-events: none; }
+
+      /* ---------- the app on the TV (designed at 1280x720) ---------- */
+      .layer { position: absolute; inset: 0; opacity: 0; }
+      #cam { position: absolute; inset: 0; transform-origin: 50% 50%; }
+
+      /* layer A: home */
+      #ui-top { position: absolute; left: 70px; top: 120px; display: flex; align-items: center; gap: 18px; }
+      #ui-top img { width: 46px; height: 46px; }
+      .pill { position: relative; padding: 10px 26px; border-radius: 999px; font-weight: 700; font-size: 22px; color: #fff; background: #231d2e; border: 2px solid transparent; }
+      #pill-hl { position: absolute; left: 0; top: 0; height: 48px; border-radius: 999px; background: var(--primary); box-shadow: 0 0 30px rgba(156,116,255,.6); }
+      #pills { position: relative; display: flex; gap: 14px; }
+      #pills .pill { background: transparent; border-color: #3a3049; z-index: 1; }
+      #home-grid { position: absolute; left: 70px; top: 220px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 40px; width: 1140px; }
+      .tile { display: flex; align-items: center; gap: 22px; font-weight: 700; font-size: 26px; }
+      .poster { width: 96px; height: 96px; border-radius: 12px; flex: none; }
+
+      /* layer B: friends live */
+      .card { position: absolute; background: linear-gradient(180deg, #1d1828, #141119); border: 2px solid #2e2540; border-radius: 26px; }
+      #live-card { left: 70px; top: 120px; width: 1140px; height: 230px; }
+      #live-tag { position: absolute; left: 40px; top: 34px; font-size: 20px; font-weight: 800; letter-spacing: .12em; color: var(--violet); }
+      #live-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #8ddcc4; margin-right: 10px; box-shadow: 0 0 12px #8ddcc4; }
+      #online { position: absolute; right: 40px; top: 34px; font-size: 22px; font-weight: 700; color: var(--muted); }
+      #avatars { position: absolute; left: 40px; top: 96px; display: flex; }
+      .av { width: 92px; height: 92px; border-radius: 50%; border: 4px solid #17131e; margin-right: -22px; display: grid; place-items: center; font-weight: 800; font-size: 34px; color: #170e29; }
+      #more { width: 92px; height: 92px; border-radius: 50%; border: 4px solid #17131e; background: #2a2236; display: grid; place-items: center; font-weight: 800; font-size: 28px; color: var(--lav); }
+
+      /* layer C: friend list + reactions */
+      .friend { position: absolute; left: 140px; width: 1000px; height: 120px; display: flex; align-items: center; gap: 26px; }
+      .friend .av { margin-right: 0; position: relative; }
+      .friend .on { position: absolute; right: 2px; bottom: 2px; width: 22px; height: 22px; border-radius: 50%; background: #8ddcc4; border: 4px solid #0d0c10; }
+      .fname { font-size: 30px; font-weight: 800; }
+      .fwhat { font-size: 22px; color: var(--muted); font-weight: 600; }
+      .chev { margin-left: auto; width: 40px; height: 40px; border-right: 4px solid var(--muted); border-bottom: 4px solid var(--muted); transform: rotate(45deg) scale(.5); }
+      #react-panel { left: 140px; top: 390px; width: 1000px; height: 280px; }
+      #reacts { position: absolute; left: 40px; top: 36px; display: flex; gap: 16px; }
+      .rc { padding: 10px 20px; border-radius: 999px; background: #2a2236; font-family: "Noto Color Emoji", "Manrope"; font-size: 24px; font-weight: 800; color: var(--ink); }
+      .rc b { font-family: "Manrope"; margin-left: 6px; }
+      .cm { position: absolute; left: 40px; display: flex; gap: 16px; align-items: center; font-size: 22px; font-weight: 600; color: var(--muted); }
+      .cm strong { color: var(--ink); font-weight: 800; }
+      .cm .mini { width: 40px; height: 40px; border-radius: 50%; }
+
+      /* layer D: comment input */
+      #input { left: 120px; top: 300px; width: 1040px; height: 130px; border-radius: 70px; }
+      #typed { position: absolute; left: 60px; top: 0; line-height: 126px; font-size: 40px; font-weight: 700; white-space: nowrap; }
+      #caret { display: inline-block; width: 4px; height: 44px; background: var(--violet); vertical-align: middle; margin-left: 4px; }
+      #send { position: absolute; right: 18px; top: 13px; width: 100px; height: 100px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 40px rgba(156,116,255,.8); display: grid; place-items: center; }
+      #send svg { width: 46px; height: 46px; }
+
+      /* layer E/F/G: kinetic lines */
+      .kin { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 22px; font-size: 64px; font-weight: 800; letter-spacing: -.02em; }
+      .kin .w { display: inline-block; }
+      .acc { color: var(--violet); }
+      #kin-avs { display: inline-flex; padding: 6px 14px; border-radius: 999px; border: 3px solid #3a3049; }
+      #kin-avs .av { width: 58px; height: 58px; font-size: 22px; margin-right: -14px; border-width: 3px; }
+      #kin-avs .av:last-child { margin-right: 0; }
+
+      /* layer H: logo */
+      #logo-lock { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 26px; }
+      #logo-mark { width: 150px; height: 150px; filter: drop-shadow(0 0 30px rgba(156,116,255,.7)); }
+      #logo-word-mask { overflow: hidden; }
+      #logo-word { font-size: 120px; font-weight: 800; letter-spacing: -.03em; display: inline-block; }
+      #logo-ver { font-size: 40px; font-weight: 800; color: var(--violet); vertical-align: super; margin-left: 6px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="14.5" data-width="1080" data-height="1920" data-fps="30">
+      <div id="room">
+        <div id="wall"></div>
+        <div id="ceiling"></div>
+        <div id="tv-glow"></div>
+        <div id="desk"></div>
+        <div id="desk-wash"></div>
+        <div id="desk-edge"></div>
+        <div id="tv-stand"></div>
+
+        <div id="tv">
+          <div id="screen">
+            <div id="screen-ui">
+              <div id="cam">
+                <!-- A: home -->
+                <div id="layA" class="layer">
+                  <div id="ui-top">
+                    <img src="assets/logo.svg" alt="" />
+                    <div id="pills">
+                      <div id="pill-hl"></div>
+                      <div class="pill" id="p1">Tudo</div>
+                      <div class="pill" id="p2">Amigos</div>
+                      <div class="pill" id="p3">Salas</div>
+                    </div>
+                  </div>
+                  <div id="home-grid">
+                    <div class="tile"><div class="poster" style="background:linear-gradient(135deg,#b394ff,#5b3bb8)"></div>Minha lista</div>
+                    <div class="tile"><div class="poster" style="background:linear-gradient(135deg,#8ddcc4,#2f7c69)"></div>Continuar assistindo</div>
+                    <div class="tile"><div class="poster" style="background:linear-gradient(135deg,#f0b6c6,#9b4a63)"></div>Neon Drift</div>
+                    <div class="tile"><div class="poster" style="background:linear-gradient(135deg,#e9cc91,#8a6a2b)"></div>Maré Alta</div>
+                    <div class="tile"><div class="poster" style="background:linear-gradient(135deg,#91bdfa,#2f5a9b)"></div>Órbita 9</div>
+                    <div class="tile"><div class="poster" style="background:linear-gradient(135deg,#c2b4ff,#3b2a6b)"></div>Sala da sexta</div>
+                  </div>
+                </div>
+
+                <!-- B: friends live -->
+                <div id="layB" class="layer">
+                  <div id="live-card" class="card">
+                    <div id="live-tag"><span id="live-dot"></span>AMIGOS AO VIVO</div>
+                    <div id="online">● 4 online</div>
+                    <div id="avatars">
+                      <div class="av" style="background:#c2b4ff">A</div>
+                      <div class="av" style="background:#8ddcc4">L</div>
+                      <div class="av" style="background:#f0b6c6">M</div>
+                      <div class="av" style="background:#e9cc91">J</div>
+                      <div id="more">+3</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- C: friend list + reactions -->
+                <div id="layC" class="layer">
+                  <div class="friend" id="fr1" style="top:40px">
+                    <div class="av" style="background:#c2b4ff">A<span class="on"></span></div>
+                    <div><div class="fname">Ana</div><div class="fwhat">Assistindo · Neon Drift</div></div>
+                    <div class="chev"></div>
+                  </div>
+                  <div class="friend" id="fr2" style="top:190px">
+                    <div class="av" style="background:#8ddcc4">L<span class="on"></span></div>
+                    <div><div class="fname">Leo</div><div class="fwhat">Na sala · Sala da sexta</div></div>
+                    <div class="chev" id="chev2"></div>
+                  </div>
+                  <div id="react-panel" class="card">
+                    <div id="reacts">
+                      <div class="rc" id="rc1">😂<b>12</b></div>
+                      <div class="rc" id="rc2">🔥<b>8</b></div>
+                      <div class="rc" id="rc3">❤️<b>5</b></div>
+                    </div>
+                    <div class="cm" id="cm1" style="top:120px"><div class="mini" style="background:#f0b6c6"></div><strong>Mari</strong> essa cena é perfeita</div>
+                    <div class="cm" id="cm2" style="top:190px"><div class="mini" style="background:#e9cc91"></div><strong>João</strong> volta 10s, volta!!</div>
+                  </div>
+                </div>
+
+                <!-- D: comment input -->
+                <div id="layD" class="layer">
+                  <div id="input" class="card">
+                    <div id="typed"><span id="typed-text"></span><span id="caret"></span></div>
+                    <div id="send"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6" fill="none" stroke="#170e29" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  </div>
+                </div>
+
+                <!-- E: see what your friends are watching -->
+                <div id="layE" class="layer">
+                  <div class="kin">
+                    <span class="w">Veja</span><span class="w">o</span><span class="w">que</span><span class="w">seus</span>
+                    <span class="w" id="kin-avs"><span class="av" style="background:#c2b4ff">A</span><span class="av" style="background:#8ddcc4">L</span><span class="av" style="background:#f0b6c6">M</span></span>
+                    <span class="w acc">assistem.</span>
+                  </div>
+                </div>
+                <!-- F -->
+                <div id="layF" class="layer">
+                  <div class="kin"><span class="w">E</span><span class="w acc">reaja</span><span class="w">junto</span></div>
+                </div>
+                <!-- G -->
+                <div id="layG" class="layer">
+                  <div class="kin"><span class="w">Em</span><span class="w">tempo</span><span class="w acc">real</span></div>
+                </div>
+                <!-- H: logo -->
+                <div id="layH" class="layer">
+                  <div id="logo-lock">
+                    <img id="logo-mark" src="assets/logo.svg" alt="WatchX" />
+                    <div id="logo-word-mask"><span id="logo-word">WatchX<span id="logo-ver">web</span></span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="screen-glare"></div>
+          </div>
+        </div>
+
+        <div id="laptop" data-layout-ignore>
+          <div id="lap-lid">
+            <div id="lap-screen">
+              <div id="lap-logo"><img src="assets/logo.svg" alt="" />WatchX</div>
+              <div class="lap-row" style="top:96px;width:200px;background:#2a2236"></div>
+              <div class="lap-row" style="top:140px;height:60px"></div>
+              <div class="lap-row" style="top:214px;height:26px;width:330px"></div>
+              <div class="lap-row" style="top:252px;height:26px;width:260px;background:#9c74ff;opacity:.6"></div>
+            </div>
+          </div>
+          <div id="lap-base"></div>
+        </div>
+
+        <div id="orb-reflect"></div>
+        <div id="orb"></div>
+        <div id="vignette" data-layout-ignore></div>
+      </div>
+
+      <div id="hook-wrap"><div id="hook" data-var-text="hook">Isso levou só 30 minutos com o Claude 😳</div></div>
+    </div>
+
+    <script>
+      const S = 988 / 1280;
+      gsap.set("#screen-ui", { scale: S });
+      const tl = gsap.timeline({ paused: true });
+      const show = (sel, t, d = 0.18) => tl.fromTo(sel, { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power3.out" }, t);
+      const hide = (sel, t, d = 0.15) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: d, ease: "power2.in" }, t);
+
+      // the phone holding the shot: a tiny handheld drift, no zoom
+      tl.fromTo("#room", { x: 0, y: 0, rotation: 0 }, { x: -6, y: 4, rotation: 0.25, duration: 7, ease: "sine.inOut" }, 0);
+      tl.to("#room", { x: 4, y: -3, rotation: -0.15, duration: 7, ease: "sine.inOut" }, 7);
+
+      // A — home, the active pill slides Tudo → Amigos (frame 0 already shows the UI)
+      tl.set("#layA", { opacity: 1 }, 0);
+      tl.fromTo("#pill-hl", { x: 0, width: 108 }, { x: 0, width: 108, duration: 0.01 }, 0);
+      tl.to("#pill-hl", { x: 122, width: 150, duration: 0.45, ease: "expo.out" }, 0.7);
+      tl.fromTo("#home-grid .tile", { opacity: 0.35 }, { opacity: 1, duration: 0.3, stagger: 0.06, ease: "power2.out" }, 0.05);
+      tl.fromTo("#cam", { scale: 1, x: 0, y: 0 }, { scale: 1.08, x: 40, y: 20, duration: 1.6, ease: "power2.inOut" }, 0.3);
+      hide("#layA", 1.9);
+
+      // B — friends live card grows in, camera pushes onto the avatars
+      show("#layB", 2.0);
+      tl.fromTo("#live-card", { scaleY: 0.45, transformOrigin: "50% 0%" }, { scaleY: 1, duration: 0.55, ease: "expo.out" }, 2.0);
+      tl.fromTo("#avatars > *", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.35, stagger: 0.07, ease: "power4.out" }, 2.2);
+      tl.fromTo("#cam", { scale: 1.08, x: 40, y: 20 }, { scale: 1.45, x: 260, y: 140, duration: 1.4, ease: "power2.inOut" }, 2.0);
+      hide("#layB", 3.75);
+
+      // C — friend list, Leo's row opens his reactions
+      tl.set("#cam", { scale: 1.12, x: 0, y: 40 }, 3.85);
+      show("#layC", 3.85);
+      tl.fromTo(["#fr1", "#fr2"], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.08, ease: "power4.out" }, 3.85);
+      tl.fromTo("#chev2", { rotation: 45 }, { rotation: 225, duration: 0.3, ease: "power3.inOut" }, 4.4);
+      tl.fromTo("#react-panel", { opacity: 0, scaleY: 0.2, transformOrigin: "50% 0%" }, { opacity: 1, scaleY: 1, duration: 0.5, ease: "expo.out" }, 4.45);
+      tl.fromTo(["#rc1", "#rc2", "#rc3"], { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, stagger: 0.07, ease: "back.out(1.6)" }, 4.7);
+      tl.fromTo(["#cm1", "#cm2"], { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.12, ease: "power3.out" }, 4.95);
+      tl.to("#cam", { scale: 1.3, x: 0, y: -120, duration: 1.6, ease: "power2.inOut" }, 4.4);
+      hide("#layC", 5.85);
+
+      // D — typing a reaction, then send
+      tl.set("#cam", { scale: 1.05, x: 0, y: 0 }, 5.95);
+      show("#layD", 5.95);
+      const msg = "obra-prima absoluta!";
+      const typed = { n: 0 };
+      tl.fromTo(typed, { n: 0 }, {
+        n: msg.length, duration: 1.0, ease: "none",
+        onUpdate: () => { document.getElementById("typed-text").textContent = msg.slice(0, Math.round(typed.n)); },
+      }, 6.1);
+      tl.fromTo("#caret", { opacity: 1 }, { opacity: 1, duration: 0.01 }, 6.0);
+      tl.fromTo("#send", { scale: 1 }, { scale: 0.86, duration: 0.08, ease: "power2.in" }, 7.25);
+      tl.to("#send", { scale: 1.08, duration: 0.25, ease: "back.out(2)" }, 7.33);
+      tl.to("#input", { x: -1400, duration: 0.35, ease: "power3.in" }, 7.45);
+      tl.to("#cam", { scale: 1.25, duration: 1.4, ease: "power2.inOut" }, 6.0);
+      hide("#layD", 7.75, 0.05);
+
+      // E — kinetic: word by word, blur in
+      tl.set("#cam", { scale: 1, x: 0, y: 0 }, 7.8);
+      tl.set("#layE", { opacity: 1 }, 7.8);
+      tl.fromTo("#layE .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.12, ease: "power3.out" }, 7.85);
+      hide("#layE", 9.45);
+
+      // F
+      tl.set("#layF", { opacity: 1 }, 9.6);
+      tl.fromTo("#layF .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.12, ease: "power3.out" }, 9.6);
+      hide("#layF", 10.45);
+
+      // G
+      tl.set("#layG", { opacity: 1 }, 10.6);
+      tl.fromTo("#layG .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.1, ease: "power3.out" }, 10.6);
+      hide("#layG", 11.4);
+
+      // H — mark lands, then the wordmark wipes out from behind it
+      tl.set("#layH", { opacity: 1 }, 11.55);
+      tl.fromTo("#logo-word-mask", { width: 0 }, { width: 0, duration: 0.01 }, 11.55);
+      tl.fromTo("#logo-mark", { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(1.5)" }, 11.6);
+      tl.to("#logo-word-mask", { width: 560, duration: 0.6, ease: "expo.out" }, 12.1);
+      tl.fromTo("#logo-word", { x: -60 }, { x: 0, duration: 0.6, ease: "expo.out" }, 12.1);
+
+      // the room answers the screen: brighter glow on the bright beats
+      tl.fromTo("#tv-glow", { opacity: 0.7 }, { opacity: 0.95, duration: 0.6, ease: "power2.out" }, 2.0);
+      tl.to("#tv-glow", { opacity: 0.55, duration: 0.4 }, 7.7);
+      tl.to("#tv-glow", { opacity: 1, duration: 0.5, ease: "power2.out" }, 11.6);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
