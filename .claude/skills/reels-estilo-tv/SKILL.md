@@ -54,3 +54,14 @@ ou `hyperframes <comando>` se ele estiver instalado globalmente.
   (cor ou itálico serifado).
 - Capítulos numerados (01–05) com um cartão do repositório (dono/nome, ⭐, licença) e o comando de instalação.
 - Uma única cor de destaque por vídeo. CTA final: "Comenta PALAVRA que eu te mando o passo a passo".
+
+## Variante: "tour de funcionalidades" com música (projeto `videos/watchx-features`)
+
+Vertical 1080×1920, ~47 s, um corte por compasso da música. Feito para o pedido "mostrar tudo do app, fluido, com VFX e música".
+
+- **Imagens reais do app:** grave o app web rodando (Vite em 127.0.0.1:5173) com Playwright em contexto mobile (390×844, dpr 2, `hasTouch`) e `Page.startScreencast` do CDP, depois junte os quadros com ffmpeg em 30 fps. Sala/sincronia/chat/call funcionam entre duas abas com um broker MQTT local (aedes) — reescreva o WebSocket do broker público para ele num init script. Hosts bloqueados (thumbs do YouTube, metahub live) → `ctx.route` servindo arquivos locais.
+- **Música:** `hyperframes audio <mp3> --only bpm,sections,loudness,downbeats` acha o BPM, as seções e os tempos fortes. Use a seção mais alta (o refrão/clímax), começando um compasso antes da batida forte, e corte cada cena num downbeat. `<audio data-media-start=...>` escolhe o trecho.
+- **Montagem gerada:** `build.py` lê a lista de cenas (clipe, ponto de entrada, título, palavra de destaque, transição, punch-in) e gera `index.html` a partir de `template.tpl` (o modelo não pode ter extensão .html na raiz, senão o check acha duas composições).
+- **VFX à mão (GSAP):** transições whip, whip vertical, zoom, flash + tremida de câmera, glitch (saltos em `tl.set` + faixas RGB), giro retrato↔paisagem; brilho que pulsa em cada batida; faixa de luz em cada compasso; auroras e partículas; punch-in de 1.2–1.35× (mais que isso corta a interface); títulos palavra por palavra saindo do desfocado com separação de cor; `data-motion-blur="on"` na raiz (render ~1 quadro/s).
+- **Regras que o check cobrou:** não animar `letterSpacing` (use `scaleX`); textos 2+ palavras precisam ~0.5 s + 0.3 s/palavra na tela; a última linha fica ≥ 2 s; títulos dentro de x 130–950 e y 300–1250; vídeo menor que a vaga → `tpad=stop_mode=clone` no corte.
+- **Entrega:** uma versão com música e outra muda (`ffmpeg -an`), porque o TikTok/Instagram pode silenciar música com direitos autorais; o mp3 nunca vai para o git.

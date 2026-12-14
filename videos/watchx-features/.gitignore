@@ -1,0 +1,9 @@
+.hyperframes/
+node_modules/
+# full screen recordings (66 MB) — build.py trims them into assets/shots
+assets/raw/
+# copyrighted music: keep it local, never commit
+assets/*.mp3
+watchx-features.mp4
+work-*/
+.*.hf-transaction-*/

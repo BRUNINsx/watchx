@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Manrope"; src: url("assets/fonts/manrope.ttf") format("truetype"); font-weight: 200 800; }
+      :root { --ground: #07060a; --ink: #f5f2ff; --violet: #9c74ff; --lilac: #c2b4ff; --pink: #f0b6c6; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Manrope", sans-serif; color: var(--ink); background: var(--ground); }
+
+      /* ---------- background ---------- */
+      .layer { position: absolute; inset: 0; pointer-events: none; }
+      .aur { position: absolute; border-radius: 50%; filter: blur(90px); }
+      #aur1 { width: 900px; height: 900px; left: -260px; top: 80px; background: radial-gradient(circle, rgba(156,116,255,.55), rgba(156,116,255,0) 70%); }
+      #aur2 { width: 820px; height: 820px; left: 480px; top: 900px; background: radial-gradient(circle, rgba(240,182,198,.32), rgba(240,182,198,0) 70%); }
+      #aur3 { width: 760px; height: 760px; left: 180px; top: 1350px; background: radial-gradient(circle, rgba(110,80,255,.42), rgba(110,80,255,0) 70%); }
+      #pulse { position: absolute; left: 90px; top: 520px; width: 900px; height: 1300px; border-radius: 50%;
+               background: radial-gradient(closest-side, rgba(170,140,255,.55), rgba(156,116,255,.12) 60%, rgba(156,116,255,0)); filter: blur(30px); opacity: .35; }
+      #grid { background-image: linear-gradient(rgba(194,180,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(194,180,255,.06) 1px, transparent 1px);
+              background-size: 90px 90px; -webkit-mask-image: radial-gradient(ellipse at 50% 60%, #000 20%, transparent 70%); mask-image: radial-gradient(ellipse at 50% 60%, #000 20%, transparent 70%); }
+      #sparks .spk { position: absolute; border-radius: 50%; background: #e6dcff; box-shadow: 0 0 12px 3px rgba(194,180,255,.7); opacity: .5; }
+      #streak { position: absolute; left: 0; top: -400px; width: 260px; height: 2800px; transform: rotate(18deg);
+                background: linear-gradient(90deg, rgba(255,255,255,0), rgba(214,200,255,.38), rgba(255,255,255,0)); filter: blur(14px); opacity: 0; mix-blend-mode: screen; }
+
+      /* ---------- shots ---------- */
+      #stage { position: absolute; inset: 0; }
+      .shot { position: absolute; inset: 0; opacity: 0; }
+      .shot-in { position: absolute; inset: 0; }
+      .dev { position: absolute; background: #121019; border: 2px solid rgba(194,180,255,.28); padding: 10px;
+             box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 40px 120px rgba(0,0,0,.65), 0 0 90px rgba(156,116,255,.42); }
+      .dev .cam { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
+      .dev .zm { position: absolute; inset: 0; }
+      .dev video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .dev::after { content: ""; position: absolute; inset: 10px; pointer-events: none; border-radius: inherit;
+                    background: linear-gradient(125deg, rgba(255,255,255,.13), rgba(255,255,255,0) 32%); }
+      .dev.port { left: 270px; top: 560px; width: 540px; height: 1189px; border-radius: 66px; }
+      .dev.port .cam, .dev.port::after { border-radius: 56px; }
+      .dev.land { left: 50px; top: 790px; width: 980px; height: 473px; border-radius: 60px; }
+      .dev.land .cam, .dev.land::after { border-radius: 50px; }
+      .dev.duo { top: 640px; width: 450px; height: 974px; border-radius: 58px; }
+      .dev.duo .cam, .dev.duo::after { border-radius: 48px; }
+      .dev.duo.a { left: 70px; transform: rotate(-4deg); }
+      .dev.duo.b { left: 560px; transform: rotate(4deg); }
+      .tag { position: absolute; left: 50%; top: -70px; transform: translateX(-50%); font-weight: 800; font-size: 34px; letter-spacing: .02em;
+             padding: 8px 26px; border-radius: 40px; background: rgba(156,116,255,.18); border: 1px solid rgba(194,180,255,.4); color: var(--lilac); white-space: nowrap; }
+      .syncbadge { position: absolute; left: 50%; top: 1090px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; white-space: nowrap;
+                   font-weight: 800; font-size: 28px; letter-spacing: .16em; padding: 18px 32px; border-radius: 60px;
+                   background: rgba(18,14,30,.85); border: 1px solid rgba(194,180,255,.5); box-shadow: 0 0 50px rgba(156,116,255,.5); }
+      .syncbadge .dot { width: 18px; height: 18px; border-radius: 50%; background: #ff4f7b; box-shadow: 0 0 18px #ff4f7b; }
+
+      .ttl { position: absolute; left: 130px; right: 130px; top: 300px; text-align: center; }
+      .eye { font-weight: 800; font-size: 28px; letter-spacing: .32em; color: var(--lilac); margin-bottom: 20px; }
+      .head { font-weight: 800; font-size: 70px; line-height: 1.04; letter-spacing: -.02em; }
+      .head .w { display: inline-block; }
+      .head .acc { color: #b99dff; }
+      .mlabs { position: absolute; left: 130px; right: 130px; top: 360px; height: 110px; }
+      .mlab { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-weight: 800; font-size: 70px; letter-spacing: -.02em; opacity: 0; color: var(--ink); }
+
+      .endcard { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 400px; }
+      .end-eye { font-weight: 800; font-size: 28px; letter-spacing: .3em; color: var(--lilac); margin-bottom: 50px; }
+      #end-logo { width: 220px; height: 220px; filter: drop-shadow(0 0 60px rgba(156,116,255,.8)); }
+      .end-word { font-weight: 800; font-size: 120px; line-height: 1.1; letter-spacing: -.04em; margin-top: 20px; }
+      .end-word span { color: var(--violet); }
+      .end-tag { font-weight: 600; font-size: 36px; color: #ddd6f5; margin-top: 18px; }
+      .end-cta { margin-top: 50px; font-weight: 800; font-size: 36px; padding: 22px 44px; border-radius: 70px; background: linear-gradient(90deg, #8c62ff, #b99dff);
+                 color: #0b0814; box-shadow: 0 0 70px rgba(156,116,255,.7); }
+      .end-sub { margin-top: 22px; font-weight: 600; font-size: 28px; letter-spacing: .12em; color: #a99fc8; }
+
+      /* ---------- overlays ---------- */
+      #flash { background: #f1ebff; opacity: 0; mix-blend-mode: screen; }
+      #glitch { opacity: 0; background: repeating-linear-gradient(0deg, rgba(156,116,255,.0) 0 22px, rgba(156,116,255,.55) 22px 30px, rgba(255,80,140,.0) 30px 70px, rgba(80,220,255,.45) 70px 76px); mix-blend-mode: screen; }
+      #vig { background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.72) 100%); }
+      #fadein { background: #000; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="46.9333" data-width="1080" data-height="1920" data-motion-blur="on">
+      <div class="layer" id="bg" data-layout-ignore data-motion-blur="off">
+        <div class="aur" id="aur1"></div><div class="aur" id="aur2"></div><div class="aur" id="aur3"></div>
+        <div class="layer" id="grid"></div>
+        <div id="pulse"></div>
+        <div class="layer" id="sparks"><i class="spk" style="left:350px;top:290px;width:6.9px;height:6.9px"></i><i class="spk" style="left:78px;top:1029px;width:5.2px;height:5.2px"></i><i class="spk" style="left:63px;top:974px;width:3.2px;height:3.2px"></i><i class="spk" style="left:468px;top:134px;width:3.5px;height:3.5px"></i><i class="spk" style="left:458px;top:1588px;width:3.7px;height:3.7px"></i><i class="spk" style="left:241px;top:1205px;width:8.7px;height:8.7px"></i><i class="spk" style="left:623px;top:762px;width:8.9px;height:8.9px"></i><i class="spk" style="left:50px;top:1648px;width:4.7px;height:4.7px"></i><i class="spk" style="left:156px;top:226px;width:4.9px;height:4.9px"></i><i class="spk" style="left:881px;top:347px;width:6.5px;height:6.5px"></i><i class="spk" style="left:690px;top:715px;width:6.3px;height:6.3px"></i><i class="spk" style="left:68px;top:114px;width:4.2px;height:4.2px"></i><i class="spk" style="left:735px;top:821px;width:4.9px;height:4.9px"></i><i class="spk" style="left:632px;top:870px;width:4.8px;height:4.8px"></i><i class="spk" style="left:858px;top:1342px;width:4.5px;height:4.5px"></i><i class="spk" style="left:620px;top:1008px;width:8.3px;height:8.3px"></i><i class="spk" style="left:788px;top:553px;width:8.9px;height:8.9px"></i><i class="spk" style="left:128px;top:803px;width:7.5px;height:7.5px"></i><i class="spk" style="left:164px;top:939px;width:3.2px;height:3.2px"></i><i class="spk" style="left:722px;top:1468px;width:6.4px;height:6.4px"></i><i class="spk" style="left:946px;top:602px;width:7.2px;height:7.2px"></i><i class="spk" style="left:642px;top:1113px;width:5.7px;height:5.7px"></i><i class="spk" style="left:907px;top:1814px;width:5.8px;height:5.8px"></i><i class="spk" style="left:717px;top:116px;width:7.2px;height:7.2px"></i><i class="spk" style="left:699px;top:1907px;width:7.9px;height:7.9px"></i><i class="spk" style="left:307px;top:741px;width:7.0px;height:7.0px"></i><i class="spk" style="left:24px;top:886px;width:4.0px;height:4.0px"></i><i class="spk" style="left:126px;top:113px;width:7.6px;height:7.6px"></i><i class="spk" style="left:140px;top:475px;width:5.3px;height:5.3px"></i><i class="spk" style="left:941px;top:155px;width:5.7px;height:5.7px"></i><i class="spk" style="left:593px;top:1696px;width:7.9px;height:7.9px"></i><i class="spk" style="left:933px;top:535px;width:5.5px;height:5.5px"></i><i class="spk" style="left:387px;top:1698px;width:8.7px;height:8.7px"></i><i class="spk" style="left:163px;top:338px;width:4.4px;height:4.4px"></i><i class="spk" style="left:252px;top:931px;width:6.5px;height:6.5px"></i><i class="spk" style="left:284px;top:8px;width:5.5px;height:5.5px"></i><i class="spk" style="left:399px;top:1087px;width:8.7px;height:8.7px"></i><i class="spk" style="left:746px;top:990px;width:6.7px;height:6.7px"></i><i class="spk" style="left:730px;top:104px;width:8.4px;height:8.4px"></i><i class="spk" style="left:842px;top:1679px;width:7.8px;height:7.8px"></i><i class="spk" style="left:424px;top:766px;width:3.6px;height:3.6px"></i><i class="spk" style="left:685px;top:120px;width:3.4px;height:3.4px"></i><i class="spk" style="left:225px;top:312px;width:5.0px;height:5.0px"></i><i class="spk" style="left:57px;top:0px;width:3.9px;height:3.9px"></i><i class="spk" style="left:110px;top:698px;width:3.2px;height:3.2px"></i><i class="spk" style="left:944px;top:1179px;width:3.9px;height:3.9px"></i></div>
+        <div id="streak"></div>
+      </div>
+      <div id="stage">
+<div id="s00" class="shot"><div class="shot-in" id="s00-in"><div class="dev duo a" id="s00-deva"><div class="cam"><video id="s00-va" class="clip scr" src="assets/shots/s00a.mp4" muted playsinline data-start="0.0000" data-duration="2.8000" data-track-index="2"></video></div><div class="tag">Bruno</div></div><div class="dev duo b" id="s00-devb"><div class="cam"><video id="s00-vb" class="clip scr" src="assets/shots/s00b.mp4" muted playsinline data-start="0.0000" data-duration="2.8000" data-track-index="2"></video></div><div class="tag">Ana</div></div><div class="syncbadge" id="s00-badge"><span class="dot"></span>AO VIVO · SINCRONIZADO</div><div class="ttl" id="s00-ttl"><div class="eye" id="s00-eye">WATCHX</div><div class="head" id="s00-head"><span class="w">Seus</span> <span class="w">amigos.</span> <span class="w">O</span> <span class="w acc">mesmo</span> <span class="w acc">filme.</span></div></div></div></div>
+<div id="s01" class="shot"><div class="shot-in" id="s01-in"><div class="dev port" id="s01-dev"><div class="cam" id="s01-cam"><div class="zm" id="s01-zm" data-layout-allow-overflow><video id="s01-va" class="clip scr" src="assets/shots/s01a.mp4" muted playsinline data-start="2.8000" data-duration="1.3667" data-track-index="2"></video><video id="s01-vb" class="clip scr" src="assets/shots/s01b.mp4" muted playsinline data-start="4.1667" data-duration="1.3667" data-track-index="2"></video></div></div></div><div class="ttl" id="s01-ttl"><div class="eye" id="s01-eye">01 · PERFIS</div><div class="head" id="s01-head"><span class="w">Um</span> <span class="w">perfil</span> <span class="w">pra</span> <span class="w acc">cada</span> <span class="w acc">um</span></div></div></div></div>
+<div id="s02" class="shot"><div class="shot-in" id="s02-in"><div class="dev port" id="s02-dev"><div class="cam" id="s02-cam"><div class="zm" id="s02-zm" data-layout-allow-overflow><video id="s02-v" class="clip scr" src="assets/shots/s02.mp4" muted playsinline data-start="5.5333" data-duration="2.7667" data-track-index="2"></video></div></div></div><div class="ttl" id="s02-ttl"><div class="eye" id="s02-eye">02 · INÍCIO</div><div class="head" id="s02-head"><span class="w">Tudo</span> <span class="w">num</span> <span class="w acc">lugar</span> <span class="w acc">só</span></div></div></div></div>
+<div id="s03" class="shot"><div class="shot-in" id="s03-in"><div class="dev port" id="s03-dev"><div class="cam" id="s03-cam"><div class="zm" id="s03-zm" data-layout-allow-overflow><video id="s03-v" class="clip scr" src="assets/shots/s03.mp4" muted playsinline data-start="8.3000" data-duration="2.7667" data-track-index="2"></video></div></div></div><div class="ttl" id="s03-ttl"><div class="eye" id="s03-eye">03 · CINEMA</div><div class="head" id="s03-head"><span class="w">Filmes</span> <span class="w">e</span> <span class="w">séries</span> <span class="w">dos</span> <span class="w">seus</span> <span class="w acc">complementos</span></div></div></div></div>
+<div id="s04" class="shot"><div class="shot-in" id="s04-in"><div class="dev port" id="s04-dev"><div class="cam" id="s04-cam"><div class="zm" id="s04-zm" data-layout-allow-overflow><video id="s04-v" class="clip scr" src="assets/shots/s04.mp4" muted playsinline data-start="11.0667" data-duration="2.7667" data-track-index="2"></video></div></div></div><div class="ttl" id="s04-ttl"><div class="eye" id="s04-eye">04 · FONTES</div><div class="head" id="s04-head"><span class="w">Escolha</span> <span class="w">a</span> <span class="w">fonte</span> <span class="w">e</span> <span class="w acc">dê</span> <span class="w acc">o</span> <span class="w acc">play</span></div></div></div></div>
+<div id="s05" class="shot"><div class="shot-in" id="s05-in"><div class="dev land" id="s05-dev"><div class="cam" id="s05-cam"><div class="zm" id="s05-zm" data-layout-allow-overflow><video id="s05-v" class="clip scr" src="assets/shots/s05.mp4" muted playsinline data-start="13.8333" data-duration="2.7333" data-track-index="2"></video></div></div></div><div class="ttl" id="s05-ttl"><div class="eye" id="s05-eye">05 · PLAYER</div><div class="head" id="s05-head"><span class="w">Player</span> <span class="w">de</span> <span class="w acc">cinema</span> <span class="w">no</span> <span class="w">celular</span></div></div></div></div>
+<div id="s06" class="shot"><div class="shot-in" id="s06-in"><div class="dev land" id="s06-dev"><div class="cam" id="s06-cam"><div class="zm" id="s06-zm" data-layout-allow-overflow><video id="s06-v" class="clip scr" src="assets/shots/s06.mp4" muted playsinline data-start="16.5667" data-duration="2.7667" data-track-index="2"></video></div></div></div><div class="ttl" id="s06-ttl"><div class="eye" id="s06-eye">06 · LEGENDAS</div><div class="head" id="s06-head"><span class="w">Legendas</span> <span class="w">e</span> <span class="w">áudio</span> <span class="w acc">do</span> <span class="w acc">seu</span> <span class="w acc">jeito</span></div></div></div></div>
+<div id="s07" class="shot"><div class="shot-in" id="s07-in"><div class="dev land" id="s07-dev"><div class="cam" id="s07-cam"><div class="zm" id="s07-zm" data-layout-allow-overflow><video id="s07-v" class="clip scr" src="assets/shots/s07.mp4" muted playsinline data-start="19.3333" data-duration="2.7667" data-track-index="2"></video></div></div></div><div class="ttl" id="s07-ttl"><div class="eye" id="s07-eye">07 · TRANSMITIR</div><div class="head" id="s07-head"><span class="w">Manda</span> <span class="w">direto</span> <span class="w acc">pra</span> <span class="w acc">TV</span></div></div></div></div>
+<div id="s08" class="shot"><div class="shot-in" id="s08-in"><div class="dev port" id="s08-dev"><div class="cam" id="s08-cam"><div class="zm" id="s08-zm" data-layout-allow-overflow><video id="s08-v" class="clip scr" src="assets/shots/s08.mp4" muted playsinline data-start="22.1000" data-duration="2.7667" data-track-index="2"></video></div></div></div><div class="ttl" id="s08-ttl"><div class="eye" id="s08-eye">08 · SALAS</div><div class="head" id="s08-head"><span class="w">Crie</span> <span class="w">uma</span> <span class="w acc">sala</span></div></div></div></div>
+<div id="s09" class="shot"><div class="shot-in" id="s09-in"><div class="dev port" id="s09-dev"><div class="cam" id="s09-cam"><div class="zm" id="s09-zm" data-layout-allow-overflow><video id="s09-v" class="clip scr" src="assets/shots/s09.mp4" muted playsinline data-start="24.8667" data-duration="2.7333" data-track-index="2"></video></div></div></div><div class="ttl" id="s09-ttl"><div class="eye" id="s09-eye">09 · CONVITE</div><div class="head" id="s09-head"><span class="w">Chame</span> <span class="w">a</span> <span class="w">turma</span> <span class="w">com</span> <span class="w acc">um</span> <span class="w acc">link</span></div></div></div></div>
+<div id="s10" class="shot"><div class="shot-in" id="s10-in"><div class="dev duo a" id="s10-deva"><div class="cam"><video id="s10-va" class="clip scr" src="assets/shots/s10a.mp4" muted playsinline data-start="27.6000" data-duration="2.7667" data-track-index="2"></video></div><div class="tag">Bruno</div></div><div class="dev duo b" id="s10-devb"><div class="cam"><video id="s10-vb" class="clip scr" src="assets/shots/s10b.mp4" muted playsinline data-start="27.6000" data-duration="2.7667" data-track-index="2"></video></div><div class="tag">Ana</div></div><div class="syncbadge" id="s10-badge"><span class="dot"></span>AO VIVO · SINCRONIZADO</div><div class="ttl" id="s10-ttl"><div class="eye" id="s10-eye">10 · SINCRONIA</div><div class="head" id="s10-head"><span class="w">Todo</span> <span class="w">mundo</span> <span class="w">no</span> <span class="w acc">mesmo</span> <span class="w acc">segundo</span></div></div></div></div>
+<div id="s11" class="shot"><div class="shot-in" id="s11-in"><div class="dev port" id="s11-dev"><div class="cam" id="s11-cam"><div class="zm" id="s11-zm" data-layout-allow-overflow><video id="s11-v" class="clip scr" src="assets/shots/s11.mp4" muted playsinline data-start="30.3667" data-duration="2.7667" data-track-index="2"></video></div></div></div><div class="ttl" id="s11-ttl"><div class="eye" id="s11-eye">11 · CHAT</div><div class="head" id="s11-head"><span class="w">Chat</span> <span class="w acc">ao</span> <span class="w acc">vivo</span> <span class="w">durante</span> <span class="w">o</span> <span class="w">filme</span></div></div></div></div>
+<div id="s12" class="shot"><div class="shot-in" id="s12-in"><div class="dev port" id="s12-dev"><div class="cam" id="s12-cam"><div class="zm" id="s12-zm" data-layout-allow-overflow><video id="s12-v" class="clip scr" src="assets/shots/s12.mp4" muted playsinline data-start="33.1333" data-duration="2.7667" data-track-index="2"></video></div></div></div><div class="ttl" id="s12-ttl"><div class="eye" id="s12-eye">12 · CALL</div><div class="head" id="s12-head"><span class="w">Call</span> <span class="w">de</span> <span class="w acc">voz</span> <span class="w">com</span> <span class="w">a</span> <span class="w">turma</span></div></div></div></div>
+<div id="s13" class="shot"><div class="shot-in" id="s13-in"><div class="dev port" id="s13-dev"><div class="cam" id="s13-cam"><div class="zm" id="s13-zm" data-layout-allow-overflow><video id="s13-v" class="clip scr" src="assets/shots/s13.mp4" muted playsinline data-start="35.9000" data-duration="2.7333" data-track-index="2"></video></div></div></div><div class="ttl" id="s13-ttl"><div class="eye" id="s13-eye">13 · VOTAÇÃO</div><div class="head" id="s13-head"><span class="w">Votem</span> <span class="w">no</span> <span class="w acc">próximo</span> <span class="w acc">filme</span></div></div></div></div>
+<div id="s14" class="shot"><div class="shot-in" id="s14-in"><div class="dev port" id="s14-dev"><div class="cam" id="s14-cam"><div class="zm" id="s14-zm" data-layout-allow-overflow><video id="s14-v0" class="clip scr" src="assets/shots/s140.mp4" muted playsinline data-start="38.6333" data-duration="1.7333" data-track-index="2"></video><video id="s14-v1" class="clip scr" src="assets/shots/s141.mp4" muted playsinline data-start="40.0000" data-duration="1.7333" data-track-index="2"></video><video id="s14-v2" class="clip scr" src="assets/shots/s142.mp4" muted playsinline data-start="41.4000" data-duration="1.7333" data-track-index="2"></video><video id="s14-v3" class="clip scr" src="assets/shots/s143.mp4" muted playsinline data-start="42.7667" data-duration="1.4000" data-track-index="2"></video></div></div></div><div class="mlabs"><div class="mlab" id="s14-l0">Mini player</div><div class="mlab" id="s14-l1">Continuar assistindo</div><div class="mlab" id="s14-l2">Complementos Stremio</div><div class="mlab" id="s14-l3">YouTube junto</div></div><div class="ttl" id="s14-ttl"><div class="eye" id="s14-eye">14 · E MAIS</div></div></div></div>
+<div id="s15" class="shot"><div class="shot-in" id="s15-in"><div class="endcard"><div class="end-eye" id="end-eye">SUA TURMA · O MESMO PLAY</div><img id="end-logo" src="assets/logo.svg" alt="" /><div class="end-word" id="end-word">Watch<span>X</span></div><div class="end-tag" id="end-tag">Assista junto. No mesmo segundo.</div><div class="end-cta" id="end-cta">bruninsx.github.io/watchx</div><div class="end-sub" id="end-sub">App Android e Web</div></div></div></div>
+      </div>
+      <div class="layer" id="glitch" data-layout-ignore data-motion-blur="off"></div>
+      <div class="layer" id="flash" data-layout-ignore data-motion-blur="off"></div>
+      <div class="layer" id="vig" data-layout-ignore data-motion-blur="off"></div>
+      <div class="layer" id="fadein" data-layout-ignore data-motion-blur="off"></div>
+      <audio id="music" class="clip" src="assets/bobby-james.mp3" data-start="0" data-duration="46.9333" data-media-start="162.825"
+             data-volume="1" data-fade-in="0.05" data-fade-out="1.4" data-track-index="9"></audio>
+    </div>
+    <script>
+      (function () {
+        const META = [{"id": "s00", "kind": "d", "t0": 0.0, "t1": 2.8, "tr": "cut", "focus": null, "parts": 0}, {"id": "s01", "kind": "p2", "t0": 2.8, "t1": 5.533333333333333, "tr": "whip", "focus": null, "parts": 0}, {"id": "s02", "kind": "p", "t0": 5.533333333333333, "t1": 8.3, "tr": "zoom", "focus": null, "parts": 0}, {"id": "s03", "kind": "p", "t0": 8.3, "t1": 11.066666666666666, "tr": "glitch", "focus": [50, 52, 1.18, 2], "parts": 0}, {"id": "s04", "kind": "p", "t0": 11.066666666666666, "t1": 13.833333333333334, "tr": "whipv", "focus": [50, 82, 1.2, 1], "parts": 0}, {"id": "s05", "kind": "l", "t0": 13.833333333333334, "t1": 16.566666666666666, "tr": "rotate", "focus": null, "parts": 0}, {"id": "s06", "kind": "l", "t0": 16.566666666666666, "t1": 19.333333333333332, "tr": "flash", "focus": [50, 66, 1.3, 1], "parts": 0}, {"id": "s07", "kind": "l", "t0": 19.333333333333332, "t1": 22.1, "tr": "whip", "focus": [50, 45, 1.25, 1], "parts": 0}, {"id": "s08", "kind": "p", "t0": 22.1, "t1": 24.866666666666667, "tr": "unrotate", "focus": [50, 30, 1.35, 2], "parts": 0}, {"id": "s09", "kind": "p", "t0": 24.866666666666667, "t1": 27.6, "tr": "zoom", "focus": [50, 12, 1.3, 1], "parts": 0}, {"id": "s10", "kind": "d", "t0": 27.6, "t1": 30.366666666666667, "tr": "flash", "focus": null, "parts": 0}, {"id": "s11", "kind": "p", "t0": 30.366666666666667, "t1": 33.13333333333333, "tr": "glitch", "focus": [70, 78, 1.3, 2], "parts": 0}, {"id": "s12", "kind": "p", "t0": 33.13333333333333, "t1": 35.9, "tr": "whipv", "focus": [50, 40, 1.35, 1], "parts": 0}, {"id": "s13", "kind": "p", "t0": 35.9, "t1": 38.63333333333333, "tr": "zoom", "focus": [50, 76, 1.45, 2], "parts": 0}, {"id": "s14", "kind": "m", "t0": 38.63333333333333, "t1": 44.166666666666664, "tr": "whip", "focus": null, "parts": 4}, {"id": "s15", "kind": "end", "t0": 44.166666666666664, "t1": 46.93333333333333, "tr": "flash", "focus": null, "parts": 0}];
+        const BARS = [0.0, 2.8, 5.533333333333333, 8.3, 11.066666666666666, 13.833333333333334, 16.566666666666666, 19.333333333333332, 22.1, 24.866666666666667, 27.6, 30.366666666666667, 33.13333333333333, 35.9, 38.63333333333333, 41.4, 44.166666666666664, 46.93333333333333];
+        const BEAT = 0.689655;
+        const DUR = 46.9333;
+        const tl = gsap.timeline({ paused: true });
+        const $ = (s) => document.querySelector(s);
+        const $$ = (s) => Array.from(document.querySelectorAll(s));
+        const IN = 0.42, OUT = 0.2;
+
+        /* ---------- background life ---------- */
+        tl.fromTo("#aur1", { x: 0, y: 0 }, { x: 320, y: 260, duration: DUR, ease: "sine.inOut" }, 0);
+        tl.fromTo("#aur2", { x: 0, y: 0 }, { x: -420, y: -380, duration: DUR, ease: "sine.inOut" }, 0);
+        tl.fromTo("#aur3", { x: 0, y: 0 }, { x: 260, y: -520, duration: DUR, ease: "sine.inOut" }, 0);
+        tl.fromTo("#grid", { y: 0 }, { y: 360, duration: DUR, ease: "none" }, 0);
+        tl.fromTo("#sparks", { y: 120 }, { y: -320, duration: DUR, ease: "none" }, 0);
+        $$("#sparks .spk").forEach((el, i) => {
+          tl.fromTo(el, { opacity: 0.12 }, { opacity: 0.85, duration: 0.6 + (i % 5) * 0.23, repeat: Math.floor(DUR / (0.6 + (i % 5) * 0.23)) - 1, yoyo: true, ease: "sine.inOut" }, (i % 7) * 0.17);
+        });
+        for (let b = 0, k = 0; b < DUR - 0.2; b += BEAT, k++) {
+          const down = k % 4 === 0;
+          tl.fromTo("#pulse", { opacity: down ? 0.95 : 0.7, scale: down ? 1.08 : 1.04 }, { opacity: 0.32, scale: 1, duration: BEAT * 0.9, ease: "power2.out", immediateRender: false }, b);
+        }
+        BARS.slice(1, -1).forEach((b, i) => {
+          tl.fromTo("#streak", { x: i % 2 ? 1300 : -500, opacity: 0.9 }, { x: i % 2 ? -500 : 1300, opacity: 0, duration: 0.55, ease: "power2.out", immediateRender: false }, b - 0.04);
+        });
+        tl.fromTo("#fadein", { opacity: 1 }, { opacity: 0, duration: 0.35, ease: "power2.out" }, 0);
+
+        /* ---------- helpers ---------- */
+        function flash(t, a) { tl.fromTo("#flash", { opacity: a || 0.85 }, { opacity: 0, duration: 0.38, ease: "power2.out", immediateRender: false }, t); }
+        function shake(t, amp) {
+          const xs = [amp, -amp * 0.8, amp * 0.55, -amp * 0.3, amp * 0.12, 0];
+          xs.forEach((x, j) => tl.set("#stage", { x: x, y: -x * 0.6 }, t + j / 30));
+        }
+        function glitch(t) {
+          const xs = [-46, 34, -20, 14, -6, 0], sk = [8, -6, 4, -2, 1, 0];
+          return xs.map((x, j) => [t + j / 30, x, sk[j]]);
+        }
+
+        /* ---------- shots ---------- */
+        META.forEach((m, i) => {
+          const s = "#" + m.id, inn = s + "-in", t0 = m.t0, t1 = m.t1, d = t1 - t0;
+          const last = i === META.length - 1;
+          tl.set(s, { opacity: 1 }, t0);
+          if (!last) tl.set(s, { opacity: 0 }, t1);
+
+          /* entrance */
+          const tr = m.tr;
+          if (i === 0) {
+            tl.fromTo(inn, { scale: 1.18, filter: "blur(24px)" }, { scale: 1, filter: "blur(0px)", duration: 0.7, ease: "expo.out" }, t0);
+          } else if (tr === "flash") {
+            flash(t0, 0.9); shake(t0, 16);
+            tl.fromTo(inn, { scale: 1.14, filter: "brightness(1.8) blur(10px)" }, { scale: 1, filter: "brightness(1) blur(0px)", duration: IN + 0.1, ease: "expo.out" }, t0);
+          } else if (tr === "whip") {
+            tl.fromTo(inn, { x: 900, filter: "blur(26px)" }, { x: 0, filter: "blur(0px)", duration: IN, ease: "expo.out" }, t0);
+          } else if (tr === "whipv") {
+            tl.fromTo(inn, { y: 1300, filter: "blur(26px)" }, { y: 0, filter: "blur(0px)", duration: IN, ease: "expo.out" }, t0);
+          } else if (tr === "zoom") {
+            tl.fromTo(inn, { scale: 0.55, opacity: 0, filter: "blur(18px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: IN + 0.05, ease: "expo.out" }, t0);
+            flash(t0, 0.35);
+          } else if (tr === "glitch") {
+            glitch(t0).forEach(([t, x, k]) => tl.set(inn, { x: x, skewX: k }, t));
+            tl.fromTo("#glitch", { opacity: 1, y: 0 }, { opacity: 0, y: 120, duration: 0.26, ease: "steps(5)", immediateRender: false }, t0);
+            tl.fromTo(inn, { filter: "hue-rotate(80deg) saturate(2.2)" }, { filter: "hue-rotate(0deg) saturate(1)", duration: 0.26, ease: "steps(4)" }, t0);
+          } else if (tr === "rotate" || tr === "unrotate") {
+            const r = tr === "rotate" ? 90 : -90;
+            tl.fromTo(inn, { rotation: r, scale: 0.62, filter: "blur(8px)" }, { rotation: 0, scale: 1, filter: "blur(0px)", duration: IN + 0.12, ease: "expo.out" }, t0);
+          }
+
+          /* exit, shaped by the next shot's entrance */
+          if (!last) {
+            const nx = META[i + 1].tr, te = t1 - OUT;
+            if (nx === "whip") tl.to(inn, { x: -900, filter: "blur(26px)", duration: OUT, ease: "power3.in" }, te);
+            else if (nx === "whipv") tl.to(inn, { y: -1300, filter: "blur(26px)", duration: OUT, ease: "power3.in" }, te);
+            else if (nx === "zoom") tl.to(inn, { scale: 1.7, opacity: 0, filter: "blur(16px)", duration: OUT, ease: "power3.in" }, te);
+            else if (nx === "flash") tl.to(inn, { scale: 1.08, filter: "brightness(2.2) blur(4px)", duration: OUT, ease: "power2.in" }, te);
+            else if (nx === "glitch") glitch(t1 - 0.16).slice(0, 5).forEach(([t, x, k]) => tl.set(inn, { x: -x * 1.4, skewX: -k }, t));
+            else if (nx === "rotate" || nx === "unrotate") tl.to(inn, { rotation: nx === "rotate" ? -90 : 90, scale: 0.7, filter: "blur(8px)", duration: OUT + 0.05, ease: "power3.in" }, te - 0.05);
+          }
+
+          /* device life: slow float through the shot */
+          const dev = $(s + "-dev");
+          if (dev) tl.fromTo(dev, { y: 16, rotation: -0.8 }, { y: -16, rotation: 0.8, duration: d, ease: "sine.inOut" }, t0);
+
+          /* duo */
+          if (m.kind === "d") {
+            tl.fromTo(s + "-deva", { x: -520, rotation: -16 }, { x: 0, rotation: -4, duration: 0.8, ease: "expo.out" }, t0);
+            tl.fromTo(s + "-devb", { x: 520, rotation: 16 }, { x: 0, rotation: 4, duration: 0.8, ease: "expo.out" }, t0 + 0.08);
+            tl.fromTo(s + "-deva", { y: 0 }, { y: -24, duration: d, ease: "sine.inOut" }, t0);
+            tl.fromTo(s + "-devb", { y: -10 }, { y: 18, duration: d, ease: "sine.inOut" }, t0);
+            tl.fromTo(s + "-badge", { scale: 0.4, opacity: 0, y: 30 }, { scale: 1, opacity: 1, y: 0, duration: 0.5, ease: "back.out(2)" }, t0 + BEAT * 1.5);
+            const dot = $(s + "-badge .dot");
+            tl.fromTo(dot, { opacity: 1 }, { opacity: 0.25, duration: BEAT / 2, repeat: Math.floor((d - BEAT * 1.5) / (BEAT / 2)) - 1, yoyo: true, ease: "sine.inOut" }, t0 + BEAT * 1.5);
+          }
+
+          /* punch-in on the action */
+          if (m.focus) {
+            const [fx, fy, sc, bt] = m.focus;
+            gsap.set(s + "-zm", { transformOrigin: fx + "% " + fy + "%" });
+            tl.fromTo(s + "-zm", { scale: 1 }, { scale: sc, duration: 0.55, ease: "power3.inOut" }, t0 + bt * BEAT);
+          }
+
+          /* titles: words arrive sharp out of a blur with a colour split */
+          const eye = $(s + "-eye");
+          if (eye) tl.fromTo(eye, { opacity: 0, scaleX: 1.35, y: -10 }, { opacity: 1, scaleX: 1, y: 0, duration: 0.5, ease: "expo.out" }, t0 + 0.08);
+          $$(s + "-head .w").forEach((w, j) => {
+            tl.fromTo(w, { opacity: 0, y: 40, filter: "blur(14px)", textShadow: "-14px 0 rgba(255,70,140,.85), 14px 0 rgba(80,200,255,.85)" },
+              { opacity: 1, y: 0, filter: "blur(0px)", textShadow: "0px 0 rgba(255,70,140,0), 0px 0 rgba(80,200,255,0)", duration: 0.45, ease: "expo.out" }, t0 + 0.14 + j * 0.075);
+          });
+          $$(s + "-head .acc").forEach((w) => {
+            tl.fromTo(w, { textShadow: "0 0 0px rgba(156,116,255,0)" }, { textShadow: "0 0 34px rgba(156,116,255,.9)", duration: BEAT, ease: "sine.out", immediateRender: false }, t0 + BEAT * 1.2);
+          });
+
+          /* montage: one feature per beat-pair, label swaps */
+          if (m.kind === "m") {
+            const q = d / m.parts;
+            for (let j = 0; j < m.parts; j++) {
+              const a = t0 + j * q, lab = s + "-l" + j;
+              tl.fromTo(lab, { opacity: 0, y: 30, filter: "blur(12px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, a + 0.03);
+              if (j < m.parts - 1) tl.to(lab, { opacity: 0, y: -24, filter: "blur(10px)", duration: 0.14, ease: "power2.in" }, a + q - 0.14);
+              if (j > 0) {
+                tl.fromTo(s + "-v" + j, { xPercent: 100 }, { xPercent: 0, duration: 0.3, ease: "expo.out" }, a);
+                tl.fromTo(s + "-cam", { scale: 1.06 }, { scale: 1, duration: 0.3, ease: "expo.out", immediateRender: false }, a);
+                flash(a, 0.3);
+              }
+            }
+          }
+
+          /* end card */
+          if (m.kind === "end") {
+            tl.fromTo("#end-eye", { opacity: 0, scaleX: 1.4 }, { opacity: 1, scaleX: 1, duration: 0.6, ease: "expo.out" }, t0 + 0.05);
+            tl.fromTo("#end-logo", { scale: 0.2, rotation: -25, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 0.7, ease: "back.out(1.8)" }, t0);
+            tl.fromTo("#end-word", { clipPath: "inset(0 100% 0 0)", x: -30 }, { clipPath: "inset(0 0% 0 0)", x: 0, duration: 0.55, ease: "expo.out" }, t0 + 0.3);
+            tl.fromTo("#end-tag", { opacity: 0, y: 24, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, t0 + 0.35);
+            tl.fromTo("#end-cta", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, t0 + 0.45);
+            tl.fromTo("#end-sub", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, t0 + 0.5);
+            tl.fromTo("#end-logo", { y: 0 }, { y: -12, duration: d - 0.7, ease: "sine.inOut" }, t0 + 0.7);
+          }
+        });
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>
