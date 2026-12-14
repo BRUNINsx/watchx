@@ -43,3 +43,16 @@ npx hyperframes render -o watchx-promo.mp4
 ```
 
 Para trocar a legenda de gancho, edite a variável `hook` no `index.html`. Os tempos de cada cena estão comentados no `<script>`.
+
+## Ferramentas instaladas e como usar em outros chats
+
+- **HyperFrames** (vídeo com código) e **RTK** (corta 60–90% da saída de comandos, `rtk gain` mostra a economia): são reinstalados em toda sessão nova pelo setup script do ambiente "watchx".
+- As skills do HyperFrames e a skill `reels-estilo-tv` (a receita do estilo "app na TV") ficam em `.claude/skills/`, no repositório. Qualquer sessão do Claude Code neste repositório já as carrega.
+- **Claude-Mem** e **Headroom** são para rodar no seu computador, não na nuvem: a memória do Claude-Mem fica em `~/.claude-mem`, que se perde quando a sessão na nuvem acaba, e o Headroom precisa abrir o `claude` através do proxy dele. No seu PC:
+  ```bash
+  npx claude-mem install                        # abre o navegador para você escolher as opções
+  npx claude-mem telemetry disable              # opcional: desliga a coleta anônima
+  uv tool install --python 3.13 "headroom-ai[all]"
+  headroom wrap claude                          # desfazer: headroom unwrap claude
+  ```
+  Nas sessões na nuvem, o papel do Claude-Mem já é feito pela memória do próprio Claude Code.
