@@ -17,15 +17,10 @@
  *
  * `frame()` allocates nothing: typed arrays and closures are created up front.
  */
+import type { GameEvent, NoteShape, NoteType, Note } from "../core/types";
 import type {
-  GameEvent,
-  NoteShape,
-  NoteType,
-  Note,
   ParticleLevel,
   QualityLevel,
-} from "../core/types";
-import type {
   LaneLayout,
   NoteRenderState,
   PlayController,
@@ -153,7 +148,6 @@ class WebGlRenderer implements LuminoteRenderer {
   private W = 1;
   private H = 1;
   private dpr = 1;
-  private cssW = 1;
   private cssH = 1;
   private sizeDirty = true;
 
@@ -972,7 +966,6 @@ class WebGlRenderer implements LuminoteRenderer {
     const cssH = c.clientHeight || (typeof window !== "undefined" ? window.innerHeight : 1) || 1;
     const dev = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     this.dpr = Math.min(dev, DPR_CAP[this.quality] ?? 2);
-    this.cssW = cssW;
     this.cssH = cssH;
     this.W = Math.max(1, Math.round(cssW * this.dpr));
     this.H = Math.max(1, Math.round(cssH * this.dpr));

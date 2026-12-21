@@ -348,7 +348,7 @@ export async function startApp(): Promise<AppContext> {
   };
 
   // ---------------------------------------------------------------- back button
-  let lastRootBack = 0;
+  let lastRootBack = Number.NEGATIVE_INFINITY;
   platform.onBack(() => {
     if (router.transitioning) return true;
     const screen = router.active;

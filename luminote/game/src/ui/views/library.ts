@@ -7,7 +7,7 @@ import type { LoadedSong, ScreenId } from "../../contracts";
 import { approachMs } from "../../core";
 import type { ChartRef, Difficulty, Genre, RecordEntry } from "../../core/types";
 import { DIFFICULTIES } from "../../core/types";
-import { chartStars, diffBadge, diffName, fcBadge, lanesBadge, licenseBadge, rankLetter, starRow } from "../components/badges";
+import { chartStars, diffName, fcBadge, licenseBadge, rankLetter, starRow } from "../components/badges";
 import { ensureMenuMusic } from "../components/catalog";
 import { MENU_SCENE } from "../components/colors";
 import { button, chip, iconButton, setChipActive } from "../components/controls";
@@ -195,7 +195,7 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     this.listen(window, "keydown", (e) => this.onKey(e));
   }
 
-  protected async animateIn(from: ScreenId | null): Promise<void> {
+  protected override async animateIn(from: ScreenId | null): Promise<void> {
     await super.animateIn(from);
     this.entered = true;
     if (this.sel) this.schedulePreview(this.sel, 60);
@@ -626,12 +626,12 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     }
   }
 
-  protected back(): boolean {
+  protected override back(): boolean {
     void this.go("home", undefined, "slide-right");
     return true;
   }
 
-  exit(to: ScreenId): Promise<void> {
+  override exit(to: ScreenId): Promise<void> {
     clearTimeout(this.previewTimer);
     if (to !== "play") {
       try {
@@ -645,7 +645,7 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     return super.exit(to);
   }
 
-  protected teardown(): void {
+  protected override teardown(): void {
     clearTimeout(this.previewTimer);
     this.cards.clear();
     this.sel = null;

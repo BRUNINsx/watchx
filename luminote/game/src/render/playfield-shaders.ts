@@ -279,7 +279,10 @@ void main() {
   float near = exp(-max(vA.y, 0.0) * 5.0);
   float pulse = holding > 0.5 ? 0.85 + 0.15 * sin(uTime * 22.0) : 1.0;
   col *= (1.0 + 0.18 * near) * (holding > 0.5 ? 1.25 * pulse : 1.0);
-  float halo = exp(-max(d, 0.0) * 3.0) * (1.0 - cover) * (0.42 + 0.3 * near + 0.5 * holding);
+  vec2 ext = vec2((sh > 3.5 ? 1.56 : 1.0) + ((type > 2.5 && type < 3.5) ? 1.0 : 0.8), (type > 2.5 && type < 3.5) ? 2.0 : 1.8);
+  vec2 eb = ext - abs(q);
+  float edgeFade = smoothstep(0.0, 0.45, min(eb.x, eb.y));
+  float halo = exp(-max(d, 0.0) * 3.4) * (1.0 - cover) * (0.42 + 0.3 * near + 0.5 * holding) * edgeFade;
   vec3 rgb = col * cover + base * halo;
   float a = cover;
   if (type > 2.5 && type < 3.5) {
@@ -288,7 +291,7 @@ void main() {
     float ang = atan(q.y, q.x);
     float gaps = smoothstep(0.06, 0.12, abs(fract(ang / TAU * 4.0 + uTime * 0.2) - 0.5));
     float ring = clamp(0.5 - rd / fw, 0.0, 1.0) * gaps;
-    float rglow = exp(-max(rd, 0.0) * 7.0) * 0.35 * gaps;
+    float rglow = exp(-max(rd, 0.0) * 7.0) * 0.35 * gaps * edgeFade;
     rgb += mix(base, vec3(1.0), 0.55) * ring + base * rglow;
     a = max(a, ring);
   }

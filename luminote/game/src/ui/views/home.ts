@@ -10,7 +10,7 @@ import { feedback } from "../components/feedback";
 import { timeAgo } from "../components/format";
 import { icon, type IconName } from "../components/icons";
 import { motion } from "../components/motion";
-import { openModal } from "../components/overlay";
+import { closeTopOverlay } from "../components/overlay";
 import { uiState } from "../components/shared";
 import { tr } from "../strings";
 import { BaseScreen } from "./base";
@@ -221,7 +221,7 @@ export class HomeScreen extends BaseScreen {
     this.eqT += dt;
     if (this.eqT > 33) {
       this.eqT = 0;
-      const playing = isMenuMusicPlaying();
+      const playing = isMenuMusicPlaying(this.ctx);
       const e = playing ? clamp(safe(() => this.ctx.audio.energy(), 0) * 1.6, 0, 1) : 0;
       const t = performance.now() / 1000;
       for (let i = 0; i < this.eqBars.length; i++) {
@@ -245,19 +245,12 @@ export class HomeScreen extends BaseScreen {
     }
   }
 
-  protected back(): boolean {
-    openModal({
-      title: tr("home.exit.title"),
-      text: tr("home.exit.text"),
-      actions: [
-        { label: tr("ui.cancel"), variant: "glass", sound: "back" },
-        { label: tr("home.exit.ok"), variant: "primary", icon: "exit", onClick: () => this.ctx.platform.exit() },
-      ],
-    });
-    return true;
+  /** The app shell handles back on home (press twice to exit). */
+  override onBack(): boolean {
+    return closeTopOverlay();
   }
 
-  protected teardown(): void {
+  protected override teardown(): void {
     this.ring = this.ring2 = this.nowChip = this.layerA = this.layerB = null;
     this.eqBars = [];
     this.lastPulse = -1;

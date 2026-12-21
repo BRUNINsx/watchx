@@ -1,5 +1,4 @@
 /** Title: animated LUMINOTE logo reveal; the first tap unlocks audio and starts the menu music. */
-import { ensureMenuMusic } from "../components/catalog";
 import { MENU_SCENE } from "../components/colors";
 import { h } from "../components/dom";
 import { haptic, sfx } from "../components/feedback";
@@ -90,7 +89,7 @@ export class TitleScreen extends BaseScreen {
     return wrap;
   }
 
-  protected async animateIn(): Promise<void> {
+  protected override async animateIn(): Promise<void> {
     const d = dist(1);
     const ps: Promise<void>[] = [];
     ps.push(anim(this.kana, [{ opacity: 0, transform: `translate3d(0,${0.8 * d}rem,0) scaleX(${1 + 0.25 * d})` }, { opacity: 1, transform: "none" }], { duration: 1200, delay: 150 }));
@@ -136,8 +135,8 @@ export class TitleScreen extends BaseScreen {
     this.burst(x, y);
     void unlock.then(() => {
       sfx("ui-confirm");
-      haptic(14);
-      void ensureMenuMusic(this.ctx);
+      haptic(14, 0.7);
+
     });
     window.setTimeout(() => void this.go("home", undefined, "zoom"), 260);
   }
@@ -149,11 +148,11 @@ export class TitleScreen extends BaseScreen {
     this.prompt.classList.add("is-go");
   }
 
-  protected teardown(): void {
+  protected override teardown(): void {
     clearTimeout(this.sweepTimer);
   }
 
-  onBack(): boolean {
+  override onBack(): boolean {
     return false; // let the platform close the app
   }
 }

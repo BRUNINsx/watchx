@@ -13,13 +13,14 @@ const float YL = 0.21;
 #endif
 FBM_FN(fbm3, 3)
 
+// jagged mountain profile: sum of triangle waves with noise-modulated amplitude
 float ridged(float x) {
-  float s = 0.0, a = 0.55;
+  float s = 0.0, a = 0.6;
   for (int i = 0; i < ROCT; i++) {
-    float n = 1.0 - abs(noise1(x) * 2.0 - 1.0);
-    s += a * n * n;
-    x = x * 2.13 + 7.31;
-    a *= 0.48;
+    float tri = 1.0 - abs(fract(x) * 2.0 - 1.0);
+    s += a * tri * (0.45 + 0.55 * noise1(x * 0.5 + 3.7 * float(i)));
+    x = x * 2.31 + 0.37;
+    a *= 0.42;
   }
   return s;
 }
@@ -43,11 +44,12 @@ vec3 aurora(vec2 p, float A) {
     float h = 0.16 + 0.12 * noise1(x * 1.7 + 3.0 * fi);
     float v = smoothstep(-0.03, 0.02, dy) * exp(-max(dy, 0.0) / h * 2.0);
     float edge = exp(-abs(dy) * 55.0) * 0.55;
-    float strength = (v + edge) * rays * (0.55 + 0.35 * sin(x * 1.5 + t * 0.13 + fi * 2.0));
+    float patchy = smoothstep(0.15, 0.75, noise1(x * 0.9 + t * 0.03 + fi * 5.0));
+    float strength = (v + edge) * rays * (0.35 + 0.65 * patchy) * (0.7 + 0.3 * sin(x * 1.5 + t * 0.13 + fi * 2.0));
     vec3 col = mix(vec3(0.15, 1.0, 0.58), vec3(0.22, 0.88, 1.0), fi * 0.5);
     col = mix(col, vec3(0.72, 0.35, 1.0), smoothstep(0.02, h * 1.3, dy));
     col = mix(col, vec3(1.0, 0.35, 0.7), smoothstep(h * 0.9, h * 2.2, dy) * 0.6);
-    acc += col * strength * (0.55 - 0.1 * fi);
+    acc += col * strength * (0.95 - 0.15 * fi);
   }
   return acc * (0.6 + 0.7 * en + 0.25 * beatPulse(4.0));
 }
@@ -69,14 +71,14 @@ vec3 skyAndLand(vec2 p, float A, vec2 par, float refl) {
 #endif
   // far ridge
   float x1 = p.x + par.x * 0.01;
-  float h1 = 0.34 + 0.30 * ridged(x1 * 1.5 + 1.7) - 0.08;
-  float s1 = (ridged((x1 + 0.004) * 1.5 + 1.7) - ridged((x1 - 0.004) * 1.5 + 1.7)) * 0.30 / 0.008;
+  float h1 = 0.25 + 0.38 * ridged(x1 * 1.5 + 1.7);
+  float s1 = (ridged((x1 + 0.004) * 1.5 + 1.7) - ridged((x1 - 0.004) * 1.5 + 1.7)) * 0.38 / 0.008;
   if (y < h1) {
     vec3 mc = vec3(0.13, 0.18, 0.36);
-    float snow = smoothstep(h1 - 0.05 - 0.04 * noise1(x1 * 30.0), h1 - 0.02, y) * smoothstep(0.42, 0.55, h1);
+    float snow = smoothstep(h1 - 0.05 - 0.04 * noise1(x1 * 30.0), h1 - 0.02, y) * smoothstep(0.40, 0.50, h1);
     vec3 sc = vec3(0.55, 0.68, 0.9) * (0.55 + 0.45 * clamp(-s1 * 0.6 + 0.5, 0.0, 1.0)) + au * 0.35;
     mc = mix(mc, sc, snow);
-    mc = mix(mc, vec3(0.16, 0.25, 0.42), smoothstep(h1 - 0.25, YL, y) * 0.6);
+    mc = mix(mc, vec3(0.16, 0.25, 0.42), (1.0 - smoothstep(YL, YL + 0.22, y)) * 0.6);
     c = mix(c, mc, aa(y - h1, px() * 1.5));
   }
   // mid ridge
@@ -85,10 +87,10 @@ vec3 skyAndLand(vec2 p, float A, vec2 par, float refl) {
   if (y < h2) {
     float s2 = (ridged((x2 + 0.004) * 2.3 + 9.1) - ridged((x2 - 0.004) * 2.3 + 9.1)) * 0.22 / 0.008;
     vec3 mc = vec3(0.06, 0.09, 0.20);
-    float snow = smoothstep(h2 - 0.04 - 0.03 * noise1(x2 * 40.0), h2 - 0.012, y) * smoothstep(0.36, 0.45, h2);
+    float snow = smoothstep(h2 - 0.04 - 0.03 * noise1(x2 * 40.0), h2 - 0.012, y) * smoothstep(0.33, 0.41, h2);
     vec3 sc = vec3(0.42, 0.55, 0.8) * (0.45 + 0.55 * clamp(-s2 * 0.6 + 0.5, 0.0, 1.0)) + au * 0.3;
     mc = mix(mc, sc, snow);
-    mc = mix(mc, vec3(0.09, 0.15, 0.28), smoothstep(h2 - 0.2, YL, y) * 0.55);
+    mc = mix(mc, vec3(0.09, 0.15, 0.28), (1.0 - smoothstep(YL, YL + 0.16, y)) * 0.55);
     c = mix(c, mc, aa(y - h2, px() * 1.5));
   }
   // near ridge with pines

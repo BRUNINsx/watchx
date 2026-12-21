@@ -78,7 +78,7 @@ void megastructures(vec2 p, float A, vec2 par, float bp, inout vec3 c) {
   float w0 = 0.12 + 0.2 * h3.y;
   float inX = step(w0, lx) * step(lx, 1.0 - w0 * 0.6);
   float cham = (h - p.y) - (abs(lx - 0.5) - 0.2) * 0.04;
-  float m = inX * aa(-cham, px() * 1.5) * step(YH - 0.01, p.y);
+  float m = inX * aa(-cham, px() * 1.5) * step(YH - 0.01, p.y) * step(0.12, side);
   if (m > 0.0) {
     vec3 tc = mix(vec3(0.03, 0.015, 0.09), vec3(0.08, 0.035, 0.17), (p.y - YH) / 0.4);
     float e = min(lx - w0, 1.0 - w0 * 0.6 - lx) * cw;
@@ -121,18 +121,18 @@ void skyTrails(vec2 p, float A, inout vec3 c) {
 
 vec3 floorCol(vec2 p, float A, vec2 par, float bp) {
   float dy = YH - p.y;
-  float z = 0.11 / max(dy, 1e-4);
+  float z = 1.0 / max(dy, 1e-4);
   float wx = (p.x - A * 0.5 + par.x * 0.04) * z;
   float flow = uTime * (1.2 + 0.8 * uEnergy);
-  vec2 g = vec2(wx * 2.0, (z + flow) * 1.0);
+  vec2 g = vec2(wx * 1.6, (z + flow * 6.0) * 0.5);
   vec2 fw = fwidth(g);
   vec2 gd = abs(fract(g - 0.5) - 0.5) / max(fw, 1e-4);
   float line = 1.0 - min(min(gd.x, gd.y), 1.0);
   float halo = exp(-min(gd.x, gd.y) * 0.35) * 0.35;
-  float fade = exp(-z * 0.11);
+  float fade = exp(-z * 0.022);
   vec3 lc = mix(vec3(1.0, 0.3, 0.8), vec3(0.25, 0.9, 1.0), smoothstep(0.0, 0.3, dy));
-  float zb = 22.0 * (1.0 - fract(uBeat));
-  float wave = uBpm > 0.0 ? exp(-abs(z - zb) * 0.9) * uIntensity : 0.0;
+  float zb = 2.5 + 60.0 * (1.0 - fract(uBeat));
+  float wave = uBpm > 0.0 ? exp(-abs(z - zb) * 0.25) * uIntensity : 0.0;
   vec3 c = vec3(0.025, 0.01, 0.07) * (1.0 + 2.0 * exp(-dy * 18.0));
   c += lc * (line + halo) * fade * (0.55 + 0.5 * wave + 0.25 * bp);
   // horizon glow and core reflection
@@ -144,15 +144,15 @@ vec3 floorCol(vec2 p, float A, vec2 par, float bp) {
     if (i > 1) break;
 #endif
     float fi = float(i);
-    float lane = (fi < 2.0 ? -1.0 : 1.0) * (1.6 + 1.3 * mod(fi, 2.0));
+    float lane = (fi < 2.0 ? -1.0 : 1.0) * (0.95 + 1.25 * mod(fi, 2.0));
     float toward = fi < 2.0 ? 1.0 : -1.0;
-    float zh = mod(fi * 7.3 - toward * uTime * (6.0 + fi), 34.0) + 1.0;
-    float L = 4.0;
+    float zh = mod(fi * 17.3 - toward * uTime * (14.0 + 3.0 * fi), 90.0) + 2.0;
+    float L = 9.0;
     float along = (z - zh) / L;
     float on = step(0.0, along) * step(along, 1.0);
     float wd = abs(wx - lane);
     vec3 tc = toward > 0.0 ? vec3(0.6, 0.95, 1.0) : vec3(1.0, 0.25, 0.3);
-    float b = on * (1.0 - along) * (aa(wd - 0.04, fw.x * 0.6 + 0.01) + 0.4 * exp(-wd * 10.0));
+    float b = on * (1.0 - along) * (aa(wd - 0.035, fw.x * 0.4 + 0.01) + 0.4 * exp(-wd * 12.0));
     c += tc * b * fade * 1.4;
   }
   return c;

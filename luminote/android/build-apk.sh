@@ -101,13 +101,15 @@ APK="$HERE/app/build/outputs/apk/$MODE/app-$MODE.apk"
 [ -f "$APK" ] || fail "APK não gerado: $APK"
 
 mkdir -p "$OUT"
-NAME="Luminote-$VERSION$([ "$MODE" = debug ] && echo -debug).apk"
+SUFFIX=""
+[ "$MODE" = debug ] && SUFFIX="-debug"
+NAME="Luminote-$VERSION$SUFFIX.apk"
 cp "$APK" "$OUT/$NAME"
 
 # ---------------------------------------------------------------- 6. verification
 step "Verificação"
 BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
-"$BT/aapt2" dump badging "$OUT/$NAME" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|launchable-activity|uses-permission|native-code)" || true
+"$BT/aapt2" dump badging "$OUT/$NAME" | grep -E "^(package|minSdkVersion|sdkVersion|targetSdkVersion|application-label|launchable-activity|uses-permission|native-code)" || true
 "$BT/apksigner" verify --print-certs "$OUT/$NAME" | grep -E "Signer #1 certificate (DN|SHA-256)" || true
 "$BT/apksigner" verify "$OUT/$NAME" && echo "assinatura: OK"
 unzip -l "$OUT/$NAME" | grep -c "assets/game/" | xargs echo "arquivos em assets/game:"

@@ -25,12 +25,15 @@ export function sfx(name: SfxName, volume?: number): void {
   }
 }
 
-export function haptic(ms = 8, scale = 1): void {
+/**
+ * Haptic tick. `platform.vibrate` already honours settings.haptics (enabled and
+ * intensity), so only the relative strength (0..1) is passed here.
+ */
+export function haptic(ms = 8, strength = 0.5): void {
   if (!ctxRef) return;
-  const s = ctxRef.settings.get().haptics;
-  if (!s.enabled || s.intensity <= 0) return;
+  if (!ctxRef.settings.get().haptics.enabled) return;
   try {
-    ctxRef.platform.vibrate(ms, Math.min(1, s.intensity * scale));
+    ctxRef.platform.vibrate(ms, Math.min(1, strength));
   } catch {
     /* ignore */
   }
@@ -39,5 +42,5 @@ export function haptic(ms = 8, scale = 1): void {
 export function feedback(kind: FeedbackKind = "tap"): void {
   if (kind === "none") return;
   sfx(SFX[kind]);
-  haptic(kind === "confirm" ? 12 : 8);
+  haptic(kind === "confirm" ? 12 : 8, kind === "confirm" ? 0.6 : 0.4);
 }

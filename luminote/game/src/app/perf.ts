@@ -312,7 +312,8 @@ export class AppPerfMonitor implements PerfMonitor {
     // 10th percentile: robust against frames delayed by load.
     const p10 = s[Math.floor(n * 0.1)];
     if (!(p10 > 0)) return;
-    const hz = snapRefreshRate(1000 / p10);
+    // Floor at 30: a GPU-bound frame rate is not the display rate.
+    const hz = Math.max(30, snapRefreshRate(1000 / p10));
     if (hz !== this.rafHz) {
       this.rafHz = hz;
       this.recomputeTarget();

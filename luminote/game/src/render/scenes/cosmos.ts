@@ -52,8 +52,9 @@ vec3 scene(vec2 p, vec2 uv) {
   vec3 nc = mix(vec3(0.38, 0.12, 0.62), vec3(0.95, 0.25, 0.6), smoothstep(0.35, 0.65, hueN));
   nc = mix(nc, vec3(0.12, 0.65, 0.75), smoothstep(0.6, 0.85, w.x) * 0.7);
   float dust = smoothstep(0.55, 0.75, 1.0 - abs(noise(np * 2.4 + w * 2.0) * 2.0 - 1.0));
-  c += nc * dens * dens * 0.9 * (1.0 - 0.6 * dust);
-  c += nc * 0.10 * band * smoothstep(0.2, 0.6, n);
+  c += nc * dens * dens * 1.5 * (1.0 - 0.6 * dust);
+  c += nc * 0.16 * band * smoothstep(0.2, 0.6, n);
+  c += vec3(0.2, 0.08, 0.35) * 0.18 * smoothstep(0.3, 0.7, fbm2(np * 0.5 + 21.0));
 
   // stars (3 depths)
   vec2 drift = vec2(uTime * 0.0025, 0.0);
@@ -84,7 +85,7 @@ vec3 scene(vec2 p, vec2 uv) {
   float ringD = smoothstep(1.32, 1.36, rr) * smoothstep(2.05, 1.98, rr) * (0.55 + 0.45 * noise1(rr * 42.0)) * (1.0 - 0.6 * smoothstep(1.62, 1.66, rr) * smoothstep(1.72, 1.68, rr));
   vec3 ringC = mix(vec3(0.95, 0.82, 0.7), vec3(0.65, 0.75, 1.0), smoothstep(1.4, 2.0, rr));
   bool behind = rq.y > 0.0;
-  if (behind) c = mix(c, ringC * 0.55, ringD * 0.75);
+  if (behind) c = mix(c, ringC * 0.72, ringD * 0.8);
   vec3 L = normalize(vec3(0.75, 0.55, 0.38));
   float pm = aa(d - R, px() * 1.5);
   if (d < R + 0.2) {
@@ -105,7 +106,7 @@ vec3 scene(vec2 p, vec2 uv) {
     vec3 pcol = surf * (0.04 + 0.96 * diff) + vec3(0.35, 0.85, 1.0) * fres * (0.2 + 0.9 * diff) + vec3(0.6, 0.2, 0.7) * fres * 0.15;
     c = mix(c, pcol, pm);
   }
-  if (!behind) c = mix(c, ringC * (0.7 + 0.3 * smoothstep(-0.2, 0.3, rq.x / R)), ringD * 0.8);
+  if (!behind) c = mix(c, ringC * 0.72, ringD * 0.8);
 
   // shooting stars
   for (int i = 0; i < 3; i++) {
