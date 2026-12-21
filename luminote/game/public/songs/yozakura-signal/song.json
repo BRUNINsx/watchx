@@ -7,8 +7,8 @@
   "artist": "Luminote Sound Lab",
   "genre": "jpop",
   "category": "official",
-  "bpm": 128.0,
-  "offsetMs": 500.0,
+  "bpm": 128,
+  "offsetMs": 500,
   "durationMs": 124000,
   "audio": "audio.ogg",
   "cover": "cover.webp",
@@ -52,7 +52,7 @@
       "lanes": 4,
       "file": "hard.lnchart",
       "noteCount": 458,
-      "stars": 6.0
+      "stars": 6
     },
     {
       "difficulty": "expert",
@@ -60,7 +60,7 @@
       "lanes": 4,
       "file": "expert.lnchart",
       "noteCount": 664,
-      "stars": 9.0
+      "stars": 9
     }
   ],
   "tags": [

@@ -675,6 +675,11 @@ html.lm-still .lm-anim-loop {
   -webkit-mask: linear-gradient(90deg, #000 calc(100% - 2.4rem), transparent);
   mask: linear-gradient(90deg, #000 calc(100% - 2.4rem), transparent);
 }
+.lm-lib__chips .lm-chip {
+  height: 3.3rem;
+  padding: 0 1.1rem;
+  font-size: var(--t-2xs);
+}
 .lm-lib__chips::-webkit-scrollbar {
   display: none;
 }
@@ -682,8 +687,8 @@ html.lm-still .lm-anim-loop {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  height: 3.6rem;
-  width: 15rem;
+  height: 3.4rem;
+  width: 12rem;
   padding: 0 1.1rem;
   border-radius: 2rem;
   background: var(--field);
@@ -932,12 +937,12 @@ html.lm-still .lm-anim-loop {
 }
 .lm-hero__fav {
   position: absolute;
-  right: 0.5rem;
-  top: 0.5rem;
+  right: -1rem;
+  bottom: -1rem;
   display: grid;
   place-items: center;
-  width: var(--tap);
-  height: var(--tap);
+  width: max(44px, 3.8rem);
+  height: max(44px, 3.8rem);
   border: 0;
   border-radius: 50%;
   cursor: pointer;
@@ -947,8 +952,8 @@ html.lm-still .lm-anim-loop {
   transition: color 200ms, transform 200ms var(--ease-back);
 }
 .lm-hero__fav .lm-ico {
-  width: 2rem;
-  height: 2rem;
+  width: 1.8rem;
+  height: 1.8rem;
 }
 .lm-hero__fav.is-on {
   color: var(--amber);
@@ -1005,6 +1010,7 @@ html.lm-still .lm-anim-loop {
 .lm-hero__meta {
   display: flex;
   flex-wrap: wrap;
+  max-width: 100%;
   justify-content: center;
   gap: 0.6rem;
   margin-top: 0.4rem;
@@ -1012,9 +1018,9 @@ html.lm-still .lm-anim-loop {
 .lm-meta {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  height: 2.4rem;
-  padding: 0 0.85rem;
+  gap: 0.4rem;
+  height: 2.3rem;
+  padding: 0 0.7rem;
   border-radius: 0.55rem;
   background: rgba(8, 6, 22, 0.62);
   box-shadow: inset 0 0 0 1px var(--line);

@@ -503,7 +503,7 @@ def build_song(sid):
         rule = RULES[diff]
         chart = {"songId": sid, "difficulty": diff, "level": rule["level"], "lanes": lanes, "author": ARTIST,
                  "speedMultiplier": rule["speed"],
-                 "timing": {"offsetMs": rep["offsetMs"], "bpms": [{"beat": 0, "bpm": ev["bpm"]}]}, "notes": notes}
+                 "timing": {"offsetMs": clean(rep["offsetMs"]), "bpms": [{"beat": 0, "bpm": clean(ev["bpm"])}]}, "notes": notes}
         st = rate(chart)
         # level: upper value of the band when the chart is dense for its difficulty
         lo, hi = LEVELS[diff]
@@ -525,8 +525,19 @@ def build_song(sid):
         "palette": meta["palette"], "license": LICENSE, "charts": refs, "tags": meta.get("tags", []),
         "description": meta["description"],
     }
-    (out_dir / "song.json").write_text(json.dumps(song, indent=2, ensure_ascii=False) + "\n")
+    (out_dir / "song.json").write_text(json.dumps(clean(song), indent=2, ensure_ascii=False) + "\n")
     return song
+
+
+def clean(v):
+    """Integral floats -> int (so JSON shows 128, not 128.0)."""
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    if isinstance(v, dict):
+        return {k: clean(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [clean(x) for x in v]
+    return v
 
 
 def write_index():
@@ -534,7 +545,7 @@ def write_index():
     idx = {"format": "luminote-catalog", "version": 1, "songs": list(songs.SONG_IDS),
            "menuMusic": {"file": "menu/theme.ogg", "bpm": menu["bpm"], "offsetMs": menu["offsetMs"],
                          "loopStartMs": menu["loopStartMs"], "loopEndMs": menu["loopEndMs"]}}
-    (PUBLIC / "index.json").write_text(json.dumps(idx, indent=2, ensure_ascii=False) + "\n")
+    (PUBLIC / "index.json").write_text(json.dumps(clean(idx), indent=2, ensure_ascii=False) + "\n")
 
 
 def main(argv):

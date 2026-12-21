@@ -7,8 +7,8 @@
   "artist": "Luminote Sound Lab",
   "genre": "electronic",
   "category": "official",
-  "bpm": 100.0,
-  "offsetMs": 400.0,
+  "bpm": 100,
+  "offsetMs": 400,
   "durationMs": 129200,
   "audio": "audio.ogg",
   "cover": "cover.webp",
@@ -52,7 +52,7 @@
       "lanes": 6,
       "file": "hard.lnchart",
       "noteCount": 484,
-      "stars": 8.0
+      "stars": 8
     }
   ],
   "tags": [
