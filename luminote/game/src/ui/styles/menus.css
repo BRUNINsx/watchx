@@ -20,7 +20,8 @@
 }
 .lm-rtile {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-width: 0;
   grid-template-rows: auto auto;
   align-items: center;
   column-gap: 1rem;
@@ -28,17 +29,23 @@
 }
 .lm-rtile > .lm-ico {
   grid-row: 1 / span 2;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 2rem;
+  height: 2rem;
   color: var(--accent);
 }
 .lm-rtile:nth-child(2n) > .lm-ico {
   color: var(--accent-2);
 }
+.lm-rtile .lm-micro {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.1em;
+}
 .lm-rtile__val {
   font-family: var(--f-display);
   font-weight: 600;
-  font-size: var(--t-lg);
+  font-size: var(--t-md);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -741,8 +748,8 @@ html.lm-still .lm-pnote {
 .lm-set__nav {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.8rem;
+  gap: 0.25rem;
+  padding: 0.6rem;
   min-height: 0;
   overflow-y: auto;
 }
@@ -751,7 +758,7 @@ html.lm-still .lm-pnote {
   display: flex;
   align-items: center;
   gap: 1rem;
-  min-height: calc(var(--tap) + 0.4rem);
+  min-height: max(44px, 3.9rem);
   padding: 0 1.2rem;
   border: 0;
   border-radius: var(--r-md);
@@ -1047,7 +1054,7 @@ html.lm-still .lm-pnote {
 .lm-cred__logo {
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: 4.6rem;
+  font-size: 3.6rem;
   letter-spacing: 0.06em;
   line-height: 1;
   background: linear-gradient(180deg, #fff 0%, var(--btn-b) 80%, var(--accent));
@@ -1197,6 +1204,7 @@ html.lm-still .lm-pnote {
   flex: 1;
   min-height: 0;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 2.4rem;
   align-items: center;
@@ -1204,7 +1212,7 @@ html.lm-still .lm-pnote {
 .lm-ed__art {
   position: relative;
   height: 100%;
-  max-height: 46rem;
+  min-height: 0;
   padding: 1.4rem;
   overflow: hidden;
 }
@@ -1287,6 +1295,7 @@ html.lm-still .lm-ed__cursor {
   animation: none;
 }
 .lm-ed__info {
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1315,7 +1324,7 @@ html.lm-still .lm-ed__cursor {
   margin: 0;
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: var(--t-3xl);
+  font-size: var(--t-2xl);
   line-height: 1.02;
 }
 .lm-ed__desc {

@@ -478,7 +478,7 @@ html.lm-lowfx .lm-hud__judge[data-j="perfect"] .lm-hud__judge-text {
 /* ------------------------------------------------------------------ results */
 .lm-screen--results {
   display: grid;
-  grid-template-columns: minmax(18rem, 0.56fr) minmax(0, 1.8fr);
+  grid-template-columns: minmax(20rem, 0.6fr) minmax(0, 1.8fr);
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
     "stage panel"
@@ -876,9 +876,17 @@ html.lm-lowfx .lm-res__rays {
 .lm-res__hist-r {
   position: absolute;
   bottom: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
   font-weight: 900;
   font-size: calc(0.8rem * var(--fs));
   letter-spacing: 0.2em;
+}
+.lm-res__hist-l b,
+.lm-res__hist-r b {
+  font-size: var(--t-xs);
+  letter-spacing: 0;
 }
 .lm-res__hist-l {
   left: 0;
@@ -917,8 +925,16 @@ html.lm-lowfx .lm-res__rays {
 .lm-tstat--slow .lm-tstat__val {
   color: #ff9f6f;
 }
-.lm-res__apply {
-  align-self: flex-start;
+.lm-res__apply.lm-btn {
+  align-self: stretch;
+  min-height: max(44px, 3.4rem);
+  padding: 0.4rem 1rem;
+  font-size: var(--t-2xs);
+  white-space: normal;
+}
+.lm-res__apply .lm-btn__label {
+  white-space: normal;
+  text-align: left;
 }
 .lm-res__need {
   font-size: var(--t-2xs);
@@ -932,6 +948,10 @@ html.lm-lowfx .lm-res__rays {
 }
 .lm-res__actions .lm-btn {
   width: 100%;
+  padding: 0 1.2rem;
+}
+.lm-res__actions .lm-btn--glass {
+  font-size: var(--t-sm);
 }
 .lm-res__skip {
   position: absolute;

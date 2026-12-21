@@ -229,14 +229,18 @@ export class ResultsScreen extends BaseScreen {
       "div",
       { class: "lm-res__timing", "data-in": "up" },
       h("div", { class: "lm-res__timing-head" }, h("span", { class: "lm-micro" }, tr("res.hitError")), h("span", { class: "lm-res__tendency" }, tendency)),
-      h("div", { class: "lm-res__histwrap" }, this.histCanvas, h("span", { class: "lm-res__hist-l" }, tr("res.fast")), h("span", { class: "lm-res__hist-r" }, tr("res.slow"))),
+      h(
+        "div",
+        { class: "lm-res__histwrap" },
+        this.histCanvas,
+        h("span", { class: "lm-res__hist-l" }, tr("res.fast"), h("b", { class: "lm-num" }, fast !== undefined ? fmtInt(fast) : "—")),
+        h("span", { class: "lm-res__hist-r" }, h("b", { class: "lm-num" }, slow !== undefined ? fmtInt(slow) : "—"), tr("res.slow")),
+      ),
       h(
         "div",
         { class: "lm-res__tstats" },
         tstat(tr("res.mean"), fmtMs(mean)),
         tstat(tr("res.ur"), Number.isFinite(std) ? (std * 10).toFixed(1).replace(".", ",") : "—"),
-        tstat(tr("res.fast"), fast !== undefined ? String(fast) : "—", "fast"),
-        tstat(tr("res.slow"), slow !== undefined ? String(slow) : "—", "slow"),
       ),
       applyBtn ?? (!r.autoplay && hits < MIN_HITS_FOR_OFFSET ? h("div", { class: "lm-res__need" }, tr("res.applyOffset.need")) : null),
     );
