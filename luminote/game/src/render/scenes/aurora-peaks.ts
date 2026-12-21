@@ -71,9 +71,10 @@ vec3 skyAndLand(vec2 p, float A, vec2 par, float refl) {
 #endif
   // far ridge
   float x1 = p.x + par.x * 0.01;
-  float h1 = 0.25 + 0.38 * ridged(x1 * 1.5 + 1.7);
-  float s1 = (ridged((x1 + 0.004) * 1.5 + 1.7) - ridged((x1 - 0.004) * 1.5 + 1.7)) * 0.38 / 0.008;
+  float r1 = ridged(x1 * 1.5 + 1.7);
+  float h1 = 0.25 + 0.38 * r1;
   if (y < h1) {
+    float s1 = (ridged((x1 + 0.006) * 1.5 + 1.7) - r1) * 0.38 / 0.006;
     vec3 mc = vec3(0.13, 0.18, 0.36);
     float snow = smoothstep(h1 - 0.05 - 0.04 * noise1(x1 * 30.0), h1 - 0.02, y) * smoothstep(0.40, 0.50, h1);
     vec3 sc = vec3(0.55, 0.68, 0.9) * (0.55 + 0.45 * clamp(-s1 * 0.6 + 0.5, 0.0, 1.0)) + au * 0.35;
@@ -83,9 +84,10 @@ vec3 skyAndLand(vec2 p, float A, vec2 par, float refl) {
   }
   // mid ridge
   float x2 = p.x + par.x * 0.025;
-  float h2 = 0.27 + 0.22 * ridged(x2 * 2.3 + 9.1) - 0.05;
+  float r2 = ridged(x2 * 2.3 + 9.1);
+  float h2 = 0.22 + 0.22 * r2;
   if (y < h2) {
-    float s2 = (ridged((x2 + 0.004) * 2.3 + 9.1) - ridged((x2 - 0.004) * 2.3 + 9.1)) * 0.22 / 0.008;
+    float s2 = (ridged((x2 + 0.006) * 2.3 + 9.1) - r2) * 0.22 / 0.006;
     vec3 mc = vec3(0.06, 0.09, 0.20);
     float snow = smoothstep(h2 - 0.04 - 0.03 * noise1(x2 * 40.0), h2 - 0.012, y) * smoothstep(0.33, 0.41, h2);
     vec3 sc = vec3(0.42, 0.55, 0.8) * (0.45 + 0.55 * clamp(-s2 * 0.6 + 0.5, 0.0, 1.0)) + au * 0.3;

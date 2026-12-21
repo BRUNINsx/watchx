@@ -31,7 +31,7 @@ vec3 skyCol(vec2 p, float A, vec2 par) {
   vec3 c = mix(vec3(0.42, 0.11, 0.36), vec3(0.14, 0.06, 0.28), smoothstep(YS, 0.58, y));
   c = mix(c, vec3(0.025, 0.02, 0.085), smoothstep(0.52, 1.0, y));
   c += vec3(0.85, 0.9, 1.0) * stars(p + par * 0.004, 0.032, 0.32, uTime) * smoothstep(0.5, 0.85, y) * 0.7;
-  vec2 mc = vec2(A * 0.80, 0.80) + par * 0.006;
+  vec2 mc = vec2(A * 0.80, 0.70) + par * 0.006;
   vec2 mq = p - mc;
   float md = length(mq);
   float mr = 0.068;

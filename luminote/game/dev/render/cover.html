@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Luminote — cover art</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;800&display=block" rel="stylesheet" />
+    <style>
+      @font-face { font-family: "Unbounded"; src: url("/fonts/unbounded-latin.woff2") format("woff2"); font-weight: 200 900; font-display: block; }
+      @font-face { font-family: "Manrope"; src: url("/fonts/manrope-latin.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
+      html, body { margin: 0; background: #0b0820; overflow: hidden; }
+      #wrap { position: relative; width: var(--w); height: var(--h); overflow: hidden; }
+      #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      #overlay { position: absolute; inset: 0; color: #eaf6ff; font-family: "Unbounded", sans-serif; }
+      .frame { position: absolute; inset: 34px; border: 1.5px solid rgba(255, 140, 200, 0.55); border-radius: 26px;
+        box-shadow: 0 0 24px rgba(255, 79, 163, 0.35), inset 0 0 24px rgba(255, 79, 163, 0.18); }
+      .frame.cyan { border-color: rgba(60, 242, 255, 0.55); box-shadow: 0 0 24px rgba(60, 242, 255, 0.35), inset 0 0 24px rgba(60, 242, 255, 0.15); }
+      .frame.violet { border-color: rgba(190, 150, 255, 0.5); box-shadow: 0 0 24px rgba(180, 108, 255, 0.35), inset 0 0 24px rgba(180, 108, 255, 0.15); }
+      .block { position: absolute; }
+      .bl { left: 78px; bottom: 86px; }
+      .tr { right: 78px; top: 84px; text-align: right; }
+      .top-c { top: 80px; left: 0; right: 0; text-align: center; }
+      .bottom-c { bottom: 78px; left: 0; right: 0; text-align: center; }
+      .kicker { font-family: "Manrope", sans-serif; font-weight: 800; letter-spacing: 0.34em; font-size: 19px; color: rgba(234, 246, 255, 0.86);
+        margin-bottom: 18px; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); }
+      .title { font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; }
+      .t-sakura { font-size: 104px; background: linear-gradient(180deg, #ffffff 10%, #ffd0e6 55%, #ff4fa3 100%); -webkit-background-clip: text; color: transparent;
+        filter: drop-shadow(0 0 18px rgba(255, 79, 163, 0.65)) drop-shadow(0 6px 22px rgba(0, 0, 0, 0.55)); }
+      .jp-vert { position: absolute; right: 88px; top: 90px; writing-mode: vertical-rl; font-family: "Noto Sans JP", sans-serif; font-weight: 800;
+        font-size: 64px; letter-spacing: 0.12em; color: #fff; text-shadow: 0 0 3px rgba(60, 0, 40, 0.9), 0 0 10px #ff4fa3, 0 0 28px #ff4fa3, 0 0 60px rgba(255, 79, 163, 0.6); }
+      .t-cyber { font-size: 112px; letter-spacing: 0.06em; background: linear-gradient(180deg, #ffffff 20%, #9ff8ff 60%, #3cf2ff 100%);
+        -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 0 16px rgba(60, 242, 255, 0.7)) drop-shadow(0 6px 20px rgba(0, 0, 0, 0.6)); }
+      .num { font-weight: 300; font-size: 150px; line-height: 1; letter-spacing: 0.2em; margin-right: -0.2em; color: transparent;
+        -webkit-text-stroke: 2.5px #ff6fbf; filter: drop-shadow(0 0 14px rgba(255, 79, 163, 0.9)); }
+      .c { color: #c9fbff; }
+      .t-cosmos { font-size: 96px; background: linear-gradient(180deg, #ffffff 15%, #e2d2ff 55%, #b46cff 100%); -webkit-background-clip: text; color: transparent;
+        filter: drop-shadow(0 0 18px rgba(180, 108, 255, 0.7)) drop-shadow(0 6px 22px rgba(0, 0, 0, 0.6)); }
+      .jp { font-family: "Noto Sans JP", sans-serif; font-weight: 500; font-size: 40px; letter-spacing: 0.3em; margin-right: -0.3em; margin-top: 22px;
+        color: #c8f4ff; text-shadow: 0 0 14px rgba(60, 214, 230, 0.8); }
+      .orbit { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .orbit ellipse { fill: none; stroke: rgba(200, 240, 255, 0.45); stroke-width: 1.5; stroke-dasharray: 2 10; }
+      .splash { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: radial-gradient(ellipse at 50% 46%, rgba(8, 6, 24, 0.55), rgba(8, 6, 24, 0) 60%); }
+      .splash .logo { width: 1100px; }
+      .splash .logo svg { width: 100%; height: auto; display: block; }
+      .splash .tag { margin-top: 26px; font-family: "Manrope", sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 0.42em;
+        text-transform: uppercase; color: rgba(234, 246, 255, 0.85); text-shadow: 0 0 18px rgba(60, 242, 255, 0.5); }
+    </style>
+  </head>
+  <body>
+    <div id="wrap"><canvas id="stage"></canvas><div id="overlay"></div></div>
+    <script type="module" src="./cover.ts"></script>
+  </body>
+</html>

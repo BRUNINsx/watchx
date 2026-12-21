@@ -93,7 +93,7 @@
   z-index: 1;
   mix-blend-mode: soft-light;
 }
-html.lm-rm .lm-btn--primary::after,
+html.reduce-motion .lm-btn--primary::after,
 html.lm-lowfx .lm-btn--primary::after {
   display: none;
 }
@@ -103,7 +103,7 @@ html.lm-lowfx .lm-btn--primary::after {
     0 0 3.4rem rgba(var(--accent-rgb), 0.75),
     0 0.4rem 1.6rem -0.4rem rgba(var(--accent-rgb), 0.7);
 }
-html.lm-hc .lm-btn--primary {
+html.high-contrast .lm-btn--primary {
   background: #ffffff;
   color: #000;
 }

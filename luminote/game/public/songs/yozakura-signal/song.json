@@ -1,0 +1,73 @@
+{
+  "format": "luminote-song",
+  "version": 1,
+  "id": "yozakura-signal",
+  "title": "Yozakura Signal",
+  "titleAlt": "夜桜シグナル",
+  "artist": "Luminote Sound Lab",
+  "genre": "jpop",
+  "category": "official",
+  "bpm": 128.0,
+  "offsetMs": 500.0,
+  "durationMs": 124000,
+  "audio": "audio.ogg",
+  "cover": "cover.webp",
+  "preview": {
+    "startMs": 83000,
+    "durationMs": 15000
+  },
+  "scene": "neon-city",
+  "palette": {
+    "primary": "#FF4FA3",
+    "secondary": "#3CF2FF",
+    "accent": "#FFC46B"
+  },
+  "license": {
+    "type": "original",
+    "holder": "Luminote Sound Lab (projeto Luminote)",
+    "terms": "Composição original criada por código para o projeto Luminote. Uso, redistribuição no app, prévias e divulgação liberados.",
+    "verified": true,
+    "attribution": "Música: Luminote Sound Lab"
+  },
+  "charts": [
+    {
+      "difficulty": "easy",
+      "level": 3,
+      "lanes": 4,
+      "file": "easy.lnchart",
+      "noteCount": 146,
+      "stars": 1.6
+    },
+    {
+      "difficulty": "normal",
+      "level": 5,
+      "lanes": 4,
+      "file": "normal.lnchart",
+      "noteCount": 275,
+      "stars": 3.4
+    },
+    {
+      "difficulty": "hard",
+      "level": 8,
+      "lanes": 4,
+      "file": "hard.lnchart",
+      "noteCount": 458,
+      "stars": 6.0
+    },
+    {
+      "difficulty": "expert",
+      "level": 12,
+      "lanes": 4,
+      "file": "expert.lnchart",
+      "noteCount": 664,
+      "stars": 9.0
+    }
+  ],
+  "tags": [
+    "future funk",
+    "j-pop",
+    "city pop",
+    "128 bpm"
+  ],
+  "description": "Future funk com alma de J-pop: baixo funky, acordes picotados e um refrão luminoso que sobe de tom no final. Uma noite de cerejeiras sob o neon."
+}

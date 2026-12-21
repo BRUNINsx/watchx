@@ -112,7 +112,8 @@ export class TitleScreen extends BaseScreen {
     ps.push(anim(this.prompt, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 1350 }));
     ps.push(anim(this.foot, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 1500 }));
     this.runSweep(950);
-    await Promise.race([Promise.all(ps), new Promise((r) => setTimeout(r, 2400))]);
+    void Promise.all(ps);
+    await new Promise((r) => setTimeout(r, 500));
   }
 
   private runSweep(delay: number): void {

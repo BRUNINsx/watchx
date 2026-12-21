@@ -1,0 +1,65 @@
+{
+  "format": "luminote-song",
+  "version": 1,
+  "id": "hoshizora-orbit",
+  "title": "Hoshizora Orbit",
+  "titleAlt": "星空オービット",
+  "artist": "Luminote Sound Lab",
+  "genre": "electronic",
+  "category": "official",
+  "bpm": 100.0,
+  "offsetMs": 400.0,
+  "durationMs": 129200,
+  "audio": "audio.ogg",
+  "cover": "cover.webp",
+  "preview": {
+    "startMs": 86800,
+    "durationMs": 15000
+  },
+  "scene": "cosmos",
+  "palette": {
+    "primary": "#4B3BFF",
+    "secondary": "#2EE6C8",
+    "accent": "#FFD36B"
+  },
+  "license": {
+    "type": "original",
+    "holder": "Luminote Sound Lab (projeto Luminote)",
+    "terms": "Composição original criada por código para o projeto Luminote. Uso, redistribuição no app, prévias e divulgação liberados.",
+    "verified": true,
+    "attribution": "Música: Luminote Sound Lab"
+  },
+  "charts": [
+    {
+      "difficulty": "easy",
+      "level": 2,
+      "lanes": 4,
+      "file": "easy.lnchart",
+      "noteCount": 150,
+      "stars": 1.6
+    },
+    {
+      "difficulty": "normal",
+      "level": 6,
+      "lanes": 4,
+      "file": "normal.lnchart",
+      "noteCount": 293,
+      "stars": 3.8
+    },
+    {
+      "difficulty": "hard",
+      "level": 9,
+      "lanes": 6,
+      "file": "hard.lnchart",
+      "noteCount": 484,
+      "stars": 8.0
+    }
+  ],
+  "tags": [
+    "chill",
+    "eletrônica",
+    "espaço",
+    "100 bpm"
+  ],
+  "description": "Eletrônica chill em órbita: piano elétrico, sinos de vidro e um refrão que flutua entre as estrelas. Para jogar de olhos brilhando."
+}

@@ -74,10 +74,11 @@ def compose() -> Score:
     s.meta["prog"] = P
 
     # drums
-    kick = s.track("kick", I.Kick(f_start=230, f_end=52, pitch_tau=0.028, hold=0.03, decay=0.22, click=0.7,
-                                  click_hz=4000, drive=2.3), role="kick", group="drums", level=-16.5)
+    kick = s.track("kick", I.Kick(f_start=230, f_end=56, pitch_tau=0.028, hold=0.03, decay=0.22, click=0.7,
+                                  click_hz=4000, drive=2.3), role="kick", group="drums", level=-17.0,
+                fx=[eq_fx(hp_hz=36.0, peaks=((55.0, -2.0, 1.0), (3500.0, 2.0, 1.0)))])
     kick.add(four_floor(4, 8, vel=0.9))
-    kick.add(pattern_bars("X.......x.....x.", 8, 16, vel=0.9))
+    kick.add(pattern_bars("X.......x.....x.", 8, 16, vel=0.75))
     kick.add(four_floor(16, 18))
     kick.add(pattern_bars("XxXxXxXxXxXxXxXx".replace("x", "."), 18, 19))
     kick.add(pattern_bars("X.x.X.x.X.x.....", 19, 20))
@@ -102,12 +103,12 @@ def compose() -> Score:
                    level=-25.0, sends={"rev": 0.25})
     roll.add(snare_roll(16, 4, 0.25, 1.0, stop_beats=0.5))
     roll.add(snare_roll(44, 4, 0.25, 1.0, stop_beats=0.5))
-    hat = s.track("hat", I.Hat(decay=0.03, base=360), role="hat", group="drums", level=-30.0, pan=0.2)
+    hat = s.track("hat", I.Hat(decay=0.03, base=360), role="hat", group="drums", level=-27.0, pan=0.2)
     hat.add(pattern_bars("x.x.x.x.x.x.x.x.", 4, 8, vel=0.7))
-    hat.add(pattern_bars("xgxgxgxgxgxgxgxg", 8, 16, vel=0.75))
+    hat.add(pattern_bars("x.x.x.x.x.x.x.x.", 8, 16, vel=0.6))
     for b0, b1 in ((20, 36), (48, 70)):
         hat.add(pattern_bars("xgogxgogxgogxgog", b0, b1))
-    ohat = s.track("ohat", I.Hat(open_decay=0.22, base=360), role="ohat", group="drums", level=-29.0, pan=-0.2)
+    ohat = s.track("ohat", I.Hat(open_decay=0.22, base=360), role="ohat", group="drums", level=-26.5, pan=-0.2)
     for b0, b1 in ((4, 8), (20, 36), (48, 70)):
         ohat.add(pattern_bars("..x...x...x...x.", b0, b1, open=True))
     ride = s.track("ride", I.Hat(base=540, open_decay=0.5, hp_hz=5000, bright=8000), role="perc", group="drums",
@@ -125,13 +126,14 @@ def compose() -> Score:
     sweep.add([Ev(36 * BAR, 2 * BAR, 0, 0.8)])
 
     # bass
-    sub = s.track("sub", I.SubBass(harm=0.1), role="bass", level=-19.5, sidechain=0.85, sc_release=0.6, chart=False)
-    sub.add(bassline(P, 4, 16, "R - - - - - - - - - - - - - - -", low=30, gate=1.0))
+    sub = s.track("sub", I.SubBass(harm=0.25), role="bass", level=-22.5, sidechain=0.85, sc_release=0.6, chart=False,
+                fx=[eq_fx(hp_hz=36.0)])
+    sub.add(bassline(P, 4, 16, "R - - - - - - - - - - - - - - -", low=30, gate=1.0, vel=0.55))
     sub.add(bassline(P, 16, 20, "R - R - R - R - R - R - R - R -", low=30))
     for b0, b1 in ((20, 36), (48, 64)):
         sub.add(bassline(P, b0, b1, "R - - - - - - - - - - - - - - -", low=30, gate=1.0))
     sub.add(bassline(P, 64, 70, "R - - - - - - - - - - - - - - -", low=30, gate=1.0))
-    mid = s.track("midbass", I.ReeseBass(cutoff=700, drive=2.2), role="bass", level=-22.0, sidechain=0.5,
+    mid = s.track("midbass", I.ReeseBass(cutoff=900, drive=2.4), role="bass", level=-21.0, sidechain=0.5,
                   sc_release=0.4)
     mid.add(bassline(P, 4, 8, ". . R . . . R . . . R . . . R .", low=42))
     for b0, b1 in ((20, 36), (48, 64)):
@@ -140,7 +142,7 @@ def compose() -> Score:
 
     # harmony
     saws = s.track("saws", I.SuperSaw(detune=34, cutoff=6500, a=0.005, d=0.4, s=0.85, r=0.3), role="chord",
-                   level=-23.0, sidechain=0.75, sc_release=0.55, sends={"hall": 0.12}, fx=[width_fx(1.3)])
+                   level=-21.0, sidechain=0.75, sc_release=0.55, sends={"hall": 0.12}, fx=[width_fx(1.3)])
     for b0, b1 in ((20, 36), (48, 64)):
         saws.add(stabs(P, b0, b1, "X-----x-----x---", center=66, n=4))
     for e in saws.events:
@@ -150,7 +152,7 @@ def compose() -> Score:
                      level=-25.0, sidechain=0.4, sends={"dly": 0.15, "rev": 0.15})
     plucks.add(chord_hits(P, 8, 16, "..x...x...x..x.x", center=64))
     plucks.add(chord_hits(P, 16, 20, "x.x.x.x.x.x.x.x.", center=64))
-    padt = s.track("pad", I.WarmPad(cutoff=1500, a=0.8), role="pad", level=-27.0, sidechain=0.5,
+    padt = s.track("pad", I.WarmPad(cutoff=1500, a=0.8), role="pad", level=-28.5, sidechain=0.5,
                    sends={"hall": 0.3}, fx=[width_fx(1.3)])
     padt.add(pad(P, 0, 20, center=60))
     padt.add(pad(P, 36, 48, center=62, vel=0.85))
@@ -171,7 +173,7 @@ def compose() -> Score:
 
     # melody
     lead = s.track("lead", I.SuperSaw(voices=5, detune=22, cutoff=5200, env_amt=3000, env_decay=0.15, a=0.003, d=0.2,
-                                      s=0.8, r=0.12, center_mix=0.45), role="lead", level=-20.0, sidechain=0.15,
+                                      s=0.8, r=0.12, center_mix=0.45), role="lead", level=-19.0, sidechain=0.15,
                    sends={"rev": 0.15, "dly": 0.15})
     lead2 = s.track("lead_sq", I.Lead(cutoff=3000, env_amt=4000, square_amt=0.8, detune=6, vib_cents=8), role="lead",
                     level=-23.0, sends={"rev": 0.1}, chart=False)
@@ -180,7 +182,7 @@ def compose() -> Score:
         t.add(shift(h, 20 * BAR))
         t.add(shift(h, 48 * BAR))
     lead.add([Ev(e.beat + 56 * BAR, e.dur, e.pitch + 12, e.vel * 0.8, dict(e.p)) for e in h if e.beat < 8 * BAR])
-    verse = s.track("vpluck", I.Pluck(decay=0.995, bright=0.6), role="lead", level=-22.0,
+    verse = s.track("vpluck", I.Pluck(decay=0.995, bright=0.6), role="lead", level=-23.0,
                     sends={"dly": 0.25, "rev": 0.2})
     for i, ln in enumerate(HOOK):
         verse.add(mel(ln, 8 + i, tr=-12))
@@ -200,6 +202,6 @@ def compose() -> Score:
         "drum_glue": {"threshold_rel": -9.0, "ratio": 2.5, "attack": 0.006, "release": 0.1, "knee_db": 6},
         "music_glue": {"threshold_rel": -10.0, "ratio": 2.0, "attack": 0.015, "release": 0.18, "knee_db": 8},
         "glue": {"threshold_rel": -8.0, "ratio": 1.7, "attack": 0.025, "release": 0.2, "knee_db": 8},
-        "tilt": {"low": (50.0, -1.0), "high": (10000.0, 1.0)},
+        "tilt": {"low": (70.0, -2.5), "high": (7000.0, 2.5), "peaks": ((3000.0, 1.0, 0.8),)},
     }
     return s

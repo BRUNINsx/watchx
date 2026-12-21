@@ -132,7 +132,7 @@ export const uiStrings: Record<string, string> = {
   "lib.speed": "Velocidade",
   "lib.speed.approach": "Chegada em {ms} ms",
   "lib.speed.chart": "Chart ×{m} → {eff}",
-  "lib.useChartSpeed": "Usar velocidade do chart",
+  "lib.useChartSpeed": "Velocidade do chart",
   "lib.autoplay": "Demonstração",
   "lib.autoplay.hint": "Assistir sem jogar (não salva recorde)",
   "lib.customize": "Personalizar notas",

@@ -121,7 +121,7 @@ def build_song(sid):
     m = score.master
     target = m.get("target_lufs", -14.0)
     ceiling = m.get("ceiling_db", -1.6)
-    for attempt in range(4):
+    for attempt in range(8):
         y, st = M.master(mix, target, ceiling, glue=m.get("glue"), tilt=m.get("tilt"), verbose=False)
         if is_loop:
             fs, ls, le, fe = score.loop
@@ -147,8 +147,8 @@ def build_song(sid):
             kpos = [p - score.beat_to_sample(score.loop[0]) for p in kpos]
             kpos = [p for p in kpos if 0 < p < y.shape[1] - SR]
         rep, dec = verify(score, y, out, tpl, kpos)
-        if rep["ogg_tp"] is not None and rep["ogg_tp"] > TP_LIMIT - 0.05:
-            ceiling -= (rep["ogg_tp"] - TP_LIMIT) + 0.15
+        if rep["ogg_tp"] is not None and rep["ogg_tp"] > TP_LIMIT - 0.15 and attempt < 7:
+            ceiling -= (rep["ogg_tp"] - TP_LIMIT) + 0.3
             print(f"    true peak {rep['ogg_tp']:.2f} dBTP after encoding -> ceiling {ceiling:.2f}, retry")
             continue
         break
@@ -168,7 +168,8 @@ def build_song(sid):
         base = score.beat_to_ms(fs)
         report["loopStartMs"] = round(score.beat_to_ms(ls) - base, 3)
         report["loopEndMs"] = round(score.beat_to_ms(le) - base, 3)
-        report["offsetMs"] = round(score.offset_ms - base, 3)
+        # the file starts on a downbeat (beat fs), so beat 0 of the file grid is at 0 ms
+        report["offsetMs"] = round((score.beat_to_ms(fs) - base) % (score.spb * 4000), 3)
         # seam: compare the jump at the loop point with typical sample jumps
         a = int(round(report["loopStartMs"] * SR / 1000))
         b = int(round(report["loopEndMs"] * SR / 1000))

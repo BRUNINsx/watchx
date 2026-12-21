@@ -1,0 +1,72 @@
+{
+  "format": "luminote-song",
+  "version": 1,
+  "id": "hyperlane-2099",
+  "title": "Hyperlane 2099",
+  "artist": "Luminote Sound Lab",
+  "genre": "edm",
+  "category": "official",
+  "bpm": 150.0,
+  "offsetMs": 320.0,
+  "durationMs": 119020,
+  "audio": "audio.ogg",
+  "cover": "cover.webp",
+  "preview": {
+    "startMs": 32320,
+    "durationMs": 15000
+  },
+  "scene": "cyber-grid",
+  "palette": {
+    "primary": "#3CF2FF",
+    "secondary": "#8B5CFF",
+    "accent": "#B6FF3C"
+  },
+  "license": {
+    "type": "original",
+    "holder": "Luminote Sound Lab (projeto Luminote)",
+    "terms": "Composição original criada por código para o projeto Luminote. Uso, redistribuição no app, prévias e divulgação liberados.",
+    "verified": true,
+    "attribution": "Música: Luminote Sound Lab"
+  },
+  "charts": [
+    {
+      "difficulty": "normal",
+      "level": 5,
+      "lanes": 4,
+      "file": "normal.lnchart",
+      "noteCount": 269,
+      "stars": 3.6
+    },
+    {
+      "difficulty": "hard",
+      "level": 9,
+      "lanes": 6,
+      "file": "hard.lnchart",
+      "noteCount": 475,
+      "stars": 7.8
+    },
+    {
+      "difficulty": "expert",
+      "level": 12,
+      "lanes": 6,
+      "file": "expert.lnchart",
+      "noteCount": 678,
+      "stars": 11.2
+    },
+    {
+      "difficulty": "master",
+      "level": 14,
+      "lanes": 6,
+      "file": "master.lnchart",
+      "noteCount": 912,
+      "stars": 13.5
+    }
+  ],
+  "tags": [
+    "edm",
+    "electro",
+    "supersaw",
+    "150 bpm"
+  ],
+  "description": "Electro de alta velocidade: supersaws com sidechain, arpejos de neon e dois drops que atravessam uma rodovia de luz em 2099."
+}

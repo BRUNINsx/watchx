@@ -305,9 +305,15 @@ export class ResultsScreen extends BaseScreen {
   }
 
   protected override async animateIn(from: ScreenId | null): Promise<void> {
-    const r = this.r;
     const base = super.animateIn(from);
-    if (!r) return base;
+    // the reveal runs on its own so the router unlocks input (tap to skip) right away
+    void this.reveal();
+    await Promise.race([base, wait(450)]);
+  }
+
+  private async reveal(): Promise<void> {
+    const r = this.r;
+    if (!r) return;
     const quick = isReducedMotion();
     this.rankEl.style.opacity = "0";
     this.starsEl.style.opacity = "0";
@@ -340,10 +346,10 @@ export class ResultsScreen extends BaseScreen {
       });
       b.count.textContent = fmtInt(b.n);
     });
+    this.el.querySelector(".lm-res__skip")?.classList.add("is-gone");
     if (!this.skip && !quick) await wait(260);
     if (!this.alive) return;
     this.slamRank();
-    await base;
   }
 
   private slamRank(): void {

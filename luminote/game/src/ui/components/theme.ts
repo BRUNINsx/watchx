@@ -29,10 +29,13 @@ export function applyUiSettings(s: Readonly<Settings>): void {
   last = key;
   const root = document.documentElement;
   root.dataset.theme = s.visuals.uiTheme;
-  root.classList.toggle("lm-hc", s.accessibility.highContrast);
-  root.classList.toggle("lm-large", s.accessibility.largeText);
-  root.classList.toggle("lm-rm", s.accessibility.reduceMotion || motion <= 0.02);
-  root.classList.toggle("lm-rf", s.accessibility.reduceFlashing);
+  // same class names the app shell applies (docs/NOTES.md), so the UI also works standalone
+  root.classList.toggle("high-contrast", s.accessibility.highContrast);
+  root.classList.toggle("large-text", s.accessibility.largeText);
+  root.classList.toggle("reduce-motion", s.accessibility.reduceMotion);
+  root.classList.toggle("reduce-flashing", s.accessibility.reduceFlashing);
+  root.classList.toggle("reduce-effects", s.performance.reduceEffects);
+  root.classList.toggle("lm-still", motion <= 0.02);
   root.classList.toggle("lm-lowfx", lowfx);
   root.style.setProperty("--motion", motion.toFixed(2));
 }

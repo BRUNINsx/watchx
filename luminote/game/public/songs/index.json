@@ -1,0 +1,16 @@
+{
+  "format": "luminote-catalog",
+  "version": 1,
+  "songs": [
+    "yozakura-signal",
+    "hyperlane-2099",
+    "hoshizora-orbit"
+  ],
+  "menuMusic": {
+    "file": "menu/theme.ogg",
+    "bpm": 90.0,
+    "offsetMs": 0.0,
+    "loopStartMs": 0.0,
+    "loopEndMs": 85333.333
+  }
+}

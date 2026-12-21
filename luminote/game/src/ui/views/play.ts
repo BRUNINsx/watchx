@@ -302,13 +302,17 @@ export class PlayScreen extends BaseScreen<PlayParams> {
       easing: EASE.out,
       fill: "both",
     });
-    try {
-      await this.ctrl.start();
-      this.started = true;
-    } catch (err) {
-      console.error("[ui] áudio da música falhou", err);
-      this.showError(err);
-    }
+    // Do not block the router (input stays locked until enter resolves): decode + start in background.
+    const ctrl = this.ctrl;
+    void ctrl.start().then(
+      () => {
+        if (this.alive && this.ctrl === ctrl) this.started = true;
+      },
+      (err: unknown) => {
+        console.error("[ui] áudio da música falhou", err);
+        if (this.alive) this.showError(err);
+      },
+    );
   }
 
   update(dt: number): void {

@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Transition layer (inside #overlay)
+   ========================================================================== */
+.lm-tx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 10;
+}
+.lm-tx.is-active {
+  pointer-events: auto;
+}
+.lm-tx__veil {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(120% 120% at 50% 50%, #0d0a26, #05030d 70%);
+}
+.lm-tx__veil--soft {
+  background:
+    radial-gradient(80% 80% at 30% 70%, rgba(var(--accent-2-rgb), 0.22), transparent 70%),
+    radial-gradient(80% 80% at 70% 30%, rgba(var(--accent-rgb), 0.2), transparent 70%),
+    #07051a;
+}
+
+/* slide: three skewed shutters */
+.lm-tx__shutter {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: -20%;
+  width: 140%;
+  transform: translateX(130%);
+  will-change: transform;
+}
+.lm-tx__shutter--a {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.9), rgba(var(--accent-rgb), 0.6));
+}
+.lm-tx__shutter--b {
+  left: -16%;
+  background: linear-gradient(90deg, rgba(var(--accent-2-rgb), 0.95), rgba(var(--accent-2-rgb), 0.7));
+}
+.lm-tx__shutter--c {
+  left: -12%;
+  background: linear-gradient(100deg, #120d33, #07051a 60%);
+  box-shadow: -0.3rem 0 0 rgba(255, 255, 255, 0.5), -1.4rem 0 3rem rgba(var(--accent-rgb), 0.35);
+}
+html.reduce-flashing .lm-tx__shutter--a,
+html.reduce-flashing .lm-tx__shutter--b {
+  opacity: 0.6;
+}
+
+/* zoom: iris + soft glow */
+.lm-tx__iris {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260vmax;
+  height: 260vmax;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(closest-side, #07051a 0 62%, rgba(var(--accent-rgb), 0.35) 66%, rgba(var(--accent-2-rgb), 0.2) 69%, transparent 72%);
+  will-change: transform, opacity;
+}
+.lm-tx__glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 80vmax;
+  height: 80vmax;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), rgba(var(--accent-rgb), 0.3) 40%, transparent 70%);
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.lm-tx__glow.is-calm {
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.2), transparent 70%);
+}
+
+/* particles: diagonal shards / petals */
+.lm-tx__shard {
+  position: absolute;
+  left: 0;
+  height: var(--h, 0.4rem);
+  border-radius: 1rem;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), var(--o, 0.8)), #fff);
+  box-shadow: 0 0 1.2rem rgba(var(--accent-rgb), 0.6);
+  will-change: transform, opacity;
+}
+.lm-tx__shard:nth-child(3n) {
+  background: linear-gradient(90deg, transparent, rgba(var(--accent-2-rgb), var(--o, 0.8)), #fff);
+  box-shadow: 0 0 1.2rem rgba(var(--accent-2-rgb), 0.6);
+}
+.lm-tx__shard.is-petal {
+  width: 1.4rem !important;
+  height: 1rem;
+  border-radius: 80% 10% 80% 10%;
+  background: linear-gradient(135deg, #ffe0ef, #ff7eb9);
+  box-shadow: none;
+}
+.lm-tx__shard.is-calm {
+  box-shadow: none;
+  background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.45));
+}
