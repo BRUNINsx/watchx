@@ -173,11 +173,11 @@ export interface AudioEngine {
   /** Resume after pauseSong(); `rewindMs` lets the UI rewind a bit before resuming. */
   resumeSong(rewindMs?: number): void;
   stopSong(): void;
-  /** Looping preview with fades (library). Cancels any previous preview. */
-  playPreview(url: string, startMs: number, durationMs: number): Promise<void>;
+  /** Looping preview with fades (library). Cancels any previous preview. `beat` feeds menuBeat(). */
+  playPreview(url: string, startMs: number, durationMs: number, beat?: { bpm: number; offsetMs: number }): Promise<void>;
   stopPreview(fadeMs?: number): void;
-  /** Background music for menus. */
-  playMenuMusic(url: string, loop?: { startMs: number; endMs: number }): Promise<void>;
+  /** Background music for menus (loops). `bpm`/`offsetMs` feed menuBeat(). */
+  playMenuMusic(url: string, opts?: { loopStartMs?: number; loopEndMs?: number; bpm?: number; offsetMs?: number }): Promise<void>;
   stopMenuMusic(fadeMs?: number): void;
   /** Duck/unduck menu music (e.g. while a preview plays). */
   setMenuDuck(amount: number): void;
