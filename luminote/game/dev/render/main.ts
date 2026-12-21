@@ -5,7 +5,7 @@
  *  freeze=<sec> stop advancing after this many simulated seconds (screenshots); sets window.__ready
  *  quality=low|medium|high|ultra  scale=0.5..1  particles=off|low|normal|high
  *  dim=0..0.9   hit=glow|solid|dashed|minimal  fx=burst|ring|spark|minimal  cover=0..0.5
- *  bench=<frames>  measure avg frame time (renderer.frame + gl.finish) → window.__bench
+ *  bench=<frames>  measure avg frame time (renderer.frame + 1px readPixels sync) → window.__bench
  *  speed=<approachMs>  bpm=<bpm>  energy=0..1  img=<url> (custom scene)
  */
 import { createRenderer } from "../../src/render/index";
@@ -168,6 +168,7 @@ let last = performance.now();
 let sceneTime = num("st", 0);
 const gl = canvas.getContext("webgl2")!;
 const samples: number[] = [];
+const px1 = new Uint8Array(4);
 const w = window as unknown as Record<string, unknown>;
 w.__renderer = renderer;
 
@@ -193,7 +194,7 @@ function loop(now: number) {
     flash: 0,
   });
   if (bench) {
-    gl.finish();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1); // forces a GPU sync
     samples.push(performance.now() - t0);
     if (samples.length === bench + 10) {
       const s = samples.slice(10);

@@ -50,7 +50,7 @@ export interface Settings {
     useChartSpeed: boolean;
     /** + = judge later (audio arrives later than expected). Calibrated in settings. */
     audioOffsetMs: number;
-    /** + = draw notes later. Purely visual. */
+    /** visualMs = songMs + visualOffsetMs: + = notes reach the hit line earlier. Purely visual (see CHART_FORMAT.md §3.1). */
     visualOffsetMs: number;
     hitsounds: boolean;
     /** Show EARLY/LATE under the judgement text. */

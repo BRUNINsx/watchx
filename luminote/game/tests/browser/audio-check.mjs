@@ -62,6 +62,7 @@ try {
   const out = {};
   out.init = await page.evaluate(() => window.harness.init());
   out.song = await page.evaluate((u) => window.harness.song(u), "/tests/browser/.tmp/clicks.ogg");
+  out.suspend = await page.evaluate((u) => window.harness.suspendResume(u), "/tests/browser/.tmp/clicks.ogg");
   out.metronome = await page.evaluate(() => window.harness.metronome(120));
   out.previewAndMenu = await page.evaluate((u) => window.harness.previewAndMenu(u), "/tests/browser/.tmp/clicks.ogg");
   out.errors = errors;
@@ -78,6 +79,10 @@ try {
     ["pause freezes", s.pause.pausedAt === s.pause.after600msPaused && !s.pause.playingWhilePaused],
     ["resume continuous (|jump| < 2 ms)", Math.abs(s.pause.resumeJumpMs) < 2],
     ["rewind 1000", Math.abs(s.pause.rewind1000 + 1000) < 2],
+    ["suspend: paused clock frozen", out.suspend.whileSuspended === out.suspend.pausedAt],
+    ["suspend: resume continuous (|jump| < 2 ms)", Math.abs(out.suspend.resumeJumpMs) < 2],
+    ["suspend: no backwards, clicks aligned (|err| < 3 ms)", out.suspend.afterResume.backwards === 0 && out.suspend.afterRawResume.backwards === 0 && out.suspend.clickAlignAfterSuspendResume.matched >= 2 && out.suspend.clickAlignAfterSuspendResume.errMs.maxAbs < 3 && out.suspend.clickAlignAfterRawResume.matched >= 1 && out.suspend.clickAlignAfterRawResume.errMs.maxAbs < 3],
+    ["suspend while playing freezes the clock (< 60 ms advance)", out.suspend.rawSuspendAdvanceMs < 60],
     ["metronome clicks on beats (|err| < 2 ms)", m.align.matched >= 5 && m.align.errMs.maxAbs < 2],
     ["metronome frozen after stop", m.frozenAfterStop],
     ["preview beat + energy", !!p.previewBeat && p.previewEnergy > 0],

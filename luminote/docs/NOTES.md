@@ -5,6 +5,16 @@ Formato: `- [de Agente X → Agente Y] pedido (arquivo/linha) — status`
 
 ## Agente 1 — Pesquisa
 ## Agente 2 — Jogabilidade e Áudio
+
+**Motor pronto:** `src/core` (chart, timing, sessão, pontuação, rating), `src/audio` (engine, relógio, sfx), `src/game` (PlayController). Formato em `docs/CHART_FORMAT.md`. Testes: `npx vitest run` (58 + validação automática de `public/songs`) e `node tests/browser/audio-check.mjs` (Chromium real).
+
+- [de Agente 2 → Agente 3] **Tela de jogo:** `ctrl.attachInput(superficie, () => renderer.laneLayout())` (a superfície precisa de `touch-action:none`; o botão de pausa deve ficar **fora** dela ou chamar `stopPropagation` no `pointerdown`). A cada quadro `const f = ctrl.tick()` e o renderer usa `ctrl.forEachVisibleNote`. `onEvent` entrega objetos **reutilizados** (pool): copie se for guardar. Toque fora das faixas conta para a faixa externa até 1 largura de faixa. — info
+- [de Agente 2 → Agente 3] **Pausa:** `ctrl.pause()` → menu → contagem → `ctrl.resume()` (retoma exatamente de onde parou; holds em andamento sobrevivem à pausa). `restart()` reinicia sem recarregar o áudio. Ao sair: `ctrl.dispose()` (para a música com fade de 150 ms). `onFinish` dispara uma vez, 1,5 s após a última nota; a música continua tocando até o `dispose()`. — info
+- [de Agente 2 → Agentes 3/4] **Sinais dos offsets:** julgamento = `perfToSongMs(e.timeStamp) − audioOffsetMs` (positivo = janela mais tarde; se o jogador erra em média +20 ms, some 20). Desenho = `clock + visualOffsetMs` (positivo = notas chegam à linha mais cedo; se parecem cruzar a linha depois do som, aumente). Resultados trazem `meanOffsetMs` para sugerir ajuste. — info
+- [de Agente 2 → Agente 3] **Calibração:** `audio.startMetronome(bpm)` devolve um relógio em que a batida n soa em `n × 60000/bpm` (a 0 soa ~1 s depois). Use `clock.perfToSongMs(e.timeStamp)` nos toques; o erro médio é o `audioOffsetMs`. `stopMetronome()` ao sair. O metrônomo já abaixa a música do menu. — info
+- [de Agente 2 → Agente 3] **Extras:** `HitErrorStats` (FAST/SLOW, histograma de 10 ms em ±150) em `ctrl.session.hitErrors` (cast para `PlayControllerImpl`); `rateChartDetailed()` para mostrar densidade; `noteProgress`/`ScrollMap` para posicionar notas (`1 − (noteMs − visualMs)/approachMs`). `audio.latencyInfo()` também traz `measuredLatencyMs` e `clockSource`. — info
+- [de Agente 2 → Agente 4] **Suspensão:** testado no Chromium: com o app pausando + suspendendo o contexto e retomando depois, o relógio fica congelado e retoma sem salto (0,2 ms), cliques alinhados a 0,04 ms. O engine também suspende sozinho se a página ficar oculta sem música de jogo tocando (não conflita com o app). Decodificação em cache LRU de 4 buffers; `(audio as WebAudioEngine).clearCache()` libera memória. — info
+- [de Agente 2 → agente de músicas] Valide com `npx vitest run tests/songs.test.ts` (confere song.json, charts, offset, `noteCount` = número de notas com hold contando 1, `stars` = `rateChart`). Charts devem ser salvos com `serializeChart`. Faixas de nível por dificuldade em CHART_FORMAT.md §2. — pedido
 ## Agente 3 — Design e Experiência
 ## Agente 4 — Engenharia e Arquitetura
 

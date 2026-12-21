@@ -93,10 +93,18 @@ def verify(score, wav_y, ogg_path, kick_tpl, kick_pos):
 
 
 def click_check(y):
-    """Largest sample-to-sample jump relative to the local RMS (detects clicks)."""
+    """Click detector: a discontinuity shows up as an isolated spike above
+    10 kHz. Count 5 ms blocks whose HF crest factor is > 12 and peak above
+    -50 dBFS (hat/snare onsets stay well below that crest)."""
     m = y.mean(axis=0)
-    d = np.abs(np.diff(m))
-    return float(d.max())
+    h = sps.sosfilt(sps.butter(4, 10000, "highpass", fs=SR, output="sos"), m)
+    blk = int(0.005 * SR)
+    n = h.shape[0] // blk
+    z = h[: n * blk].reshape(n, blk)
+    pk = np.abs(z).max(axis=1)
+    rms = np.sqrt((z ** 2).mean(axis=1)) + 1e-12
+    bad = (pk / rms > 12) & (pk > 10 ** (-50 / 20))
+    return {"suspect_blocks": int(bad.sum()), "first_s": [round(i * blk / SR, 3) for i in np.nonzero(bad)[0][:5]]}
 
 
 def build_song(sid):
@@ -152,7 +160,7 @@ def build_song(sid):
         "master": {k: round(v, 2) for k, v in st.items()}, "ceiling_db": round(ceiling, 2),
         "file": str(out.relative_to(ROOT)), "bytes": size, "kbps": round(br / 1000, 1),
         "bands_pct": band_report(y), "sections": section_loudness(score, y) if not is_loop else [],
-        "max_step": click_check(dec), "levels": {k: round(v, 1) for k, v in levels.items()},
+        "clicks": click_check(dec), "levels": {k: round(v, 1) for k, v in levels.items()},
         **rep,
     }
     if is_loop:

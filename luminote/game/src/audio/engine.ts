@@ -390,6 +390,7 @@ export class WebAudioEngine implements AudioEngine {
   ): Promise<void> {
     if (this.menu && this.menu.url === url) {
       if (opts.bpm) this.menu.bpm = opts.bpm;
+      this.ensureRunning();
       return; // already playing: keep it seamless across screens
     }
     const token = ++this.menuToken;

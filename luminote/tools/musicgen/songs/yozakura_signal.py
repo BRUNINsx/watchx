@@ -7,7 +7,7 @@ from lumisynth import instruments as I
 from lumisynth.score import Score, Section
 from lumisynth.theory import Ev, voicing
 
-from .common import (BAR, Prog, arp, auto_filter, bassline, chord_hits, chorus_fx, eq_fx, four_floor, mel, pad,
+from .common import (BAR, Prog, arp, auto_filter, auto_gain, bassline, chord_hits, chorus_fx, eq_fx, four_floor, mel, pad,
                      pattern_bars, shift, snare_roll, stabs, transpose, width_fx)
 
 META = {
@@ -114,10 +114,11 @@ def compose() -> Score:
     s.meta["prog"] = P
 
     # ---------------- drums ----------------
-    kick = s.track("kick", I.Kick(f_start=170, f_end=55, decay=0.19, click=0.5, drive=1.7), role="kick",
-                   group="drums", level=-17.0)
+    kick = s.track("kick", I.Kick(f_start=180, f_end=60, decay=0.15, click=0.65, click_hz=4200, drive=1.8), role="kick",
+                   group="drums", level=-17.5, fx=[eq_fx(hp_hz=34.0, peaks=((62.0, -1.5, 1.0),))])
     kick.add(four_floor(2, 4))
-    kick.add(four_floor(4, 12, vel=0.85))
+    kick.add(pattern_bars("X.......x.x.....", 4, 11, vel=0.8))
+    kick.add(pattern_bars("X.......x.x.x.x.", 11, 12, vel=0.8))
     kick.add(four_floor(12, 19))
     kick.add(pattern_bars("X...x...x.......", 19, 20))
     kick.add(four_floor(20, 36))
@@ -129,7 +130,7 @@ def compose() -> Score:
 
     clap = s.track("clap", I.Clap(), role="clap", group="drums", level=-23.0, sends={"rev": 0.25})
     clap.add(pattern_bars("....x.......x...", 3, 4))
-    clap.add(pattern_bars("....o.......o...", 4, 12))
+    clap.add(pattern_bars("....o.......o...", 4, 12, vel=0.7))
     for b0, b1 in ((12, 19), (20, 36), (44, 62)):
         clap.add(pattern_bars("....x.......x...", b0, b1))
     snare = s.track("snare", I.Snare(tone_hz=(200, 340), noise_decay=0.13), role="snare", group="drums",
@@ -141,15 +142,15 @@ def compose() -> Score:
     roll.add(snare_roll(18, 2, stop_beats=1.0))
     roll.add(snare_roll(40, 4, 0.25, 1.0, stop_beats=1.0))
 
-    hat = s.track("hat", I.Hat(decay=0.035), role="hat", group="drums", level=-31.0, pan=0.15)
+    hat = s.track("hat", I.Hat(decay=0.035), role="hat", group="drums", level=-28.0, pan=0.15)
     hat.add(pattern_bars("o.x.o.x.o.x.o.x.", 0, 2, vel=0.6))
     hat.add(pattern_bars("ogxgogxgogxgogxg", 2, 4))
-    hat.add(pattern_bars("ogxgogxgogxgogxg", 4, 12, vel=0.75))
+    hat.add(pattern_bars("o.x.o.x.o.x.o.x.", 4, 12, vel=0.6))
     hat.add(pattern_bars("ogxgogxgogxgogxg", 12, 19))
     hat.add(pattern_bars("ogxgogxgogxgogxg", 20, 36))
     hat.add(pattern_bars("x.x.x.x.x.x.x.x.", 36, 40, vel=0.5))
     hat.add(pattern_bars("ogxgogxgogxgogxg", 42, 62))
-    ohat = s.track("ohat", I.Hat(open_decay=0.28), role="ohat", group="drums", level=-30.0, pan=-0.15)
+    ohat = s.track("ohat", I.Hat(open_decay=0.28), role="ohat", group="drums", level=-27.5, pan=-0.15)
     for b0, b1 in ((12, 19), (20, 36), (44, 60)):
         ohat.add(pattern_bars("..x...x...x...x.", b0, b1, open=True))
     shaker = s.track("shaker", I.Shaker(), role="perc", group="drums", level=-32.0, pan=0.3)
@@ -166,10 +167,13 @@ def compose() -> Score:
     impact.add([Ev(b * BAR, 4, 0, 1.0) for b in (20, 44, 52)])
 
     # ---------------- bass ----------------
-    bass = s.track("bass", I.FunkBass(cutoff=320, env_amt=2400, slap=0.45, sub=0.45), role="bass", level=-19.0,
-                   sidechain=0.3, sc_release=0.35, fx=[eq_fx(hp_hz=38.0)])
+    bass = s.track("bass", I.FunkBass(cutoff=360, env_amt=2600, slap=0.55, sub=0.22), role="bass", level=-20.0,
+                   sidechain=0.3, sc_release=0.35,
+                   fx=[eq_fx(hp_hz=45.0, low=(90.0, -2.0), peaks=((800.0, 2.0, 1.0),)),
+                       auto_gain([(0, 1.0), (4 * BAR - 0.01, 1.0), (4 * BAR, 0.6), (12 * BAR - 0.01, 0.6), (12 * BAR, 0.85),
+                                  (20 * BAR - 0.01, 0.85), (20 * BAR, 1.0)])])
     bass.add(bassline(P, 2, 4, "R - - . . . O . R - . . . . 5 ."))
-    bass.add(bassline(P, 4, 12, "R - . g . R O . . R . g 5 . O ."))
+    bass.add(bassline(P, 4, 12, "R - . g . R O . . R . g 5 . O .", vel=0.75))
     bass.add(bassline(P, 12, 18, "R . O . R . O . R . O . R . O ."))
     bass.add(bassline(P, 18, 19, "R . R . R . R . R R R R R R R R"))
     bass.add(bassline(P, 19, 20, "R - - - R - - - R - - - . . . ."))
@@ -202,21 +206,21 @@ def compose() -> Score:
     epiano.add(chord_hits(P, 4, 12, "x---..x--.x-....", center=62))
     epiano.add(chord_hits(P, 36, 40, "x-------....x---", center=64, spread=0.02))
 
-    padt = s.track("pad", I.WarmPad(cutoff=1600), role="pad", level=-28.0, sidechain=0.55,
-                   sends={"hall": 0.25}, fx=[width_fx(1.3)])
+    padt = s.track("pad", I.WarmPad(cutoff=1600), role="pad", level=-29.0, sidechain=0.55,
+                   sends={"hall": 0.25}, fx=[width_fx(1.3), eq_fx(hp_hz=160.0)])
     padt.add(pad(P, 4, 36, center=60))
     padt.add(pad(P, 36, 40, center=62, vel=0.85))
     padt.add(pad(P, 40, 63, center=60))
 
-    lift = s.track("lift", I.SuperSaw(detune=32, cutoff=5200, a=0.02, d=0.5, s=0.85, r=0.45), role="pad", level=-27.0,
+    lift = s.track("lift", I.SuperSaw(detune=32, cutoff=6500, a=0.02, d=0.5, s=0.85, r=0.45, hp_hz=300), role="pad", level=-24.0,
                    sidechain=0.6, sc_release=0.5, sends={"hall": 0.12}, chart=False)
     lift.add(pad(P, 20, 28, center=72, n=3))
     lift.add(pad(P, 44, 60, center=72, n=3))
     lift.add(pad(P, 60, 62, center=74, n=3))
 
     # ---------------- melody ----------------
-    vlead = s.track("vlead", I.Lead(cutoff=1400, env_amt=1600, square_amt=0.9, detune=5, vib_cents=10, glide_s=0.05),
-                    role="lead", level=-21.0, sends={"rev": 0.2, "dly": 0.12})
+    vlead = s.track("vlead", I.Lead(cutoff=1700, env_amt=1800, square_amt=0.9, detune=5, vib_cents=10, glide_s=0.05),
+                    role="lead", level=-22.5, sends={"rev": 0.2, "dly": 0.12})
     for i, ln in enumerate(VERSE_MEL):
         vlead.add(mel(ln, 4 + i, step=0.5))
     for i, ln in enumerate(PRE_MEL):
@@ -263,6 +267,6 @@ def compose() -> Score:
         "drum_glue": {"threshold_rel": -9.0, "ratio": 2.2, "attack": 0.008, "release": 0.12, "knee_db": 6},
         "music_glue": {"threshold_rel": -10.0, "ratio": 1.8, "attack": 0.02, "release": 0.2, "knee_db": 8},
         "glue": {"threshold_rel": -8.0, "ratio": 1.6, "attack": 0.03, "release": 0.25, "knee_db": 8},
-        "tilt": {"low": (55.0, -1.5), "high": (9000.0, 1.0)},
+        "tilt": {"low": (70.0, -2.0), "high": (7000.0, 2.5), "peaks": ((3200.0, 1.0, 0.8),)},
     }
     return s

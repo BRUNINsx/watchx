@@ -176,6 +176,50 @@ const api = {
     };
   },
 
+  /** App behaviour on page hidden: pause → suspend → (later) resume context → resumeSong. Also a raw suspend while playing. */
+  async suspendResume(url: string) {
+    const buf = await engine.load(url);
+    const clicks: number[] = [];
+    for (let k = 0; k < 40; k++) clicks.push(500 + k * 500);
+    const ctx = engine.context;
+    const internals = (engine as unknown as { songClock: ClockInternals }).songClock;
+    const clock = engine.playSong(buf, { leadInMs: 300 });
+    await sampleFrames(clock, 1500);
+    engine.pauseSong();
+    const pausedAt = clock.nowMs();
+    await ctx.suspend();
+    await sleep(1000);
+    const whileSuspended = clock.nowMs();
+    void ctx.resume(); // like the app: not awaited
+    engine.resumeSong(0);
+    const afterResume = clock.nowMs();
+    onsets = [];
+    const a = internals.ctxAtSong(0);
+    const fr = await sampleFrames(clock, 2000);
+    const alignA = align(onsets.slice(), clicks, (ms) => a + ms / 1000);
+    // raw suspension while playing (no pause): the clock must freeze, then continue
+    const before = clock.nowMs();
+    await ctx.suspend();
+    await sleep(700);
+    const frozen = clock.nowMs();
+    await ctx.resume();
+    onsets = [];
+    const fr2 = await sampleFrames(clock, 1500);
+    const alignB = align(onsets.slice(), clicks, (ms) => a + ms / 1000);
+    engine.stopSong();
+    return {
+      pausedAt: Math.round(pausedAt * 100) / 100,
+      whileSuspended: Math.round(whileSuspended * 100) / 100,
+      resumeJumpMs: Math.round((afterResume - pausedAt) * 100) / 100,
+      afterResume: frameReport(fr),
+      clickAlignAfterSuspendResume: alignA,
+      rawSuspendAdvanceMs: Math.round((frozen - before) * 100) / 100,
+      afterRawResume: frameReport(fr2),
+      clickAlignAfterRawResume: alignB,
+      clock: engine.clockDebug(),
+    };
+  },
+
   async metronome(bpm: number) {
     onsets = [];
     const clock = engine.startMetronome(bpm);
