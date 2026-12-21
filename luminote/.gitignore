@@ -1,0 +1,23 @@
+# Build outputs
+dist/
+game/dist/
+game/e2e/out/
+game/node_modules/
+
+# Android shell
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+android/app/src/main/assets/game/
+*.apk
+*.aab
+*.idsig
+
+# Signing keys — never commit
+android/keystore/
+keystore/
+*.jks
+*.keystore

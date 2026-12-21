@@ -1,15 +1,199 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="nocturne" class="is-booting">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b0820" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="screen-orientation" content="landscape" />
     <title>Luminote</title>
+    <style>
+      /* Boot styles (Agent 4). Kept tiny and inline so the first paint is already dark.
+         The real UI stylesheet is installed by installUi() (src/ui). */
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0820;
+        color: #eaf6ff;
+        overscroll-behavior: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        touch-action: manipulation;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      img,
+      canvas {
+        -webkit-user-drag: none;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        z-index: 0;
+        touch-action: none;
+        background: radial-gradient(120% 90% at 50% 110%, #2a1b5c 0%, #0b0820 60%);
+      }
+      #screens {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+      }
+      #screens[data-transitioning] {
+        pointer-events: none;
+      }
+      #overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+      }
+      #diag {
+        position: fixed;
+        z-index: 50;
+        top: max(6px, env(safe-area-inset-top));
+        left: max(6px, env(safe-area-inset-left));
+        pointer-events: none;
+        margin: 0;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: rgba(6, 4, 18, 0.72);
+        color: #bfffd9;
+        font: 500 11px/1.35 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        white-space: pre;
+        font-variant-numeric: tabular-nums;
+      }
+      #diag[hidden] {
+        display: none;
+      }
+
+      /* Boot splash: shown until the first screen has entered. */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(110% 90% at 50% 120%, #2a1b5c 0%, #0b0820 62%);
+        transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 420ms;
+      }
+      #boot.is-done {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .boot-mark {
+        display: grid;
+        justify-items: center;
+        gap: 22px;
+      }
+      .boot-ring {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        border: 2px solid rgba(60, 242, 255, 0.16);
+        border-top-color: #3cf2ff;
+        border-right-color: #ff4fa3;
+        box-shadow: 0 0 24px rgba(60, 242, 255, 0.25);
+        animation: boot-spin 900ms linear infinite;
+      }
+      .boot-word {
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: 0.62em;
+        padding-left: 0.62em;
+        color: #eaf6ff;
+        text-shadow: 0 0 18px rgba(60, 242, 255, 0.45);
+        opacity: 0.9;
+      }
+      .boot-error {
+        max-width: 70vw;
+        font-size: 14px;
+        line-height: 1.45;
+        text-align: center;
+        color: #ffc46b;
+        white-space: pre-wrap;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-ring {
+          animation-duration: 2400ms;
+        }
+      }
+
+      /* Portrait hint (web only — the Android shell is locked to landscape). */
+      #rotate-hint {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        display: none;
+        place-items: center;
+        background: #0b0820;
+        text-align: center;
+        font-size: 16px;
+        letter-spacing: 0.02em;
+      }
+      .rotate-icon {
+        width: 46px;
+        height: 76px;
+        margin: 0 auto 18px;
+        border: 3px solid #3cf2ff;
+        border-radius: 9px;
+        box-shadow: 0 0 18px rgba(60, 242, 255, 0.35);
+        animation: rotate-hint 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+      }
+      @keyframes rotate-hint {
+        0%,
+        20% {
+          transform: rotate(0deg);
+        }
+        55%,
+        100% {
+          transform: rotate(-90deg);
+        }
+      }
+      @media (orientation: portrait) and (max-width: 1024px) {
+        html:not([data-platform="android"]) #rotate-hint {
+          display: grid;
+        }
+      }
+    </style>
   </head>
   <body>
-    <canvas id="stage"></canvas>
+    <canvas id="stage" aria-hidden="true"></canvas>
     <div id="screens"></div>
     <div id="overlay"></div>
-    <div id="diag"></div>
+    <pre id="diag" hidden aria-hidden="true"></pre>
+    <div id="boot" role="status" aria-label="Carregando">
+      <div class="boot-mark">
+        <div class="boot-ring"></div>
+        <div class="boot-word">LUMINOTE</div>
+      </div>
+    </div>
+    <div id="rotate-hint" aria-live="polite">
+      <div>
+        <div class="rotate-icon"></div>
+        <div>Gire o aparelho para a horizontal</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

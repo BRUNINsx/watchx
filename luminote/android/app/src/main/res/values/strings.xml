@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Luminote</string>
+    <string name="file_saved">Arquivo salvo em Downloads/Luminote: %1$s</string>
+    <string name="file_save_failed">Não foi possível salvar o arquivo.</string>
+    <string name="no_file_picker">Nenhum aplicativo para escolher arquivos.</string>
+</resources>

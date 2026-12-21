@@ -1,0 +1,474 @@
+/* ==========================================================================
+   Luminote UI — design tokens, themes, base layout
+   Units: 1rem = 1/36 of the viewport height (or 1/64 of the width on narrow
+   aspect ratios, e.g. 4:3 tablets), so every landscape phone shows the same
+   composition. Touch targets use --tap (≥ 44 CSS px).
+   ========================================================================== */
+
+html {
+  font-size: max(8px, min(2.7778vh, 1.5625vw));
+}
+
+:root {
+  /* brand palette */
+  --night: #0b0820;
+  --violet: #2a1b5c;
+  --cyan: #3cf2ff;
+  --sakura: #ff4fa3;
+  --amber: #ffc46b;
+  --ice: #eaf6ff;
+
+  /* judgements */
+  --j-perfect: #ffe17a;
+  --j-great: #3cf2ff;
+  --j-good: #74ffbf;
+  --j-bad: #ff9a4d;
+  --j-miss: #b97a8a;
+
+  /* difficulties */
+  --d-easy: #4fe08a;
+  --d-normal: #4fa8ff;
+  --d-hard: #ffb443;
+  --d-expert: #ff3d7f;
+  --d-master: #b07bff;
+  --prism: linear-gradient(100deg, #6be4ff 0%, #9b7bff 30%, #ff6bd5 62%, #ffc46b 100%);
+
+  /* geometry */
+  --r-xs: 0.4rem;
+  --r-sm: 0.65rem;
+  --r-md: 0.95rem;
+  --r-lg: 1.3rem;
+  --r-xl: 1.9rem;
+  --cut: 0.9rem; /* angled corner size */
+  --tap: max(44px, 4.4rem);
+
+  /* type */
+  --fs: 1;
+  --t-3xs: calc(0.85rem * var(--fs));
+  --t-2xs: calc(0.95rem * var(--fs));
+  --t-xs: calc(1.08rem * var(--fs));
+  --t-sm: calc(1.25rem * var(--fs));
+  --t-md: calc(1.45rem * var(--fs));
+  --t-lg: calc(1.8rem * var(--fs));
+  --t-xl: calc(2.3rem * var(--fs));
+  --t-2xl: calc(3.1rem * var(--fs));
+  --t-3xl: calc(4.4rem * var(--fs));
+  --f-display: "Unbounded", "Manrope", system-ui, sans-serif;
+  --f-ui: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-jp: "Zen Kaku Gothic New", "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", sans-serif;
+
+  /* safe areas (landscape notch on the left or right) */
+  --pad-x: 2.6rem;
+  --pad-y: 1.6rem;
+  --safe-l: max(env(safe-area-inset-left, 0px), var(--pad-x));
+  --safe-r: max(env(safe-area-inset-right, 0px), var(--pad-x));
+  --safe-t: max(env(safe-area-inset-top, 0px), var(--pad-y));
+  --safe-b: max(env(safe-area-inset-bottom, 0px), var(--pad-y));
+
+  --motion: 1;
+}
+
+/* ------------------------------------------------------------------ themes */
+:root,
+html[data-theme="nocturne"] {
+  --bg: #0b0820;
+  --hi-rgb: 210, 225, 255;
+  --panel-top: rgba(30, 22, 74, 0.8);
+  --panel-bot: rgba(11, 8, 32, 0.88);
+  --panel-flat: rgba(20, 14, 50, 0.84);
+  --panel-solid: #120d30;
+  --field: rgba(6, 4, 22, 0.55);
+  --line: rgba(176, 196, 255, 0.14);
+  --line-2: rgba(176, 196, 255, 0.26);
+  --text: #eaf6ff;
+  --muted: rgba(214, 226, 255, 0.68);
+  --faint: rgba(214, 226, 255, 0.4);
+  --accent: #3cf2ff;
+  --accent-rgb: 60, 242, 255;
+  --accent-2: #ff4fa3;
+  --accent-2-rgb: 255, 79, 163;
+  --accent-3: #ffc46b;
+  --accent-ink: #04122a;
+  --btn-a: #f2fbff;
+  --btn-b: #7ff6ff;
+  --btn-c: #3cd2ff;
+  --vignette: rgba(4, 2, 16, 0.62);
+}
+
+html[data-theme="sakura"] {
+  --bg: #1a0a1e;
+  --hi-rgb: 255, 220, 238;
+  --panel-top: rgba(70, 22, 62, 0.78);
+  --panel-bot: rgba(26, 8, 28, 0.88);
+  --panel-flat: rgba(46, 14, 44, 0.84);
+  --panel-solid: #2a0f2a;
+  --field: rgba(24, 4, 20, 0.55);
+  --line: rgba(255, 190, 225, 0.16);
+  --line-2: rgba(255, 190, 225, 0.3);
+  --text: #fff2f8;
+  --muted: rgba(255, 224, 240, 0.7);
+  --faint: rgba(255, 224, 240, 0.42);
+  --accent: #ff7eb9;
+  --accent-rgb: 255, 126, 185;
+  --accent-2: #b48cff;
+  --accent-2-rgb: 180, 140, 255;
+  --accent-3: #ffc46b;
+  --accent-ink: #2a0618;
+  --btn-a: #fff4fa;
+  --btn-b: #ffc2de;
+  --btn-c: #ff8cc4;
+  --vignette: rgba(18, 2, 14, 0.6);
+}
+
+html[data-theme="cyber"] {
+  --bg: #030a14;
+  --hi-rgb: 200, 255, 255;
+  --panel-top: rgba(8, 40, 58, 0.8);
+  --panel-bot: rgba(2, 12, 22, 0.9);
+  --panel-flat: rgba(4, 24, 38, 0.86);
+  --panel-solid: #04182a;
+  --field: rgba(0, 8, 16, 0.6);
+  --line: rgba(120, 255, 250, 0.16);
+  --line-2: rgba(120, 255, 250, 0.3);
+  --text: #e8ffff;
+  --muted: rgba(200, 245, 250, 0.7);
+  --faint: rgba(200, 245, 250, 0.42);
+  --accent: #2bf6ff;
+  --accent-rgb: 43, 246, 255;
+  --accent-2: #ffe45c;
+  --accent-2-rgb: 255, 228, 92;
+  --accent-3: #ff3d8b;
+  --accent-ink: #001218;
+  --btn-a: #f4ffff;
+  --btn-b: #8afcff;
+  --btn-c: #2bf6ff;
+  --vignette: rgba(0, 6, 12, 0.65);
+  --cut: 1.1rem;
+}
+
+html[data-theme="aurora"] {
+  --bg: #071222;
+  --hi-rgb: 210, 255, 236;
+  --panel-top: rgba(16, 46, 66, 0.78);
+  --panel-bot: rgba(6, 16, 32, 0.88);
+  --panel-flat: rgba(10, 30, 46, 0.84);
+  --panel-solid: #0a1e30;
+  --field: rgba(2, 10, 20, 0.55);
+  --line: rgba(160, 255, 220, 0.15);
+  --line-2: rgba(160, 255, 220, 0.28);
+  --text: #ecfff8;
+  --muted: rgba(210, 245, 235, 0.7);
+  --faint: rgba(210, 245, 235, 0.42);
+  --accent: #7cffc4;
+  --accent-rgb: 124, 255, 196;
+  --accent-2: #9b7bff;
+  --accent-2-rgb: 155, 123, 255;
+  --accent-3: #ffc46b;
+  --accent-ink: #032018;
+  --btn-a: #f2fffa;
+  --btn-b: #b5ffe0;
+  --btn-c: #7cffc4;
+  --vignette: rgba(2, 8, 16, 0.6);
+}
+
+/* accessibility modifiers */
+html.lm-large {
+  --fs: 1.16;
+}
+html.lm-hc {
+  --panel-top: rgba(6, 5, 16, 0.96);
+  --panel-bot: rgba(4, 3, 12, 0.97);
+  --panel-flat: rgba(4, 3, 12, 0.96);
+  --field: rgba(0, 0, 0, 0.8);
+  --line: rgba(255, 255, 255, 0.42);
+  --line-2: rgba(255, 255, 255, 0.7);
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, 0.88);
+  --faint: rgba(255, 255, 255, 0.66);
+  --vignette: rgba(0, 0, 0, 0.75);
+}
+
+/* ------------------------------------------------------------------ roots */
+#screens,
+#overlay {
+  font-family: var(--f-ui);
+  color: var(--text);
+}
+
+.lm-screen {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  color: var(--text);
+  font-family: var(--f-ui);
+  font-size: var(--t-sm);
+  line-height: 1.35;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  contain: layout style;
+  isolation: isolate;
+}
+.lm-screen.is-pre {
+  opacity: 0;
+}
+.lm-screen *,
+.lm-layer *,
+.lm-tx * {
+  box-sizing: border-box;
+}
+.lm-screen button,
+.lm-layer button {
+  font: inherit;
+  color: inherit;
+}
+
+/* readable vignette over the WebGL scene (menus) */
+.lm-vignette::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 95% at 50% 45%, transparent 45%, var(--vignette) 100%),
+    linear-gradient(180deg, rgba(4, 2, 16, 0.35) 0%, transparent 18%, transparent 78%, rgba(4, 2, 16, 0.45) 100%);
+}
+
+/* ------------------------------------------------------------------ type */
+.lm-display {
+  font-family: var(--f-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.lm-micro {
+  font-family: var(--f-ui);
+  font-weight: 800;
+  font-size: var(--t-3xs);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lm-jp {
+  font-family: var(--f-jp);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+}
+.lm-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+.lm-muted {
+  color: var(--muted);
+}
+.lm-ico {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  display: block;
+}
+
+/* ------------------------------------------------------------------ panels */
+.lm-panel {
+  position: relative;
+  border-radius: var(--r-lg);
+  background:
+    linear-gradient(155deg, rgba(var(--hi-rgb), 0.09) 0%, rgba(var(--hi-rgb), 0.02) 36%, rgba(var(--hi-rgb), 0) 60%),
+    linear-gradient(180deg, var(--panel-top), var(--panel-bot));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    0 1.6rem 3.2rem -1.4rem rgba(2, 1, 10, 0.75);
+}
+/* luminous gradient edge (no backdrop-filter: cheap on mobile GPUs) */
+.lm-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.5),
+    rgba(255, 255, 255, 0.06) 28%,
+    rgba(255, 255, 255, 0.02) 62%,
+    rgba(var(--accent-rgb), 0.45)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+html.lm-hc .lm-edge::before {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.lm-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.35) transparent;
+  touch-action: pan-y;
+}
+.lm-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.lm-scroll::-webkit-scrollbar-thumb {
+  background: rgba(var(--accent-rgb), 0.35);
+  border-radius: 4px;
+}
+
+/* top bar shared by inner screens */
+.lm-topbar {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  height: var(--tap);
+  min-height: var(--tap);
+}
+.lm-topbar__title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.lm-topbar__title h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: var(--t-lg);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.lm-topbar__title .lm-jp {
+  font-size: var(--t-3xs);
+  color: var(--accent);
+  opacity: 0.9;
+}
+.lm-topbar__spacer {
+  flex: 1;
+}
+
+/* section title */
+.lm-sectitle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  margin: 0 0 0.8rem;
+  font-weight: 800;
+  font-size: var(--t-3xs);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lm-sectitle::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  align-self: center;
+  background: linear-gradient(90deg, var(--line-2), transparent);
+}
+.lm-sectitle .lm-jp {
+  font-size: var(--t-3xs);
+  color: var(--accent);
+  letter-spacing: 0.2em;
+}
+
+/* cover images */
+.lm-cover {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--violet), var(--night));
+}
+.lm-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+.lm-cover.is-loaded img {
+  opacity: 1;
+}
+.lm-cover.is-broken::after {
+  content: "♪";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2em;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* ------------------------------------------------------------------ shared keyframes */
+@keyframes lm-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@keyframes lm-float {
+  0% {
+    transform: translate3d(0, 0, 0) scale(var(--s, 1));
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--o, 0.8);
+  }
+  85% {
+    opacity: var(--o, 0.8);
+  }
+  100% {
+    transform: translate3d(var(--dx, 0), -62vh, 0) scale(var(--s, 1));
+    opacity: 0;
+  }
+}
+@keyframes lm-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, calc(-0.8rem * var(--motion)), 0);
+  }
+}
+@keyframes lm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lm-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+html.lm-rm .lm-anim-loop,
+html.lm-rm .lm-particles {
+  animation: none !important;
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lm-particles {
+    display: none;
+  }
+}

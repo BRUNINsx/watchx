@@ -50,7 +50,7 @@ Regras para todos:
 - **Fonte de verdade do tempo:** o relógio de áudio (`SongClock.nowMs()`), nunca a contagem de quadros.
 - `songMs = (ctx.currentTime_no_alto_falante − inícioAgendado) × 1000 + audioOffset`, com o instante no alto-falante obtido por `getOutputTimestamp()`, ou por `currentTime − outputLatency` quando ele não existe. Correção de deriva suave (sem saltos para trás).
 - **Entrada:** cada toque usa `event.timeStamp` (domínio `performance.now`). Ele é convertido para `songMs` por `perfToSongMs()`. O julgamento não depende de quando o quadro é desenhado.
-- **Velocidade de rolagem ≠ BPM.** A nota desce em `approachMs = 10000 / (speed + 1.5)`. A velocidade 1–12 é do jogador; com a opção ativa, multiplica-se pelo `speedMultiplier` do chart. O BPM só alimenta efeitos visuais sincronizados (pulsos, luzes).
+- **Velocidade de rolagem ≠ BPM.** A nota desce em `approachMs = 4000 × 0,1^((speed − 1) / 11)`: 4 000 ms na velocidade 1, ~1 140 ms na 7 (padrão) e 400 ms na 12. Revisado após a pesquisa (docs/RESEARCH.md). A velocidade 1–12 é do jogador; com a opção ativa, multiplica-se pelo `speedMultiplier` do chart. O BPM só alimenta efeitos visuais sincronizados (pulsos, luzes).
 - **Calibração:** `audioOffsetMs` (julgamento) e `visualOffsetMs` (desenho), separados, ajustáveis numa tela de calibração.
 
 ### Janelas de julgamento (± ms)
@@ -60,8 +60,8 @@ Regras para todos:
 | 42 | 83 | 108 | 150 | além de +150 ms (tarde) ou sem toque |
 
 - Toques mais de 150 ms adiantados são ignorados: não consomem a nota e não quebram combo.
-- Cada toque julga a nota pendente mais antiga da faixa dentro da janela.
-- **Hold:** a cabeça é julgada no toque. A cauda é julgada na soltura, com as mesmas janelas aplicadas a `endTimeMs`. Soltar depois do fim conta Perfect; segurar até o fim completa automaticamente com Perfect; soltar mais de 150 ms antes do fim é Miss. Um hold vale 2 objetos de julgamento.
+- Cada toque julga, entre as notas pendentes da faixa dentro da janela Bad, a de menor |erro| (evita *note lock* em sequências rápidas). Notas mais antigas que já passaram da janela Good no momento desse toque viram Miss.
+- **Hold:** a cabeça é julgada no toque. A cauda é julgada na soltura, com janelas 1,5× mais largas (63/125/162/225 ms) aplicadas a `endTimeMs`, porque soltar no vidro é menos preciso. Soltar depois do fim conta Perfect; segurar até o fim completa automaticamente com Perfect; soltar mais de 225 ms antes do fim é Miss. Um hold vale 2 objetos de julgamento.
 - Miss e Bad quebram o combo. Perfect, Great e Good mantêm.
 
 ### Pontuação
@@ -156,6 +156,6 @@ DOM base (`index.html`, Agente 4):
 ```
 
 Loop (Agente 4), uma vez por rAF quando `perf.shouldRender(now)`:
-`renderer.frame(dt, uniforms)` → `screen.update?.(dt)`. A tela de jogo chama `ctrl.tick()` dentro do `update`. O renderer, durante o jogo, desenha o playfield a partir do controller registrado em `beginPlay`.
+`screen.update?.(dt)` → `renderer.frame(dt, uniforms)` (nesta ordem). A tela de jogo chama `const f = ctrl.tick(); renderer.setPlayFrame(f)` dentro do `update`. O renderer, durante o jogo, desenha o playfield a partir do controller registrado em `beginPlay` e do último frame recebido. O renderer nunca chama `tick()`.
 
 Ponte Android (`window.LuminoteNative`, Agente 4): `getDisplayInfo(): string(JSON)`, `setPreferredRefreshRate(hz: number)`, `vibrate(ms, amplitude0to255)`, `setKeepScreenOn(bool)`, `saveFile(name, mime, base64): boolean`, `exitApp()`, `getPowerInfo(): string(JSON)`. O botão voltar chama `window.__luminoteBack()` (retorna `true` se tratado).

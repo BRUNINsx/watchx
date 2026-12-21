@@ -219,7 +219,7 @@ export type Genre =
 export type CatalogCategory = "official" | "community";
 
 export interface LicenseInfo {
-  /** e.g. "original", "CC-BY-4.0", "CC0-1.0", "osu-featured-artist", "custom-agreement" */
+  /** e.g. "original", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "artist-agreement", "publisher-license". Never NC/ND. See docs/LICENSING.md */
   type: string;
   holder: string;
   /** Link to the license text or agreement record. */

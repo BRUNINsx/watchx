@@ -1,33 +1,63 @@
-// STUB (lead) — Agent 2 replaces this with the real core exports (see docs/ARCHITECTURE.md §9).
-import type { ChartFile, ParsedChart, Note } from "./types";
+/**
+ * Luminote gameplay core — platform-agnostic (no DOM, no WebAudio).
+ * Runs unchanged in the Android WebView, a desktop shell and Node tests.
+ */
 
-export function parseChart(def: ChartFile): ParsedChart {
-  const bpm = def.timing.bpms[0]?.bpm ?? 120;
-  const msPerBeat = 60000 / bpm;
-  const notes: Note[] = def.notes
-    .map((n, i) => ({
-      id: i,
-      lane: n.lane,
-      type: n.type,
-      shape: n.shape,
-      beat: n.beat,
-      endBeat: n.endBeat,
-      timeMs: def.timing.offsetMs + n.beat * msPerBeat,
-      endTimeMs: n.endBeat != null ? def.timing.offsetMs + n.endBeat * msPerBeat : undefined,
-    }))
-    .sort((a, b) => a.timeMs - b.timeMs || a.lane - b.lane)
-    .map((n, i) => ({ ...n, id: i }));
-  return {
-    def,
-    notes,
-    lanes: def.lanes,
-    judgementCount: notes.reduce((c, n) => c + (n.type === "hold" ? 2 : 1), 0),
-    firstNoteMs: notes[0]?.timeMs ?? 0,
-    lastNoteMs: notes.reduce((m, n) => Math.max(m, n.endTimeMs ?? n.timeMs), 0),
-  };
-}
-
-export function approachMs(speed: number): number {
-  const s = Math.min(12, Math.max(1, speed));
-  return 10000 / (s + 1.5);
-}
+export * from "./types";
+export { TimingMap, type TimingInput } from "./timing-map";
+export {
+  parseChart,
+  serializeChart,
+  validateChart,
+  validateSongMeta,
+  checkChartAgainstSong,
+  ChartError,
+  NOTE_TYPES,
+  NOTE_SHAPES,
+  LEVEL_RANGES,
+  type ParseOptions,
+} from "./chart";
+export {
+  DEFAULT_WINDOWS,
+  TAIL_WINDOWS,
+  TAIL_WINDOW_SCALE,
+  JUDGEMENT_VALUE,
+  judgeOffset,
+  judgeTailRelease,
+  isTooEarly,
+  isTooLate,
+  breaksCombo,
+  normalizeWindows,
+  scaleWindows,
+} from "./timing";
+export {
+  ScoreKeeper,
+  HitErrorStats,
+  computeRank,
+  computeStars,
+  scoreFormula,
+  buildResult,
+  isFullCombo,
+  isAllPerfect,
+  rankAtLeast,
+  emptyCounts,
+  MAX_SCORE,
+  RANK_THRESHOLDS,
+  HIT_HIST_BIN_MS,
+  HIT_HIST_RANGE_MS,
+  type BuildResultInput,
+} from "./scoring";
+export { GameSession, type SessionOptions } from "./session";
+export {
+  approachMs,
+  clampSpeed,
+  noteProgress,
+  leadInBeforeAudio,
+  ScrollMap,
+  SPEED_MIN,
+  SPEED_MAX,
+  DEFAULT_SPEED,
+  MIN_LEAD_IN_MS,
+  LEAD_IN_MARGIN_MS,
+} from "./speed";
+export { rateChart, rateChartDetailed, type RatingBreakdown } from "./rating";

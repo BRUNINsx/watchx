@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ARCHITECTURE §6 palette -->
+    <color name="ln_night">#FF0B0820</color>
+    <color name="ln_violet">#FF2A1B5C</color>
+    <color name="ln_cyan">#FF3CF2FF</color>
+    <color name="ln_sakura">#FFFF4FA3</color>
+    <color name="ln_amber">#FFFFC46B</color>
+    <color name="ln_ice">#FFEAF6FF</color>
+</resources>

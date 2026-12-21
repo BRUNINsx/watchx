@@ -44,7 +44,7 @@ export type UiTheme = "nocturne" | "sakura" | "cyber" | "aurora";
 export interface Settings {
   version: 1;
   gameplay: {
-    /** Player scroll speed 1.0..12.0 (see core/speed.ts). Independent of BPM. */
+    /** Player scroll speed 1.0..12.0 (approachMs = 4000·0.1^((speed−1)/11), core/speed.ts). Independent of BPM. */
     speed: number;
     /** Apply the chart's speedMultiplier on top of `speed`. */
     useChartSpeed: boolean;
@@ -332,6 +332,12 @@ export interface Renderer {
   frame(dtMs: number, u: Partial<SceneUniforms>): void;
   /** Gameplay layer on/off; when on, renderer draws the playfield using the controller. */
   beginPlay(ctrl: PlayController, opts: PlayVisualOptions): void;
+  /**
+   * The play screen calls `ctrl.tick()` once per frame in its `update()` and hands the
+   * resulting frame here. The app loop runs `screen.update()` BEFORE `renderer.frame()`,
+   * so the playfield is always drawn with this frame's state. The renderer never calls tick().
+   */
+  setPlayFrame(frame: PlayFrame): void;
   endPlay(): void;
   /** Lane geometry for input mapping (valid after beginPlay and on resize). */
   laneLayout(): LaneLayout;

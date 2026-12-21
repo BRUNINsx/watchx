@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Luminote" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ln_night</item>
+        <item name="android:colorBackground">@color/ln_night</item>
+        <item name="android:colorAccent">@color/ln_cyan</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <!-- Android 12+ system splash: night background + the adaptive icon. -->
+        <item name="android:windowSplashScreenBackground">@color/ln_night</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/ln_night</item>
+    </style>
+</resources>

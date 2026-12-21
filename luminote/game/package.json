@@ -9,7 +9,9 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "node e2e/run-all.mjs"
+    "e2e": "node e2e/run-all.mjs",
+    "smoke": "node e2e/smoke.mjs",
+    "build:android": "npm run build && cd ../android && ./build-apk.sh"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
