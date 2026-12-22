@@ -223,18 +223,19 @@ for (const prof of profiles) {
     // Settings: clamp + persistence + side effects.
     const st = await page.evaluate(() => {
       const L = window.__luminote;
-      L.settings.update({ gameplay: { speed: 99 }, visuals: { uiTheme: "sakura" }, accessibility: { reduceMotion: true }, performance: { showDiagnostics: true } });
+      L.settings.update({ gameplay: { speed: 99 }, visuals: { accentColor: "#FF7EB9" }, accessibility: { reduceMotion: true }, performance: { showDiagnostics: true } });
       L.settings.flush();
       const saved = JSON.parse(localStorage.getItem("luminote.settings.v1"));
       return {
         speed: L.settings.get().gameplay.speed,
         savedSpeed: saved?.gameplay?.speed,
-        theme: document.documentElement.dataset.theme,
+        // Wave 3: fixed menu theme, only the accent colour changes (applied as CSS variables)
+        accent: getComputedStyle(document.documentElement).getPropertyValue("--lm-accent").trim().toUpperCase(),
         reduceMotion: document.documentElement.classList.contains("reduce-motion"),
         diagVisible: !document.getElementById("diag").hidden,
       };
     });
-    check("configurações: clamp/persistência/efeitos", st.speed === 12 && st.savedSpeed === 12 && st.theme === "sakura" && st.reduceMotion && st.diagVisible, st);
+    check("configurações: clamp/persistência/efeitos", st.speed === 12 && st.savedSpeed === 12 && st.accent === "#FF7EB9" && st.reduceMotion && st.diagVisible, st);
     await sleep(1500);
     await shot("04-diagnostics");
     res.perf = await page.evaluate(() => ({ snapshot: window.__luminote.perf.snapshot(), quality: window.__luminote.quality(), diag: document.getElementById("diag").textContent }));

@@ -392,7 +392,9 @@ export type ScreenId =
   | "customize"
   | "settings"
   | "editor"
-  | "credits";
+  | "credits"
+  /** "Importar minha música" (src/ui/views/import.ts). */
+  | "import";
 
 export type TransitionKind = "fade" | "slide-left" | "slide-right" | "zoom" | "particles";
 

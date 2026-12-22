@@ -352,12 +352,12 @@ export class CustomizeScreen extends BaseScreen {
   /** Non-interactive sample of menu parts, shown on the "Cor do menu" tab. */
   private menuSample(): HTMLElement {
     const t = toggle(true, () => undefined);
-    const sl = slider({ min: 0, max: 1, step: 0.01, value: 0.62 });
+    const sl = slider({ min: 0, max: 1, step: 0.01, value: 0.62, format: (v) => `${Math.round(v * 100)}%` });
     return h(
       "div",
-      { class: "lm-msample", "aria-hidden": "true", inert: "" },
-      button({ label: tr("cust.accent.sample.play"), icon: "play", variant: "primary", size: "lg", cls: "lm-msample__play" }),
-      h("div", { class: "lm-msample__row" }, chip(tr("lib.filter.all"), true, () => undefined), chip(tr("cust.accent.sample.chip"), false, () => undefined, "starFill"), t.el),
+      { class: "lm-msample", "aria-hidden": "true", inert: "", "data-lm-ignore": "" },
+      h("div", { class: "lm-msample__row" }, button({ label: tr("cust.accent.sample.play"), icon: "play", variant: "primary", cls: "lm-msample__play" }), t.el),
+      h("div", { class: "lm-msample__row" }, chip(tr("lib.filter.all"), true, () => undefined), chip(tr("cust.accent.sample.chip"), false, () => undefined, "starFill")),
       sl.el,
       h(
         "div",

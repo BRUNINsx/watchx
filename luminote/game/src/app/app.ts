@@ -23,6 +23,7 @@ import { createScreens, createTransitionLayer, installUi } from "@/ui";
 import { createFallbackRenderer } from "./fallback-renderer";
 import { t } from "./i18n";
 import { HttpSongLibrary } from "./library";
+import { createImportScreen } from "@/ui/views/import";
 import { AppLoop } from "./loop";
 import { MenuMusicDirector } from "./menu-music";
 import { AppPerfMonitor, DiagOverlay, lowerParticles } from "./perf";
@@ -381,6 +382,8 @@ export async function startApp(): Promise<AppContext> {
   // ---------------------------------------------------------------- screens
   const screens = createScreens(ctx);
   router.register(screens);
+  // "Importar minha música" (Import agent): self-contained screen, registered here
+  if (!router.has("import")) router.register({ import: createImportScreen(ctx) });
 
   const debug: LuminoteDebug = {
     ctx,

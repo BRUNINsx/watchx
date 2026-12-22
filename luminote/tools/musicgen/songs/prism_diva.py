@@ -177,7 +177,7 @@ def compose() -> Score:
     for b0, b1 in ((12, 28), (36, 48), (56, 72)):
         bass.add(bassline(P, b0, b1, ". . O . . . O . . . O . . . O .", low=40))
     bass.add(bassline(P, 28, 36, "R . . R . . R . . R . . R . R .", low=40, vel=0.75))
-    sub = s.track("sub", I.SubBass(harm=0.2), role="bass", level=-23.0, sidechain=0.8, sc_release=0.5, chart=False,
+    sub = s.track("sub", I.SubBass(harm=0.2), role="bass", level=-24.5, sidechain=0.8, sc_release=0.5, chart=False,
                   fx=[eq_fx(hp_hz=32.0)])
     for b0, b1 in ((4, 48), (56, 72)):
         sub.add(roots(P, b0, b1, low=28))

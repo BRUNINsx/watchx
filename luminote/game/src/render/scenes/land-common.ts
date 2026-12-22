@@ -79,6 +79,7 @@ float bird(vec2 q, float s, float ph) {
 /** Flock drifting across the sky: n birds around a path; returns coverage. */
 float flock(vec2 p, float A, float t, float y0, float speed, float size, float seed) {
   float c = 0.0;
+  if (abs(p.y - y0) > size * 6.0) return 0.0;
   float span = A + 0.6;
   float bx = mod(t * speed + seed * 7.3, span) - 0.3;
   for (int i = 0; i < 5; i++) {

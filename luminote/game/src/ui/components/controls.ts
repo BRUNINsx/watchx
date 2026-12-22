@@ -1,6 +1,6 @@
 /** Buttons, toggles, sliders, segmented controls, chips, steppers and setting rows. */
 import { h, type Child } from "./dom";
-import { feedback, type FeedbackKind } from "./feedback";
+import { feedback, hoverSound, tickSound, type FeedbackKind } from "./feedback";
 import { icon, type IconName } from "./icons";
 import { EASE, isReducedMotion } from "./motion";
 
@@ -30,6 +30,23 @@ export function installPressEffects(): void {
     },
     { capture: true, passive: true },
   );
+  // hover / keyboard focus: a soft "ui-hover" when the pointer enters a new control (mouse only)
+  let hovered: Element | null = null;
+  document.addEventListener(
+    "pointerover",
+    (e) => {
+      if (e.pointerType !== "mouse") return;
+      const t = (e.target as Element | null)?.closest?.(".lm-press:not(:disabled)") ?? null;
+      if (t === hovered) return;
+      hovered = t;
+      if (t && !t.closest("[inert]")) hoverSound(e);
+    },
+    { passive: true },
+  );
+  document.addEventListener("focusin", (e) => {
+    const t = e.target as Element | null;
+    if (t?.matches?.(":focus-visible") && t.closest(".lm-screen, .lm-layer")) hoverSound();
+  });
 }
 
 function ripple(t: HTMLElement, x: number, y: number): void {
@@ -128,7 +145,7 @@ export function toggle(value: boolean, onChange: (v: boolean) => void, label?: s
   set(value);
   el.addEventListener("click", () => {
     set(!v);
-    feedback("select");
+    feedback(v ? "toggleOn" : "toggleOff");
     onChange(v);
   });
   return { el, set, get: () => v };
@@ -173,9 +190,17 @@ export function slider(o: SliderOpts): Control<number> & { input: HTMLInputEleme
     paint(Number(input.value));
   };
   set(o.value);
+  let lastStep = Math.round(o.value / o.step);
   input.addEventListener("input", () => {
     const v = Number(input.value);
     paint(v);
+    // one soft tick per ~5 % of travel (or per step on coarse sliders)
+    const detent = Math.max(o.step, (o.max - o.min) / 20);
+    const st = Math.round(v / detent);
+    if (st !== lastStep) {
+      lastStep = st;
+      tickSound();
+    }
     o.onInput?.(v);
   });
   input.addEventListener("change", () => {

@@ -3,6 +3,7 @@ import logoSvg from "../assets/logo.svg?raw";
 import { menuScene } from "../components/colors";
 import { h } from "../components/dom";
 import { haptic, sfx } from "../components/feedback";
+import { createIdolSafe, type IdolHandle } from "../components/idol";
 import { anim, dist, EASE, motion } from "../components/motion";
 import { tr } from "../strings";
 import { BaseScreen } from "./base";
@@ -20,6 +21,7 @@ export class TitleScreen extends BaseScreen {
   private prompt!: HTMLElement;
   private foot!: HTMLElement;
   private sweepTimer = 0;
+  private idol: IdolHandle | null = null;
 
   protected async build(): Promise<void> {
     this.starting = false;
@@ -56,6 +58,12 @@ export class TitleScreen extends BaseScreen {
       h("span", null, tr("title.studio")),
     );
 
+    this.idol = createIdolSafe("title");
+    if (this.idol) this.idol.el.classList.add("lm-title__idol");
+    if (this.idol) {
+      this.el.append(this.idol.el);
+      this.el.classList.add("has-idol");
+    }
     this.el.append(
       this.particles(),
       h("div", { class: "lm-title__halo", "aria-hidden": "true" }),
@@ -137,6 +145,11 @@ export class TitleScreen extends BaseScreen {
     // unlock() must start synchronously inside the gesture
     const unlock = this.ctx.audio.unlock().catch((err: unknown) => console.warn("[ui] unlock", err));
     this.burst(x, y);
+    try {
+      this.idol?.react("select");
+    } catch {
+      /* ignore */
+    }
     void unlock.then(() => {
       sfx("ui-confirm");
       haptic(14, 0.7);
@@ -152,7 +165,23 @@ export class TitleScreen extends BaseScreen {
     this.prompt.classList.add("is-go");
   }
 
+  update(): void {
+    if (!this.idol) return;
+    try {
+      const mb = this.ctx.audio.menuBeat();
+      if (mb && mb.bpm > 0) this.idol.setBeat(mb.beat - Math.floor(mb.beat), mb.bpm);
+    } catch {
+      /* ignore */
+    }
+  }
+
   protected override teardown(): void {
+    try {
+      this.idol?.destroy();
+    } catch {
+      /* ignore */
+    }
+    this.idol = null;
     clearTimeout(this.sweepTimer);
   }
 

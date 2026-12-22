@@ -1,0 +1,80 @@
+{
+  "format": "luminote-song",
+  "version": 1,
+  "id": "horizon-crown",
+  "title": "Horizon Crown",
+  "artist": "NoteX Sound Lab",
+  "genre": "orchestral",
+  "category": "official",
+  "bpm": 140,
+  "offsetMs": 400,
+  "durationMs": 127829,
+  "audio": "audio.ogg",
+  "cover": "cover.webp",
+  "preview": {
+    "startMs": 55257,
+    "durationMs": 15000
+  },
+  "scene": "savanna-sunset",
+  "palette": {
+    "primary": "#FFB13C",
+    "secondary": "#E0523C",
+    "accent": "#7FD1FF"
+  },
+  "license": {
+    "type": "original",
+    "holder": "NoteX Sound Lab (projeto NoteX)",
+    "terms": "Composição original criada por código para o projeto NoteX. Uso, redistribuição no app, prévias e divulgação liberados.",
+    "verified": true,
+    "attribution": "Música: NoteX Sound Lab"
+  },
+  "charts": [
+    {
+      "difficulty": "easy",
+      "level": 2,
+      "lanes": 4,
+      "file": "easy.lnchart",
+      "noteCount": 125,
+      "stars": 1.4
+    },
+    {
+      "difficulty": "normal",
+      "level": 6,
+      "lanes": 4,
+      "file": "normal.lnchart",
+      "noteCount": 295,
+      "stars": 3.4
+    },
+    {
+      "difficulty": "hard",
+      "level": 9,
+      "lanes": 4,
+      "file": "hard.lnchart",
+      "noteCount": 488,
+      "stars": 6.9
+    },
+    {
+      "difficulty": "expert",
+      "level": 11,
+      "lanes": 4,
+      "file": "expert.lnchart",
+      "noteCount": 675,
+      "stars": 8.8
+    },
+    {
+      "difficulty": "master",
+      "level": 14,
+      "lanes": 6,
+      "file": "master.lnchart",
+      "noteCount": 955,
+      "stars": 13
+    }
+  ],
+  "tags": [
+    "orquestral",
+    "épico",
+    "taiko",
+    "140 bpm"
+  ],
+  "description": "Épico orquestral: cordas em ostinato, metais heroicos, coro sem palavras e tambores taiko. Um sol gigante se pondo na savana enquanto a música sobe de tom no final."
+}

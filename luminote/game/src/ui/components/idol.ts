@@ -31,8 +31,12 @@ export function createIdolSafe(size: "home" | "title"): IdolHandle | null {
   const make = Object.values(mods).find((m) => typeof m.createIdol === "function")?.createIdol;
   if (!make) return null;
   try {
-    const idol = make({ size });
+    const idol = make({ size, accent: currentAccent() } as { size: "home" | "title" });
     idol.setAccent(currentAccent());
+    // the menus place and size her (stage containers); drop the module's own anchoring
+    for (const k of ["right", "left", "top", "bottom", "height", "width"] as const) idol.el.style[k] = "";
+    // decorative: hair/effects may extend past the viewport edge on purpose (layout detectors skip it)
+    idol.el.setAttribute("data-lm-ignore", "");
     const off = onAccent((hex) => {
       try {
         idol.setAccent(hex);

@@ -72,48 +72,55 @@ function tan(g, t) {
 }
 
 /**
- * Tapered stroke around a smooth path. w = max width; a/b = fraction of the
- * length over which the start/end taper (0 = blunt). min = width at the tips.
- * Sampled & re-fitted as a polygon of quadratic-ish points for robust offsets.
+ * Tapered stroke around a smooth path, as two offset cubic chains (compact).
+ * w = max width; a/b = fraction of the length over which the start/end taper
+ * (0 = blunt); min = width factor at the tips.
  */
 export function inkD(pts, w, o = {}) {
-  const { a = 0.35, b = 0.35, min = 0.08, tension = 1, steps = 6, closed = false, pow = 0.8 } = o;
-  const sg = segs(pts, closed, tension);
-  const samples = [];
-  for (let si = 0; si < sg.length; si++) {
-    const g = sg[si];
-    const len = Math.hypot(g.c0[0] - g.p0[0], g.c0[1] - g.p0[1]) + Math.hypot(g.c1[0] - g.c0[0], g.c1[1] - g.c0[1]) + Math.hypot(g.p1[0] - g.c1[0], g.p1[1] - g.c1[1]);
-    const st = Math.max(2, Math.min(steps * 2, Math.round(len / 9)));
-    for (let k = 0; k < st; k++) {
-      const t = k / st;
-      samples.push({ p: bez(sg[si], t), t: tan(sg[si], t) });
+  const { a = 0.35, b = 0.35, min = 0.08, tension = 1, pow = 0.8 } = o;
+  const sg = segs(pts, false, tension);
+  const lens = sg.map((g) => {
+    let l = 0, prev = g.p0;
+    for (let k = 1; k <= 8; k++) {
+      const q = bez(g, k / 8);
+      l += Math.hypot(q[0] - prev[0], q[1] - prev[1]);
+      prev = q;
     }
-  }
-  const lastSeg = sg[sg.length - 1];
-  samples.push({ p: bez(lastSeg, 1), t: tan(lastSeg, 1) });
-  // arc length
-  let L = 0;
-  const acc = [0];
-  for (let i = 1; i < samples.length; i++) {
-    L += Math.hypot(samples[i].p[0] - samples[i - 1].p[0], samples[i].p[1] - samples[i - 1].p[1]);
-    acc.push(L);
-  }
+    return l;
+  });
+  const L = lens.reduce((x, y) => x + y, 0) || 1;
   const width = (u) => {
     let k = 1;
-    if (a > 0 && u < a) k = Math.pow(u / a, pow);
-    if (b > 0 && u > 1 - b) k = Math.min(k, Math.pow((1 - u) / b, pow));
-    return w * (min + (1 - min) * k);
+    if (a > 0 && u < a) k = Math.pow(Math.max(0, u) / a, pow);
+    if (b > 0 && u > 1 - b) k = Math.min(k, Math.pow(Math.max(0, 1 - u) / b, pow));
+    return (w * (min + (1 - min) * k)) / 2;
   };
-  const left = [], right = [];
-  for (let i = 0; i < samples.length; i++) {
-    const s = samples[i];
-    const nn = norm(s.t[0], s.t[1]);
-    const hw = width(L ? acc[i] / L : 0) / 2;
-    left.push([s.p[0] + nn[0] * hw, s.p[1] + nn[1] * hw]);
-    right.push([s.p[0] - nn[0] * hw, s.p[1] - nn[1] * hw]);
-  }
-  const poly = [...left, ...right.reverse()];
-  return polyD(poly, true);
+  const nrm = (g, t) => {
+    let tg = tan(g, t);
+    if (Math.hypot(tg[0], tg[1]) < 1e-6) tg = [g.p1[0] - g.p0[0], g.p1[1] - g.p0[1]];
+    return norm(tg[0], tg[1]);
+  };
+  const L1 = [], R1 = [];
+  let u0 = 0;
+  sg.forEach((g, i) => {
+    const du = lens[i] / L;
+    const n0 = nrm(g, 0), n1 = nrm(g, 1);
+    const ws = [width(u0), width(u0 + du / 3), width(u0 + (2 * du) / 3), width(u0 + du)];
+    // control points bulge a bit so the middle of the segment reaches its width
+    const off = (p, n, h, sgn) => [p[0] + n[0] * h * sgn, p[1] + n[1] * h * sgn];
+    for (const [arr, sgn] of [[L1, 1], [R1, -1]]) {
+      arr.push({
+        p0: off(g.p0, n0, ws[0], sgn),
+        c0: off(g.c0, n0, ws[1], sgn),
+        c1: off(g.c1, n1, ws[2], sgn),
+        p1: off(g.p1, n1, ws[3], sgn),
+      });
+    }
+    u0 += du;
+  });
+  const rev = R1.reverse().map((g) => ({ p0: g.p1, c0: g.c1, c1: g.c0, p1: g.p0 }));
+  const all = [...L1, { p0: L1[L1.length - 1].p1, c0: L1[L1.length - 1].p1, c1: rev[0].p0, p1: rev[0].p0 }, ...rev];
+  return d(all, true);
 }
 
 /** Smooth closed path through polygon points using quadratic midpoints (compact). */

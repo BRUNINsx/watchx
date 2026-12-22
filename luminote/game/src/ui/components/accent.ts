@@ -173,7 +173,9 @@ export function derivePalette(input: Lch | string): AccentPalette {
   const h = src.h;
   // the accent itself: always luminous enough to glow and to read as text on the dark glass
   const base: Lch = { l: Math.min(0.93, Math.max(0.72, src.l)), c: Math.min(src.c, 0.26), h };
-  const accentRgb = lchToRgb(base);
+  // a colour already in range is used exactly as picked (no round-trip drift)
+  const exact = typeof input === "string" && base.l === src.l && base.c === src.c;
+  const accentRgb = exact ? hexToRgb(input) : lchToRgb(base);
   const strongL: Lch = { l: base.l - 0.11, c: Math.min(0.3, base.c * 1.12 + (grey ? 0 : 0.01)), h };
   const soft: Lch = { l: Math.min(0.95, base.l + 0.08), c: base.c * 0.5, h };
   const glow: Lch = { l: 0.74, c: grey ? base.c : Math.max(base.c, 0.14), h };
@@ -183,7 +185,7 @@ export function derivePalette(input: Lch | string): AccentPalette {
   // the button gradient until every stop of the gradient reaches 4.5:1.
   let ink: Lch = { l: 0.2, c: Math.min(0.06, base.c * 0.4), h };
   let strongRgb = lchToRgb(strongL);
-  for (let i = 0; i < 12 && contrast(lchToRgb(ink), strongRgb) < 4.5; i++) {
+  for (let i = 0; i < 16 && contrast(lchToRgb(ink), strongRgb) < 4.65; i++) {
     if (ink.l > 0.08) ink = { ...ink, l: ink.l - 0.03 };
     else strongL.l = Math.min(0.95, strongL.l + 0.03);
     strongRgb = lchToRgb(strongL);

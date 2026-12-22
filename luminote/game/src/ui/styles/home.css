@@ -340,6 +340,17 @@
   padding: 0.5rem;
   border-radius: var(--r-lg);
 }
+/* one hairline between the two rows, fading at both ends */
+.lm-home__menu::after {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line-2) 20%, var(--line-2) 80%, transparent);
+  pointer-events: none;
+}
 .lm-tile {
   position: relative;
   display: flex;
@@ -368,16 +379,6 @@
   top: 22%;
   bottom: 22%;
   width: 1px;
-  background: var(--line);
-  pointer-events: none;
-}
-.lm-tile:nth-child(n + 4)::after {
-  content: "";
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  top: -0.1rem;
-  height: 1px;
   background: var(--line);
   pointer-events: none;
 }
@@ -462,11 +463,28 @@
 html.lm-lowfx .lm-home__stage::before {
   display: none;
 }
+/* as tall as the stage allows without growing wider than it (no overlap with the dock) */
+.lm-home__stage {
+  container-type: size;
+}
+/* the module sets her aspect-ratio inline (keytar art 637/1067, vector Lumi 620/900);
+   height is capped by the stage width using the narrower (keytar) ratio, so she never
+   grows wider than the stage and never reaches the buttons */
 .lm-home__idol {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  right: 0;
+  bottom: 0;
+  height: min(100cqh, 100cqw * 1067 / 637);
+  width: auto;
+}
+/* soft dark halo so she reads on bright landscapes (cheaper than a drop-shadow filter on animated SVG) */
+.lm-home__halo {
+  position: absolute;
+  right: -10%;
+  bottom: -5%;
+  width: 120%;
   height: 100%;
+  background: radial-gradient(50% 55% at 55% 62%, rgba(var(--shadow-rgb), 0.55), rgba(var(--shadow-rgb), 0.25) 55%, transparent 75%);
 }
 
 /* ------------------------------------------------------------------ responsive */

@@ -117,7 +117,14 @@ Use um contrato simples, por escrito e assinado (assinatura eletrônica serve). 
 
 ## 5. Situação atual do catálogo
 
-As três músicas e o tema do menu são **composições originais sintetizadas por código** (`tools/musicgen`), artista exibido "Luminote Sound Lab":
+As nove músicas e o tema do menu são **composições originais sintetizadas por código** (`tools/musicgen`), artista exibido "NoteX Sound Lab":
+- Onda 1: Yozakura Signal, Hyperlane 2099, Hoshizora Orbit e o tema do menu.
+- Onda 3: Mirage Boss Rush (chiptune), Akatsuki Drive (J-rock de abertura), Prism Diva (electro-pop estilo Vocaloid, cantora
+  sintética sem palavras), Aurora Bloom (future bass), Maré Dourada (samba-pop) e Horizon Crown (orquestral).
+  Compostas do zero: só o gênero e a energia foram inspirados nos pedidos (ex.: "Megalovania", aberturas de anime); nenhuma
+  melodia, riff, progressão-gancho ou letra de obra existente foi usada. Sem samples (todo som é oscilador, ruído e filtro).
+- Músicas protegidas que o usuário já tem ficam no recurso "Importar minha música" (`category: "personal"`, só no aparelho
+  dele), fora do catálogo e do APK.
 - `license = { type: "original", holder: "<titular do projeto>", terms: "Composição original do projeto Luminote; todos os direitos reservados ao titular", verified: true }`.
 - Confirmar que o sintetizador **não usa samples de terceiros** (se usar, registrar a licença de cada um).
 

@@ -1,6 +1,7 @@
 // Generates song covers (1024² WebP q85) and the splash/feature graphic (1920×1080)
 // by rendering the real scene shaders (game/dev/render/cover.html) and the HTML typography.
-// Usage: node luminote/tools/covers/make-covers.mjs   (starts its own Vite on :5182)
+// Usage: node luminote/tools/covers/make-covers.mjs [art ids…]   (starts its own Vite on :5182)
+//   no ids = every cover; e.g. `make-covers.mjs prism-diva` renders only that one
 import { createRequire } from "node:module";
 import { spawn, execFileSync } from "node:child_process";
 import { readFileSync, mkdirSync, rmSync } from "node:fs";
@@ -27,11 +28,11 @@ for (let i = 0; ; i++) {
 }
 
 const logo = readFileSync(path.join(root, "design/logo-dark.svg"), "utf8");
-const jobs = [
-  { art: "yozakura-signal", w: 1024, h: 1024, out: path.join(game, "public/songs/yozakura-signal/cover.webp") },
-  { art: "hyperlane-2099", w: 1024, h: 1024, out: path.join(game, "public/songs/hyperlane-2099/cover.webp") },
-  { art: "hoshizora-orbit", w: 1024, h: 1024, out: path.join(game, "public/songs/hoshizora-orbit/cover.webp") },
-];
+const SONGS = ["yozakura-signal", "hyperlane-2099", "hoshizora-orbit",
+  "mirage-boss-rush", "akatsuki-drive", "prism-diva", "aurora-bloom", "mare-dourada", "horizon-crown"];
+const want = process.argv.slice(2);
+const jobs = SONGS.filter((id) => !want.length || want.includes(id))
+  .map((id) => ({ art: id, w: 1024, h: 1024, out: path.join(game, `public/songs/${id}/cover.webp`) }));
 const b = await chromium.launch();
 try {
   for (const j of jobs) {

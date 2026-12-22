@@ -31,7 +31,7 @@ vec3 skySahara(vec2 p, float A, vec2 par) {
   c = mix(c, cc, ci * 0.55);
 #endif
   // the sun (heat shimmer at its lower edge)
-  float sh = (noise(vec2(p.x * 40.0, p.y * 90.0 - uTime * 3.0)) - 0.5) * 0.006 * smoothstep(YH + 0.06, YH, p.y);
+  float sh = abs(p.y - YH) > 0.07 ? 0.0 : (noise(vec2(p.x * 40.0, p.y * 90.0 - uTime * 3.0)) - 0.5) * 0.006 * smoothstep(YH + 0.06, YH, p.y);
   vec2 sq = p + vec2(sh, 0.0);
   float sm = discMask(sq, sp, 0.085);
   vec3 sunC = mix(vec3(1.0, 0.40, 0.16), vec3(1.0, 0.74, 0.46), smoothstep(sp.y - 0.09, sp.y + 0.08, p.y));
@@ -55,12 +55,9 @@ float nearShape(float x, float A) {
   return 0.24 * exp(-pow((x - A * 0.16) / 0.42, 2.0)) + 0.16 * exp(-pow((x - A * 0.97) / 0.30, 2.0));
 }
 
-void dune(vec2 p, float base, float amp, float freq, float seed, float near, float haze, vec3 hz, inout vec3 c, out float topY) {
+void dune(vec2 p, float h, float base, float amp, float freq, float seed, float near, float haze, vec3 hz, inout vec3 c) {
   float x = p.x * freq;
   float A = uRes.x / uRes.y;
-  float extra = near > 0.99 ? nearShape(p.x, A) : 0.0;
-  float h = base + amp * duneH(x, seed) + extra;
-  topY = h;
   if (p.y > h + 0.004) return;
   // slanted terminator: sample the slope further left the deeper we are under the crest
   float depth = h - p.y;
@@ -125,16 +122,32 @@ vec3 scene(vec2 p, vec2 uv) {
   vec2 par = uParallax * uIntensity;
   vec3 c = skySahara(p, A, par);
   vec3 hz = mix(vec3(1.0, 0.58, 0.42), tintA(vec3(0.85, 0.42, 0.50), 0.3), 0.35);
-  float top;
-  dune(p + vec2(par.x * 0.008, 0.0), YH - 0.02, 0.06, 2.2, 1.0, 0.0, 0.62, hz, c, top);
-  vec2 p1 = p + vec2(par.x * 0.016, 0.0);
-  dune(p1, YH - 0.08, 0.10, 1.5, 7.0, 0.25, 0.42, hz, c, top);
-  float cv = caravan(p1, A, YH - 0.08, 0.10, 1.5, 7.0);
-  c = mix(c, aerial(vec3(0.16, 0.06, 0.12), hz, 0.25), cv);
-  dune(p + vec2(par.x * 0.03, 0.0), 0.11, 0.14, 0.9, 13.0, 0.6, 0.2, hz, c, top);
-  dune(p + vec2(par.x * 0.06, 0.0), -0.06, 0.12, 1.1, 21.0, 1.0, 0.0, hz, c, top);
+  // ranges far → near; heights once, then shade only the ranges not hidden by a nearer one
+  if (p.y < YH + 0.06) {
+    vec2 p0 = p + vec2(par.x * 0.008, 0.0);
+    vec2 p1 = p + vec2(par.x * 0.016, 0.0);
+    vec2 p2 = p + vec2(par.x * 0.03, 0.0);
+    vec2 p3 = p + vec2(par.x * 0.06, 0.0);
+    float h3 = -0.06 + 0.12 * duneH(p3.x * 1.1, 21.0) + nearShape(p3.x, A);
+    float h2 = p.y < h3 - 0.004 ? 1.0 : 0.11 + 0.14 * duneH(p2.x * 0.9, 13.0);
+    float h1 = p.y < min(h2, h3) - 0.004 ? 1.0 : YH - 0.08 + 0.10 * duneH(p1.x * 1.5, 7.0);
+    float h0 = p.y < min(h1, min(h2, h3)) - 0.004 ? 1.0 : YH - 0.02 + 0.06 * duneH(p0.x * 2.2, 1.0);
+    bool hid0 = p.y < min(h1, min(h2, h3)) - 0.004;
+    bool hid1 = p.y < min(h2, h3) - 0.004;
+    bool hid2 = p.y < h3 - 0.004;
+    if (!hid0) dune(p0, h0, YH - 0.02, 0.06, 2.2, 1.0, 0.0, 0.62, hz, c);
+    if (!hid1) {
+      dune(p1, h1, YH - 0.08, 0.10, 1.5, 7.0, 0.25, 0.42, hz, c);
+      if (abs(p.y - YH + 0.06) < 0.06) {
+        float cv = caravan(p1, A, YH - 0.08, 0.10, 1.5, 7.0);
+        c = mix(c, aerial(vec3(0.16, 0.06, 0.12), hz, 0.25), cv);
+      }
+    }
+    if (!hid2) dune(p2, h2, 0.11, 0.14, 0.9, 13.0, 0.6, 0.2, hz, c);
+    dune(p3, h3, -0.06, 0.12, 1.1, 21.0, 1.0, 0.0, hz, c);
+  }
   // blowing sand: streaks hugging the dunes + flying grains
-  float wind = fbm3(vec2(p.x * 3.0 - uTime * 0.25, p.y * 40.0)) * smoothstep(0.4, 0.05, p.y);
+  float wind = p.y > 0.4 ? 0.0 : fbm3(vec2(p.x * 3.0 - uTime * 0.25, p.y * 40.0)) * smoothstep(0.4, 0.05, p.y);
   c += vec3(1.0, 0.7, 0.45) * smoothstep(0.5, 0.85, wind) * 0.10;
   float gr = motes(p + vec2(uTime * 0.12, sin(p.x * 3.0 + uTime) * 0.01), 0.035, 0.25, 0.0012, 4.0) * smoothstep(0.5, 0.1, p.y);
   c += vec3(1.0, 0.8, 0.55) * gr * 0.35;

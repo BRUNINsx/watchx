@@ -114,7 +114,7 @@ check("home continua após aviso", (await screen()) === "home");
 // ------------------------------------------------------------------ settings persistence
 const patch = {
   gameplay: { speed: 9.3, audioOffsetMs: -27, visualOffsetMs: 14, laneCover: 0.2, showTimingIndicator: false },
-  visuals: { colorScheme: "colorblind", uiTheme: "sakura", noteScale: 1.15, backgroundDim: 0.6, hitEffect: "ring" },
+  visuals: { colorScheme: "colorblind", accentColor: "#FF8A70", noteScale: 1.15, backgroundDim: 0.6, hitEffect: "ring" },
   audio: { master: 0.55, music: 0.4, sfx: 0.3, hitsoundSet: "crystal", menuMusic: false },
   performance: { mode: "max", fpsTarget: 90, quality: "medium", renderScale: 0.7, showDiagnostics: true },
   haptics: { enabled: false, intensity: 0.3 },
@@ -132,11 +132,11 @@ const favBefore = await page.evaluate(() => {
 });
 await page.reload();
 await waitReady(page);
-const persisted = await page.evaluate(() => ({ s: window.__luminote.settings.get(), fav: [...window.__luminote.records.favorites()], rec: window.__luminote.records.get("yozakura-signal", "hard"), cls: document.documentElement.className, theme: document.documentElement.dataset.theme }));
+const persisted = await page.evaluate(() => ({ s: window.__luminote.settings.get(), fav: [...window.__luminote.records.favorites()], rec: window.__luminote.records.get("yozakura-signal", "hard"), cls: document.documentElement.className, accent: getComputedStyle(document.documentElement).getPropertyValue("--lm-accent").trim().toUpperCase() }));
 const diffs = [];
 for (const [sec, v] of Object.entries(patch)) for (const [k, val] of Object.entries(v)) if (persisted.s[sec][k] !== val) diffs.push(`${sec}.${k}=${persisted.s[sec][k]} (esperado ${val})`);
 check("configurações persistem após recarregar", diffs.length === 0, diffs.length ? diffs : undefined);
-check("classes de acessibilidade/tema aplicadas após recarregar", /reduce-motion/.test(persisted.cls) && /large-text/.test(persisted.cls) && persisted.theme === "sakura", { cls: persisted.cls, theme: persisted.theme });
+check("classes de acessibilidade/cor do menu aplicadas após recarregar", /reduce-motion/.test(persisted.cls) && /large-text/.test(persisted.cls) && persisted.accent === "#FF8A70", { cls: persisted.cls, accent: persisted.accent });
 check("favoritos persistem", JSON.stringify(persisted.fav) === JSON.stringify(favBefore), persisted.fav);
 check("recorde persiste", persisted.rec?.bestScore === 912345, persisted.rec?.bestScore);
 // settings UI reflects stored values (speed stepper in library)

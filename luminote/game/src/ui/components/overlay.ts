@@ -1,7 +1,7 @@
 /** Modals and toasts, rendered in #overlay (below the transition layer). */
 import { button, type ButtonVariant } from "./controls";
 import { h } from "./dom";
-import type { FeedbackKind } from "./feedback";
+import { sfx, type FeedbackKind } from "./feedback";
 import { icon, type IconName } from "./icons";
 import { anim, dist, EASE } from "./motion";
 
@@ -66,6 +66,7 @@ export function openModal(o: ModalOpts): { close: () => void } {
           sound: a.sound ?? (a.variant === "primary" ? "confirm" : "tap"),
           onClick: () => {
             if (a.onClick?.() === false) return;
+            viaAction = true;
             close();
           },
         }),
@@ -82,12 +83,15 @@ export function openModal(o: ModalOpts): { close: () => void } {
     duration: 420,
     easing: EASE.out,
   });
+  sfx("ui-open");
   let closed = false;
+  let viaAction = false;
   const entry: OpenModal = { close: () => close(), dismissable };
   stack.push(entry);
   function close(): void {
     if (closed) return;
     closed = true;
+    if (!viaAction) sfx("ui-close"); // dismissed (backdrop / back); actions play their own sound
     const i = stack.indexOf(entry);
     if (i >= 0) stack.splice(i, 1);
     void anim(backdrop, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" });
@@ -125,6 +129,7 @@ export function toast(text: string, ico: IconName = "check", tone: "ok" | "info"
   const root = overlayLayer();
   toastEl?.remove();
   clearTimeout(toastTimer);
+  if (tone === "warn") sfx("ui-error");
   const el = h("div", { class: `lm-toast lm-toast--${tone}`, role: "status" }, icon(ico), h("span", null, text));
   toastEl = el;
   root.appendChild(el);

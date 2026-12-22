@@ -25,7 +25,11 @@ interface LibraryParams {
   songId?: string;
 }
 
-type Filter = "all" | "fav" | Genre;
+type Filter = "all" | "fav" | "personal" | Genre;
+
+/** Category of songs the player imported (app/library.ts, Import agent). */
+const PERSONAL = "personal";
+const isPersonal = (s: LoadedSong): boolean => (s.meta.category as string) === PERSONAL;
 
 export class LibraryScreen extends BaseScreen<LibraryParams> {
   private songs: LoadedSong[] = [];
@@ -41,6 +45,7 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
 
   // DOM refs
   private listEl!: HTMLElement;
+  private countEl!: HTMLElement;
   private chipsEl!: HTMLElement;
   private searchEl!: HTMLInputElement;
   private heroArt!: HTMLElement;
@@ -95,8 +100,22 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     );
     const top = this.topbar("lib.title", "lib.jp", right);
 
-    // ------------------------------------------------ list
-    this.listEl = h("div", { class: "lm-lib__list lm-scroll", role: "listbox", "aria-label": tr("lib.title"), "data-in": "left" });
+    // ------------------------------------------------ list (+ import entry)
+    this.listEl = h("div", { class: "lm-lib__list lm-scroll", role: "listbox", "aria-label": tr("lib.title") });
+    this.countEl = h("span", { class: "lm-lib__count" });
+    const listCol = h(
+      "div",
+      { class: "lm-lib__col", "data-in": "left" },
+      h(
+        "div",
+        { class: "lm-lib__listhead" },
+        this.countEl,
+        this.canImport()
+          ? button({ label: tr("lib.import.short"), icon: "upload", variant: "glass", size: "sm", cls: "lm-lib__import", title: tr("lib.import"), sound: "open", onClick: () => this.openImport() })
+          : null,
+      ),
+      this.listEl,
+    );
 
     // ------------------------------------------------ hero
     this.heroCover = h("div", { class: "lm-hero__cover" });
@@ -147,8 +166,8 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     const speed = h(
       "div",
       { class: "lm-speed" },
-      h("div", { class: "lm-speed__head" }, h("span", { class: "lm-micro" }, icon("bolt"), tr("lib.speed")), this.speedChart, this.speedApproach),
-      h("div", { class: "lm-speed__ctl" }, stepBtn("minus", -0.1), this.speedRange, stepBtn("plus", 0.1), this.speedVal),
+      h("div", { class: "lm-speed__head" }, h("span", { class: "lm-micro" }, icon("bolt"), tr("lib.speed"), this.speedVal), this.speedChart, this.speedApproach),
+      h("div", { class: "lm-speed__ctl" }, stepBtn("minus", -0.1), this.speedRange, stepBtn("plus", 0.1)),
     );
     this.chartChip = chip(tr("lib.useChartSpeed"), s.gameplay.useChartSpeed, () => {
       const v = !this.ctx.settings.get().gameplay.useChartSpeed;
@@ -173,10 +192,10 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
 
     // ------------------------------------------------ bottom bar: difficulty tabs + play
     this.tabsEl = h("div", { class: "lm-diffs", role: "tablist" });
-    this.playBtn = button({ label: tr("lib.play"), icon: "play", variant: "primary", size: "xl", cls: "lm-lib__play", sound: "confirm", onClick: () => this.play() });
+    this.playBtn = button({ label: tr("lib.play"), icon: "play", variant: "primary", size: "xl", cls: "lm-lib__play", sound: "start", onClick: () => this.play() });
     const bar = h("section", { class: "lm-lib__bar", "data-in": "up" }, this.tabsEl, this.playBtn);
 
-    this.el.append(top, h("main", { class: "lm-lib" }, this.listEl, hero, side, bar));
+    this.el.append(top, h("main", { class: "lm-lib" }, listCol, hero, side, bar));
 
     // ------------------------------------------------ data
     this.renderChips();
@@ -214,8 +233,10 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
   private renderChips(): void {
     const genres: Genre[] = [];
     for (const s of this.songs) if (!genres.includes(s.meta.genre)) genres.push(s.meta.genre);
-    const opts: { f: Filter; label: string; ico?: "starFill" }[] = [
+    const personal = this.songs.some(isPersonal) || this.canImport();
+    const opts: { f: Filter; label: string; ico?: "starFill" | "upload" }[] = [
       { f: "all", label: tr("lib.filter.all") },
+      ...(personal ? [{ f: "personal" as Filter, label: tr("lib.filter.personal") }] : []),
       ...genres.map((g) => ({ f: g as Filter, label: tr(`genre.${g}`) })),
       { f: "fav", label: tr("lib.filter.fav"), ico: "starFill" as const },
     ];
@@ -237,7 +258,8 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     const q = this.query;
     this.filtered = this.songs.filter((s) => {
       if (this.filter === "fav" && !favs.has(s.meta.id)) return false;
-      if (this.filter !== "all" && this.filter !== "fav" && s.meta.genre !== this.filter) return false;
+      if (this.filter === "personal" && !isPersonal(s)) return false;
+      if (this.filter !== "all" && this.filter !== "fav" && this.filter !== "personal" && s.meta.genre !== this.filter) return false;
       if (q) {
         const hay = `${s.meta.title} ${s.meta.titleAlt ?? ""} ${s.meta.artist} ${(s.meta.tags ?? []).join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -250,9 +272,18 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
   private renderList(animate: boolean): void {
     this.cards.clear();
     const favs = this.favs();
+    setText(this.countEl, this.filtered.length === 1 ? tr("lib.count1") : tr("lib.count", { n: this.filtered.length }));
     if (!this.filtered.length) {
+      const mine = this.filter === "personal" && !this.query;
       this.listEl.replaceChildren(
-        h("div", { class: "lm-lib__empty" }, icon("search"), h("strong", null, tr("lib.empty")), h("span", null, tr("lib.empty.hint"))),
+        h(
+          "div",
+          { class: "lm-lib__empty" },
+          icon(mine ? "upload" : "search"),
+          h("strong", null, tr(mine ? "lib.personal.empty" : "lib.empty")),
+          h("span", null, tr(mine ? "lib.personal.hint" : "lib.empty.hint")),
+          mine && this.canImport() ? button({ label: tr("lib.import"), icon: "upload", variant: "primary", size: "sm", sound: "open", onClick: () => this.openImport() }) : null,
+        ),
       );
       return;
     }
@@ -303,7 +334,19 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     this.markSelected();
   }
 
+  /** The import screen is registered by the Import agent; hide the entry until it exists. */
+  private canImport(): boolean {
+    const r = this.ctx.router as { has?(id: string): boolean };
+    return typeof r.has === "function" && r.has("import");
+  }
+
+  private openImport(): void {
+    clearTimeout(this.previewTimer);
+    void this.go("import" as ScreenId, undefined, "slide-left");
+  }
+
   private renderEmpty(): void {
+    this.ctx.renderer.setScene(menuScene(this.ctx.renderer), { fadeMs: 900 });
     this.heroInfo.replaceChildren(h("div", { class: "lm-lib__empty" }, h("strong", null, tr("lib.loadError"))));
     this.playBtn.disabled = true;
   }

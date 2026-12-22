@@ -107,7 +107,7 @@ for (const [w, hgt] of sizes) {
           const r = el.getBoundingClientRect();
           if (r.width === 0 || r.height === 0) continue;
           const cs = getComputedStyle(el);
-          if (cs.position === "fixed" || el.closest(".lm-particles,.lm-home__float,.lm-title__halo,.lm-res__rays,.lm-res__halo,.lm-res__burst,.lm-hero__glow,.lm-playcard,.lm-scroll,.lm-title__burst,.lm-lib__chips")) continue;
+          if (cs.position === "fixed" || el.closest("[data-lm-ignore],.lm-particles,.lm-home__float,.lm-title__halo,.lm-res__rays,.lm-res__halo,.lm-res__burst,.lm-hero__glow,.lm-playcard,.lm-scroll,.lm-title__burst,.lm-lib__chips")) continue;
           if (r.right > vw + 1 || r.bottom > vh + 1 || r.left < -1 || r.top < -1) bad.push(`${el.className || el.tagName} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`);
         }
         return bad.slice(0, 6);

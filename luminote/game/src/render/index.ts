@@ -428,11 +428,26 @@ class WebGlRenderer implements LuminoteRenderer {
       this.sizeDirty = true;
       const gl = this.gl;
       if (gl) {
+        // recompile only what is (or is about to be) on screen; other cached scenes are
+        // dropped and compile lazily at the new quality when shown again
+        const keep = new Set<string>([this.sceneId]);
+        if (this.prevSceneId) keep.add(this.prevSceneId);
+        if (keep.has(WORLD_TOUR)) {
+          const st = tourState(this.time + this.tourOffset, this.tour);
+          keep.add(TOUR_IDS[st.a]).add(TOUR_IDS[st.b]).add(TOUR_IDS[(st.a + 1) % TOUR_IDS.length]);
+        }
         for (const [id, e] of this.sceneProgs) {
           if (id === WORLD_TOUR) continue;
           deleteProgram(gl, e.next);
+          e.next = null;
+          if (!keep.has(id)) {
+            deleteProgram(gl, e.cur);
+            this.sceneProgs.delete(id);
+            continue;
+          }
           e.next = createProgram(gl, `scene:${id}`, FULLSCREEN_VS, sceneFragment(id, this.qIndex));
         }
+        this.tourPrimed = -1;
       }
     }
     this.particleLevel = q.particles;

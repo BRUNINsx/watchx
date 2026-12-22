@@ -15,6 +15,8 @@ export interface DrumOptions {
   pads?: boolean;
   /** silent intro (ms) before the music starts (beats before it are muted). */
   introMs?: number;
+  /** first N bars: hats only (quiet build-up), then the full kit (a "drop"). */
+  buildUpBars?: number;
 }
 
 function lcg(seed: number): () => number {
@@ -73,8 +75,9 @@ export function drumTrack(o: DrumOptions): { samples: Float32Array; sampleRate: 
     if (t >= o.seconds * 1000 - 200) break;
     if (t < intro) continue;
     const inBar = k % 4;
-    if (inBar === 0 || inBar === 2) kick(t);
-    if (inBar === 1 || inBar === 3) snare(t);
+    const full = k >= (o.buildUpBars ?? 0) * 4;
+    if (full && (inBar === 0 || inBar === 2)) kick(t);
+    if (full && (inBar === 1 || inBar === 3)) snare(t);
     if (hats) for (let h = 0; h < hats / 4; h++) hat(t + (h * spb * 4) / hats);
     if (o.pads && inBar === 0 && k % 8 === 0) pad(t, spb * 2, notes[(k / 8) % notes.length]!);
   }

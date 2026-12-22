@@ -216,7 +216,8 @@ export type Genre =
   | "instrumental"
   | "orchestral";
 
-export type CatalogCategory = "official" | "community";
+/** "personal" = imported by the player from their own files (app/user-songs.ts); never exported. */
+export type CatalogCategory = "official" | "community" | "personal";
 
 export interface LicenseInfo {
   /** e.g. "original", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "artist-agreement", "publisher-license". Never NC/ND. See docs/LICENSING.md */

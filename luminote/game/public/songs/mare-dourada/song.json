@@ -1,0 +1,80 @@
+{
+  "format": "luminote-song",
+  "version": 1,
+  "id": "mare-dourada",
+  "title": "Maré Dourada",
+  "artist": "NoteX Sound Lab",
+  "genre": "pop-br",
+  "category": "official",
+  "bpm": 128,
+  "offsetMs": 450,
+  "durationMs": 123450,
+  "audio": "audio.ogg",
+  "cover": "cover.webp",
+  "preview": {
+    "startMs": 30450,
+    "durationMs": 15000
+  },
+  "scene": "rio-bay",
+  "palette": {
+    "primary": "#FFC93C",
+    "secondary": "#21D4A6",
+    "accent": "#FF5E7E"
+  },
+  "license": {
+    "type": "original",
+    "holder": "NoteX Sound Lab (projeto NoteX)",
+    "terms": "Composição original criada por código para o projeto NoteX. Uso, redistribuição no app, prévias e divulgação liberados.",
+    "verified": true,
+    "attribution": "Música: NoteX Sound Lab"
+  },
+  "charts": [
+    {
+      "difficulty": "easy",
+      "level": 3,
+      "lanes": 4,
+      "file": "easy.lnchart",
+      "noteCount": 146,
+      "stars": 1.7
+    },
+    {
+      "difficulty": "normal",
+      "level": 5,
+      "lanes": 4,
+      "file": "normal.lnchart",
+      "noteCount": 269,
+      "stars": 3.5
+    },
+    {
+      "difficulty": "hard",
+      "level": 8,
+      "lanes": 4,
+      "file": "hard.lnchart",
+      "noteCount": 450,
+      "stars": 5.6
+    },
+    {
+      "difficulty": "expert",
+      "level": 12,
+      "lanes": 4,
+      "file": "expert.lnchart",
+      "noteCount": 672,
+      "stars": 8.5
+    },
+    {
+      "difficulty": "master",
+      "level": 13,
+      "lanes": 4,
+      "file": "master.lnchart",
+      "noteCount": 918,
+      "stars": 10.7
+    }
+  ],
+  "tags": [
+    "samba-pop",
+    "pop brasileiro",
+    "batucada",
+    "128 bpm"
+  ],
+  "description": "Samba-pop ensolarado: surdo, tamborim, agogô e ganzá, violão de náilon, Rhodes e metais. Uma noite dourada na baía, com batucada no meio da festa."
+}

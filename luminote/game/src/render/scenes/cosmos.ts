@@ -49,12 +49,12 @@ vec3 scene(vec2 p, vec2 uv) {
   float band = exp(-pow((p.y - 0.52 - (p.x - A * 0.5) * 0.28) / 0.34, 2.0));
   float dens = smoothstep(0.32, 0.85, n) * (0.25 + 0.75 * band);
   float hueN = fbm2(np * 0.6 + 9.0);
-  vec3 nc = mix(vec3(0.38, 0.12, 0.62), vec3(0.95, 0.25, 0.6), smoothstep(0.35, 0.65, hueN));
+  vec3 nc = mix(vec3(0.38, 0.12, 0.62), tintA(vec3(0.95, 0.25, 0.6), 0.6), smoothstep(0.35, 0.65, hueN));
   nc = mix(nc, vec3(0.12, 0.65, 0.75), smoothstep(0.6, 0.85, w.x) * 0.7);
   float dust = smoothstep(0.55, 0.75, 1.0 - abs(noise(np * 2.4 + w * 2.0) * 2.0 - 1.0));
   c += nc * dens * dens * 1.5 * (1.0 - 0.6 * dust);
   c += nc * 0.16 * band * smoothstep(0.2, 0.6, n);
-  c += vec3(0.2, 0.08, 0.35) * 0.18 * smoothstep(0.3, 0.7, fbm2(np * 0.5 + 21.0));
+  c += tintA(vec3(0.2, 0.08, 0.35), 0.35) * 0.18 * smoothstep(0.3, 0.7, fbm2(np * 0.5 + 21.0));
 
   // stars (3 depths)
   vec2 drift = vec2(uTime * 0.0025, 0.0);

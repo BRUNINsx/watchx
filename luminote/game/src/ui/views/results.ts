@@ -149,6 +149,7 @@ export class ResultsScreen extends BaseScreen {
         icon: "restart",
         variant: "glass",
         size: "lg",
+        sound: "start",
         onClick: () => void this.go("play", { songId: r.songId, difficulty: r.difficulty, autoplay: r.autoplay }, "zoom"),
       }),
       button({
@@ -325,6 +326,7 @@ export class ResultsScreen extends BaseScreen {
     this.drawHistogram(quick ? 1 : 0);
 
     // score roll-up (1.1 s, ease-out), skippable
+    if (!this.skip) sfx("result-reveal");
     const t0 = performance.now();
     const dur = quick ? 1 : 1100;
     await new Promise<void>((resolve) => {

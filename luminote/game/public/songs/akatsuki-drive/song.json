@@ -1,0 +1,81 @@
+{
+  "format": "luminote-song",
+  "version": 1,
+  "id": "akatsuki-drive",
+  "title": "Akatsuki Drive",
+  "titleAlt": "暁ドライブ",
+  "artist": "NoteX Sound Lab",
+  "genre": "anime-op",
+  "category": "official",
+  "bpm": 180,
+  "offsetMs": 400,
+  "durationMs": 123400,
+  "audio": "audio.ogg",
+  "cover": "cover.webp",
+  "preview": {
+    "startMs": 43067,
+    "durationMs": 15000
+  },
+  "scene": "fuji-dawn",
+  "palette": {
+    "primary": "#FF5A4F",
+    "secondary": "#FFB347",
+    "accent": "#5CC8FF"
+  },
+  "license": {
+    "type": "original",
+    "holder": "NoteX Sound Lab (projeto NoteX)",
+    "terms": "Composição original criada por código para o projeto NoteX. Uso, redistribuição no app, prévias e divulgação liberados.",
+    "verified": true,
+    "attribution": "Música: NoteX Sound Lab"
+  },
+  "charts": [
+    {
+      "difficulty": "easy",
+      "level": 2,
+      "lanes": 4,
+      "file": "easy.lnchart",
+      "noteCount": 143,
+      "stars": 1.7
+    },
+    {
+      "difficulty": "normal",
+      "level": 5,
+      "lanes": 4,
+      "file": "normal.lnchart",
+      "noteCount": 252,
+      "stars": 3.2
+    },
+    {
+      "difficulty": "hard",
+      "level": 9,
+      "lanes": 4,
+      "file": "hard.lnchart",
+      "noteCount": 491,
+      "stars": 6.7
+    },
+    {
+      "difficulty": "expert",
+      "level": 12,
+      "lanes": 6,
+      "file": "expert.lnchart",
+      "noteCount": 670,
+      "stars": 10
+    },
+    {
+      "difficulty": "master",
+      "level": 13,
+      "lanes": 6,
+      "file": "master.lnchart",
+      "noteCount": 902,
+      "stars": 15
+    }
+  ],
+  "tags": [
+    "j-rock",
+    "anime op",
+    "guitarras",
+    "180 bpm"
+  ],
+  "description": "Rock de abertura de anime: guitarras distorcidas, bateria a toda velocidade, solo de guitarra e um último refrão que sobe de tom quando o sol nasce atrás do monte Fuji."
+}

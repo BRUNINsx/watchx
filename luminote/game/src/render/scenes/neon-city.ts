@@ -6,6 +6,8 @@
  */
 export const NEON_CITY = /* glsl */ `
 const vec3 NEON[4] = vec3[4](vec3(1.0, 0.30, 0.64), vec3(0.24, 0.95, 1.0), vec3(1.0, 0.70, 0.34), vec3(0.70, 0.50, 1.0));
+/** Neon colour i; the pink tubes (0) follow the UI accent. */
+vec3 neonC(int i) { return i == 0 ? tintA(NEON[0], 0.65) : NEON[i]; }
 const float YS = 0.25;
 FBM_FN(fbm3, 3)
 
@@ -46,7 +48,7 @@ vec3 skyCol(vec2 p, float A, vec2 par) {
   vec3 cc = mix(vec3(0.14, 0.07, 0.24), vec3(0.8, 0.55, 0.8), 0.7 * glow(md, 0.1));
   c = mix(c, cc, ca);
 #endif
-  c += vec3(0.55, 0.12, 0.38) * 0.30 * exp(-(y - YS) * 7.0);
+  c += tintA(vec3(0.55, 0.12, 0.38), 0.4) * 0.30 * exp(-(y - YS) * 7.0);
   return c;
 }
 
@@ -100,7 +102,7 @@ vec3 signLight(vec2 lp, float id, float cw, float bp, inout float panel) {
   float bw = cw * (0.62 + 0.32 * hb.x);
   float bx0 = (cw - bw) * hb.y;
   float h = YS + 0.13 + 0.25 * hb.z;
-  vec3 nc = NEON[int(hs.y * 3.99)];
+  vec3 nc = neonC(int(hs.y * 3.99));
   bool vert = hs.x < 0.72;
   vec2 c0;
   vec2 sz;
@@ -171,7 +173,7 @@ void midCity(vec2 p, vec2 par, float bp, inout vec3 c) {
     fc = mix(fc, wcol * (0.5 + 0.5 * hash12(wc * 1.7 + id)), slot * on);
     fc += vec3(0.08, 0.1, 0.18) * slot * (1.0 - on) * 0.5;
     float shop = step(p.y, YS + 0.022) * step(0.06, edge) * step(edge, 0.94);
-    vec3 sc = mix(vec3(1.0, 0.75, 0.45), NEON[int(hb.y * 3.99)], 0.45) * (0.75 + 0.25 * step(0.5, fract((lx - bx0) * 90.0)));
+    vec3 sc = mix(vec3(1.0, 0.75, 0.45), neonC(int(hb.y * 3.99)), 0.45) * (0.75 + 0.25 * step(0.5, fract((lx - bx0) * 90.0)));
     fc = mix(fc, sc, shop * step(YS + 0.004, p.y));
     fc = mix(fc, vec3(0.03, 0.02, 0.05), step(abs(p.y - YS - 0.024), 0.003) * step(0.03, edge) * step(edge, 0.97));
     col = mix(c, fc, m);
@@ -231,15 +233,15 @@ void nearLayer(vec2 p, float A, vec2 par, float bp, inout vec3 c) {
   vec2 ssz = vec2(0.019, 0.2);
   float sd = sdBox(sq, ssz);
   float sb = 0.75 + 0.5 * bp + 0.15 * uEnergy;
-  c += NEON[0] * glow(max(sd, 0.0), 0.016) * 0.4 * sb;
+  c += neonC(0) * glow(max(sd, 0.0), 0.016) * 0.4 * sb;
   if (sd < 0.0) {
     c = mix(c, vec3(0.04, 0.01, 0.05), aa(sd, px() * 1.5));
     float gi = floor((ssz.y - sq.y) / 0.036);
     vec2 gl = vec2((sq.x + ssz.x) / (ssz.x * 2.0), 1.0 - fract((ssz.y - sq.y) / 0.036));
     gl = (gl - 0.5) * 1.15 + 0.5;
     float gd = glyphD(gl, 91.0 + gi);
-    c += NEON[0] * (smoothstep(0.1, 0.05, gd) * 1.2 + 0.25 * exp(-gd * 10.0)) * sb;
-    c += NEON[0] * smoothstep(0.0025, 0.0, abs(sd + 0.002)) * sb;
+    c += neonC(0) * (smoothstep(0.1, 0.05, gd) * 1.2 + 0.25 * exp(-gd * 10.0)) * sb;
+    c += neonC(0) * smoothstep(0.0025, 0.0, abs(sd + 0.002)) * sb;
   }
 }
 
@@ -296,7 +298,7 @@ vec4 petalLayer(vec2 p, float cs, float speed, float size, float seed, float den
   vec2 e = d / (size * vec2(1.0, 0.62));
   float r = length(e) + 0.35 * smoothstep(0.6, 1.0, e.x) * smoothstep(0.25, 0.0, abs(e.y));
   float m = smoothstep(1.0, 0.72, r);
-  return vec4(vec3(1.0, 0.72, 0.85) * (0.7 + 0.3 * (1.0 - r)), m);
+  return vec4(tintA(vec3(1.0, 0.72, 0.85), 0.3) * (0.7 + 0.3 * (1.0 - r)), m);
 }
 
 vec3 scene(vec2 p, vec2 uv) {
@@ -315,7 +317,7 @@ vec3 scene(vec2 p, vec2 uv) {
     c = vec3(0.03, 0.022, 0.065) + r * 0.45 * streak * (1.0 - dp * 2.2);
     c += vec3(0.6, 0.3, 0.7) * 0.05 * smoothstep(0.6, 0.9, noise(vec2(p.x * 30.0, p.y * 140.0)));
   }
-  c += vec3(0.6, 0.2, 0.5) * 0.12 * exp(-abs(p.y - YS) * 30.0);
+  c += tintA(vec3(0.6, 0.2, 0.5), 0.4) * 0.12 * exp(-abs(p.y - YS) * 30.0);
   nearLayer(p, A, par, bp, c);
   lanterns(p, A, par, bp, c);
   vec4 pet = petalLayer(p + par * 0.02, 0.16, 0.045, 0.0075, 1.0, 0.45);

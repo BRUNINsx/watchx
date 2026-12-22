@@ -53,7 +53,7 @@ vec3 land(vec2 p, float A, vec2 par, float sideLit) {
   vec3 hz = mix(vec3(1.0, 0.70, 0.52), tintA(vec3(0.9, 0.55, 0.62), 0.3), 0.4);
   // volcano
   float x1 = p.x + par.x * 0.008;
-  float h = fujiH(x1, A);
+  float h = p.y > YL + 0.42 ? 0.0 : fujiH(x1, A);
   if (p.y < h + 0.01) {
     float dx = x1 - A * 0.36;
     float rel = (p.y - YL) / 0.405;
@@ -76,6 +76,9 @@ vec3 land(vec2 p, float A, vec2 par, float sideLit) {
   }
   // far range (hazy)
   float x2 = p.x + par.x * 0.016;
+  // dawn mist on the waterline
+  c += mix(vec3(1.0, 0.66, 0.5), uAccent, 0.15) * 0.16 * exp(-abs(p.y - YL - 0.012) * 40.0) * sideLit;
+  if (p.y > YL + 0.12) return c;
   float h2 = YL + 0.035 + 0.075 * fbm1_L(x2 * 2.6 + 4.0) * smoothstep(0.0, 0.3, abs(x2 - A * 0.36) - 0.12);
   if (p.y < h2) c = mix(c, aerial(vec3(0.25, 0.18, 0.36), hz, 0.55), aa(p.y - h2, px() * 1.5));
   // near range with conifers
@@ -84,8 +87,6 @@ vec3 land(vec2 p, float A, vec2 par, float sideLit) {
   float tr = conifers(vec2(x3, p.y), h3, 0.011, 0.006, 0.02, 0.55, 3.0);
   vec3 nc = aerial(vec3(0.10, 0.07, 0.17), hz, 0.34);
   c = mix(c, nc, tr);
-  // dawn mist on the waterline
-  c += mix(vec3(1.0, 0.66, 0.5), uAccent, 0.15) * 0.16 * exp(-abs(p.y - YL - 0.012) * 40.0) * sideLit;
   return c;
 }
 
@@ -191,14 +192,14 @@ vec3 scene(vec2 p, vec2 uv) {
   }
   // low mist drifting over the lake
 #if Q >= 1
-  float mist = fbm3(vec2(p.x * 2.2 - uTime * 0.02, p.y * 14.0)) * exp(-abs(p.y - YL + 0.01) * 18.0);
+  float mist = abs(p.y - YL) > 0.12 ? 0.0 : fbm3(vec2(p.x * 2.2 - uTime * 0.02, p.y * 14.0)) * exp(-abs(p.y - YL + 0.01) * 18.0);
   c = mix(c, mix(vec3(0.95, 0.72, 0.68), uAccent, 0.12), smoothstep(0.25, 0.7, mist) * 0.35);
 #endif
   // cranes
   float fl = flock(p + par * 0.012, A, uTime, 0.64, 0.018, 0.012, 2.0);
   c = mix(c, vec3(0.10, 0.07, 0.18), fl * 0.9);
   // foreground shore
-  float shore = aa(p.y - (0.035 + 0.03 * fbm1_3(p.x * 3.0 + par.x * 0.08) - 0.025 * smoothstep(A * 0.25, A * 0.5, p.x) * smoothstep(A * 0.8, A * 0.55, p.x)), px() * 1.5);
+  float shore = p.y > 0.1 ? 0.0 : aa(p.y - (0.035 + 0.03 * fbm1_3(p.x * 3.0 + par.x * 0.08) - 0.025 * smoothstep(A * 0.25, A * 0.5, p.x) * smoothstep(A * 0.8, A * 0.55, p.x)), px() * 1.5);
   c = mix(c, vec3(0.03, 0.025, 0.07), shore);
   float pshade;
   float pm = pine(p, A, par, pshade);

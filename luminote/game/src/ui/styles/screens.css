@@ -93,7 +93,7 @@ html.lm-lowfx .lm-logo__ch {
   gap: 1.2rem;
   font-size: var(--t-md);
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.03em;
   color: var(--muted);
 }
 .lm-title__tagline .lm-jp {
@@ -118,12 +118,11 @@ html.lm-lowfx .lm-logo__ch {
   gap: 0.8rem;
 }
 .lm-title__start-text {
-  font-weight: 800;
+  font-family: var(--f-display);
+  font-weight: 600;
   font-size: var(--t-md);
-  letter-spacing: 0.4em;
-  padding-left: 0.4em;
-  text-transform: uppercase;
-  text-shadow: 0 0 1.2rem rgba(var(--accent-rgb), 0.7);
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 1.4rem rgba(var(--glow-rgb), 0.75);
   animation: lm-pulse 2.4s var(--ease-inout) infinite;
 }
 .lm-title__start-ring {
@@ -150,10 +149,22 @@ html.lm-lowfx .lm-logo__ch {
   display: flex;
   justify-content: space-between;
   font-size: var(--t-3xs);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--faint);
+}
+/* the idol stands bottom-right: keep the footer credits together on the left */
+.has-idol .lm-title__foot {
+  justify-content: flex-start;
+  gap: 1.6rem;
+}
+.lm-title__idol {
+  position: absolute;
+  right: max(2vw, env(safe-area-inset-right, 0px));
+  bottom: 0;
+  height: min(78%, 22vw * 1067 / 637);
+  width: auto;
+  pointer-events: none;
 }
 .lm-title__burst {
   position: absolute;
@@ -291,8 +302,35 @@ html.lm-still .lm-anim-loop {
     "list bar bar";
   gap: 1.2rem 1.6rem;
 }
-.lm-lib__list {
+.lm-lib__col {
   grid-area: list;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.lm-lib__listhead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-height: var(--tap);
+  padding: 0 0.4rem 0 0.3rem;
+}
+.lm-lib__count {
+  font-weight: 700;
+  font-size: var(--t-2xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lm-lib__import {
+  flex: none;
+}
+.lm-lib__list {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
@@ -309,7 +347,7 @@ html.lm-still .lm-anim-loop {
   padding: 0.75rem 0.6rem 0.75rem 0.75rem;
   border-radius: var(--r-md);
   cursor: pointer;
-  background: linear-gradient(180deg, rgba(var(--hi-rgb), 0.06), rgba(var(--hi-rgb), 0.02)), rgba(10, 7, 28, 0.55);
+  background: linear-gradient(180deg, rgba(var(--hi-rgb), 0.06), rgba(var(--hi-rgb), 0.02)), rgba(var(--bg-rgb), 0.55);
   box-shadow: inset 0 0 0 1px var(--line);
   outline: none;
   transition:
@@ -345,9 +383,10 @@ html.lm-still .lm-anim-loop {
   opacity: 1;
 }
 .lm-song__cover {
-  width: 5rem;
-  height: 5rem;
+  width: 5.6rem;
+  height: 5.6rem;
   border-radius: var(--r-sm);
+  box-shadow: 0 0.4rem 1rem -0.4rem rgba(var(--shadow-rgb), 0.8);
 }
 .lm-song__text {
   display: flex;
@@ -547,7 +586,7 @@ html.lm-still .lm-anim-loop {
   inset: -1.6rem -10% -1.2rem;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(6, 4, 18, 0.72), rgba(6, 4, 18, 0.35) 60%, transparent);
+  background: radial-gradient(closest-side, rgba(var(--shadow-rgb), 0.72), rgba(var(--shadow-rgb), 0.35) 60%, transparent);
   pointer-events: none;
 }
 .lm-hero__text {
@@ -596,7 +635,7 @@ html.lm-still .lm-anim-loop {
   height: 2.3rem;
   padding: 0 0.7rem;
   border-radius: 0.55rem;
-  background: rgba(8, 6, 22, 0.62);
+  background: rgba(var(--shadow-rgb), 0.62);
   box-shadow: inset 0 0 0 1px var(--line);
   font-weight: 700;
   font-size: var(--t-3xs);
@@ -721,8 +760,23 @@ html.lm-still .lm-anim-loop {
   color: var(--muted);
   white-space: nowrap;
 }
+.lm-speed__head .lm-micro {
+  flex: none;
+}
+/* the side panel is tight on 20:9 phones: compact (still >= 44 px) option toggles */
+.lm-lib__opts .lm-chip--toggle {
+  min-height: max(44px, 3.5rem);
+  padding-block: 0.4rem;
+}
 .lm-speed__chart {
   color: var(--accent-3);
+}
+.lm-speed__approach:empty,
+.lm-speed__chart:empty {
+  display: none;
+}
+.lm-speed__approach {
+  font-size: var(--t-3xs);
 }
 .lm-speed__ctl {
   display: flex;
@@ -733,16 +787,17 @@ html.lm-still .lm-anim-loop {
   min-width: 4rem;
 }
 .lm-speed__ctl .lm-stepper__btn {
+  width: max(44px, 3.8rem);
   height: var(--tap);
   border-radius: var(--r-md);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .lm-speed__val {
-  min-width: 4.6rem;
-  text-align: right;
+  margin-left: 0.5rem;
   font-family: var(--f-display);
   font-weight: 600;
-  font-size: var(--t-lg);
+  font-size: var(--t-md);
+  color: var(--text);
 }
 .lm-lib__opts {
   display: grid;
@@ -803,7 +858,7 @@ html.lm-still .lm-anim-loop {
   text-align: left;
   cursor: pointer;
   color: var(--text);
-  background: linear-gradient(180deg, rgba(var(--c-rgb), 0.12), rgba(var(--c-rgb), 0.03)), rgba(10, 7, 28, 0.6);
+  background: linear-gradient(180deg, rgba(var(--c-rgb), 0.12), rgba(var(--c-rgb), 0.03)), rgba(var(--shadow-rgb), 0.6);
   box-shadow: inset 0 0 0 1px rgba(var(--c-rgb), 0.28);
   transition:
     transform 160ms var(--ease-out),
@@ -823,7 +878,7 @@ html.lm-still .lm-anim-loop {
   transition: transform 340ms var(--ease-out);
 }
 .lm-dtab.is-on {
-  background: linear-gradient(180deg, rgba(var(--c-rgb), 0.34), rgba(var(--c-rgb), 0.1)), rgba(10, 7, 28, 0.6);
+  background: linear-gradient(180deg, rgba(var(--c-rgb), 0.34), rgba(var(--c-rgb), 0.1)), rgba(var(--shadow-rgb), 0.6);
   box-shadow:
     inset 0 0 0 1px rgba(var(--c-rgb), 0.9),
     0 0 1.8rem -0.2rem rgba(var(--c-rgb), 0.55);
@@ -906,7 +961,7 @@ html.lm-still .lm-anim-loop {
   min-height: 5.8rem;
 }
 .lm-lib__play .lm-btn__sub {
-  letter-spacing: 0.1em;
+  letter-spacing: 0.02em;
 }
 
 /* compact difficulty tabs whenever each tab gets < ~9 rem (16:9 screens, phones with large minimum text) */
@@ -947,7 +1002,6 @@ html.lm-still .lm-anim-loop {
 /* short tiles (phones, and ≥ 2:1 screens such as 2400×1080): compact tile content */
 
 @media (max-height: 520px) {
-  
   .lm-lib__play {
     min-width: 15rem;
   }
@@ -962,15 +1016,11 @@ html.lm-still .lm-anim-loop {
   .lm-lib__search {
     width: 10rem;
   }
-  
 }
 /* tablets (4:3): more height — stack details more generously */
 
 /* ---------------------------------------------------------------- responsive: 16:9 and narrower */
 @media (max-aspect-ratio: 2/1) {
-  
-  
-  
   
   
   .lm-lib {
@@ -1016,23 +1066,18 @@ html.lm-still .lm-anim-loop {
   }
   
   
-  
-  
-  
   .lm-lib__play {
     min-width: 12rem;
     padding: 0 1.6rem;
     gap: 1rem;
   }
   .lm-lib__play .lm-btn__label {
-    letter-spacing: 0.08em;
+    letter-spacing: 0;
   }
 }
 
 /* ---------------------------------------------------------------- responsive: tablets (4:3 – 3:2) */
 @media (max-aspect-ratio: 3/2) {
-  
-  
   
   
   .lm-lib {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenera tudo: áudio (3 músicas + tema do menu), charts, song.json, index.json e valida.
+# Regenera tudo: áudio (9 músicas + tema do menu), charts, song.json, index.json e valida.
 #   bash luminote/tools/musicgen/regen.sh            # tudo
 #   bash luminote/tools/musicgen/regen.sh menu       # só alguns ids (charts são refeitos para todas)
 set -euo pipefail

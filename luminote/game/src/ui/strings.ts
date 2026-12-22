@@ -66,6 +66,15 @@ export const uiStrings: Record<string, string> = {
   "scene.neon-city": "Cidade Neon",
   "scene.cyber-grid": "Grade Cibernética",
   "scene.cosmos": "Cosmos",
+  "scene.world-tour": "Volta ao Mundo",
+  "scene.fuji-dawn": "Monte Fuji ao Amanhecer",
+  "scene.sahara-dusk": "Dunas do Saara",
+  "scene.aurora-fjord": "Fiorde da Aurora",
+  "scene.rio-bay": "Baía Tropical",
+  "scene.alpine-lake": "Lago Alpino",
+  "scene.aegean-coast": "Costa do Egeu",
+  "scene.savanna-sunset": "Savana ao Pôr do Sol",
+  "scene.amazon-mist": "Névoa Amazônica",
   "scene.custom": "Imagem personalizada",
 
   // ---------------------------------------------------------------- title
@@ -125,6 +134,8 @@ export const uiStrings: Record<string, string> = {
   "lib.duration": "Duração",
   "lib.official": "Oficial",
   "lib.community": "Comunidade",
+  "lib.personal": "Pessoal",
+  "lib.personal.title": "Importada do seu aparelho, só para você",
   "lib.verified": "Licença verificada",
   "lib.record": "Seu recorde",
   "lib.record.none": "Ainda não jogada",
@@ -178,7 +189,7 @@ export const uiStrings: Record<string, string> = {
   // ---------------------------------------------------------------- results
   "res.title": "Resultado",
   "res.jp": "結果",
-  "res.rank": "RANK",
+  "res.rank": "Rank",
   "res.score": "Pontuação",
   "res.accuracy": "Precisão",
   "res.maxCombo": "Combo máximo",

@@ -278,6 +278,10 @@ export class PlayControllerImpl implements PlayController {
       } else if (e.kind === "holdStart") this.autoHold[e.lane] = 1;
       else if (e.kind === "holdEnd") this.autoHold[e.lane] = 0;
     }
+    // Clean hold release: tiny kalimba flick.
+    if (this.hitSfx && e.kind === "judge" && e.tail && (e.judgement === "perfect" || e.judgement === "great")) {
+      this.audio.playSfx("hit-release");
+    }
     const ls = this.eventListeners;
     for (let i = 0; i < ls.length; i++) {
       try {

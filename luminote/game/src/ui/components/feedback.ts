@@ -7,7 +7,7 @@ export function initFeedback(ctx: AppContext): void {
   ctxRef = ctx;
 }
 
-export type FeedbackKind = "tap" | "select" | "confirm" | "back" | "swipe" | "none";
+export type FeedbackKind = "tap" | "select" | "confirm" | "back" | "swipe" | "start" | "open" | "close" | "error" | "toggleOn" | "toggleOff" | "none";
 
 const SFX: Record<Exclude<FeedbackKind, "none">, SfxName> = {
   tap: "ui-tap",
@@ -15,7 +15,36 @@ const SFX: Record<Exclude<FeedbackKind, "none">, SfxName> = {
   confirm: "ui-confirm",
   back: "ui-back",
   swipe: "ui-swipe",
+  start: "ui-start",
+  open: "ui-open",
+  close: "ui-close",
+  error: "ui-error",
+  toggleOn: "ui-toggle-on",
+  toggleOff: "ui-toggle-off",
 };
+
+let lastHover = 0;
+let lastTick = 0;
+
+/**
+ * Hover / focus move (docs/SFX.md "ui-hover"). Mouse and keyboard only — touch screens
+ * have no hover — and at most one every 80 ms so sweeping across a list stays gentle.
+ */
+export function hoverSound(e?: { pointerType?: string }): void {
+  if (e?.pointerType && e.pointerType !== "mouse") return;
+  const now = performance.now();
+  if (now - lastHover < 80) return;
+  lastHover = now;
+  sfx("ui-hover");
+}
+
+/** Slider step / detent ("ui-tick"), rate-limited so a fast drag is a soft ratchet, not a buzz. */
+export function tickSound(): void {
+  const now = performance.now();
+  if (now - lastTick < 55) return;
+  lastTick = now;
+  sfx("ui-tick");
+}
 
 export function sfx(name: SfxName, volume?: number): void {
   try {
@@ -42,5 +71,6 @@ export function haptic(ms = 8, strength = 0.5): void {
 export function feedback(kind: FeedbackKind = "tap"): void {
   if (kind === "none") return;
   sfx(SFX[kind]);
-  haptic(kind === "confirm" ? 12 : 8, kind === "confirm" ? 0.6 : 0.4);
+  if (kind === "error") haptic(18, 0.5);
+  else haptic(kind === "confirm" || kind === "start" ? 12 : 8, kind === "confirm" || kind === "start" ? 0.6 : 0.4);
 }

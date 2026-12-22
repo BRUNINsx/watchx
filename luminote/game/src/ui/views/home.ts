@@ -157,7 +157,7 @@ export class HomeScreen extends BaseScreen {
           title: tr("home.quickPlay"),
           variant: "glass",
           cls: "lm-btn--icon lm-continue__go",
-          sound: "confirm",
+          sound: "start",
           onClick: () => {
             this.react("select");
             void this.go("play", { songId: last.songId, difficulty: last.difficulty, autoplay: false }, "zoom");
@@ -190,7 +190,7 @@ export class HomeScreen extends BaseScreen {
     this.left = h("div", { class: "lm-home__left" }, h("div", { class: `lm-home__hero ${cont ? "has-continue" : ""}` }, play, cont), dock);
 
     // --- the idol's stage (right)
-    this.stage = h("div", { class: "lm-home__stage", "aria-hidden": "true" }, h("span", { class: "lm-home__spot" }));
+    this.stage = h("div", { class: "lm-home__stage", "aria-hidden": "true" }, h("span", { class: "lm-home__halo", "data-lm-ignore": "" }), h("span", { class: "lm-home__spot", "data-lm-ignore": "" }));
     this.idol = createIdolSafe("home");
     if (this.idol) {
       this.idol.el.classList.add("lm-home__idol");

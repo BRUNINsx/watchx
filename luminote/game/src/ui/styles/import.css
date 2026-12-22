@@ -1,0 +1,508 @@
+/* "Importar minha música" (src/ui/views/import.ts) — owned by the Import agent.
+   Everything is scoped under .lm-screen--import and uses the shared theme tokens
+   (--accent, --panel-*, --line, --text, --muted…), so the accent colour applies. */
+
+.lm-screen--import {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.lm-imp__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1.2rem;
+}
+.lm-imp__main,
+.lm-imp__side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1.3rem 1.5rem;
+  gap: 1rem;
+  overflow: hidden;
+}
+.lm-imp__main > .lm-imp__scroll,
+.lm-imp__side > .lm-imp__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: -0.6rem;
+  padding-right: 0.6rem;
+}
+.lm-imp__h {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-md);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.lm-imp__h small {
+  font-family: var(--f-ui);
+  font-size: var(--t-2xs);
+  font-weight: 600;
+  color: var(--muted);
+}
+.lm-imp__p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-xs);
+  line-height: 1.45;
+}
+
+/* ---------------------------------------------------------------- picker */
+.lm-imp__drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 1.5rem 1.6rem;
+  border-radius: var(--r-lg);
+  border: 1.5px dashed rgba(var(--accent-rgb, 60, 242, 255), 0.55);
+  background: radial-gradient(120% 120% at 0% 0%, rgba(var(--accent-rgb, 60, 242, 255), 0.14), transparent 60%), var(--field, rgba(5, 4, 16, 0.5));
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+}
+.lm-imp__drop:hover,
+.lm-imp__drop.is-over {
+  border-color: var(--accent);
+}
+.lm-imp__drop.is-down {
+  transform: scale(0.985);
+}
+.lm-imp__drop-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.6rem;
+  height: 4.6rem;
+  border-radius: 50%;
+  color: var(--on-accent, #00181d);
+  background: linear-gradient(140deg, var(--accent-soft, #a6f6ff), var(--accent));
+  box-shadow: 0 0 2.2rem -0.4rem rgba(var(--glow-rgb, 0, 214, 232), 0.8);
+}
+.lm-imp__drop-ico .lm-ico {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.lm-imp__drop-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lm-imp__drop strong {
+  display: block;
+  font-family: var(--f-display);
+  font-size: var(--t-md);
+  margin-bottom: 0.25rem;
+}
+.lm-imp__drop-sub {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.lm-imp__note {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  padding: 0.9rem 1rem;
+  border-radius: var(--r-md);
+  background: rgba(var(--hi-rgb, 210, 225, 255), 0.05);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--t-2xs);
+  line-height: 1.45;
+}
+.lm-imp__note .lm-ico {
+  flex: none;
+  color: var(--accent);
+  margin-top: 0.1rem;
+}
+.lm-imp__usage {
+  color: var(--faint);
+  font-size: var(--t-3xs);
+}
+
+/* ---------------------------------------------------------------- progress */
+.lm-imp__file {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.lm-imp__file .lm-cover,
+.lm-imp__art {
+  flex: none;
+  width: 5.2rem;
+  height: 5.2rem;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--field);
+  box-shadow: var(--depth-1);
+}
+.lm-imp__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.lm-imp__file b {
+  display: block;
+  font-size: var(--t-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm-imp__file span {
+  color: var(--muted);
+  font-size: var(--t-2xs);
+}
+.lm-imp__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.lm-imp__steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--faint);
+  font-size: var(--t-xs);
+  transition: color 0.25s;
+}
+.lm-imp__steps li::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  flex: none;
+}
+.lm-imp__steps li.is-on {
+  color: var(--text);
+}
+.lm-imp__steps li.is-on::before {
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--accent) 40%, transparent 45%);
+  animation: lm-imp-pulse 1s ease-in-out infinite;
+}
+.lm-imp__steps li.is-done {
+  color: var(--muted);
+}
+.lm-imp__steps li.is-done::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+@keyframes lm-imp-pulse {
+  50% {
+    box-shadow: 0 0 0 0.35rem rgba(var(--accent-rgb, 60, 242, 255), 0.18);
+  }
+}
+.lm-imp__bar {
+  position: relative;
+  height: 0.55rem;
+  border-radius: 99px;
+  background: rgba(var(--hi-rgb, 210, 225, 255), 0.1);
+  overflow: hidden;
+}
+.lm-imp__bar i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+  background: linear-gradient(90deg, var(--accent-2, #6fa6ff), var(--accent));
+  border-radius: inherit;
+  transition: transform 0.2s linear;
+}
+.lm-imp__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+.lm-imp__row--end {
+  justify-content: flex-end;
+  margin-top: auto;
+}
+.lm-imp__err {
+  padding: 0.9rem 1rem;
+  border-radius: var(--r-md);
+  background: rgba(255, 90, 120, 0.12);
+  border: 1px solid rgba(255, 120, 140, 0.4);
+  color: #ffd6de;
+  font-size: var(--t-xs);
+}
+.lm-imp__warn {
+  color: var(--accent-3, #ffc46b);
+  font-size: var(--t-2xs);
+}
+
+/* ---------------------------------------------------------------- review form */
+.lm-imp__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.8rem 1rem;
+}
+.lm-imp__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.lm-imp__field--wide {
+  grid-column: 1 / -1;
+}
+.lm-imp__field > span {
+  font-size: var(--t-2xs);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+.lm-imp__input {
+  width: 100%;
+  min-height: 3.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2);
+  background: var(--field);
+  color: var(--text);
+  font-size: var(--t-sm);
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.lm-imp__input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 60, 242, 255), 0.2);
+}
+select.lm-imp__input {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 1.25rem) 55%, calc(100% - 0.85rem) 55%;
+  background-size: 0.4rem 0.4rem;
+  background-repeat: no-repeat;
+  padding-right: 2.2rem;
+}
+select.lm-imp__input option {
+  background: var(--panel-solid, #17143a);
+  color: var(--text);
+}
+.lm-imp__tempo {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--r-md);
+  background: rgba(var(--hi-rgb, 210, 225, 255), 0.05);
+  border: 1px solid var(--line);
+}
+.lm-imp__adj {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.lm-imp__adj output {
+  flex: 1;
+  min-width: 5.5rem;
+  text-align: center;
+  font-family: var(--f-display);
+  font-size: var(--t-md);
+  font-variant-numeric: tabular-nums;
+}
+.lm-imp__adj .lm-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 7rem;
+  padding-inline: 0.4rem;
+}
+.lm-imp__conf {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--t-2xs);
+  color: var(--muted);
+}
+.lm-imp__conf b {
+  color: var(--text);
+}
+.lm-imp__tap {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.lm-imp__tap .lm-imp__pad {
+  flex: 1;
+  min-width: 10rem;
+}
+.lm-imp__beat {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: rgba(var(--hi-rgb, 210, 225, 255), 0.18);
+  flex: none;
+}
+.lm-imp__beat.is-hit {
+  background: var(--accent);
+  box-shadow: 0 0 1rem var(--accent);
+}
+.lm-imp__beat.is-down {
+  background: var(--accent-3, #ffc46b);
+  box-shadow: 0 0 1rem var(--accent-3, #ffc46b);
+}
+
+/* ---------------------------------------------------------------- result */
+.lm-imp__done {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.lm-imp__diffs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.lm-imp__diff {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.6rem 0.3rem;
+  border-radius: var(--r-sm);
+  background: rgba(var(--hi-rgb, 210, 225, 255), 0.06);
+  border-top: 3px solid var(--c, var(--accent));
+  font-size: var(--t-3xs);
+  color: var(--muted);
+}
+.lm-imp__diff span {
+  display: block;
+  text-align: center;
+  line-height: 1.25;
+}
+.lm-imp__diff b {
+  font-family: var(--f-display);
+  font-size: var(--t-md);
+  color: var(--text);
+}
+.lm-imp__diff--easy {
+  --c: var(--d-easy);
+}
+.lm-imp__diff--normal {
+  --c: var(--d-normal);
+}
+.lm-imp__diff--hard {
+  --c: var(--d-hard);
+}
+.lm-imp__diff--expert {
+  --c: var(--d-expert);
+}
+.lm-imp__diff--master {
+  --c: var(--d-master);
+}
+
+/* ---------------------------------------------------------------- my songs */
+.lm-imp__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+.lm-imp__song {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--r-md);
+  background: rgba(var(--hi-rgb, 210, 225, 255), 0.05);
+  border: 1px solid transparent;
+}
+.lm-imp__song.is-new {
+  border-color: rgba(var(--accent-rgb, 60, 242, 255), 0.5);
+}
+.lm-imp__song .lm-cover {
+  flex: none;
+  width: 3.8rem;
+  height: 3.8rem;
+  border-radius: var(--r-sm);
+}
+.lm-imp__song-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lm-imp__song-text b,
+.lm-imp__song-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm-imp__song-text span {
+  color: var(--muted);
+  font-size: var(--t-3xs);
+}
+.lm-imp__song .lm-btn--icon {
+  flex: none;
+  width: max(40px, 3.8rem);
+  min-height: max(40px, 3.8rem);
+  height: max(40px, 3.8rem);
+}
+.lm-imp__song .lm-btn--icon .lm-ico {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.lm-imp__song .lm-imp__play {
+  color: var(--accent);
+}
+.lm-imp__empty {
+  display: grid;
+  place-items: center;
+  gap: 0.6rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--faint);
+  font-size: var(--t-xs);
+}
+.lm-imp__empty .lm-ico {
+  width: 2.6rem;
+  height: 2.6rem;
+  opacity: 0.6;
+}
+
+/* ---------------------------------------------------------------- small phones */
+@media (max-height: 440px) {
+  .lm-imp__main,
+  .lm-imp__side {
+    padding: 0.9rem 1rem;
+    gap: 0.7rem;
+  }
+  .lm-imp__drop {
+    padding: 1rem 1.1rem;
+  }
+  .lm-imp__drop-ico {
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+  .lm-imp__input {
+    min-height: 3rem;
+  }
+}
+@media (max-width: 760px) {
+  .lm-imp__body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+}
+html.reduce-motion .lm-imp__steps li.is-on::before {
+  animation: none;
+}

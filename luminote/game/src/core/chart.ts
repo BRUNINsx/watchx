@@ -346,7 +346,7 @@ export function validateSongMeta(meta: unknown): string[] {
     if (typeof m[k] !== "string" || (m[k] as string).trim() === "") errs.push(`${k}: texto obrigatório`);
   }
   if (typeof m.genre !== "string" || !GENRES.includes(m.genre)) errs.push(`genre: use ${GENRES.join(", ")}`);
-  if (m.category !== "official" && m.category !== "community") errs.push(`category: "official" ou "community"`);
+  if (m.category !== "official" && m.category !== "community" && m.category !== "personal") errs.push(`category: "official", "community" ou "personal"`);
   if (!isNum(m.bpm) || m.bpm <= 0) errs.push("bpm: número positivo");
   if (!isNum(m.offsetMs)) errs.push("offsetMs: número obrigatório");
   if (!isNum(m.durationMs) || m.durationMs <= 0) errs.push("durationMs: número positivo");

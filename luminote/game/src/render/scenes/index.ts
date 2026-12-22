@@ -156,6 +156,7 @@ vec3 scene(vec2 p, vec2 uv) {
     c = texture(uTex, tuv, 1.6).rgb;
     float l = dot(c, vec3(0.299, 0.587, 0.114));
     c = mix(c, vec3(l) * vec3(0.85, 0.82, 1.08), 0.18);
+    c = mix(c, accentAt(c), 0.07);
     c *= 1.0 + 0.12 * beatPulse(5.0);
   } else {
     c = mix(vec3(0.16, 0.08, 0.30), vec3(0.03, 0.02, 0.09), uv.y);

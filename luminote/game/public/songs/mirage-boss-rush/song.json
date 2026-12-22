@@ -1,0 +1,80 @@
+{
+  "format": "luminote-song",
+  "version": 1,
+  "id": "mirage-boss-rush",
+  "title": "Mirage Boss Rush",
+  "artist": "NoteX Sound Lab",
+  "genre": "electronic",
+  "category": "official",
+  "bpm": 175,
+  "offsetMs": 350,
+  "durationMs": 118550,
+  "audio": "audio.ogg",
+  "cover": "cover.webp",
+  "preview": {
+    "startMs": 44236,
+    "durationMs": 15000
+  },
+  "scene": "sahara-dusk",
+  "palette": {
+    "primary": "#FF8A3C",
+    "secondary": "#FFD166",
+    "accent": "#7A5CFF"
+  },
+  "license": {
+    "type": "original",
+    "holder": "NoteX Sound Lab (projeto NoteX)",
+    "terms": "Composição original criada por código para o projeto NoteX. Uso, redistribuição no app, prévias e divulgação liberados.",
+    "verified": true,
+    "attribution": "Música: NoteX Sound Lab"
+  },
+  "charts": [
+    {
+      "difficulty": "easy",
+      "level": 3,
+      "lanes": 4,
+      "file": "easy.lnchart",
+      "noteCount": 144,
+      "stars": 1.6
+    },
+    {
+      "difficulty": "normal",
+      "level": 6,
+      "lanes": 4,
+      "file": "normal.lnchart",
+      "noteCount": 272,
+      "stars": 3.4
+    },
+    {
+      "difficulty": "hard",
+      "level": 9,
+      "lanes": 4,
+      "file": "hard.lnchart",
+      "noteCount": 462,
+      "stars": 6
+    },
+    {
+      "difficulty": "expert",
+      "level": 11,
+      "lanes": 6,
+      "file": "expert.lnchart",
+      "noteCount": 639,
+      "stars": 10
+    },
+    {
+      "difficulty": "master",
+      "level": 13,
+      "lanes": 6,
+      "file": "master.lnchart",
+      "noteCount": 889,
+      "stars": 13.8
+    }
+  ],
+  "tags": [
+    "chiptune",
+    "boss battle",
+    "8-bit",
+    "175 bpm"
+  ],
+  "description": "Chiptune de chefão: pulsos de 8 bits, arpejos em semicolcheias sem trégua e bateria pesada. Uma batalha final entre as dunas, com virada de tom no último ataque."
+}

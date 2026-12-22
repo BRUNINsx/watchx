@@ -156,7 +156,7 @@ describe("PlayController", () => {
     expect(results).toHaveLength(1);
     expect(results[0]).toMatchObject({ score: 1_000_000, rank: "SSS", stars: 5, allPerfect: true, autoplay: true, songId: "test-song" });
     expect(sawGlow).toBe(true);
-    expect(fa.sfx).toEqual(["hit-soft", "hit-big", "hit-soft", "hit-soft"]);
+    expect(fa.sfx).toEqual(["hit-soft", "hit-big", "hit-soft", "hit-release", "hit-soft"]);
     expect(events.filter((e) => e.kind === "judge")).toHaveLength(5);
     // no more finish after more ticks
     c.tick();
@@ -201,7 +201,7 @@ describe("PlayController", () => {
       [2, "perfect", false],
       [2, "great", true],
     ]);
-    expect(fa.sfx).toEqual(["hit-soft", "hit-big", "hit-soft", "hit-soft"]);
+    expect(fa.sfx).toEqual(["hit-soft", "hit-big", "hit-soft", "hit-soft", "hit-release"]);
     expect((el as unknown as { captured: number[] }).captured).toEqual([1, 2, 3, 4]);
     expect(events.some((e) => e.kind === "emptyTap")).toBe(true); // 2nd finger on lane 2
     c.dispose();

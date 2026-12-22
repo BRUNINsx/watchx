@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>NoteX — idol preview (dev)</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; color: #eaf6ff; font: 14px system-ui, sans-serif; }
+      body { background: radial-gradient(120% 90% at 70% 30%, #3a2a7a 0%, #140f36 55%, #0b0820 100%); }
+      body.sky { background: linear-gradient(#f7b38c, #f48ca8 45%, #6d5bb5 100%); }
+      #stage { position: fixed; inset: 0; }
+      #menu { position: absolute; left: 5vw; top: 22vh; display: grid; gap: 1.6vh; }
+      #menu button { width: 34vw; height: 10vh; border: 0; border-radius: 14px; background: rgba(255,255,255,.1); color: #fff; font: 600 2.6vh system-ui; text-align: left; padding-left: 2vw; cursor: pointer; }
+      #menu button:hover { background: rgba(255,255,255,.18); }
+      #panel { position: fixed; left: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: rgba(0,0,0,.35); padding: 6px 8px; border-radius: 10px; z-index: 5; }
+      #panel button, #panel label { font: 12px system-ui; }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="menu">
+        <button data-r="select">Jogar</button>
+        <button data-r="select">Biblioteca</button>
+        <button data-r="select">Personalizar</button>
+        <button data-r="back">Voltar</button>
+      </div>
+    </div>
+    <div id="panel">
+      <input id="accent" type="color" value="#ff4fa3" />
+      <button data-a="#ff4fa3">sakura</button><button data-a="#5ee6d8">teal</button><button data-a="#ffc94d">amber</button><button data-a="#a07bff">violet</button>
+      <button data-r="hover">hover</button><button data-r="select">select</button><button data-r="back">back</button><button data-r="celebrate">celebrate</button>
+      <label><input id="beat" type="checkbox" checked /> beat</label>
+      <input id="bpm" type="number" value="120" min="60" max="220" style="width:52px" />
+      <label><input id="rm" type="checkbox" /> reduced</label>
+      <select id="size"><option>home</option><option>title</option></select>
+      <label><input id="sky" type="checkbox" /> bright bg</label>
+    </div>
+    <script type="module">
+      import { createIdol } from "../src/ui/character/index.ts";
+      const stage = document.getElementById("stage");
+      const $ = (id) => document.getElementById(id);
+      let idol = null;
+      const make = () => {
+        idol?.destroy();
+        idol = createIdol({ size: $("size").value, reducedMotion: $("rm").checked, accent: $("accent").value });
+        stage.appendChild(idol.el);
+        window.idol = idol;
+      };
+      make();
+      $("accent").oninput = (e) => idol.setAccent(e.target.value);
+      for (const b of document.querySelectorAll("[data-a]")) b.onclick = () => { $("accent").value = b.dataset.a; idol.setAccent(b.dataset.a); };
+      for (const b of document.querySelectorAll("[data-r]")) {
+        b.onclick = () => idol.react(b.dataset.r);
+        if (b.parentElement.id === "menu") b.onpointerenter = () => idol.react("hover");
+      }
+      $("rm").onchange = make;
+      $("size").onchange = make;
+      $("sky").onchange = (e) => document.body.classList.toggle("sky", e.target.checked);
+      const t0 = performance.now();
+      const tick = () => {
+        if ($("beat").checked) {
+          const bpm = +$("bpm").value || 120;
+          const beats = ((performance.now() - t0) / 1000) * (bpm / 60);
+          idol.setBeat(beats - Math.floor(beats), bpm);
+        }
+        requestAnimationFrame(tick);
+      };
+      tick();
+    </script>
+  </body>
+</html>

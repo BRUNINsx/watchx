@@ -164,7 +164,7 @@ def compose() -> Score:
     rcrash.add([Ev(b * BAR - 2, 2, 0, 0.9) for b in (32, 68)])
 
     # ---------------- bass ----------------
-    bass = s.track("bass", I.FunkBass(cutoff=420, env_amt=1600, env_decay=0.12, q=1.1, sub=0.45, slap=0.0, drive=1.9),
+    bass = s.track("bass", I.FunkBass(cutoff=420, env_amt=1600, env_decay=0.12, q=1.1, sub=0.3, slap=0.0, drive=1.9),
                    role="bass", level=-19.5, fx=[eq_fx(hp_hz=40.0, peaks=((700.0, 2.0, 1.0),))])
     bass.add(bassline(P, 0, 8, "R . R . R . R . R . R . R . O .", low=38))
     bass.add(bassline(P, 8, 24, "R . R . R . R . R . R . R . R .", low=38, vel=0.75))

@@ -1,0 +1,81 @@
+{
+  "format": "luminote-song",
+  "version": 1,
+  "id": "prism-diva",
+  "title": "Prism Diva",
+  "titleAlt": "プリズムディーヴァ",
+  "artist": "NoteX Sound Lab",
+  "genre": "vocaloid",
+  "category": "official",
+  "bpm": 150,
+  "offsetMs": 300,
+  "durationMs": 124900,
+  "audio": "audio.ogg",
+  "cover": "cover.webp",
+  "preview": {
+    "startMs": 25900,
+    "durationMs": 15000
+  },
+  "scene": "aegean-coast",
+  "palette": {
+    "primary": "#3CE0FF",
+    "secondary": "#FF7AD9",
+    "accent": "#FFF36B"
+  },
+  "license": {
+    "type": "original",
+    "holder": "NoteX Sound Lab (projeto NoteX)",
+    "terms": "Composição original criada por código para o projeto NoteX. Uso, redistribuição no app, prévias e divulgação liberados.",
+    "verified": true,
+    "attribution": "Música: NoteX Sound Lab"
+  },
+  "charts": [
+    {
+      "difficulty": "easy",
+      "level": 3,
+      "lanes": 4,
+      "file": "easy.lnchart",
+      "noteCount": 159,
+      "stars": 1.9
+    },
+    {
+      "difficulty": "normal",
+      "level": 5,
+      "lanes": 4,
+      "file": "normal.lnchart",
+      "noteCount": 283,
+      "stars": 3.7
+    },
+    {
+      "difficulty": "hard",
+      "level": 8,
+      "lanes": 4,
+      "file": "hard.lnchart",
+      "noteCount": 474,
+      "stars": 6.1
+    },
+    {
+      "difficulty": "expert",
+      "level": 12,
+      "lanes": 4,
+      "file": "expert.lnchart",
+      "noteCount": 685,
+      "stars": 8.9
+    },
+    {
+      "difficulty": "master",
+      "level": 13,
+      "lanes": 6,
+      "file": "master.lnchart",
+      "noteCount": 947,
+      "stars": 13.5
+    }
+  ],
+  "tags": [
+    "vocaloid style",
+    "electro-pop",
+    "cantora virtual",
+    "150 bpm"
+  ],
+  "description": "Electro-pop no estilo Vocaloid: uma cantora virtual sem palavras, sílabas rapidíssimas, vocal chops e um refrão brilhante sobre o mar Egeu ao entardecer."
+}

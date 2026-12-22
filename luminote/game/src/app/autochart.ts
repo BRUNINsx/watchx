@@ -916,17 +916,30 @@ function prepare(a: Analysis, grid: Grid): Prepared {
     if (bar >= 0 && bar < bars) barCount[bar]! += 1;
   }
   const maxCount = Math.max(1, percentile(barCount, 0.95));
+  // bar loudness relative to the song's own bar distribution (flat songs → all ≈ 1)
+  const audible = barLoud.filter((l) => l > silence);
+  const bHi = percentile(audible.length ? audible : barLoud, 0.9);
+  const bLo = percentile(audible.length ? audible : barLoud, 0.1);
+  const bSpan = Math.max(6, bHi - bLo);
+  const rawE = barLoud.map((l, i) => 0.7 * Math.max(0, Math.min(1, (l - bHi) / bSpan + 1)) + 0.3 * Math.min(1, barCount[i]! / maxCount));
   const span = Math.max(6, p95 - p10);
-  const rawE = barLoud.map((l, i) => 0.7 * Math.max(0, Math.min(1, (l - p95) / span + 1)) + 0.3 * Math.min(1, barCount[i]! / maxCount));
   const barEnergy = rawE.map((v, i) => {
     const a0 = rawE[i - 1] ?? v;
     const a2 = rawE[i + 1] ?? v;
     return Math.max(0.05, Math.min(1, 0.25 * a0 + 0.5 * v + 0.25 * a2));
   });
   const dropBars = new Set<number>();
-  for (let bar = 2; bar < bars; bar++) {
-    const prev = (rawE[bar - 1]! + rawE[bar - 2]!) / 2;
-    if (rawE[bar]! - prev >= 0.22 && rawE[bar]! >= 0.6) dropBars.add(bar);
+  for (let bar = 4; bar < bars; bar++) {
+    let mx = 0;
+    let sum = 0;
+    let cnt = 0;
+    for (let k = Math.max(0, bar - 4); k < bar; k++) {
+      mx = Math.max(mx, rawE[k]!);
+      sum += rawE[k]!;
+      cnt++;
+    }
+    // a drop is louder than the mean AND than every one of the previous 4 bars
+    if (rawE[bar]! - sum / cnt >= 0.22 && rawE[bar]! - mx >= 0.1 && rawE[bar]! >= 0.6) dropBars.add(bar);
   }
 
   // --- pulse slots on beats / half beats where the music is audible
@@ -1165,7 +1178,16 @@ class Placer {
   }
 }
 
-function place(prep: Prepared, sel: Slot[], diff: Difficulty, lanes: LaneCount, rule: Rule): ChartNoteDef[] {
+interface ChordPlan {
+  /** rows with salience above this get a second note */
+  sal: number;
+  /** max share of rows with chords */
+  share: number;
+  /** phase 2 (sparse audio): half beats and lower energy rows may take chords too */
+  loose: boolean;
+}
+
+function place(prep: Prepared, sel: Slot[], diff: Difficulty, lanes: LaneCount, rule: Rule, plan: ChordPlan): ChartNoteDef[] {
   const P = new Placer(lanes, rule, prep.spb);
   const simul = diff === "master" && lanes === 6 ? 3 : rule.simul;
   // centroid neighbourhood for the melodic contour
@@ -1184,8 +1206,13 @@ function place(prep: Prepared, sel: Slot[], diff: Difficulty, lanes: LaneCount, 
     runStart[i] = nextRun;
   }
   const notes: ChartNoteDef[] = [];
+  // hold candidates: the most sustained tonal rows (best first), at most holdShare of the rows
   const holdsMax = Math.max(1, Math.ceil(rule.holdShare * sel.length));
-  let holds = 0;
+  const holdCand = sel
+    .filter((s) => !s.synth && (s.band === 1 || s.mid >= 0.5 * Math.max(s.lo, s.hi)) && s.sus >= rule.holdMin - EPS)
+    .sort((x, y) => y.sus * (0.5 + y.mid) - x.sus * (0.5 + x.mid) || x.tick - y.tick)
+    .slice(0, holdsMax);
+  const holdSet = new Set(holdCand.map((s) => s.tick));
   let bigLast = -1e9;
   let chords = 0;
   for (let i = 0; i < sel.length; i++) {
@@ -1196,8 +1223,7 @@ function place(prep: Prepared, sel: Slot[], diff: Difficulty, lanes: LaneCount, 
     const accent = (s.drop && s.energy >= 0.55) || (s.accent && s.energy >= 0.75);
     // ---- hold?
     let holdEnd: number | undefined;
-    const tonal = !s.synth && (s.band === 1 || s.mid >= 0.5 * Math.max(s.lo, s.hi));
-    if (tonal && s.sus >= rule.holdMin - EPS && holds < holdsMax && P.activeHolds(b) === 0) {
+    if (holdSet.has(s.tick) && P.activeHolds(b) === 0) {
       let L = Math.min(s.sus, rule.holdMax);
       if (diff === "easy") L = Math.min(L, next - b - 1);
       else L = Math.min(L, Math.max(0, runStart[i]! - b - 0.5));
@@ -1211,7 +1237,6 @@ function place(prep: Prepared, sel: Slot[], diff: Difficulty, lanes: LaneCount, 
     const minBigGap = diff === "easy" ? 32 : 16;
     if (holdEnd !== undefined) {
       type = "hold";
-      holds++;
     } else if (accent && b - bigLast >= minBigGap - EPS && b - prevB >= 0.5 - EPS && next - b >= 0.5 - EPS) {
       type = "big";
       bigLast = b;
@@ -1227,8 +1252,9 @@ function place(prep: Prepared, sel: Slot[], diff: Difficulty, lanes: LaneCount, 
     // ---- chord (second/third note on the other hand)
     if (simul >= 2 && type !== "hold") {
       const room = simul - P.activeHolds(b + 0.01) - 1;
-      const strongRow = accent || (s.sal > rule.chordSal && s.tick % TPB === 0 && s.energy >= 0.75);
-      if (room > 0 && strongRow && chords < rule.chordShare * (i + 1) + 1) {
+      const onGrid = plan.loose ? s.tick % (TPB / 2) === 0 && next - b >= 0.5 - EPS && b - prevB >= 0.5 - EPS : s.tick % TPB === 0;
+      const strongRow = accent || (s.sal > plan.sal && onGrid && s.energy >= (plan.loose ? 0.35 : 0.75));
+      if (room > 0 && strongRow && chords < plan.share * (i + 1) + 1) {
         const used = new Set([lane]);
         const other = 1 - P.hand(lane);
         const l2 = P.pick(s, used, other);
@@ -1339,7 +1365,10 @@ function lanesFor(diff: Difficulty, o: GenerateOptions): LaneCount {
   return 4;
 }
 
-function buildChart(prep: Prepared, diff: Difficulty, lanes: LaneCount, o: GenerateOptions): GeneratedChart {
+/** Max share of chord rows when the audio is too sparse for the target density. */
+const MAX_CHORD_SHARE: Readonly<Record<Difficulty, number>> = { easy: 0, normal: 0.15, hard: 0.25, expert: 0.45, master: 0.6 };
+
+function* buildChartSteps(prep: Prepared, diff: Difficulty, lanes: LaneCount, o: GenerateOptions, out: { r?: GeneratedChart }): Generator<void, void, void> {
   const rule = RULES[diff];
   const byBar = eligibleByBar(prep, rule);
   const base: Omit<ChartFile, "notes" | "level"> = {
@@ -1352,61 +1381,78 @@ function buildChart(prep: Prepared, diff: Difficulty, lanes: LaneCount, o: Gener
     speedMultiplier: SPEED_MULTIPLIER[diff],
     timing: { offsetMs: Math.round(prep.grid.offsetMs * 10) / 10, bpms: [{ beat: 0, bpm: prep.grid.bpm }] },
   };
-  const make = (scale: number): { chart: ChartFile; nps: number } => {
+  const make = (scale: number, plan: ChordPlan): { chart: ChartFile; nps: number } => {
     const sel = select(prep, rule, byBar, scale);
-    const notes = place(prep, sel, diff, lanes, rule);
+    const notes = place(prep, sel, diff, lanes, rule, plan);
     const chart: ChartFile = { ...base, level: rule.level[0], notes };
     return { chart, nps: notes.length ? chartNps(chart) : 0 };
   };
-  let lo = 0.2;
-  let hi = 40;
   let best: { chart: ChartFile; nps: number } | null = null;
   let bestErr = Infinity;
-  for (let it = 0; it < 36; it++) {
-    const mid = (lo + hi) / 2;
-    const r = make(mid);
-    if (r.chart.notes.length === 0) {
-      lo = mid;
-      continue;
-    }
+  const consider = (r: { chart: ChartFile; nps: number }): void => {
+    if (r.chart.notes.length === 0) return;
     const inBand = r.nps >= rule.band[0] && r.nps <= rule.band[1];
     const err = Math.abs(r.nps - rule.nps) - (inBand ? 100 : 0);
-    if (err < bestErr) {
+    if (err < bestErr - 1e-12) {
       bestErr = err;
       best = r;
     }
+  };
+  // phase 1: how many rows per bar (official chord share)
+  const plan1: ChordPlan = { sal: rule.chordSal, share: rule.chordShare, loose: false };
+  let lo = 0.2;
+  let hi = 40;
+  let saturated = true;
+  for (let it = 0; it < 36; it++) {
+    const mid = (lo + hi) / 2;
+    const r = make(mid, plan1);
+    consider(r);
     if (r.nps < rule.nps) lo = mid;
-    else hi = mid;
+    else {
+      hi = mid;
+      saturated = false;
+    }
+    yield;
     if (Math.abs(r.nps - rule.nps) < 0.03) break;
   }
-  if (!best) throw new Error("Não encontramos ritmo suficiente nesta faixa para criar um chart.");
-  const chart = best.chart;
+  // phase 2 (sparse audio): all rows, more two-hand chords until the band is reached
+  const cur = best as { chart: ChartFile; nps: number } | null;
+  if (saturated && MAX_CHORD_SHARE[diff] > rule.chordShare && (!cur || cur.nps < rule.band[0])) {
+    let clo = 0; // chord salience cut: lower = more chords
+    let chi = 3;
+    for (let it = 0; it < 18; it++) {
+      const cut = (clo + chi) / 2;
+      const r = make(40, { sal: cut, share: MAX_CHORD_SHARE[diff], loose: true });
+      consider(r);
+      if (r.nps < rule.nps) chi = cut;
+      else clo = cut;
+      yield;
+      if (Math.abs(r.nps - rule.nps) < 0.03) break;
+    }
+  }
+  const found = best as { chart: ChartFile; nps: number } | null;
+  if (!found) throw new Error("Não encontramos ritmo suficiente nesta faixa para criar um chart.");
+  const chart = found.chart;
   repair(chart);
   if (chart.notes.length === 0) throw new Error("Não encontramos ritmo suficiente nesta faixa para criar um chart.");
-  chart.notes.sort((a, b) => a.beat - b.beat || a.lane - b.lane);
+  chart.notes.sort((x, y) => x.beat - y.beat || x.lane - y.lane);
   const nps = chartNps(chart);
   const [lvLo, lvHi] = rule.level;
-  const mid = (rule.band[0] + rule.band[1]) / 2;
-  chart.level = nps >= mid ? lvHi : lvLo;
+  chart.level = nps >= (rule.band[0] + rule.band[1]) / 2 ? lvHi : lvLo;
   const [rlo, rhi] = LEVEL_RANGES[diff];
   chart.level = Math.max(rlo, Math.min(rhi, chart.level));
   const errs = validateChart(chart);
   if (errs.length) throw new Error(`Chart ${diff} inválido: ${errs[0]}`);
-  const parsed = parseChart(chart);
-  const stars = Math.round(rateChart(parsed) * 10) / 10;
+  const stars = Math.round(rateChart(parseChart(chart)) * 10) / 10;
   const warnings: string[] = [];
   if (nps < rule.band[0] - 1e-9 || nps > rule.band[1] + 1e-9) {
     warnings.push(`densidade ${nps.toFixed(2)} notas/s fora da faixa oficial ${rule.band[0]}–${rule.band[1]} (pouco ritmo detectado)`);
   }
   const ref: ChartRef = { difficulty: diff, level: chart.level, lanes, file: `${diff}.lnchart`, noteCount: chart.notes.length, stars };
-  return { chart, ref, nps, warnings };
+  out.r = { chart, ref, nps, warnings };
 }
 
-/**
- * Generate charts for an analysed song on the given grid (BPM + offset of beat 0,
- * normally the detected tempo possibly adjusted by the player). Deterministic.
- */
-export function generateCharts(a: Analysis, grid: Grid, o: GenerateOptions): GeneratedChart[] {
+function* generateSteps(a: Analysis, grid: Grid, o: GenerateOptions, out: GeneratedChart[]): Generator<number, void, void> {
   if (!(grid.bpm >= 10 && grid.bpm <= 1000)) throw new Error("BPM inválido");
   const g: Grid = { bpm: grid.bpm, offsetMs: grid.offsetMs };
   // beat 0 must not be negative in time: move the offset forward by whole bars
@@ -1414,7 +1460,41 @@ export function generateCharts(a: Analysis, grid: Grid, o: GenerateOptions): Gen
   while (g.offsetMs < 0) g.offsetMs += bar;
   const prep = prepare(a, g);
   const diffs = o.difficulties ?? DIFFICULTIES;
-  return diffs.map((d) => buildChart(prep, d, lanesFor(d, o), o));
+  for (let i = 0; i < diffs.length; i++) {
+    const d = diffs[i]!;
+    const holder: { r?: GeneratedChart } = {};
+    for (const _ of buildChartSteps(prep, d, lanesFor(d, o), o, holder)) yield i / diffs.length;
+    out.push(holder.r!);
+  }
+}
+
+/**
+ * Generate charts for an analysed song on the given grid (BPM + offset of beat 0,
+ * normally the detected tempo possibly adjusted by the player). Deterministic.
+ */
+export function generateCharts(a: Analysis, grid: Grid, o: GenerateOptions): GeneratedChart[] {
+  const out: GeneratedChart[] = [];
+  for (const _ of generateSteps(a, grid, o, out)) {
+    /* run to completion */
+  }
+  return out;
+}
+
+/** generateCharts in slices that yield to the event loop (same result). */
+export async function generateChartsAsync(a: Analysis, grid: Grid, o: GenerateOptions, opts: AnalyzeOptions = {}): Promise<GeneratedChart[]> {
+  const out: GeneratedChart[] = [];
+  const slice = opts.sliceMs ?? 12;
+  let t0 = now();
+  for (const p of generateSteps(a, grid, o, out)) {
+    if (opts.signal?.aborted) throw new Aborted();
+    if (now() - t0 >= slice) {
+      opts.onProgress?.(p);
+      await yieldToLoop();
+      t0 = now();
+    }
+  }
+  opts.onProgress?.(1);
+  return out;
 }
 
 /** Beat grid helper for previews/metronome: times (ms) of beats in [fromMs, toMs]. */
@@ -1446,11 +1526,12 @@ export function gridFromTaps(taps: readonly number[], grid: Grid): Grid {
       sxy += i * taps[i]!;
     }
     const interval = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    // taps define the tempo when they are steady (no tap off its fit by 20 % of a beat)
     if (interval > 200 && interval < 1500) {
-      const tb = 60000 / interval;
-      // only accept a tapped BPM close to the grid or one of its octaves
-      for (const m of [1, 2, 0.5]) if (Math.abs(tb - grid.bpm * m) / (grid.bpm * m) < 0.06) bpm = tb;
-      if (bpm === grid.bpm && Math.abs(tb - grid.bpm) / grid.bpm >= 0.06) bpm = tb;
+      let dev = 0;
+      const a0 = (sy - interval * sx) / n;
+      for (let i = 0; i < n; i++) dev = Math.max(dev, Math.abs(taps[i]! - (a0 + interval * i)));
+      if (dev < 0.2 * interval) bpm = 60000 / interval;
     }
   }
   const T = 60000 / bpm;

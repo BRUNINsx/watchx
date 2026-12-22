@@ -47,8 +47,8 @@ vec3 aurora(vec2 p, float A) {
     float patchy = smoothstep(0.15, 0.75, noise1(x * 0.9 + t * 0.03 + fi * 5.0));
     float strength = (v + edge) * rays * (0.35 + 0.65 * patchy) * (0.7 + 0.3 * sin(x * 1.5 + t * 0.13 + fi * 2.0));
     vec3 col = mix(vec3(0.15, 1.0, 0.58), vec3(0.22, 0.88, 1.0), fi * 0.5);
-    col = mix(col, vec3(0.72, 0.35, 1.0), smoothstep(0.02, h * 1.3, dy));
-    col = mix(col, vec3(1.0, 0.35, 0.7), smoothstep(h * 0.9, h * 2.2, dy) * 0.6);
+    col = mix(col, tintA(vec3(0.72, 0.35, 1.0), 0.45), smoothstep(0.02, h * 1.3, dy));
+    col = mix(col, tintA(vec3(1.0, 0.35, 0.7), 0.7), smoothstep(h * 0.9, h * 2.2, dy) * 0.6);
     acc += col * strength * (0.95 - 0.15 * fi);
   }
   return acc * (0.6 + 0.7 * en + 0.25 * beatPulse(4.0));

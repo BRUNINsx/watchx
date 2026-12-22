@@ -36,17 +36,24 @@ async function shot(name, w, h, scale, inner) {
   await page.screenshot({ path: join(out, name) });
   await page.close();
 }
-await shot("full.png", 600, 1000, 1.4, `<div style="${vars};width:600px;height:1000px">${svg}</div>`);
+await shot("full.png", 620, 900, 1.4, `<div style="${vars};width:620px;height:900px">${svg}</div>`);
 // zoomed head: show region x 180..480, y 40..400 at 2.5x
 await shot(
   "head.png",
   600,
   720,
   1.5,
-  `<div style="${vars};width:1200px;height:2000px;transform:translate(-360px,-80px)">${svg.replace("<svg ", '<svg width="1200" height="2000" ')}</div>`,
+  `<div style="${vars};width:1240px;height:1800px;transform:translate(-360px,-80px)">${svg.replace("<svg ", '<svg width="1240" height="1800" ')}</div>`,
+);
+await shot(
+  "body.png",
+  680,
+  720,
+  1.2,
+  `<div style="${vars};width:1240px;height:1800px;transform:translate(-260px,-700px)">${svg.replace("<svg ", '<svg width="1240" height="1800" ')}</div>`,
 );
 // phone: 851x393 css, dpr 2.75 -> character ~ 82% of height, bottom-right
-const ph = 393, hh = Math.round(ph * 0.92), ww = Math.round(hh * 0.6);
+const ph = 393, hh = Math.round(ph * 0.92), ww = Math.round(hh * 620 / 900);
 await shot(
   "phone.png",
   851,

@@ -9,7 +9,7 @@ and report.json) and writes, for every song:
 and game/public/songs/index.json                  (CatalogManifest + menu music)
 
     python3 tools/charts/generate.py              # all songs
-    python3 tools/charts/generate.py hyperlane-2099
+    python3 tools/charts/generate.py hyperlane-2099   # only these ids (index.json is always rewritten)
 
 How a chart is made (deterministic, no randomness):
  1. Every chart-enabled track onset becomes a candidate on the 1/16 grid.
@@ -96,13 +96,14 @@ class Slot:
         self.prange = None
 
 
-def collect(ev):
+def collect(ev, role_w=None):
+    role_w = role_w or ROLE_W
     slots: dict[float, Slot] = {}
     best: dict[float, float] = {}
     for tr in ev["tracks"]:
-        if not tr["chart"] or tr["role"] not in ROLE_W:
+        if not tr["chart"] or tr["role"] not in role_w:
             continue
-        w = ROLE_W[tr["role"]]
+        w = role_w[tr["role"]]
         for e in tr["events"]:
             b = round(e["beat"] * 4) / 4
             if abs(b - e["beat"]) > 0.01:
@@ -277,11 +278,11 @@ class Placer:
             self.prev_beat = beat
 
 
-def build_chart(ev, diff, lanes, scale_hint=None):
-    rule = RULES[diff]
+def build_chart(ev, diff, lanes, scale_hint=None, rule=None, role_w=None):
+    rule = rule or RULES[diff]
     spb = 60.0 / ev["bpm"]
     off = ev["offsetMs"]
-    slots = collect(ev)
+    slots = collect(ev, role_w)
     min_beat = (FIRST_NOTE_MS - off) / (spb * 1000)
     slots = {b: s for b, s in slots.items() if b >= min_beat + EPS}
     # crash / section starts are accents
@@ -489,6 +490,18 @@ def stats(chart, spb):
     return {"notes": len(ns), "nps": round(len(ns) / (t1 - t0), 2), "types": types}
 
 
+def style_rules(style, diff):
+    """Optional per-song chart style (META["chart_style"]); without one the defaults are used unchanged.
+    holds_scale: multiplies holds_max · role_w: role weight overrides · rules: {diff|"all": {rule: value}}."""
+    rule = dict(RULES[diff])
+    if "holds_scale" in style:
+        rule["holds_max"] = int(round(rule["holds_max"] * style["holds_scale"]))
+    rule.update(style.get("rules", {}).get("all", {}))
+    rule.update(style.get("rules", {}).get(diff, {}))
+    role_w = {**ROLE_W, **style["role_w"]} if "role_w" in style else None
+    return rule, role_w
+
+
 def build_song(sid):
     mod = songs.load(sid)
     meta = mod.META
@@ -498,9 +511,10 @@ def build_song(sid):
     out_dir = PUBLIC / sid
     out_dir.mkdir(parents=True, exist_ok=True)
     refs = []
+    style = meta.get("chart_style", {})
     for diff, lanes in meta["charts"].items():
-        notes, nps, scale = build_chart(ev, diff, lanes)
-        rule = RULES[diff]
+        rule, role_w = style_rules(style, diff)
+        notes, nps, scale = build_chart(ev, diff, lanes, rule=rule, role_w=role_w)
         chart = {"songId": sid, "difficulty": diff, "level": rule["level"], "lanes": lanes, "author": ARTIST,
                  "speedMultiplier": rule["speed"],
                  "timing": {"offsetMs": clean(rep["offsetMs"]), "bpms": [{"beat": 0, "bpm": clean(ev["bpm"])}]}, "notes": notes}

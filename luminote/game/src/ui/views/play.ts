@@ -280,6 +280,7 @@ export class PlayScreen extends BaseScreen<PlayParams> {
   }
 
   private showError(err: unknown): void {
+    sfx("ui-error");
     const box = h(
       "div",
       { class: "lm-play__error lm-panel lm-edge", "data-in": "scale" },
@@ -438,7 +439,7 @@ export class PlayScreen extends BaseScreen<PlayParams> {
   private showPause(): void {
     if (this.pausedUi) return;
     this.pausedUi = true;
-    sfx("ui-back");
+    sfx("ui-open");
     this.pauseEl.classList.add("is-open");
     this.pauseEl.setAttribute("aria-hidden", "false");
     const panel = this.pauseEl.querySelector(".lm-pause__panel")!;
@@ -456,11 +457,13 @@ export class PlayScreen extends BaseScreen<PlayParams> {
     if (!this.ctrl || this.counting) return;
     this.hidePause();
     this.counting = true;
+    this.el.classList.add("is-counting");
     let n = 3;
     const step = (): void => {
       if (!this.alive || !this.counting) return;
       if (n === 0) {
         this.counting = false;
+        this.el.classList.remove("is-counting");
         this.countEl.textContent = "";
         this.ctrl?.resume();
         return;
@@ -476,6 +479,7 @@ export class PlayScreen extends BaseScreen<PlayParams> {
 
   private cancelCountdown(): void {
     this.counting = false;
+    this.el.classList.remove("is-counting");
     clearTimeout(this.countTimer);
     this.countEl.textContent = "";
   }

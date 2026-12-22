@@ -77,8 +77,13 @@
     0 0.2rem 0 rgba(255, 255, 255, 0.4) inset,
     0 0 2.2rem rgba(var(--accent-rgb), 0.45),
     0 0.8rem 2rem -0.6rem rgba(var(--accent-rgb), 0.55);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-family: var(--f-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.lm-btn--primary .lm-btn__sub {
+  font-family: var(--f-ui);
+  font-weight: 700;
 }
 .lm-btn--primary::after {
   /* idle shimmer */
@@ -407,10 +412,13 @@ html.high-contrast .lm-btn--primary {
   touch-action: manipulation;
 }
 .lm-chip::after {
-  /* 44px hit area */
+  /* 44px hit area, whatever height a screen gives the chip (% = chip height) */
   content: "";
   position: absolute;
-  inset: calc((3.6rem - var(--tap)) / 2) 0;
+  left: 0;
+  right: 0;
+  top: min(0px, calc(50% - var(--tap) / 2));
+  bottom: min(0px, calc(50% - var(--tap) / 2));
 }
 .lm-chip .lm-ico {
   width: 1.5rem;
@@ -543,7 +551,7 @@ html.high-contrast .lm-btn--primary {
 .lm-modal__backdrop {
   position: absolute;
   inset: 0;
-  background: radial-gradient(90% 90% at 50% 50%, rgba(10, 6, 30, 0.7), rgba(3, 2, 12, 0.88));
+  background: radial-gradient(90% 90% at 50% 50%, rgba(var(--shadow-rgb), 0.7), rgba(var(--shadow-rgb), 0.88));
 }
 .lm-modal__panel {
   position: relative;
@@ -795,10 +803,9 @@ html.high-contrast .lm-btn--primary {
   height: 2.4rem;
   padding: 0 0.8rem;
   border-radius: 0.55rem;
-  font-weight: 800;
-  font-size: var(--t-3xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: var(--t-2xs);
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 .lm-lic .lm-ico {
@@ -809,6 +816,13 @@ html.high-contrast .lm-btn--primary {
   color: var(--j-good);
   background: rgba(116, 255, 191, 0.1);
   box-shadow: inset 0 0 0 1px rgba(116, 255, 191, 0.45);
+}
+/* personal imports: wears the player's menu colour, filled pill so it never reads as a licence seal */
+.lm-lic--personal {
+  border-radius: 99rem;
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.14);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.5), 0 0 1rem -0.3rem rgba(var(--glow-rgb), 0.6);
 }
 .lm-lic--community {
   color: var(--amber);

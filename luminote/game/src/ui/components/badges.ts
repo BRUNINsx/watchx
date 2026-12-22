@@ -47,6 +47,10 @@ export function fcBadge(kind: "fc" | "ap", long = false): HTMLElement {
 }
 
 export function licenseBadge(meta: SongMeta): HTMLElement {
+  // songs the player imported from their own device: private, never "official"
+  if (String(meta.category) === "personal") {
+    return h("span", { class: "lm-lic lm-lic--personal", title: tr("lib.personal.title") }, icon("heart"), tr("lib.personal"));
+  }
   const official = meta.category !== "community";
   return h(
     "span",

@@ -1,0 +1,80 @@
+{
+  "format": "luminote-song",
+  "version": 1,
+  "id": "aurora-bloom",
+  "title": "Aurora Bloom",
+  "artist": "NoteX Sound Lab",
+  "genre": "edm",
+  "category": "official",
+  "bpm": 140,
+  "offsetMs": 400,
+  "durationMs": 127329,
+  "audio": "audio.ogg",
+  "cover": "cover.webp",
+  "preview": {
+    "startMs": 34686,
+    "durationMs": 15000
+  },
+  "scene": "aurora-fjord",
+  "palette": {
+    "primary": "#5CFFB8",
+    "secondary": "#B46CFF",
+    "accent": "#FF9ED8"
+  },
+  "license": {
+    "type": "original",
+    "holder": "NoteX Sound Lab (projeto NoteX)",
+    "terms": "Composição original criada por código para o projeto NoteX. Uso, redistribuição no app, prévias e divulgação liberados.",
+    "verified": true,
+    "attribution": "Música: NoteX Sound Lab"
+  },
+  "charts": [
+    {
+      "difficulty": "easy",
+      "level": 2,
+      "lanes": 4,
+      "file": "easy.lnchart",
+      "noteCount": 148,
+      "stars": 1.8
+    },
+    {
+      "difficulty": "normal",
+      "level": 5,
+      "lanes": 4,
+      "file": "normal.lnchart",
+      "noteCount": 278,
+      "stars": 3.6
+    },
+    {
+      "difficulty": "hard",
+      "level": 9,
+      "lanes": 4,
+      "file": "hard.lnchart",
+      "noteCount": 513,
+      "stars": 6.7
+    },
+    {
+      "difficulty": "expert",
+      "level": 12,
+      "lanes": 4,
+      "file": "expert.lnchart",
+      "noteCount": 702,
+      "stars": 8.8
+    },
+    {
+      "difficulty": "master",
+      "level": 13,
+      "lanes": 4,
+      "file": "master.lnchart",
+      "noteCount": 928,
+      "stars": 10.6
+    }
+  ],
+  "tags": [
+    "future bass",
+    "edm",
+    "vocal chops",
+    "140 bpm"
+  ],
+  "description": "Future bass: acordes de supersaw que ondulam no ritmo, vocal chops e um drop luminoso, como a aurora boreal abrindo sobre um fiorde da Islândia."
+}

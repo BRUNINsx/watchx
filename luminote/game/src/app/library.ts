@@ -6,6 +6,14 @@
  *
  * License guard: songs whose `license.verified !== true` are refused (logged and
  * skipped) — only verified songs may ship (docs/LICENSING.md).
+ *
+ * "Minhas músicas" (Import agent): songs imported by the player (app/user-songs.ts,
+ * IndexedDB) are merged after the official catalog with `category: "personal"`
+ * and the personal license (verified: the player owns the file, it stays on the
+ * device). Their audio/cover are blob: URLs of the stored original files and
+ * their charts come from IndexedDB, so records, previews, play and results use
+ * exactly the same paths as official songs. Personal songs are never exported
+ * with audio (canExportAudio()).
  */
 
 import type { LoadedSong, SongLibrary } from "@/contracts";
@@ -13,6 +21,22 @@ import * as core from "@/core";
 import { DIFFICULTIES } from "@/core/types";
 import type { CatalogManifest, ChartFile, ChartRef, Difficulty, ParsedChart, SongMeta } from "@/core/types";
 import { isObject } from "./kv";
+import { isPersonalMeta, PERSONAL_LICENSE, UserSongStore, userSongs, type UserSongRecord } from "./user-songs";
+
+/** True for songs imported by the player ("Minhas músicas"). */
+export function isPersonalSong(song: Pick<LoadedSong, "meta"> | undefined): boolean {
+  return isPersonalMeta(song?.meta);
+}
+
+/** Only official/community songs may be exported or shared with their audio. */
+export function canExportAudio(meta: Pick<SongMeta, "category">): boolean {
+  return !isPersonalMeta(meta);
+}
+
+/** License check used for every song that enters the library. */
+export function isPlayableLicense(meta: Pick<SongMeta, "license">): boolean {
+  return meta.license?.verified === true;
+}
 
 export interface MenuMusicInfo {
   url: string;
@@ -80,7 +104,17 @@ export class HttpSongLibrary implements SongLibrary {
   /** Songs that were skipped while loading (missing files, unverified license…). */
   readonly issues: LibraryIssue[] = [];
 
-  constructor(baseUrl = appBaseUrl()) {
+  private official: LoadedSong[] = [];
+  private personal: LoadedSong[] = [];
+  /** blob: URLs per imported song, reused while its files are unchanged. */
+  private readonly userUrls = new Map<string, { stamp: string; updatedAt: number; audioUrl: string; coverUrl: string }>();
+  private userLoad: Promise<void> | null = null;
+
+  constructor(
+    baseUrl = appBaseUrl(),
+    /** Imported songs (null disables them, e.g. in tests). */
+    private readonly userStore: UserSongStore | null = UserSongStore.available() ? userSongs : null,
+  ) {
     this.songsBase = new URL("songs/", baseUrl).href;
   }
 
@@ -92,7 +126,90 @@ export class HttpSongLibrary implements SongLibrary {
         return [];
       });
     }
-    return this.loading;
+    // always resolve to the current list (imported songs can change after the first load)
+    return this.loading.then(() => this.list);
+  }
+
+  /** The store of imported songs (null when IndexedDB is unavailable). */
+  get userSongs(): UserSongStore | null {
+    return this.userStore;
+  }
+
+  /**
+   * Re-read the imported songs from IndexedDB (after import, rename, regenerate,
+   * delete). Parsed charts of changed songs are forgotten; blob: URLs of
+   * unchanged files are kept (covers on screen / audio being played stay valid)
+   * and those of deleted songs are revoked a little later.
+   */
+  refreshUserSongs(): Promise<void> {
+    const run = async (): Promise<void> => {
+      if (!this.userStore) return;
+      let recs: UserSongRecord[] = [];
+      try {
+        recs = await this.userStore.list();
+      } catch (err) {
+        this.issues.push({ songId: "minhas-musicas", reason: String(err) });
+        console.warn("[luminote] músicas importadas indisponíveis", err);
+        return;
+      }
+      const out: LoadedSong[] = [];
+      const seen = new Set<string>();
+      for (const r of recs) {
+        try {
+          const s = await this.loadedFromRecord(r);
+          if (s) {
+            out.push(s);
+            seen.add(r.id);
+          }
+        } catch (err) {
+          console.warn(`[luminote] música importada "${r.id}" ignorada`, err);
+        }
+      }
+      for (const [id, u] of [...this.userUrls]) {
+        if (seen.has(id)) continue;
+        this.userUrls.delete(id);
+        for (const d of DIFFICULTIES) this.charts.delete(`${id}/${d}`);
+        setTimeout(() => {
+          URL.revokeObjectURL(u.audioUrl);
+          if (u.coverUrl) URL.revokeObjectURL(u.coverUrl);
+        }, 5000);
+      }
+      this.personal = out;
+      this.list = [...this.official, ...this.personal];
+    };
+    const p = (this.userLoad ?? Promise.resolve()).then(run, run);
+    this.userLoad = p;
+    return p;
+  }
+
+  private async loadedFromRecord(r: UserSongRecord): Promise<LoadedSong | null> {
+    const store = this.userStore!;
+    const meta: SongMeta = { ...r.meta, category: "personal", license: { ...PERSONAL_LICENSE } };
+    if (!isPlayableLicense(meta)) return null;
+    meta.charts = [...meta.charts].sort((a, b) => difficultyOrder(a.difficulty) - difficultyOrder(b.difficulty));
+    const stamp = `${r.createdAt}:${r.audioBytes}:${r.coverBytes}`;
+    let urls = this.userUrls.get(r.id);
+    if (urls && urls.updatedAt !== r.updatedAt) {
+      // charts / timing changed (regenerate, rename): forget parsed charts
+      for (const d of DIFFICULTIES) this.charts.delete(`${r.id}/${d}`);
+      urls.updatedAt = r.updatedAt;
+    }
+    if (!urls || urls.stamp !== stamp) {
+      const audio = await store.audio(r.id);
+      if (!audio) {
+        console.warn(`[luminote] música importada "${r.id}" sem áudio; ignorada`);
+        return null;
+      }
+      const cover = await store.cover(r.id);
+      if (urls) {
+        URL.revokeObjectURL(urls.audioUrl);
+        if (urls.coverUrl) URL.revokeObjectURL(urls.coverUrl);
+      }
+      urls = { stamp, updatedAt: r.updatedAt, audioUrl: URL.createObjectURL(audio), coverUrl: cover ? URL.createObjectURL(cover) : "" };
+      this.userUrls.set(r.id, urls);
+      for (const d of DIFFICULTIES) this.charts.delete(`${r.id}/${d}`);
+    }
+    return { meta, baseUrl: `notex-user:${r.id}/`, coverUrl: urls.coverUrl, audioUrl: urls.audioUrl };
   }
 
   songs(): LoadedSong[] {
@@ -143,9 +260,14 @@ export class HttpSongLibrary implements SongLibrary {
         try {
           const baseUrl = new URL(`${encodeURIComponent(folder)}/`, this.songsBase).href;
           const meta = checkMeta(await fetchJson(new URL("song.json", baseUrl).href), folder);
-          if (meta.license?.verified !== true) {
+          if (!isPlayableLicense(meta)) {
             this.issues.push({ songId: meta.id, reason: "licença não verificada" });
             console.warn(`[luminote] "${meta.id}" ignorada: licença não verificada (license.verified !== true)`);
+            return null;
+          }
+          if (isPersonalMeta(meta)) {
+            // "personal" only exists on the device (IndexedDB), never in the shipped catalog
+            this.issues.push({ songId: meta.id, reason: "categoria personal não pode vir do catálogo" });
             return null;
           }
           meta.charts = [...meta.charts].sort((a, b) => difficultyOrder(a.difficulty) - difficultyOrder(b.difficulty));
@@ -162,7 +284,9 @@ export class HttpSongLibrary implements SongLibrary {
         }
       }),
     );
-    this.list = loaded.filter((s): s is LoadedSong => s !== null);
+    this.official = loaded.filter((s): s is LoadedSong => s !== null);
+    this.list = [...this.official];
+    await this.refreshUserSongs();
 
     // Pre-parse every chart (small JSON files) so the library can show computed
     // difficulty stars and the play screen starts without a fetch.
@@ -183,7 +307,10 @@ export class HttpSongLibrary implements SongLibrary {
   private async fetchChart(song: LoadedSong, difficulty: Difficulty): Promise<ParsedChart> {
     const ref = song.meta.charts.find((c) => c.difficulty === difficulty);
     if (!ref) throw new Error(`"${song.meta.id}" não tem a dificuldade ${difficulty}`);
-    const def = (await fetchJson(new URL(ref.file, song.baseUrl).href)) as ChartFile;
+    const def = isPersonalMeta(song.meta)
+      ? await this.userStore?.chart(song.meta.id, difficulty)
+      : ((await fetchJson(new URL(ref.file, song.baseUrl).href)) as ChartFile);
+    if (!def) throw new Error(`chart ${difficulty} de "${song.meta.id}" não encontrado no aparelho`);
     if (!isObject(def) || def.format !== "luminote-chart") throw new Error(`chart inválido: ${ref.file}`);
     const chart = core.parseChart(def);
     const stars = rate(chart);

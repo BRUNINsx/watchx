@@ -23,6 +23,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.MimeTypeMap
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -32,6 +33,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import java.util.Locale
 
 /**
  * Luminote Android shell: a single full-screen, landscape, immersive Activity
@@ -47,7 +49,7 @@ class MainActivity : ComponentActivity() {
     private var focusRequest: AudioFocusRequest? = null
 
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+        fileCallback?.onReceiveValue(pickedUris(result.resultCode, result.data))
         fileCallback = null
     }
 
@@ -147,7 +149,7 @@ class MainActivity : ComponentActivity() {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = filePathCallback
                 return try {
-                    fileChooser.launch(params.createIntent())
+                    fileChooser.launch(chooserIntent(params))
                     true
                 } catch (_: ActivityNotFoundException) {
                     fileCallback = null
@@ -209,6 +211,59 @@ class MainActivity : ComponentActivity() {
         abandonAudioFocus()
         webView.pauseTimers()
         super.onStop()
+    }
+
+    /**
+     * <input type=file> picker ("Importar minha música", editor .lnchart import).
+     * Uses the system picker (ACTION_GET_CONTENT + CATEGORY_OPENABLE, which is the
+     * Storage Access Framework UI on Android 8–15), so no storage permission is
+     * needed: the picker grants temporary read access to the returned content://
+     * URIs and the WebView reads them as File objects for JS. Unlike
+     * FileChooserParams.createIntent(), this honours every accept type (any audio
+     * plus extensions such as .flac/.opus) and the `multiple` attribute.
+     */
+    private fun chooserIntent(params: WebChromeClient.FileChooserParams): Intent {
+        val mimes = LinkedHashSet<String>()
+        var unknown = false
+        for (raw in params.acceptTypes.flatMap { it.split(',') }) {
+            val t = raw.trim().lowercase(Locale.ROOT)
+            when {
+                t.isEmpty() -> Unit
+                t.startsWith(".") -> {
+                    val m = EXTENSION_MIME[t] ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(t.substring(1))
+                    if (m == null) unknown = true else mimes += m
+                }
+                t.contains('/') -> mimes += t
+                else -> unknown = true
+            }
+        }
+        // audio files are often labelled with non-audio/* types by file providers
+        if (mimes.any { it.startsWith("audio/") }) mimes += AUDIO_EXTRA_MIMES
+        val intent = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
+        when {
+            // an extension with no known MIME (e.g. .lnchart): show everything
+            unknown || mimes.isEmpty() || mimes.contains("*/*") -> intent.type = "*/*"
+            mimes.size == 1 -> intent.type = mimes.first()
+            else -> {
+                intent.type = "*/*"
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toTypedArray())
+            }
+        }
+        if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        return intent
+    }
+
+    /** Picked URIs: single (data) or multiple (clipData); null on cancel. */
+    private fun pickedUris(resultCode: Int, data: Intent?): Array<Uri>? {
+        if (resultCode != RESULT_OK || data == null) return null
+        val out = LinkedHashSet<Uri>()
+        data.clipData?.let { clip ->
+            for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { out += it }
+        }
+        if (out.isEmpty()) data.data?.let { out += it }
+        return if (out.isEmpty()) null else out.toTypedArray()
     }
 
     override fun onDestroy() {
@@ -292,5 +347,20 @@ class MainActivity : ComponentActivity() {
         const val START_URL = "https://$ASSET_DOMAIN/assets/game/index.html"
         private const val BACK_JS =
             "(function(){try{return window.__luminoteBack?window.__luminoteBack():false}catch(e){return false}})()"
+
+        /** File chooser: extension → MIME for the system picker filter. */
+        private val EXTENSION_MIME = mapOf(
+            ".mp3" to "audio/mpeg",
+            ".m4a" to "audio/mp4",
+            ".aac" to "audio/aac",
+            ".ogg" to "audio/ogg",
+            ".oga" to "audio/ogg",
+            ".opus" to "audio/opus",
+            ".wav" to "audio/wav",
+            ".flac" to "audio/flac",
+            ".weba" to "audio/webm",
+            ".json" to "application/json",
+        )
+        private val AUDIO_EXTRA_MIMES = listOf("application/ogg", "application/x-flac", "audio/x-flac", "audio/x-wav", "audio/x-m4a")
     }
 }

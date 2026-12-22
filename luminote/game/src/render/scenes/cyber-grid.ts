@@ -12,7 +12,7 @@ FBM_FN(fbm3, 3)
 mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 
 vec3 skyCol(vec2 p, float A, vec2 par) {
-  vec3 c = mix(vec3(0.30, 0.05, 0.42), vec3(0.07, 0.03, 0.21), smoothstep(YH, YH + 0.3, p.y));
+  vec3 c = mix(tintA(vec3(0.30, 0.05, 0.42), 0.3), vec3(0.07, 0.03, 0.21), smoothstep(YH, YH + 0.3, p.y));
   c = mix(c, vec3(0.012, 0.01, 0.05), smoothstep(YH + 0.25, 1.0, p.y));
   c += vec3(0.7, 0.85, 1.0) * stars(p + par * 0.003, 0.03, 0.25, uTime) * smoothstep(0.55, 0.9, p.y) * 0.6;
 #if Q >= 1
@@ -27,12 +27,12 @@ void core(vec2 p, vec2 cc, float R, float bp, inout vec3 c) {
   vec2 q = p - cc;
   float d = length(q);
   float back = 1.0;
-  c += vec3(1.0, 0.3, 0.72) * 0.30 * glow(max(d - R, 0.0), 0.045) * (1.0 + 1.2 * bp);
+  c += tintA(vec3(1.0, 0.3, 0.72), 0.6) * 0.30 * glow(max(d - R, 0.0), 0.045) * (1.0 + 1.2 * bp);
   c += vec3(0.3, 0.85, 1.0) * 0.10 * glow(max(d - R, 0.0), 0.3);
   if (d < R + px() * 2.0) {
     float t = q.y / R;
     float n = sqrt(max(1.0 - (d / R) * (d / R), 0.0));
-    vec3 sc = mix(vec3(1.0, 0.22, 0.62), vec3(1.0, 0.86, 0.6), smoothstep(-1.0, 0.95, t));
+    vec3 sc = mix(tintA(vec3(1.0, 0.22, 0.62), 0.55), vec3(1.0, 0.86, 0.6), smoothstep(-1.0, 0.95, t));
     sc *= 0.6 + 0.6 * n;
     sc += vec3(0.4, 0.9, 1.0) * 0.25 * pow(1.0 - n, 3.0);
     float slice = fract((t + uTime * 0.08) * 7.0);
@@ -130,14 +130,14 @@ vec3 floorCol(vec2 p, float A, vec2 par, float bp) {
   float line = 1.0 - min(min(gd.x, gd.y), 1.0);
   float halo = exp(-min(gd.x, gd.y) * 0.35) * 0.35;
   float fade = exp(-z * 0.022);
-  vec3 lc = mix(vec3(1.0, 0.3, 0.8), vec3(0.25, 0.9, 1.0), smoothstep(0.0, 0.3, dy));
+  vec3 lc = mix(tintA(vec3(1.0, 0.3, 0.8), 0.6), vec3(0.25, 0.9, 1.0), smoothstep(0.0, 0.3, dy));
   float zb = 2.5 + 60.0 * (1.0 - fract(uBeat));
   float wave = uBpm > 0.0 ? exp(-abs(z - zb) * 0.25) * uIntensity : 0.0;
   vec3 c = vec3(0.025, 0.01, 0.07) * (1.0 + 2.0 * exp(-dy * 18.0));
   c += lc * (line + halo) * fade * (0.55 + 0.5 * wave + 0.25 * bp);
   // horizon glow and core reflection
-  c += vec3(0.85, 0.2, 0.6) * 0.35 * exp(-dy * 22.0);
-  c += vec3(1.0, 0.35, 0.7) * 0.22 * exp(-abs(p.x - A * 0.5) * 7.0) * exp(-dy * 5.0) * (1.0 + bp);
+  c += tintA(vec3(0.85, 0.2, 0.6), 0.55) * 0.35 * exp(-dy * 22.0);
+  c += tintA(vec3(1.0, 0.35, 0.7), 0.55) * 0.22 * exp(-abs(p.x - A * 0.5) * 7.0) * exp(-dy * 5.0) * (1.0 + bp);
   // traffic light trails
   for (int i = 0; i < 4; i++) {
 #if Q == 0
@@ -168,7 +168,7 @@ vec3 scene(vec2 p, vec2 uv) {
     core(p, vec2(A * 0.5 + par.x * 0.01, YH + 0.15), 0.15 * (1.0 + 0.025 * bp), bp, c);
     skyTrails(p, A, c);
     megastructures(p, A, par, bp, c);
-    c += vec3(0.9, 0.25, 0.7) * 0.25 * exp(-(p.y - YH) * 14.0);
+    c += tintA(vec3(0.9, 0.25, 0.7), 0.5) * 0.25 * exp(-(p.y - YH) * 14.0);
   } else {
     c = floorCol(p, A, par, bp);
   }
