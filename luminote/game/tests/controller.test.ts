@@ -262,6 +262,35 @@ describe("PlayController", () => {
     expect(c.session.score.judged).toBe(0);
   });
 
+  it("pause during a hold: lifting the finger releases it at resume; re-touching during the countdown keeps it", async () => {
+    const judgeTail = async (retouch: boolean): Promise<string | undefined> => {
+      const fa = new FakeAudio();
+      const c = new PlayControllerImpl(fa.engine(), opts());
+      const el = fakeSurface();
+      c.attachInput(el, layout);
+      await c.start(); // perf 0 = song −1000; hold on lane 2 is 2000–3000
+      const events: GameEvent[] = [];
+      c.onEvent((e) => events.push({ ...e }));
+      el.dispatchEvent(pointer("pointerdown", 1, 350, 3000)); // head at 2000: Perfect
+      fa.perf = 3300;
+      c.tick();
+      c.pause(); // song 2300
+      el.dispatchEvent(pointer("pointerup", 1, 350, 3400)); // lifted during the pause: not judged
+      if (retouch) el.dispatchEvent(pointer("pointerdown", 2, 350, 5000)); // finger back during the countdown
+      fa.perf = 6000;
+      c.resume();
+      if (retouch) {
+        fa.perf = 6800; // song 3000: held to the end
+        c.tick();
+      } else c.tick();
+      const tail = events.find((e): e is Extract<GameEvent, { kind: "judge" }> => e.kind === "judge" && e.tail);
+      c.dispose();
+      return tail?.judgement;
+    };
+    expect(await judgeTail(false)).toBe("miss"); // released 700 ms early at resume
+    expect(await judgeTail(true)).toBe("perfect");
+  });
+
   it("missed notes finish the song too (result delivered once, after the outro)", async () => {
     const fa = new FakeAudio();
     const c = new PlayControllerImpl(fa.engine(), opts());

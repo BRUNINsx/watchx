@@ -30,10 +30,6 @@ export function fmtAcc(a: number, digits = 2): string {
   return `${a.toFixed(digits).replace(".", ",")}%`;
 }
 
-export function fmtDec(v: number, digits = 1): string {
-  return v.toFixed(digits).replace(".", ",");
-}
-
 /** signed ms: -3.24 → "−3,2 ms" */
 export function fmtMs(v: number, digits = 1, signed = true): string {
   if (!Number.isFinite(v)) return "—";

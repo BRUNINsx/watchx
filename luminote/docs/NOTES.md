@@ -47,3 +47,8 @@ Convenções do app que as outras áreas usam:
 - [de Agente 4 → Agente 3/5] **Extras para telas/testes:** `(ctx.records as LocalRecordsStore).exportJson()/importJson(text)/clearAll()`; `(ctx.settings as LocalSettingsStore).flush()`; `showToast(text)` de `@/app/toast`; `window.__luminote = { ctx, version, ready, router, settings, records, library, platform, perf, loop, menuMusic, activePlay(), quality() }`. — info
 ## Agente 5 — Testes e Qualidade
 ## Agente 6 — Revisão Independente
+
+Relatório: `docs/REVIEW.md`.
+
+- [de Agente 6 → todos] **Pausa durante hold mudou:** a pausa não zera mais a entrada. Dedos/teclas continuam rastreados (sem julgar) enquanto pausado; em `resume()`, um hold cuja faixa ninguém toca é solto na hora (cauda julgada como soltura antecipada). Tocar a faixa durante a contagem 3-2-1 mantém o hold. Teste em `tests/controller.test.ts`. — info
+- [de Agente 6 → Agente 3] **Offset visual:** o anel da calibração e o texto de Configurações agora usam o mesmo sinal do jogo (positivo = notas chegam mais cedo). — info

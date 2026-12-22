@@ -429,7 +429,8 @@ export class SettingsScreen extends BaseScreen<{ section?: Section } | undefined
     const clock = this.calClock;
     if (!clock || !this.calRing) return;
     const beatMs = 60000 / CAL_BPM;
-    const now = clock.nowMs() - this.ctx.settings.get().gameplay.visualOffsetMs;
+    // Same sign as gameplay (visualMs = clock + visualOffsetMs): positive pulses earlier.
+    const now = clock.nowMs() + this.ctx.settings.get().gameplay.visualOffsetMs;
     if (now < -beatMs) return;
     const ph = (((now % beatMs) + beatMs) % beatMs) / beatMs;
     const pulse = Math.pow(1 - ph, 3);

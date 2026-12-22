@@ -20,7 +20,7 @@ import { synthesizeSfx, type SynthName } from "./sfx";
 /** Scheduling margin ahead of currentTime (s). */
 const SAFETY_SEC = 0.03;
 const PREVIEW_FADE_SEC = 0.4;
-const MAX_CACHED_BUFFERS = 4;
+const MAX_CACHED_BUFFERS = 2; // ~45 MB each decoded; keep menu theme + current song
 
 interface Voice {
   src: AudioBufferSourceNode;

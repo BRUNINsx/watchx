@@ -324,7 +324,7 @@ export const uiStrings: Record<string, string> = {
   "set.audioOffset": "Offset de áudio",
   "set.audioOffset.desc": "Positivo julga mais tarde (áudio chega atrasado).",
   "set.visualOffset": "Offset visual",
-  "set.visualOffset.desc": "Positivo desenha as notas mais tarde.",
+  "set.visualOffset.desc": "Positivo faz as notas chegarem mais cedo à linha.",
   "set.latency": "Latência estimada do áudio: {v} ms",
 
   "set.display": "Tela: {hz} Hz agora · suporta {rates}",

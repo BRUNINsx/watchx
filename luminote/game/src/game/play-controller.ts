@@ -181,14 +181,20 @@ export class PlayControllerImpl implements PlayController {
     if (!this.started || this.isPaused || this.finished || this.disposed) return;
     this.isPaused = true;
     this.audio.pauseSong();
-    // Fingers lifted during the pause are not judged; holds in progress survive.
-    this.resetInput();
+    // Input keeps being tracked (never judged) while paused: lifts are counted,
+    // and touches during the resume countdown can grab a hold in progress again.
   }
 
   resume(): void {
     if (!this.isPaused || this.disposed) return;
     this.isPaused = false;
     this.audio.resumeSong(0);
+    // A hold whose lane nobody is touching at resume is released now (otherwise
+    // it would auto-complete as Perfect without being held).
+    const t = this.clock.nowMs() - this.opts.audioOffsetMs;
+    for (let l = 0; l < this.laneCount.length; l++) {
+      if (this.laneCount[l] === 0 && this.session.heldNote(l) >= 0) this.session.release(l, t);
+    }
   }
 
   async restart(): Promise<void> {
@@ -347,6 +353,11 @@ export class PlayControllerImpl implements PlayController {
     return this.started && !this.isPaused && !this.finished && !this.disposed;
   }
 
+  /** Paused mid-song: input is tracked (lane up/down) but not judged. */
+  private trackingPaused(): boolean {
+    return this.started && this.isPaused && !this.finished && !this.disposed;
+  }
+
   /** x (CSS px, clientX) → lane, or -1 outside the playfield (+ edge margin). */
   laneAt(x: number): number {
     const lay = this.layoutFn ? this.layoutFn() : null;
@@ -359,7 +370,7 @@ export class PlayControllerImpl implements PlayController {
   }
 
   private readonly onPointerDown = (e: PointerEvent): void => {
-    if (!this.accepting()) return;
+    if (!this.accepting() && !this.trackingPaused()) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const lane = this.laneAt(e.clientX);
     if (lane < 0) return;
@@ -398,7 +409,7 @@ export class PlayControllerImpl implements PlayController {
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const lane = this.keyLane(e.code);
-    if (lane < 0 || this.keyDown[lane] || !this.accepting()) return;
+    if (lane < 0 || this.keyDown[lane] || (!this.accepting() && !this.trackingPaused())) return;
     e.preventDefault();
     this.keyDown[lane] = 1;
     this.laneDown(lane, e.timeStamp);

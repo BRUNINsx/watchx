@@ -1,5 +1,5 @@
 /** Difficulty badges, rank letters, star rows, lane and license badges. */
-import type { Difficulty, LaneCount, Rank, SongMeta } from "../../core/types";
+import type { Difficulty, Rank, SongMeta } from "../../core/types";
 import { tr } from "../strings";
 import { h } from "./dom";
 import { icon } from "./icons";
@@ -14,15 +14,6 @@ export function diffBadge(d: Difficulty, level?: number, cls = ""): HTMLElement 
     { class: `lm-diff lm-diff--${d} ${cls}` },
     h("span", { class: "lm-diff__name" }, diffName(d)),
     level !== undefined ? h("span", { class: "lm-diff__lv" }, String(level)) : null,
-  );
-}
-
-export function lanesBadge(lanes: LaneCount, cls = ""): HTMLElement {
-  return h(
-    "span",
-    { class: `lm-lanes lm-lanes--${lanes} ${cls}`, title: tr("ui.lanes.long", { n: lanes }) },
-    h("span", { class: "lm-lanes__bars", "aria-hidden": "true" }, Array.from({ length: lanes }, () => h("i"))),
-    tr("ui.lanes", { n: lanes }),
   );
 }
 

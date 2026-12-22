@@ -100,7 +100,8 @@ export class DraftStore {
     const copy = JSON.parse(JSON.stringify(d)) as Draft;
     try {
       await this.tx("drafts", "readwrite", (s) => s.put(copy));
-    } catch {
+    } catch (err) {
+      if (!noDb(err)) throw err; // quota/abort: let the caller report it instead of a fake "saved"
       this.memDrafts.set(d.id, copy);
     }
   }
@@ -143,6 +144,11 @@ export class DraftStore {
       this.memAudio.delete(key);
     }
   }
+}
+
+/** Storage is unavailable (memory fallback is fine); any other error is a failed write. */
+function noDb(err: unknown): boolean {
+  return err instanceof Error && err.message === "no-db";
 }
 
 export function newId(prefix = "d"): string {

@@ -1074,7 +1074,12 @@ export class EditorScreen extends BaseScreen {
     const info = h("div", { class: "lme-readout" });
     this.refreshers.push(() => {
       const src = s.draft.source.kind === "catalog" ? "música do catálogo" : `áudio importado (${s.draft.source.fileName})`;
-      info.innerHTML = `Fonte: ${src}.<br>${s.draft.savedAt ? `Salvo em <b>${fmtDate(s.draft.savedAt)}</b>.` : "Ainda não salvo (há salvamento automático)."}`;
+      // Text nodes only: the imported file name is user-controlled.
+      info.replaceChildren(
+        `Fonte: ${src}.`,
+        h("br"),
+        ...(s.draft.savedAt ? ["Salvo em ", h("b", null, fmtDate(s.draft.savedAt)), "."] : ["Ainda não salvo (há salvamento automático)."]),
+      );
     });
     return [
       h("div", { class: "lme-label" }, "Nome do rascunho"),
@@ -1505,7 +1510,7 @@ export class EditorScreen extends BaseScreen {
     if (s.draft.savedChart) {
       s.draft.chart = s.draft.savedChart;
       s.draft.updatedAt = s.draft.savedAt;
-      await this.drafts.put(s.draft);
+      await this.drafts.put(s.draft).catch((err: unknown) => console.warn("[editor] descartar", err));
     } else {
       await this.drafts.remove(s.draft.id);
     }

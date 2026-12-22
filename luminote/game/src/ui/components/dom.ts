@@ -18,7 +18,6 @@ export function h<K extends keyof HTMLElementTagNameMap>(
         el.addEventListener(k.startsWith("on") ? k.slice(2) : k, v as unknown as EventListener);
       } else if (k === "class") el.className = String(v);
       else if (k === "style") el.style.cssText = String(v);
-      else if (k === "html") el.innerHTML = String(v);
       else if (v === true) el.setAttribute(k, "");
       else el.setAttribute(k, String(v));
     }

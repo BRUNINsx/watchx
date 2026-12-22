@@ -355,7 +355,3 @@ export function row(label: string, desc: string | null, control: HTMLElement | n
     control ? h("div", { class: "lm-row__ctl" }, control) : null,
   );
 }
-
-export function sectionTitle(text: string, jp?: string): HTMLElement {
-  return h("div", { class: "lm-sectitle" }, h("span", null, text), jp ? h("span", { class: "lm-jp" }, jp) : null);
-}

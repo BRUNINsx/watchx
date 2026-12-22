@@ -54,10 +54,6 @@ export function kvRemove(key: string): void {
   }
 }
 
-export function kvPersistent(): boolean {
-  return hasLocalStorage();
-}
-
 /** JSON.parse that never throws. */
 export function safeParse(text: string | null): unknown {
   if (text == null || text === "") return undefined;

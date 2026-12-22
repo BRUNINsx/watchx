@@ -85,3 +85,5 @@ luminote/
 - [`docs/RESEARCH.md`](docs/RESEARCH.md): referências e decisões de design.
 - [`docs/LICENSING.md`](docs/LICENSING.md): licenças de músicas, fontes e arte.
 - [`docs/NOTES.md`](docs/NOTES.md): pedidos e convenções entre módulos.
+- [`docs/DELIVERY.md`](docs/DELIVERY.md): entrega 0.1.0 — instalar, funcionalidades, desempenho, problemas conhecidos.
+- [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) e [`docs/REVIEW.md`](docs/REVIEW.md): testes (Agente 5) e revisão independente (Agente 6).
