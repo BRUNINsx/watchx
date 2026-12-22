@@ -188,7 +188,7 @@ export const uiStrings: Record<string, string> = {
   "res.tendency.early": "Você tende a tocar adiantado",
   "res.tendency.late": "Você tende a tocar atrasado",
   "res.tendency.ok": "Tempo bem centralizado",
-  "res.applyOffset": "Aplicar offset sugerido ({v} ms)",
+  "res.applyOffset": "Ajustar offset ({v} ms)",
   "res.applyOffset.done": "Offset de áudio ajustado para {v} ms",
   "res.applyOffset.need": "Offset sugerido aparece com 30 acertos ou mais",
   "res.retry": "Tentar novamente",

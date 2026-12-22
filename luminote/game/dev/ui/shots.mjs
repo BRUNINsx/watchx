@@ -23,6 +23,7 @@ const sizes = arg("sizes", "2400x1080,1920x1080,1280x720,1024x768")
   .map((s) => s.split("x").map(Number));
 const only = arg("screens", "");
 const theme = arg("theme", "");
+const rank = arg("rank", "S");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const TOUR = [
@@ -64,7 +65,7 @@ for (const [w, hgt] of sizes) {
         await sleep(700);
       } else if (spec === "results") {
         // fabricate a result through the real records store
-        await page.evaluate(() => {
+        await page.evaluate((rank) => {
           const L = window.__luminote;
           const r = {
             songId: "hyperlane-2099",
@@ -75,7 +76,7 @@ for (const [w, hgt] of sizes) {
             maxCombo: 812,
             total: 845,
             counts: { perfect: 701, great: 112, good: 18, bad: 6, miss: 8 },
-            rank: "S",
+            rank,
             stars: 3,
             fullCombo: false,
             allPerfect: false,
@@ -87,7 +88,7 @@ for (const [w, hgt] of sizes) {
           };
           L.ctx.session.lastRecord = L.records.submit(r);
           L.ctx.session.lastResult = r;
-        });
+        }, rank);
         await go("results", undefined, "particles");
         await sleep(4200);
       } else {

@@ -56,7 +56,7 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  max-width: calc(50vw - var(--lanes-w) / 2 - var(--safe-l) - 2rem);
+  max-width: max(16rem, calc(50vw - var(--lanes-w) / 2 - var(--safe-l) - 2rem));
   min-width: 0;
   padding: 0.6rem 1.4rem 0.6rem 0.6rem;
   border-radius: var(--r-md);
@@ -64,8 +64,8 @@
   pointer-events: none !important;
 }
 .lm-hud__cover {
-  width: 4.4rem;
-  height: 4.4rem;
+  width: 3.8rem;
+  height: 3.8rem;
   flex: none;
   border-radius: var(--r-sm);
 }
@@ -77,10 +77,11 @@
 }
 .lm-hud__title {
   font-weight: 800;
-  font-size: var(--t-sm);
-  white-space: nowrap;
+  font-size: var(--t-xs);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .lm-hud__badges {
   display: flex;
@@ -575,8 +576,14 @@ html.lm-lowfx .lm-res__rays {
 }
 .lm-res__rank.lm-rank {
   position: relative;
-  font-size: 13rem;
+  font-size: min(13rem, 11vw);
   line-height: 0.9;
+}
+.lm-res__rank.lm-rank--ss {
+  font-size: min(10rem, 10vw);
+}
+.lm-res__rank.lm-rank--sss {
+  font-size: min(8rem, 8.4vw);
 }
 .lm-res__stars {
   position: relative;
@@ -623,6 +630,8 @@ html.lm-lowfx .lm-res__rays {
 }
 .lm-res__scoreblock {
   grid-area: score;
+  container-type: inline-size;
+  min-width: 0;
 }
 .lm-res__stats {
   grid-area: stats;
@@ -692,7 +701,7 @@ html.lm-lowfx .lm-res__rays {
 .lm-res__score {
   font-family: var(--f-display);
   font-weight: 600;
-  font-size: var(--t-2xl);
+  font-size: min(var(--t-2xl), 14cqw);
   white-space: nowrap;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -707,6 +716,7 @@ html.lm-lowfx .lm-res__rays {
   font-size: var(--t-xs);
 }
 .lm-res__newrec {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -755,9 +765,10 @@ html.lm-lowfx .lm-res__rays {
 }
 .lm-stat {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.2rem 1rem;
   padding: 0.7rem 1.1rem;
   border-radius: var(--r-md);
   background: rgba(var(--hi-rgb), 0.05);
@@ -880,8 +891,8 @@ html.lm-lowfx .lm-res__rays {
   align-items: baseline;
   gap: 0.5rem;
   font-weight: 900;
-  font-size: calc(0.8rem * var(--fs));
-  letter-spacing: 0.2em;
+  font-size: max(10px, calc(0.8rem * var(--fs)));
+  letter-spacing: 0.1em;
 }
 .lm-res__hist-l b,
 .lm-res__hist-r b {
@@ -916,7 +927,7 @@ html.lm-lowfx .lm-res__rays {
 }
 .lm-tstat__val {
   font-weight: 800;
-  font-size: var(--t-sm);
+  font-size: var(--t-xs);
   white-space: nowrap;
 }
 .lm-tstat--fast .lm-tstat__val {
@@ -968,11 +979,15 @@ html.lm-lowfx .lm-res__rays {
 
 @media (max-aspect-ratio: 2/1) {
   .lm-screen--results {
-    grid-template-columns: minmax(15rem, 0.42fr) minmax(0, 1.8fr);
+    grid-template-columns: minmax(17rem, 0.5fr) minmax(0, 1.8fr);
     gap: 1.2rem;
   }
-  .lm-res__rank.lm-rank {
-    font-size: 10rem;
+  .lm-res__actions .lm-btn {
+    font-size: var(--t-xs);
+  }
+  .lm-res__panel {
+    gap: 1rem 1.2rem;
+    padding: 1.3rem 1.4rem 1.4rem;
   }
 }
 @media (max-aspect-ratio: 3/2) {
