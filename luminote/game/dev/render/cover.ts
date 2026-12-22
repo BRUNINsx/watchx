@@ -4,6 +4,8 @@
  * captured by tools/covers/make-covers.mjs.
  *   cover.html?art=yozakura-signal | hyperlane-2099 | hoshizora-orbit | splash
  *   wave 3: mirage-boss-rush | akatsuki-drive | prism-diva | aurora-bloom | mare-dourada | horizon-crown
+ *   personal pack (tools/personal-pack/covers.mjs): cover.html?personal=1&scene=…&accent=%23hex&title=…
+ *     &artist=…&bpm=…&t=…&layout=bl|bottom-c|top-c — scene + typography only, "PESSOAL" kicker
  */
 import { createRenderer } from "../../src/render/index";
 
@@ -181,8 +183,39 @@ const ARTS: Record<string, Art> = {
   },
 };
 
+function esc(v: string): string {
+  return v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+/** Generic cover for a song of the player's personal pack: a NoteX scene + title/artist text. */
+function personalArt(q: URLSearchParams): Art {
+  const title = q.get("title") ?? "";
+  const accent = /^#[0-9a-fA-F]{6}$/.test(q.get("accent") ?? "") ? q.get("accent")! : "#3CF2FF";
+  const layout = ["bl", "bottom-c", "top-c"].includes(q.get("layout") ?? "") ? q.get("layout")! : "bl";
+  const longest = Math.max(...title.split(/\s+/).map((w) => w.length), 1);
+  const size = Math.round(Math.max(54, Math.min(118, 860 / (longest * 0.78), 118 - Math.max(0, title.length - 14) * 2.2)));
+  const bpm = q.get("bpm");
+  document.documentElement.style.setProperty("--accent", accent);
+  return {
+    scene: q.get("scene") ?? "neon-city",
+    accent,
+    t: Number(q.get("t") ?? 20),
+    beat: 0.03,
+    par: [0, 0.1],
+    w: 1024,
+    h: 1024,
+    html: `
+      <div class="frame personal"></div>
+      <div class="block ${layout} personal-block">
+        <div class="kicker${layout === "bl" ? "" : " c"}">PESSOAL${bpm ? ` · ${esc(bpm)} BPM` : ""}</div>
+        <div class="title t-personal" style="font-size:${size}px">${esc(title)}</div>
+        <div class="p-artist">${esc(q.get("artist") ?? "")}</div>
+      </div>`,
+  };
+}
+
 const q = new URLSearchParams(location.search);
-const art = ARTS[q.get("art") ?? "yozakura-signal"];
+const art = q.get("personal") ? personalArt(q) : ARTS[q.get("art") ?? "yozakura-signal"];
 document.documentElement.style.setProperty("--w", art.w + "px");
 document.documentElement.style.setProperty("--h", art.h + "px");
 document.getElementById("overlay")!.innerHTML = art.html;
@@ -198,7 +231,18 @@ let n = 0;
 function loop() {
   r.frame(16, { timeSec: art.t, beat: art.beat, bpm: 120, energy: 0.8, intensity: 1, parallax: art.par, flash: 0 });
   if (++n === 30) {
-    document.fonts.ready.then(() => ((window as unknown as { __ready: boolean }).__ready = true));
+    document.fonts.ready.then(() => {
+      // personal covers: shrink the title until no word overflows and it fits in 3 lines
+      const t = document.querySelector<HTMLElement>(".t-personal");
+      if (t) {
+        let size = parseFloat(t.style.fontSize);
+        while (size > 40 && (t.scrollWidth > t.clientWidth + 1 || t.clientHeight > size * 3.1)) {
+          size -= 2;
+          t.style.fontSize = size + "px";
+        }
+      }
+      (window as unknown as { __ready: boolean }).__ready = true;
+    });
   }
   requestAnimationFrame(loop);
 }

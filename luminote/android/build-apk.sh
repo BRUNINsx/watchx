@@ -54,6 +54,10 @@ mkdir -p "$ASSETS"
 cp -R "$GAME/dist/." "$ASSETS/"
 echo "$(find "$ASSETS" -type f | wc -l) arquivos, $(du -sh "$ASSETS" | cut -f1)"
 [ -f "$ASSETS/songs/index.json" ] || echo "AVISO: songs/index.json ausente — o APK não terá músicas." >&2
+# optional personal pack (git-ignored game/public/songs-personal, built by tools/personal-pack)
+if [ -f "$ASSETS/songs-personal/index.json" ]; then
+  echo "pacote pessoal: $(find "$ASSETS/songs-personal" -name song.json | wc -l) músicas, $(du -sh "$ASSETS/songs-personal" | cut -f1)"
+fi
 
 # ---------------------------------------------------------------- 3. local.properties
 if [ ! -f "$HERE/local.properties" ]; then

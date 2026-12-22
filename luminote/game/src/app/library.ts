@@ -14,6 +14,14 @@
  * their charts come from IndexedDB, so records, previews, play and results use
  * exactly the same paths as official songs. Personal songs are never exported
  * with audio (canExportAudio()).
+ *
+ * Personal pack: an optional `songs-personal/index.json` (same catalog format,
+ * built on the player's machine by tools/personal-pack and git-ignored) is
+ * loaded after the official catalog. Its songs are forced to `category:
+ * "personal"` + the personal license, so they show under "Minhas músicas" with
+ * the "Pessoal" badge and are never exportable; their files are fetched over
+ * HTTP like official songs. A missing folder/index (404, SPA fallback HTML,
+ * invalid JSON) just means "no pack" and is silent.
  */
 
 import type { LoadedSong, SongLibrary } from "@/contracts";
@@ -105,7 +113,10 @@ export class HttpSongLibrary implements SongLibrary {
   readonly issues: LibraryIssue[] = [];
 
   private official: LoadedSong[] = [];
+  /** Bundled personal pack (songs-personal/), personal category, loaded over HTTP. */
+  private pack: LoadedSong[] = [];
   private personal: LoadedSong[] = [];
+  private readonly packBase: string;
   /** blob: URLs per imported song, reused while its files are unchanged. */
   private readonly userUrls = new Map<string, { stamp: string; updatedAt: number; audioUrl: string; coverUrl: string }>();
   private userLoad: Promise<void> | null = null;
@@ -116,6 +127,7 @@ export class HttpSongLibrary implements SongLibrary {
     private readonly userStore: UserSongStore | null = UserSongStore.available() ? userSongs : null,
   ) {
     this.songsBase = new URL("songs/", baseUrl).href;
+    this.packBase = new URL("songs-personal/", baseUrl).href;
   }
 
   load(): Promise<LoadedSong[]> {
@@ -175,7 +187,7 @@ export class HttpSongLibrary implements SongLibrary {
         }, 5000);
       }
       this.personal = out;
-      this.list = [...this.official, ...this.personal];
+      this.list = [...this.official, ...this.pack, ...this.personal];
     };
     const p = (this.userLoad ?? Promise.resolve()).then(run, run);
     this.userLoad = p;
@@ -285,13 +297,15 @@ export class HttpSongLibrary implements SongLibrary {
       }),
     );
     this.official = loaded.filter((s): s is LoadedSong => s !== null);
-    this.list = [...this.official];
+    this.pack = await this.loadPack(new Set(this.official.map((s) => s.meta.id)));
+    this.list = [...this.official, ...this.pack];
     await this.refreshUserSongs();
 
-    // Pre-parse every chart (small JSON files) so the library can show computed
-    // difficulty stars and the play screen starts without a fetch.
+    // Pre-parse every official chart (small JSON files) so the library can show computed
+    // difficulty stars and the play screen starts without a fetch. Pack songs carry their
+    // stars in song.json (full-length charts are parsed on demand).
     await Promise.all(
-      this.list.flatMap((song) =>
+      this.list.filter((song) => !isPersonalMeta(song.meta)).flatMap((song) =>
         song.meta.charts.map(async (ref: ChartRef) => {
           try {
             await this.loadChart(song, ref.difficulty);
@@ -304,10 +318,44 @@ export class HttpSongLibrary implements SongLibrary {
     return this.list;
   }
 
+  /**
+   * Optional personal pack (songs-personal/index.json). No folder / no index / bad
+   * index → no songs, silently; a broken song is skipped and noted in `issues`.
+   */
+  private async loadPack(taken: ReadonlySet<string>): Promise<LoadedSong[]> {
+    let raw: unknown;
+    try {
+      raw = await fetchJson(new URL("index.json", this.packBase).href);
+    } catch {
+      return [];
+    }
+    if (!isObject(raw) || raw.format !== "luminote-catalog" || !Array.isArray(raw.songs)) return [];
+    const folders = raw.songs.filter((f): f is string => typeof f === "string");
+    const loaded = await Promise.all(
+      folders.map(async (folder): Promise<LoadedSong | null> => {
+        try {
+          const baseUrl = new URL(`${encodeURIComponent(folder)}/`, this.packBase).href;
+          const raw = checkMeta(await fetchJson(new URL("song.json", baseUrl).href), folder);
+          if (taken.has(raw.id)) throw new Error(`id "${raw.id}" já existe no catálogo`);
+          const meta: SongMeta = { ...raw, category: "personal", license: { ...PERSONAL_LICENSE } };
+          meta.charts = [...meta.charts].sort((a, b) => difficultyOrder(a.difficulty) - difficultyOrder(b.difficulty));
+          return { meta, baseUrl, coverUrl: new URL(meta.cover, baseUrl).href, audioUrl: new URL(meta.audio, baseUrl).href };
+        } catch (err) {
+          this.issues.push({ songId: `songs-personal/${folder}`, reason: String(err) });
+          console.warn(`[luminote] música do pacote pessoal "${folder}" ignorada`, err);
+          return null;
+        }
+      }),
+    );
+    const seen = new Set<string>();
+    return loaded.filter((s): s is LoadedSong => s !== null && !seen.has(s.meta.id) && !!seen.add(s.meta.id));
+  }
+
   private async fetchChart(song: LoadedSong, difficulty: Difficulty): Promise<ParsedChart> {
     const ref = song.meta.charts.find((c) => c.difficulty === difficulty);
     if (!ref) throw new Error(`"${song.meta.id}" não tem a dificuldade ${difficulty}`);
-    const def = isPersonalMeta(song.meta)
+    // imported songs live in IndexedDB; official songs and the personal pack are files
+    const def = song.baseUrl.startsWith("notex-user:")
       ? await this.userStore?.chart(song.meta.id, difficulty)
       : ((await fetchJson(new URL(ref.file, song.baseUrl).href)) as ChartFile);
     if (!def) throw new Error(`chart ${difficulty} de "${song.meta.id}" não encontrado no aparelho`);

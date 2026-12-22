@@ -1,0 +1,13 @@
+# Personal pack builder (tools/personal-pack/build.py). Also needs ffmpeg/ffprobe on PATH and Node +
+# game/node_modules (Playwright Chromium) for the covers.
+# madmom must be built without isolation, after numpy/cython/setuptools are installed:
+#   pip install -r tools/personal-pack/requirements.txt
+#   pip install --no-build-isolation "madmom @ git+https://github.com/CPJKU/madmom"
+# (without madmom the builder falls back to librosa's beat tracker; sync is checked either way)
+numpy>=2.0
+scipy>=1.13
+librosa>=0.10
+soundfile>=0.12
+setuptools
+wheel
+cython>=3.0

@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 // NoteX chart validator (standalone, no dependencies).
 //
-//   node tools/charts/validate.mjs [songsDir]      (default: game/public/songs)
+//   node tools/charts/validate.mjs [songsDir]      (default: game/public/songs, then
+//                                                 game/public/songs-personal when it exists)
+//
+// A folder named "songs-personal" is the player's personal pack (git-ignored, never shipped publicly):
+// its songs must use category "personal" with the personal license and may carry bigger audio files
+// (full-length songs). The official folder keeps refusing "personal".
 //
 // Checks index.json, every song.json and every chart it references:
 //  - schema (mirrors game/src/core/chart.ts: validateChart / validateSongMeta / checkChartAgainstSong)
@@ -16,7 +21,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const songsDir = path.resolve(process.argv[2] ?? path.join(here, "../../game/public/songs"));
+const defaultDirs = [path.join(here, "../../game/public/songs"), path.join(here, "../../game/public/songs-personal")];
+const dirs = process.argv[2] ? [path.resolve(process.argv[2])] : defaultDirs.filter((d, i) => i === 0 || fs.existsSync(path.join(d, "index.json")));
+let songsDir = dirs[0];
+let personal = false;
+const PERSONAL_AUDIO_MAX = 8 * 1024 * 1024;
 
 const DIFFS = ["easy", "normal", "hard", "expert", "master"];
 const TYPES = ["tap", "alt", "small", "big", "hold"];
@@ -192,7 +201,10 @@ function validateSong(id) {
   if (meta.id !== id) err(`${p}.id: "${meta.id}" ≠ pasta "${id}"`);
   for (const k of ["title", "artist", "audio", "cover", "scene"]) if (typeof meta[k] !== "string" || !meta[k].trim()) err(`${p}.${k}: texto obrigatório`);
   if (!GENRES.includes(meta.genre)) err(`${p}.genre: inválido`);
-  if (meta.category !== "official" && meta.category !== "community") err(`${p}.category`);
+  if (personal) {
+    if (meta.category !== "personal") err(`${p}.category: o pacote pessoal usa "personal"`);
+    if (meta.license?.type !== "personal") err(`${p}.license.type: esperado "personal"`);
+  } else if (meta.category !== "official" && meta.category !== "community") err(`${p}.category`);
   if (!isNum(meta.bpm) || meta.bpm <= 0) err(`${p}.bpm`);
   if (!isNum(meta.offsetMs)) err(`${p}.offsetMs`);
   if (!isNum(meta.durationMs) || meta.durationMs <= 0) err(`${p}.durationMs`);
@@ -203,7 +215,7 @@ function validateSong(id) {
   if (meta.cover !== "cover.webp") err(`${p}.cover: esperado "cover.webp"`);
   const audio = path.join(dir, meta.audio ?? "");
   if (!fs.existsSync(audio)) err(`${p}: áudio ${meta.audio} não encontrado`);
-  else if (fs.statSync(audio).size > 3.5 * 1024 * 1024) err(`${p}: áudio maior que 3,5 MB`);
+  else if (fs.statSync(audio).size > (personal ? PERSONAL_AUDIO_MAX : 3.5 * 1024 * 1024)) err(`${p}: áudio grande demais`);
   if (!fs.existsSync(path.join(dir, "cover.webp"))) warnings.push(`${id}: cover.webp ainda não existe (outro agente)`);
   const rows = [];
   const seen = new Set();
@@ -249,9 +261,12 @@ function validateSong(id) {
   return rows;
 }
 
-const index = readJson(path.join(songsDir, "index.json"), "index.json");
 let table = [];
-if (index) {
+for (const dir of dirs) {
+  songsDir = dir;
+  personal = path.basename(dir) === "songs-personal";
+  const index = readJson(path.join(songsDir, "index.json"), `${path.basename(dir)}/index.json`);
+  if (!index) continue;
   if (index.format !== "luminote-catalog" || index.version !== 1) err("index.json: format/version");
   if (!Array.isArray(index.songs)) err("index.json.songs: lista obrigatória");
   const mm = index.menuMusic;

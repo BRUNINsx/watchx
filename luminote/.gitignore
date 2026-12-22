@@ -21,3 +21,7 @@ android/keystore/
 keystore/
 *.jks
 *.keystore
+
+# Personal song pack (the player's own audio + generated charts/covers): never committed
+game/public/songs-personal/
+__pycache__/

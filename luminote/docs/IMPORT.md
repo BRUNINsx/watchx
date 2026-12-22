@@ -115,3 +115,62 @@ espaço, o jogo avisa antes de importar.
   escolhidos e o WebView entrega cada um ao JS como `File`.
 - Teste de ponta a ponta (Chromium): `node tests/browser/import-e2e.mjs`
   (sobe o Vite numa porta livre e o encerra no final).
+
+## Pacote pessoal embutido (`songs-personal/`)
+
+Além da importação no aparelho, a build do jogador pode trazer um **pacote pessoal** já pronto: as
+músicas ficam em `game/public/songs-personal/` (mesmo formato do catálogo: `index.json` + uma pasta por
+música com `song.json`, `audio.ogg`, `cover.webp` e os 5 `.lnchart`). O app carrega esse índice depois do
+catálogo oficial (`HttpSongLibrary.loadPack`), força `category: "personal"` e a licença pessoal, e as
+músicas aparecem em **Minhas músicas** com o selo **Pessoal**, nunca exportáveis com o áudio. Sem a
+pasta (ou sem o índice) o jogo segue normalmente, sem avisos. O catálogo oficial (`songs/index.json`)
+continua recusando `personal`.
+
+**A pasta é ignorada pelo git** (`luminote/.gitignore`): áudio, charts, capas e metadados do pacote nunca
+entram no repositório. O Vite copia `public/` para `dist/` e o `android/build-apk.sh` empacota `dist/`,
+então o pacote vai junto no APK gerado na sua máquina.
+
+### Reconstruir o pacote
+
+Requisitos: `ffmpeg`/`ffprobe`, Python 3.11+, Node com `game/node_modules` instalado (Playwright para as
+capas).
+
+```bash
+python3 -m venv /tmp/pp-venv
+/tmp/pp-venv/bin/pip install -r tools/personal-pack/requirements.txt
+/tmp/pp-venv/bin/pip install --no-build-isolation "madmom @ git+https://github.com/CPJKU/madmom"   # opcional (melhor sync)
+
+/tmp/pp-venv/bin/python -I tools/personal-pack/build.py ~/Música/minhas \
+    --meta minhas-meta.json --work /tmp/notex-pack --clicks musica-a musica-b
+node tools/charts/validate.mjs          # oficial + songs-personal
+cd game && npx vitest run tests/songs.test.ts tests/personal-pack.test.ts
+node ../tools/personal-pack/playcheck.mjs --par=4   # toca cada master no jogo (autoplay, Chromium headless)
+cd ../android && ./build-apk.sh
+```
+
+Etapas (`--steps transcode,analyze,chart,cover,index,verify`, padrão: todas):
+
+- **transcode**: corta silêncio digital > 1 s no início/fim, normaliza para −14 LUFS integrados (loudnorm em
+  duas passadas, true peak ≤ −1 dBTP; limitador suave só quando preciso) e grava OGG Vorbis q4 44,1 kHz.
+- **analyze**: madmom (RNN + DBN, com compassos de 3/4 e 4/4) rastreia batidas e tempos fortes; cada batida
+  é refinada num envelope de ataques de 2,9 ms; o BPM é levado para a faixa 80–190; a música é cortada em
+  trechos retos (ajuste robusto) e só vira mapa de tempo com vários pontos quando o andamento realmente
+  muda (bandas ao vivo, edições, mudanças de BPM) — senão fica um BPM único. Também extrai ataques por
+  faixa (graves/caixa/agudos), notas tonais (voz/melodia) e o nível tonal para os holds.
+- **chart**: só põe notas em ataques detectados, encaixados na grade da própria música (1/1–1/4; tercinas
+  só em compassos onde dominam). Densidade por trecho segue a energia (refrões mais cheios, intros e
+  partes calmas mais vazias), alvo de notas/s igual ao dos charts oficiais; master em 6 pistas nas
+  músicas rápidas/densas; holds onde o som tonal sustenta; `big` nos inícios de seção; `small` nas
+  semicolcheias. Regras do `validate.mjs` (jacks, simultâneas, nada nos primeiros 1,5 s) aplicadas na
+  geração; estrelas pelo mesmo cálculo do `rateChart`.
+- **cover**: cena do NoteX renderizada + título/artista com a etiqueta "PESSOAL" (`covers.mjs`, sem arte
+  das músicas).
+- **index**: `song.json` (prévia de 15 s no trecho mais forte, cena e paleta) e `index.json`.
+- **verify**: grade × ataques detectados em janelas de 30 s (mediana, p95) e % de notas a ±25 ms / ±10 ms
+  de um ataque, em `<work>/pack-report.md`; `--clicks` grava `<work>/<id>/clicks-master.wav` (música +
+  clique em cada nota do master) para conferir de ouvido.
+
+`--meta` aceita um JSON por nome de arquivo para corrigir título/artista/gênero/cena
+(`{"arquivo.mp3": {"id": "...", "title": "...", "artist": "...", "genre": "pop-br", "scene": "rio-bay",
+"master6": true}}`); sem ele, usa as tags ID3 e um nome de arquivo limpo.
+

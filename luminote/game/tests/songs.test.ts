@@ -37,3 +37,32 @@ describe.skipIf(entries.length === 0)("shipped songs", () => {
     });
   }
 });
+
+// Personal pack (git-ignored, built by tools/personal-pack): same checks when present on this machine.
+const pMetas = import.meta.glob("../public/songs-personal/*/song.json", { eager: true, import: "default" }) as Record<string, SongMeta>;
+const pCharts = import.meta.glob("../public/songs-personal/*/*.lnchart", { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
+const pEntries = Object.entries(pMetas);
+
+describe.skipIf(pEntries.length === 0)("personal pack songs", () => {
+  for (const [path, meta] of pEntries) {
+    const dir = path.slice(0, path.lastIndexOf("/") + 1);
+    it(`${meta.id}: personal song.json and charts are valid and playable`, async () => {
+      expect(validateSongMeta(meta)).toEqual([]);
+      expect(meta.category).toBe("personal");
+      expect(meta.license.type).toBe("personal");
+      for (const ref of meta.charts) {
+        const load = pCharts[dir + ref.file];
+        expect(load, `${dir}${ref.file}`).toBeTypeOf("function");
+        const file = JSON.parse(await load!()) as ChartFile;
+        expect(validateChart(file), `${meta.id}/${ref.file}`).toEqual([]);
+        const parsed = parseChart(file);
+        expect(checkChartAgainstSong(meta, ref, parsed)).toEqual([]);
+        if (ref.stars !== undefined) expect(Math.abs(rateChart(parsed) - ref.stars), `${meta.id}/${ref.file} stars`).toBeLessThan(0.05);
+        const s = new GameSession(parsed, { autoplay: true });
+        s.update(parsed.lastNoteMs + 1);
+        expect(s.isComplete()).toBe(true);
+        expect(s.score.score).toBe(1_000_000);
+      }
+    });
+  }
+});
