@@ -1,1 +1,1 @@
-"""Luminote Sound Lab synthesizer (numpy/scipy/numba). Deterministic, seeded."""
+"""NoteX Sound Lab synthesizer (numpy/scipy/numba). Deterministic, seeded."""

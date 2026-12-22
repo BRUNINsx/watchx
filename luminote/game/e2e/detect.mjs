@@ -123,7 +123,9 @@ export function detectLayout(opts = {}) {
       if (op === 0) continue;
       if (el.closest("[aria-hidden=true]") && !interactive && cs(el).pointerEvents === "none" && op < 0.35) continue; // faint decoration
       const { clip, hardClip, inScroller } = clipInfo(el);
-      const box = interactive ? R(br) : textBox;
+      // text cut by its own overflow (ellipsis) only occupies the element's box
+      const ownClip = cs(el).overflowX !== "visible" || cs(el).overflowY !== "visible";
+      const box = interactive ? R(br) : ownClip ? inter(textBox, R(br)) : textBox;
       const visBox = inter(box, clip);
       const visible = area(visBox) > 0;
       items.push({ el, interactive, textBox, box, visBox, visible, clip, hardClip, inScroller, op });
@@ -153,7 +155,8 @@ export function detectLayout(opts = {}) {
         cv.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
         const need = cv.measureText(txt).width;
         const avail = el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
-        if (need > avail + 1) issues.push({ type: "truncated", el: label(el), full: txt, vis: +(avail / need).toFixed(2), px: [Math.round(avail), Math.round(need)] });
+        // a typed/prefilled value scrolls inside the field: only flag when most of it is hidden
+        if (need > avail + 1 && (!el.value || avail / need < 0.6)) issues.push({ type: "truncated", el: label(el), full: txt, vis: +(avail / need).toFixed(2), px: [Math.round(avail), Math.round(need)] });
       }
     }
     // 2) clipped by a non-scrolling ancestor
@@ -172,7 +175,10 @@ export function detectLayout(opts = {}) {
     // 4) touch target size (only visible ones)
     if (it.interactive && it.visible && opts.targets !== false) {
       const br = el.getBoundingClientRect();
-      if (Math.min(br.width, br.height) < MIN_TARGET - 0.5) {
+      // partly scrolled out of its scroller: the user scrolls it into view first — not measurable here
+      const cl = it.clip;
+      const scrolledOut = it.inScroller && (br.top < cl.t - 0.5 || br.bottom > cl.b + 0.5 || br.left < cl.l - 0.5 || br.right > cl.r + 0.5);
+      if (!scrolledOut && Math.min(br.width, br.height) < MIN_TARGET - 0.5) {
         // the hit area can be larger than the box (::after hit extenders) or smaller (clipped):
         // probe the real hit-test around the centre
         const cx = (br.left + br.right) / 2;
@@ -214,8 +220,8 @@ export function detectLayout(opts = {}) {
         const d = (t.b - t.t) * 0.14;
         return { l: t.l, r: t.r, t: t.t + d, b: t.b - d };
       };
-      const ab = a.interactive ? a.visBox : inter(tight(a.textBox), a.clip);
-      const bb = b.interactive ? b.visBox : inter(tight(b.textBox), b.clip);
+      const ab = a.interactive ? a.visBox : inter(tight(a.box), a.clip);
+      const bb = b.interactive ? b.visBox : inter(tight(b.box), b.clip);
       const ov = inter(ab, bb);
       const w = ov.r - ov.l;
       const hgt = ov.b - ov.t;

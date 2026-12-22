@@ -244,6 +244,13 @@
 .lme-pane[hidden] {
   display: none;
 }
+.lme-pane > * {
+  /* the pane scrolls: never squash its rows (the name field shrank to 17 px at 780×360) */
+  flex-shrink: 0;
+}
+.lme-pane > .lme-input {
+  flex: none; /* .lme-input's flex: 1 (basis 0) is meant for rows; in the column pane it collapsed the field */
+}
 .lme-label {
   font-weight: 800;
   font-size: var(--t-3xs);
@@ -622,8 +629,8 @@
   height: calc(var(--tap) * 0.75);
   padding: 0 1rem;
 }
-/* 16:9 and narrower: icon-only toggles, tighter transport */
-@media (max-aspect-ratio: 21/10) {
+/* up to 2.4:1 (16:9 … 20:9 such as 2400×1080): icon-only toggles, tighter transport */
+@media (max-aspect-ratio: 12/5) {
   .lme-transport .lm-chip span {
     display: none;
   }
@@ -648,4 +655,55 @@
   .lme-start .lm-btn:not(.lm-btn--icon) {
     padding: 0 1rem;
   }
+}
+
+/* phones (≤ 520 px tall): --tap × 0.8–0.9 drops below 44 px — keep touch targets ≥ 44 px */
+@media (max-height: 520px) {
+  .lme-transport .lm-btn--icon,
+  .lme-pane .lm-btn,
+  .lme-pane .lm-stepper__btn,
+  .lme-input,
+  .lme-start .lme-card > .lm-btn,
+  .lme-row--2 .lm-btn {
+    min-height: 44px;
+  }
+  .lme-transport .lm-btn--icon {
+    width: 44px;
+    min-width: 44px;
+  }
+  .lme-input {
+    height: 44px;
+  }
+  .lme-diffs .lm-seg__opt,
+  .lme-row--2 .lm-seg__opt,
+  .lme-tabs .lm-seg__opt {
+    min-height: 38px; /* + the segmented track padding (hit extender) = 44 px */
+  }
+  .lme-pane .lm-chip {
+    height: 36px; /* + the chip's 44 px ::after hit extender */
+  }
+  .lme-start .lme-item {
+    min-height: 44px;
+  }
+  .lme-row--2 {
+    grid-template-columns: 96px 1fr 1fr;
+  }
+  .lme-rate {
+    width: 14rem; /* 3 × ≥ 44 px speed options */
+  }
+  .lme-transport .lm-chip {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .lme-pane {
+    padding-top: 0.5rem; /* room for the first chip row's hit extenders */
+  }
+}
+/* side pane buttons: the primary style's wide tracking overflowed ("SALVAR RASCUNHO") */
+.lme-pane .lm-btn {
+  padding-left: 1.2rem;
+  padding-right: 1.2rem;
+}
+.lme-pane .lm-btn__label {
+  letter-spacing: 0.04em;
 }

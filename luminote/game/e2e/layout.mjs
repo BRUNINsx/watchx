@@ -282,6 +282,22 @@ for (const vp of vps) {
     if (want("editor")) {
       await go(page, "editor", undefined, "fade", 1500);
       await check("editor");
+      // editing view: open the selected catalog chart, then each side tab
+      const edit = page.locator(".lme-row--2 .lm-btn--primary").first();
+      if ((await edit.count()) && !(await edit.isDisabled())) {
+        await edit.click();
+        await page.waitForSelector(".lme-main", { timeout: 15000 });
+        await sleep(1200);
+        await check("editor-edit-notes");
+        const tabs = page.locator(".lme-tabs .lm-seg__opt");
+        const names = ["notes", "tempo", "chart", "file"];
+        for (let i = 1; i < Math.min(4, await tabs.count()); i++) {
+          await tabs.nth(i).click();
+          await sleep(500);
+          await check(`editor-edit-${names[i]}`);
+        }
+        await page.evaluate(() => window.__luminote.ctx.audio.stopSong?.());
+      }
     }
   } catch (e) {
     console.log(`${vp.name} FALHA no tour: ${e.message.split("\n")[0]}`);

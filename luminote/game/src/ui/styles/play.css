@@ -438,6 +438,12 @@ html.lm-lowfx .lm-hud__judge[data-j="perfect"] .lm-hud__judge-text {
   .lm-pause__actions {
     flex-direction: row;
   }
+  .lm-pause__actions .lm-btn {
+    /* "CONTINUAR" (primary, letter-spaced) needs more room than "Sair" */
+    width: auto;
+    flex: 1 1 auto;
+    padding: 0 1.6rem;
+  }
   .lm-pause__panel {
     min-width: 0;
     max-width: 92vw;

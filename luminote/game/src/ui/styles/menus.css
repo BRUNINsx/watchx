@@ -113,7 +113,7 @@
 .lm-recs__cells {
   display: grid;
   /* songs have 3–5 charts: let the cells wrap instead of squeezing rank + score */
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
   gap: 0.6rem;
 }
 .lm-rcell {
@@ -221,7 +221,7 @@
 .lm-hist__text strong {
   font-size: var(--t-xs);
   line-height: 1.15;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -315,6 +315,12 @@
   .lm-rtile__val {
     font-size: var(--t-sm);
   }
+}
+@media (max-height: 520px), (max-aspect-ratio: 2/1) {
+  .lm-recs {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  /* the recent column is narrow: drop the covers (they are in the per-song list) */
   .lm-hist {
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 0.8rem;
@@ -1049,6 +1055,15 @@ html.lm-still .lm-pnote {
   gap: 0.8rem;
   flex-wrap: wrap;
 }
+.lm-cal__btns > .lm-btn {
+  /* "INICIAR CALIBRAÇÃO" was wider than the column at 16:9 */
+  max-width: 100%;
+  padding-left: 1.6rem;
+  padding-right: 1.6rem;
+}
+.lm-cal__btns .lm-btn__label {
+  letter-spacing: 0.06em;
+}
 .lm-cal__apply:empty {
   display: none;
 }
@@ -1227,7 +1242,12 @@ html.lm-still .lm-pnote {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+  flex: 1;
   min-width: 0;
+}
+.lm-cred__font > .lm-btn {
+  /* was shrunk below its label ("Ver licença" cut) by the long font description */
+  flex: none;
 }
 .lm-cred__fonttext strong {
   font-size: var(--t-md);

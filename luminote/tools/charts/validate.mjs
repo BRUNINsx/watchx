@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Luminote chart validator (standalone, no dependencies).
+// NoteX chart validator (standalone, no dependencies).
 //
 //   node tools/charts/validate.mjs [songsDir]      (default: game/public/songs)
 //

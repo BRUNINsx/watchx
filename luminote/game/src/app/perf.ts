@@ -313,7 +313,23 @@ export class AppPerfMonitor implements PerfMonitor {
     const p10 = s[Math.floor(n * 0.1)];
     if (!(p10 > 0)) return;
     // Floor at 30: a GPU-bound frame rate is not the display rate.
-    const hz = Math.max(30, snapRefreshRate(1000 / p10));
+    const measured = 1000 / p10;
+    let hz = Math.max(30, snapRefreshRate(measured));
+    // The p10 interval reads high under vsync jitter (165 Hz → ~178 → "180"): when the shell
+    // reported the real modes, snap to the nearest supported rate instead.
+    const rates = this.nativeInfo?.supportedRates;
+    if (rates && rates.length) {
+      let best = hz;
+      let bestErr = Infinity;
+      for (const r of rates) {
+        const err = Math.abs(measured - r) / r;
+        if (err < bestErr) {
+          bestErr = err;
+          best = r;
+        }
+      }
+      if (bestErr <= 0.1) hz = best;
+    }
     if (hz !== this.rafHz) {
       this.rafHz = hz;
       this.recomputeTarget();

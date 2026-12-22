@@ -28,7 +28,7 @@ const ARTS: Record<string, Art> = {
       <div class="frame"></div>
       <div class="jp-vert">夜桜シグナル</div>
       <div class="block bl">
-        <div class="kicker">LUMINOTE SOUND LAB · 128 BPM</div>
+        <div class="kicker">NOTEX SOUND LAB · 128 BPM</div>
         <div class="title t-sakura">YOZAKURA<br/>SIGNAL</div>
       </div>`,
   },
@@ -42,7 +42,7 @@ const ARTS: Record<string, Art> = {
     html: `
       <div class="frame cyan"></div>
       <div class="block top-c">
-        <div class="kicker c">LUMINOTE SOUND LAB · 150 BPM</div>
+        <div class="kicker c">NOTEX SOUND LAB · 150 BPM</div>
       </div>
       <div class="block bottom-c">
         <div class="title t-cyber">HYPERLANE</div>
@@ -60,7 +60,7 @@ const ARTS: Record<string, Art> = {
       <div class="frame violet"></div>
       <svg class="orbit" viewBox="0 0 1024 1024"><ellipse cx="560" cy="430" rx="400" ry="120" transform="rotate(-14 560 430)" /></svg>
       <div class="block tr">
-        <div class="kicker r">LUMINOTE SOUND LAB · 100 BPM</div>
+        <div class="kicker r">NOTEX SOUND LAB · 100 BPM</div>
         <div class="title t-cosmos">HOSHIZORA<br/>ORBIT</div>
         <div class="jp">星空オービット</div>
       </div>`,

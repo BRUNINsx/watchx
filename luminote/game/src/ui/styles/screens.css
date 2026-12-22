@@ -674,7 +674,9 @@ html.lm-still .lm-anim-loop {
   overflow-x: auto;
   scrollbar-width: none;
   min-width: 0;
-  padding: 0.4rem 1.6rem 0.4rem 0.2rem;
+  /* vertical padding keeps the chips' 44 px hit extenders inside the scroller's clip */
+  padding: 0.6rem 1.6rem 0.6rem 0.2rem;
+  margin: -0.2rem 0;
   -webkit-mask: linear-gradient(90deg, #000 calc(100% - 2.4rem), transparent);
   mask: linear-gradient(90deg, #000 calc(100% - 2.4rem), transparent);
 }
@@ -683,6 +685,9 @@ html.lm-still .lm-anim-loop {
   padding: 0 1.1rem;
   font-size: var(--t-2xs);
 }
+.lm-lib__chips .lm-chip::after {
+  inset: calc((3.3rem - var(--tap)) / 2) 0;
+}
 .lm-lib__chips::-webkit-scrollbar {
   display: none;
 }
@@ -690,7 +695,7 @@ html.lm-still .lm-anim-loop {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  height: 3.4rem;
+  height: max(44px, 3.4rem);
   width: 12rem;
   padding: 0 1.1rem;
   border-radius: 2rem;
@@ -861,6 +866,12 @@ html.lm-still .lm-anim-loop {
   color: var(--faint);
   cursor: pointer;
   transition: color 200ms, transform 200ms var(--ease-back);
+}
+.lm-song__fav::after {
+  /* ≥ 44 px wide hit area on phones (the button is drawn narrower) */
+  content: "";
+  position: absolute;
+  inset: 0 min(0px, calc((100% - 44px) / 2));
 }
 .lm-song__fav .lm-ico {
   width: 1.8rem;
@@ -1179,7 +1190,8 @@ html.lm-still .lm-anim-loop {
 }
 .lm-lib__opts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* "Velocidade do chart" wraps nicely; "Demonstração" is one word: give it its width */
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
   gap: 0.6rem;
   margin-top: auto;
 }
@@ -1194,10 +1206,10 @@ html.lm-still .lm-anim-loop {
   line-height: 1.15;
   font-size: var(--t-2xs);
   min-width: 0;
-  padding-left: 0.9rem;
-  padding-right: 0.9rem;
-  gap: 0.5rem;
-  overflow-wrap: anywhere;
+  padding-left: 0.7rem;
+  padding-right: 0.8rem;
+  gap: 0.4rem;
+  overflow-wrap: break-word;
 }
 
 /* bottom bar */
@@ -1376,7 +1388,32 @@ html.lm-still .lm-anim-loop {
   }
 }
 /* phones in landscape (≤ 520 CSS px tall): minimum text sizes are larger in rem here */
+/* short tiles (phones, and ≥ 2:1 screens such as 2400×1080): compact tile content */
+@media (max-height: 520px), (min-aspect-ratio: 2/1) {
+  .lm-home__menu {
+    gap: 0.8rem;
+  }
+  .lm-tile {
+    gap: 0.3rem;
+    padding: 0.8rem 1rem 0.7rem;
+  }
+  .lm-tile__ico {
+    width: 3rem;
+    height: 3rem;
+  }
+  .lm-tile__ico .lm-ico {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+  .lm-tile__desc {
+    line-height: 1.3;
+  }
+}
 @media (max-height: 520px) {
+  .lm-home__main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.6rem;
+  }
   .lm-lib__play {
     min-width: 15rem;
   }
@@ -1449,6 +1486,12 @@ html.lm-still .lm-anim-loop {
   }
   .lm-hero__meta > :nth-child(n + 4) {
     display: none;
+  }
+  @container (max-width: 19rem) {
+    /* narrow centre column (16:9 phones/1280×720): BPM + duration only */
+    .lm-hero__meta > :nth-child(3) {
+      display: none;
+    }
   }
   .lm-hero__art {
     width: clamp(6rem, min(100cqh - 10.5rem, 70cqw), 18rem);

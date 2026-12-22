@@ -346,6 +346,12 @@ html.high-contrast .lm-btn--primary {
   touch-action: manipulation;
   min-width: 0;
 }
+.lm-seg__opt::after {
+  /* extend the hit area over the track padding (44 px total) */
+  content: "";
+  position: absolute;
+  inset: -0.3rem 0;
+}
 .lm-seg__opt span {
   overflow: hidden;
   text-overflow: ellipsis;

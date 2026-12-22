@@ -14,7 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
 const game = path.join(root, "game");
 const PORT = 5182;
-const tmp = path.join(os.tmpdir(), "luminote-covers");
+const tmp = path.join(os.tmpdir(), "notex-covers");
 mkdirSync(tmp, { recursive: true });
 
 const vite = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], { cwd: game, stdio: "ignore" });
@@ -26,12 +26,11 @@ for (let i = 0; ; i++) {
   await new Promise((r) => setTimeout(r, 500));
 }
 
-const logo = readFileSync(path.join(root, "design/logo.svg"), "utf8");
+const logo = readFileSync(path.join(root, "design/logo-dark.svg"), "utf8");
 const jobs = [
   { art: "yozakura-signal", w: 1024, h: 1024, out: path.join(game, "public/songs/yozakura-signal/cover.webp") },
   { art: "hyperlane-2099", w: 1024, h: 1024, out: path.join(game, "public/songs/hyperlane-2099/cover.webp") },
   { art: "hoshizora-orbit", w: 1024, h: 1024, out: path.join(game, "public/songs/hoshizora-orbit/cover.webp") },
-  { art: "splash", w: 1920, h: 1080, out: path.join(root, "design/splash-1920x1080.png") },
 ];
 const b = await chromium.launch();
 try {

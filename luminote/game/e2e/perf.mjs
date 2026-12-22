@@ -114,8 +114,9 @@ if (parts.includes("pacing")) {
         const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.6; // ±0.3 ms vsync jitter
         const rendered = [];
         const N = hz * 4;
+        // vsync k at k·T plus non-accumulating timestamp noise (as real rAF timestamps)
         for (let i = 0; i < N; i++) {
-          t += 1000 / hz + rnd();
+          t = 1000 + (i * 1000) / hz + rnd();
           if (m.shouldRender(t)) rendered.push(t);
         }
         const last = rendered.filter((x) => x > t - 2000);

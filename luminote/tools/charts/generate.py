@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Luminote chart generator.
+"""NoteX chart generator.
 
 Reads the note events exported by tools/musicgen/build.py (.build/<id>/events.json
 and report.json) and writes, for every song:
