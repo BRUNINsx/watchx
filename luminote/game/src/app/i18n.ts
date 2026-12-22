@@ -11,11 +11,11 @@ import { uiStrings } from "@/ui/strings";
 
 /** Strings owned by the app shell (router, platform, diagnostics, errors). */
 export const appStrings: Record<string, string> = {
-  "app.name": "Luminote",
+  "app.name": "NoteX",
   "app.loading": "Carregando…",
   "app.rotate": "Gire o aparelho para a horizontal",
   "app.exitHint": "Pressione voltar novamente para sair",
-  "app.error.fatal": "Algo deu errado ao iniciar o Luminote.",
+  "app.error.fatal": "Algo deu errado ao iniciar o NoteX.",
   "app.error.catalog": "Não foi possível carregar as músicas.",
   "app.error.screen": "Não foi possível abrir esta tela.",
   "app.error.webgl": "Seu aparelho não oferece WebGL2; os cenários ficarão simplificados.",

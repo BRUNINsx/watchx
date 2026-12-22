@@ -41,14 +41,14 @@ sys.path.insert(0, str(MUSICGEN))
 
 import songs  # noqa: E402
 
-ARTIST = "Luminote Sound Lab"
+ARTIST = "NoteX Sound Lab"
 LICENSE = {
     "type": "original",
-    "holder": "Luminote Sound Lab (projeto Luminote)",
-    "terms": "Composição original criada por código para o projeto Luminote. Uso, redistribuição no app, "
+    "holder": "NoteX Sound Lab (projeto NoteX)",
+    "terms": "Composição original criada por código para o projeto NoteX. Uso, redistribuição no app, "
              "prévias e divulgação liberados.",
     "verified": True,
-    "attribution": "Música: Luminote Sound Lab",
+    "attribution": "Música: NoteX Sound Lab",
 }
 
 # difficulty rules -----------------------------------------------------------

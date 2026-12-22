@@ -157,8 +157,8 @@ async function bot(opt) {
     for (;;) {
       const s = ctrl.clock.perfToSongMs(performance.now()) - (opt.audioOffsetMs ?? 0);
       const dt = a.t - s;
-      if (dt <= 12) break;
-      await new Promise((r) => setTimeout(r, Math.min(dt - 10, 40)));
+      if (dt <= 70) break; // software GL frames can block the main thread for ~50 ms: busy-wait the rest
+      await new Promise((r) => setTimeout(r, Math.min(dt - 68, 40)));
     }
     const late = busy(a.t);
     achieved.push(late);
@@ -181,6 +181,8 @@ async function bot(opt) {
     }
   }
   // wait until every planned note has been judged (or the controller is gone)
+  const lastPlanned = plan.length ? Math.max(...plan.map((p) => notes[p.id].endTimeMs ?? notes[p.id].timeMs)) : 0;
+  while (ctrl.clock.nowMs() < lastPlanned + 400) await new Promise((r) => setTimeout(r, 50));
   const t0 = performance.now();
   while (performance.now() - t0 < 8000) {
     const judged = ctrl.session?.score?.judged ?? 0;

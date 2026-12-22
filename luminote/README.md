@@ -1,6 +1,6 @@
-# Luminote
+# NoteX
 
-**Luminote** (luz + nota) é um jogo de ritmo para celular, em modo horizontal: as notas descem pelas faixas até a linha de acerto e você toca a faixa certa no tempo da música. Android primeiro, com a arquitetura pronta para uma versão de PC.
+**NoteX** é um jogo de ritmo para celular, em modo horizontal: as notas descem pelas faixas até a linha de acerto e você toca a faixa certa no tempo da música. Android primeiro, com a arquitetura pronta para uma versão de PC.
 
 > Estado: **protótipo jogável (v0.1.0)**. Ainda não é o produto final. Veja os problemas conhecidos nos relatórios de teste em `docs/`.
 
@@ -41,7 +41,7 @@ Outros comandos:
 cd luminote/android
 ./build-apk.sh             # release: R8 e assinatura com a chave local
 ./build-apk.sh debug       # debug: com.luminote.game.debug, instala lado a lado
-adb install -r ../dist/Luminote-0.1.0.apk
+adb install -r ../dist/NoteX-0.1.0.apk
 ```
 
 O script faz o build web, copia `game/dist` para `app/src/main/assets/game/`, cria `local.properties` e a chave de release (`android/keystore/`, fora do git) e roda o Gradle. Depois copia o APK para `luminote/dist/` e mostra a verificação (`aapt2`, `apksigner`). O APK pede Android 8.0 (API 26) ou superior. Detalhes e solução de problemas estão em [`docs/BUILD.md`](docs/BUILD.md).

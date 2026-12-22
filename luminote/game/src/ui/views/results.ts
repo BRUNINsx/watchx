@@ -229,10 +229,10 @@ export class ResultsScreen extends BaseScreen {
       "div",
       { class: "lm-res__timing", "data-in": "up" },
       h("div", { class: "lm-res__timing-head" }, h("span", { class: "lm-micro" }, tr("res.hitError")), h("span", { class: "lm-res__tendency" }, tendency)),
+      h("div", { class: "lm-res__histwrap" }, this.histCanvas),
       h(
         "div",
-        { class: "lm-res__histwrap" },
-        this.histCanvas,
+        { class: "lm-res__fs" },
         h("span", { class: "lm-res__hist-l" }, tr("res.fast"), h("b", { class: "lm-num" }, fast !== undefined ? fmtInt(fast) : "—")),
         h("span", { class: "lm-res__hist-r" }, h("b", { class: "lm-num" }, slow !== undefined ? fmtInt(slow) : "—"), tr("res.slow")),
       ),

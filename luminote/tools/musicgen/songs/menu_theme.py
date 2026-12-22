@@ -1,4 +1,4 @@
-"""Luminote Theme — ambient menu loop, 90 BPM, D major (lydian colour), 32-bar loop.
+"""NoteX Theme — ambient menu loop, 90 BPM, D major (lydian colour), 32-bar loop.
 
 Seamless loop: the 32-bar cycle is written three times (bars 0-96) and the whole
 chain (render, reverbs, delays, sidechain, master) runs on it. The exported file
@@ -20,7 +20,7 @@ CYCLES = 3
 
 META = {
     "id": "menu",
-    "title": "Luminote Theme",
+    "title": "NoteX Theme",
     "genre": "electronic",
     "scene": "aurora-peaks",
 }

@@ -9,8 +9,8 @@
  */
 export const uiStrings: Record<string, string> = {
   // ---------------------------------------------------------------- shared
-  "ui.brand": "LUMINOTE",
-  "ui.brand.kana": "ルミノート",
+  "ui.brand": "NOTEX",
+  "ui.brand.kana": "ノーテックス",
   "ui.tagline.jp": "光の音",
   "ui.tagline": "a luz de cada nota",
   "ui.version": "v{v} · protótipo",
@@ -71,7 +71,7 @@ export const uiStrings: Record<string, string> = {
   // ---------------------------------------------------------------- title
   "title.start": "Toque para começar",
   "title.hint": "Fones com fio deixam a sincronia mais precisa",
-  "title.studio": "Luminote Sound Lab",
+  "title.studio": "NoteX Sound Lab",
 
   // ---------------------------------------------------------------- home
   "home.play": "Jogar",
@@ -101,10 +101,10 @@ export const uiStrings: Record<string, string> = {
   "home.continue.desc": "Última partida",
   "home.quickPlay": "Jogar de novo",
   "home.nowPlaying": "Tocando agora",
-  "home.menuTheme": "Luminote Theme",
+  "home.menuTheme": "NoteX Theme",
   "home.menuOff": "Música do menu desligada",
   "home.stats": "{plays} partidas · {stars} ★",
-  "home.exit.title": "Sair do Luminote?",
+  "home.exit.title": "Sair do NoteX?",
   "home.exit.text": "Seus recordes e ajustes já estão salvos.",
   "home.exit.ok": "Sair",
 
@@ -114,6 +114,7 @@ export const uiStrings: Record<string, string> = {
   "lib.filter.all": "Todas",
   "lib.filter.fav": "Favoritas",
   "lib.search": "Buscar música ou artista",
+  "lib.search.short": "Buscar",
   "lib.count": "{n} músicas",
   "lib.count1": "1 música",
   "lib.empty": "Nenhuma música encontrada",
@@ -238,7 +239,7 @@ export const uiStrings: Record<string, string> = {
   "cust.shape.bar": "Barra",
   "cust.noteScale": "Tamanho das notas",
   "cust.scheme": "Esquema de cores",
-  "cust.scheme.luminote": "Luminote",
+  "cust.scheme.luminote": "NoteX",
   "cust.scheme.sakura": "Sakura",
   "cust.scheme.cyber": "Cyber",
   "cust.scheme.mono": "Monocromático",
@@ -307,7 +308,7 @@ export const uiStrings: Record<string, string> = {
   "set.hs.crystal": "Cristal",
   "set.hs.off": "Mudo",
   "set.menuMusic": "Música nos menus",
-  "set.menuMusic.desc": "Tema do Luminote enquanto você navega.",
+  "set.menuMusic.desc": "Tema do NoteX enquanto você navega.",
 
   "set.cal.title": "Calibração de áudio",
   "set.cal.desc": "Toque no círculo junto com cada clique do metrônomo. Depois de {n} toques calculamos o atraso do seu aparelho.",
@@ -372,7 +373,7 @@ export const uiStrings: Record<string, string> = {
   "cred.project": "Um jogo de ritmo original",
   "cred.project.desc": "Notas que caem em faixas de luz, músicas originais e cenários que reagem ao ritmo.",
   "cred.music": "Músicas",
-  "cred.music.by": "Composição e produção: Luminote Sound Lab",
+  "cred.music.by": "Composição e produção: NoteX Sound Lab",
   "cred.license": "Licença",
   "cred.holder": "Titular",
   "cred.verified": "verificada",
@@ -392,7 +393,7 @@ export const uiStrings: Record<string, string> = {
   "edit.title": "Editor de mapas",
   "edit.jp": "編集",
   "edit.soon": "Chegando na próxima etapa",
-  "edit.desc": "Crie seus próprios charts para qualquer música do Luminote e compartilhe com a comunidade.",
+  "edit.desc": "Crie seus próprios charts para qualquer música do NoteX e compartilhe com a comunidade.",
   "edit.f1": "Grade por batida com subdivisões",
   "edit.f2": "Prévia sincronizada com o áudio",
   "edit.f3": "Notas, holds e trocas de velocidade",

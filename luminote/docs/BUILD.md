@@ -42,9 +42,9 @@ O script executa, nesta ordem:
 3. Cria `local.properties` (`sdk.dir=$ANDROID_SDK_ROOT`, padrão `/root/android-sdk`) se ele não existir.
 4. Só em release, e só se ainda não existir: cria `keystore/luminote-release.jks` (PKCS12, RSA 4096, 10 000 dias) e `keystore/keystore.properties` com uma senha aleatória.
 5. Roda o Gradle com `assembleRelease` (R8 e encolhimento de recursos ligados) ou `assembleDebug`.
-6. Copia o APK para `luminote/dist/Luminote-<versão>[-debug].apk` e mostra `aapt2 dump badging`, `apksigner verify --print-certs`, o número de arquivos em `assets/game/`, o tamanho e o SHA-256.
+6. Copia o APK para `luminote/dist/NoteX-<versão>[-debug].apk` e mostra `aapt2 dump badging`, `apksigner verify --print-certs`, o número de arquivos em `assets/game/`, o tamanho e o SHA-256.
 
-Instalação: `adb install -r luminote/dist/Luminote-0.1.0.apk`. Para trocar entre a assinatura debug e a release, desinstale antes.
+Instalação: `adb install -r luminote/dist/NoteX-0.1.0.apk`. Para trocar entre a assinatura debug e a release, desinstale antes.
 
 ### Assinatura
 
@@ -55,7 +55,7 @@ Instalação: `adb install -r luminote/dist/Luminote-0.1.0.apk`. Para trocar ent
 
 ### Verificação estática feita (sem emulador; o container não tem KVM)
 
-- O `aapt2 dump badging` mostra `com.luminote.game`, `versionName 0.1.0`, minSdk 26, targetSdk 35, o label "Luminote", a activity `MainActivity` e as permissões `VIBRATE` e `screen.landscape`.
+- O `aapt2 dump badging` mostra `com.luminote.game`, `versionName 0.1.0`, minSdk 26, targetSdk 35, o label "NoteX", a activity `MainActivity` e as permissões `VIBRATE` e `screen.landscape`.
 - O `apksigner verify` passa no esquema v2. O certificado é `CN=Luminote, OU=Luminote Sound Lab`.
 - `dexdump`: R8 manteve os 9 métodos de `LuminoteBridge` com a anotação `@JavascriptInterface` em tempo de execução.
 - O `dist/` foi servido sob `/assets/game/` (o mesmo caminho do WebViewAssetLoader) no Chromium, com um `LuminoteNative` simulado. O app sobe como `kind: "android"`, escolhe os modos de tela (bateria → 60, máximo → 0 = maior, alvo 90 → 90), vibra com amplitude, salva arquivos, lê energia e temperatura e trata o botão voltar.

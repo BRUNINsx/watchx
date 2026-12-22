@@ -1,4 +1,5 @@
 /** Home: main menu, alive while idle (beat-reactive accents, parallax, floating light). */
+import logoSvg from "../assets/logo-word.svg?raw";
 import type { LoadedSong } from "../../contracts";
 import type { PlayResult } from "../../core/types";
 import { diffBadge, rankLetter } from "../components/badges";
@@ -82,8 +83,7 @@ export class HomeScreen extends BaseScreen {
       h(
         "div",
         { class: "lm-home__brand", "data-in": "down" },
-        h("span", { class: "lm-home__mark", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
-        h("span", { class: "lm-home__word" }, tr("ui.brand")),
+        brandArt(),
         h("span", { class: "lm-jp lm-home__kana" }, tr("ui.brand.kana")),
       ),
       h("div", { class: "lm-topbar__spacer" }),
@@ -264,4 +264,10 @@ function safe<T>(fn: () => T, def: T): T {
   } catch {
     return def;
   }
+}
+
+function brandArt(): HTMLElement {
+  const el = h("span", { class: "lm-home__logo", role: "img", "aria-label": "NoteX" });
+  el.innerHTML = logoSvg;
+  return el;
 }

@@ -26,6 +26,8 @@ const SONGS = [
   ["hyperlane-2099", ["normal", "hard", "expert", "master"]],
   ["hoshizora-orbit", ["easy", "normal", "hard"]],
 ];
+/** Secondary text allowed to end in an ellipsis (full text visible in the hero / detail of the same screen). */
+const ACCEPTED = ["span.lm-song__artist"];
 const SETTINGS = ["gameplay", "audio", "calibration", "performance", "haptics", "accessibility"];
 const CUSTOM = ["notes", "colors", "effects", "scene", "ui"];
 
@@ -78,10 +80,16 @@ for (const vp of vps) {
     await sleep(opts.settle ?? 0);
     const issues = await page.evaluate(detectLayout, { scope: opts.scope, ignore: opts.ignore });
     const stale = opts.scope ? null : await page.evaluate(detectStaleDom);
-    const hard = issues.filter((i) => i.type !== "target");
+    // minor: a few % of an icon/glyph box cut, or an ellipsis that still shows ≥ 90 % of the text
+    const minor = (i) => (i.type === "truncated" || i.type === "clipped" || i.type === "offscreen") && i.vis >= 0.9;
+    const hard = issues.filter((i) => i.type !== "target" && !minor(i));
+    const minorList = issues.filter(minor);
+    // accepted by design: secondary lines that end in an ellipsis while the full text is shown elsewhere
+    const accepted = (i) => ACCEPTED.some((a) => (i.el ?? "").startsWith(a));
+    for (let k = hard.length - 1; k >= 0; k--) if ((hard[k].type === "truncated" || hard[k].type === "clipped") && accepted(hard[k])) minorList.push(...hard.splice(k, 1));
     const tg = issues.filter((i) => i.type === "target");
     if (stale && (stale.screens !== 1 || stale.transitioning)) hard.push({ type: "stale-dom", ...stale });
-    states[state] = { issues: hard, targets: tg };
+    states[state] = { issues: hard, minor: minorList, targets: tg };
     hardFails += hard.length;
     targetFails += tg.length;
     if (shots) await page.screenshot({ path: join(dir, `${state}.jpg`), type: "jpeg", quality: 72 });

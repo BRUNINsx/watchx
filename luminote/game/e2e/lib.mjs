@@ -59,8 +59,10 @@ export async function startServer({ preview = false } = {}) {
   const u = arg("url");
   if (u) return u.endsWith("/") ? u : `${u}/`;
   const port = await freePort();
-  const viteArgs = preview ? ["preview", "--port", String(port), "--strictPort", "--host", "127.0.0.1"] : ["--port", String(port), "--strictPort", "--host", "127.0.0.1"];
-  serverProc = spawn(process.execPath, [join(gameDir, "node_modules/vite/bin/vite.js"), ...viteArgs], { cwd: gameDir, stdio: ["ignore", "pipe", "pipe"] });
+  const cmd = preview
+    ? [join(gameDir, "node_modules/vite/bin/vite.js"), "preview", "--port", String(port), "--strictPort", "--host", "127.0.0.1"]
+    : [join(here, "serve.mjs"), `--port=${port}`]; // dev server without HMR (see serve.mjs)
+  serverProc = spawn(process.execPath, cmd, { cwd: gameDir, stdio: ["ignore", "pipe", "pipe"] });
   serverProc.stderr.on("data", (d) => process.stderr.write(d));
   const url = `http://127.0.0.1:${port}/`;
   await waitForHttp(url);

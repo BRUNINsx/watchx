@@ -75,7 +75,7 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     this.searchEl = h("input", {
       type: "search",
       class: "lm-lib__search-input",
-      placeholder: tr("lib.search"),
+      placeholder: tr("lib.search.short"),
       "aria-label": tr("lib.search"),
       enterkeyhint: "search",
       autocomplete: "off",

@@ -85,8 +85,13 @@
 }
 .lm-hud__badges {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.4rem 0.6rem;
+}
+.lm-hud__badges > * {
+  /* the difficulty badge used to shrink to 0 next to the "Demonstração" tag */
+  flex: none;
 }
 .lm-hud__auto,
 .lm-res__auto {
@@ -721,6 +726,7 @@ html.lm-lowfx .lm-res__rays {
   align-items: center;
   gap: 0.6rem;
   height: 2.6rem;
+  max-width: 100%;
   padding: 0 1rem;
   border-radius: 0.6rem;
   font-weight: 900;
@@ -787,6 +793,7 @@ html.lm-lowfx .lm-res__rays {
   font-weight: 700;
 }
 .lm-res__bars {
+  container: jbars / inline-size;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -805,8 +812,21 @@ html.lm-lowfx .lm-res__rays {
   column-gap: 0.8rem;
   row-gap: 0.3rem;
 }
+/* narrow bars column (16:9): the count needs the space more than the letter spacing */
+@container jbars (max-width: 12rem) {
+  .lm-jbar {
+    column-gap: 0.4rem;
+  }
+  .lm-jbar__name {
+    letter-spacing: 0.03em;
+  }
+  .lm-jbar__count {
+    font-size: var(--t-xs);
+  }
+}
 .lm-jbar__name {
   grid-area: name;
+  min-width: 0;
   font-weight: 900;
   font-size: var(--t-3xs);
   letter-spacing: 0.14em;
@@ -879,15 +899,22 @@ html.lm-lowfx .lm-res__rays {
 }
 .lm-res__hist {
   position: absolute;
-  inset: 0 0 1.8rem;
+  inset: 0;
   width: 100%;
-  height: calc(100% - 1.8rem);
+  height: 100%;
+}
+/* FAST · SLOW counters under the histogram: wrap instead of overlapping in narrow columns */
+.lm-res__fs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.1rem 0.8rem;
+  margin-top: -0.4rem;
 }
 .lm-res__hist-l,
 .lm-res__hist-r {
-  position: absolute;
-  bottom: 0;
   display: inline-flex;
+  white-space: nowrap;
   align-items: baseline;
   gap: 0.5rem;
   font-weight: 900;
@@ -900,17 +927,17 @@ html.lm-lowfx .lm-res__rays {
   letter-spacing: 0;
 }
 .lm-res__hist-l {
-  left: 0;
   color: #6fc8ff;
 }
 .lm-res__hist-r {
-  right: 0;
+  margin-left: auto;
   color: #ff9f6f;
 }
 .lm-res__tstats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.4rem;
 }
 .lm-tstat {
   display: flex;
@@ -977,6 +1004,42 @@ html.lm-lowfx .lm-res__rays {
   opacity: 0;
 }
 
+/* score column narrower than the "NOVO RECORDE" badge with its letter spacing */
+@container (max-width: 24rem) {
+  .lm-res__newrec {
+    letter-spacing: 0.06em;
+    padding: 0 0.8rem;
+  }
+}
+@container (max-width: 19rem) {
+  .lm-res__newrec .lm-jp {
+    display: none;
+  }
+}
+/* phones in landscape: tighter timing column so the offset button stays inside the panel */
+@media (max-height: 520px) {
+  .lm-res__timing {
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+  }
+  .lm-res__tendency {
+    font-size: var(--t-3xs);
+  }
+  .lm-res__histwrap {
+    min-height: 3.6rem;
+  }
+  .lm-res__apply.lm-btn {
+    min-height: 44px;
+    padding: 0.3rem 0.7rem;
+    gap: 0.5rem;
+    line-height: 1.1;
+  }
+  .lm-res__apply .lm-ico {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+}
+
 @media (max-aspect-ratio: 2/1) {
   .lm-screen--results {
     grid-template-columns: minmax(17rem, 0.5fr) minmax(0, 1.8fr);
@@ -986,6 +1049,7 @@ html.lm-lowfx .lm-res__rays {
     font-size: var(--t-xs);
   }
   .lm-res__panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.2fr);
     gap: 1rem 1.2rem;
     padding: 1.3rem 1.4rem 1.4rem;
   }
@@ -1002,14 +1066,29 @@ html.lm-lowfx .lm-res__rays {
     justify-content: center;
     min-width: 20rem;
   }
+  /* rank on the left, stars over badges on the right (a single row overflowed with SSS + 2 badges) */
   .lm-res__stage {
-    flex-direction: row;
-    gap: 2rem;
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    align-content: center;
+    justify-content: center;
+    column-gap: 2.4rem;
+    row-gap: 0.8rem;
+    min-width: 0;
   }
   .lm-res__ranklabel {
     display: none;
   }
   .lm-res__rank.lm-rank {
-    font-size: 9rem;
+    grid-row: 1 / span 2;
+    font-size: 8.5rem;
+  }
+  .lm-res__stars {
+    align-self: end;
+  }
+  .lm-res__badges {
+    align-self: start;
+    flex-wrap: wrap;
   }
 }

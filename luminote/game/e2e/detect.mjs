@@ -172,8 +172,31 @@ export function detectLayout(opts = {}) {
     // 4) touch target size (only visible ones)
     if (it.interactive && it.visible && opts.targets !== false) {
       const br = el.getBoundingClientRect();
-      const min = Math.min(br.width, br.height);
-      if (min < MIN_TARGET - 0.5) issues.push({ type: "target", el: label(el), size: [Math.round(br.width), Math.round(br.height)] });
+      if (Math.min(br.width, br.height) < MIN_TARGET - 0.5) {
+        // the hit area can be larger than the box (::after hit extenders) or smaller (clipped):
+        // probe the real hit-test around the centre
+        const cx = (br.left + br.right) / 2;
+        const cy = (br.top + br.bottom) / 2;
+        const hits = (x, y) => {
+          if (x < 0 || y < 0 || x >= vw || y >= vh) return false;
+          const t = document.elementFromPoint(x, y);
+          return !!t && (t === el || el.contains(t));
+        };
+        const half = (MIN_TARGET - 1) / 2;
+        const extent = (dx, dy) => {
+          let e = 0;
+          for (let k = 1; k <= half; k += 1) {
+            if (!hits(cx + dx * k, cy + dy * k)) break;
+            e = k;
+          }
+          return e;
+        };
+        if (hits(cx, cy)) {
+          const w = extent(-1, 0) + extent(1, 0) + 1;
+          const hh = extent(0, -1) + extent(0, 1) + 1;
+          if (Math.min(w, hh) < MIN_TARGET - 1.5) issues.push({ type: "target", el: label(el), size: [Math.round(br.width), Math.round(br.height)], hit: [w, hh] });
+        } else issues.push({ type: "target", el: label(el), size: [Math.round(br.width), Math.round(br.height)], hit: "covered" });
+      }
     }
   }
 

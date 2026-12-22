@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Luminote Sound Lab — build pipeline.
+"""NoteX Sound Lab — build pipeline.
 
     python3 build.py                 # all songs + menu theme
     python3 build.py yozakura-signal # one id (or several)
@@ -30,7 +30,7 @@ import songs  # noqa: E402
 ROOT = HERE.parent.parent  # luminote/
 PUBLIC = ROOT / "game" / "public" / "songs"
 BUILD = HERE / ".build"
-ARTIST = "Luminote Sound Lab"
+ARTIST = "NoteX Sound Lab"
 TP_LIMIT = -1.0
 
 

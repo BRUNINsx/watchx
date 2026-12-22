@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Luminote — builds the installable Android APK.
+# NoteX — builds the installable Android APK.
 #
 #   ./build-apk.sh            # release (R8 + signed with the local release key)
 #   ./build-apk.sh debug      # debug build (applicationId com.luminote.game.debug)
 #
 # Steps: web build (../game) → copy dist/ into app/src/main/assets/game/ →
 # local.properties → release keystore (created once, gitignored) → Gradle →
-# ../dist/Luminote-<version>[-debug].apk → verification summary.
+# ../dist/NoteX-<version>[-debug].apk → verification summary.
 #
 # Env overrides: ANDROID_SDK_ROOT/ANDROID_HOME, GRADLE (gradle binary), SKIP_WEB=1.
 set -euo pipefail
@@ -103,7 +103,7 @@ APK="$HERE/app/build/outputs/apk/$MODE/app-$MODE.apk"
 mkdir -p "$OUT"
 SUFFIX=""
 [ "$MODE" = debug ] && SUFFIX="-debug"
-NAME="Luminote-$VERSION$SUFFIX.apk"
+NAME="NoteX-$VERSION$SUFFIX.apk"
 cp "$APK" "$OUT/$NAME"
 
 # ---------------------------------------------------------------- 6. verification

@@ -1,4 +1,5 @@
 /** Title: animated LUMINOTE logo reveal; the first tap unlocks audio and starts the menu music. */
+import logoSvg from "../assets/logo.svg?raw";
 import { MENU_SCENE } from "../components/colors";
 import { h } from "../components/dom";
 import { haptic, sfx } from "../components/feedback";
@@ -26,9 +27,11 @@ export class TitleScreen extends BaseScreen {
     this.ctx.renderer.setDim(0, 600);
     this.el.classList.add("lm-vignette");
 
-    this.letters = Array.from(tr("ui.brand"), (c) => h("span", { class: "lm-logo__ch" }, c));
+    const art = h("span", { class: "lm-logo__ch lm-logo__art" });
+    art.innerHTML = logoSvg;
+    this.letters = [art];
     this.sweep = h("span", { class: "lm-logo__sweep", "aria-hidden": "true" });
-    this.logo = h("h1", { class: "lm-logo", "aria-label": "Luminote" }, this.letters, this.sweep);
+    this.logo = h("h1", { class: "lm-logo", "aria-label": "NoteX" }, this.letters, this.sweep);
     this.lines = [h("span", { class: "lm-title__line lm-title__line--l" }), h("span", { class: "lm-title__line lm-title__line--r" })];
     this.kana = h("div", { class: "lm-title__kana lm-jp" }, tr("ui.brand.kana"));
     this.tagline = h(
@@ -56,7 +59,7 @@ export class TitleScreen extends BaseScreen {
     this.el.append(
       this.particles(),
       h("div", { class: "lm-title__halo", "aria-hidden": "true" }),
-      h("div", { class: "lm-title__center" }, this.kana, h("div", { class: "lm-title__logo-wrap" }, this.lines[0]!, this.logo, this.lines[1]!), this.tagline),
+      h("div", { class: "lm-title__center" }, h("div", { class: "lm-title__logo-wrap" }, this.lines[0]!, this.logo, this.lines[1]!), this.tagline),
       this.prompt,
       this.foot,
     );
