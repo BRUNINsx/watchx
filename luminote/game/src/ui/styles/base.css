@@ -68,107 +68,47 @@ html {
   --motion: 1;
 }
 
-/* ------------------------------------------------------------------ themes */
-:root,
-html[data-theme="nocturne"] {
-  --bg: #0b0820;
+/* ------------------------------------------------------------------ theme
+   One fixed design. Colour comes from the player's accent: components/accent.ts
+   derives the palette in OKLCH and writes these variables in a :root rule
+   (style#lm-accent). The values below are the default (brand cyan) so the first
+   paint matches before any script runs. */
+:root {
+  --lm-accent: #3cf2ff;
+  --bg: #120f2c;
+  --bg-rgb: 18, 15, 44;
   --hi-rgb: 210, 225, 255;
-  --panel-top: rgba(30, 22, 74, 0.8);
-  --panel-bot: rgba(11, 8, 32, 0.88);
-  --panel-flat: rgba(20, 14, 50, 0.84);
-  --panel-solid: #120d30;
-  --field: rgba(6, 4, 22, 0.55);
-  --line: rgba(176, 196, 255, 0.14);
-  --line-2: rgba(176, 196, 255, 0.26);
-  --text: #eaf6ff;
-  --muted: rgba(214, 226, 255, 0.68);
-  --faint: rgba(214, 226, 255, 0.4);
+  --shadow-rgb: 3, 2, 12;
+  --panel-top: rgba(36, 32, 82, 0.8);
+  --panel-bot: rgba(13, 11, 34, 0.88);
+  --panel-flat: rgba(24, 21, 56, 0.84);
+  --panel-solid: #17143a;
+  --field: rgba(5, 4, 16, 0.55);
+  --line: rgba(196, 206, 255, 0.14);
+  --line-2: rgba(196, 206, 255, 0.26);
+  --text: #f0f4ff;
+  --muted: rgba(222, 230, 255, 0.7);
+  --faint: rgba(222, 230, 255, 0.44);
   --accent: #3cf2ff;
   --accent-rgb: 60, 242, 255;
-  --accent-2: #ff4fa3;
-  --accent-2-rgb: 255, 79, 163;
+  --accent-strong: #00c4d6;
+  --accent-strong-rgb: 0, 196, 214;
+  --accent-soft: #a6f6ff;
+  --glow-rgb: 0, 214, 232;
+  --accent-2: #6fa6ff;
+  --accent-2-rgb: 111, 166, 255;
   --accent-3: #ffc46b;
-  --accent-ink: #04122a;
-  --btn-a: #f2fbff;
-  --btn-b: #7ff6ff;
-  --btn-c: #3cd2ff;
-  --vignette: rgba(4, 2, 16, 0.62);
-}
+  --accent-ink: #00181d;
+  --on-accent: #00181d;
+  --btn-a: #eefcff;
+  --btn-b: #63f3ff;
+  --btn-c: #00c4d6;
+  --vignette: rgba(4, 3, 18, 0.62);
 
-html[data-theme="sakura"] {
-  --bg: #1a0a1e;
-  --hi-rgb: 255, 220, 238;
-  --panel-top: rgba(70, 22, 62, 0.78);
-  --panel-bot: rgba(26, 8, 28, 0.88);
-  --panel-flat: rgba(46, 14, 44, 0.84);
-  --panel-solid: #2a0f2a;
-  --field: rgba(24, 4, 20, 0.55);
-  --line: rgba(255, 190, 225, 0.16);
-  --line-2: rgba(255, 190, 225, 0.3);
-  --text: #fff2f8;
-  --muted: rgba(255, 224, 240, 0.7);
-  --faint: rgba(255, 224, 240, 0.42);
-  --accent: #ff7eb9;
-  --accent-rgb: 255, 126, 185;
-  --accent-2: #b48cff;
-  --accent-2-rgb: 180, 140, 255;
-  --accent-3: #ffc46b;
-  --accent-ink: #2a0618;
-  --btn-a: #fff4fa;
-  --btn-b: #ffc2de;
-  --btn-c: #ff8cc4;
-  --vignette: rgba(18, 2, 14, 0.6);
-}
-
-html[data-theme="cyber"] {
-  --bg: #030a14;
-  --hi-rgb: 200, 255, 255;
-  --panel-top: rgba(8, 40, 58, 0.8);
-  --panel-bot: rgba(2, 12, 22, 0.9);
-  --panel-flat: rgba(4, 24, 38, 0.86);
-  --panel-solid: #04182a;
-  --field: rgba(0, 8, 16, 0.6);
-  --line: rgba(120, 255, 250, 0.16);
-  --line-2: rgba(120, 255, 250, 0.3);
-  --text: #e8ffff;
-  --muted: rgba(200, 245, 250, 0.7);
-  --faint: rgba(200, 245, 250, 0.42);
-  --accent: #2bf6ff;
-  --accent-rgb: 43, 246, 255;
-  --accent-2: #ffe45c;
-  --accent-2-rgb: 255, 228, 92;
-  --accent-3: #ff3d8b;
-  --accent-ink: #001218;
-  --btn-a: #f4ffff;
-  --btn-b: #8afcff;
-  --btn-c: #2bf6ff;
-  --vignette: rgba(0, 6, 12, 0.65);
-  --cut: 1.1rem;
-}
-
-html[data-theme="aurora"] {
-  --bg: #071222;
-  --hi-rgb: 210, 255, 236;
-  --panel-top: rgba(16, 46, 66, 0.78);
-  --panel-bot: rgba(6, 16, 32, 0.88);
-  --panel-flat: rgba(10, 30, 46, 0.84);
-  --panel-solid: #0a1e30;
-  --field: rgba(2, 10, 20, 0.55);
-  --line: rgba(160, 255, 220, 0.15);
-  --line-2: rgba(160, 255, 220, 0.28);
-  --text: #ecfff8;
-  --muted: rgba(210, 245, 235, 0.7);
-  --faint: rgba(210, 245, 235, 0.42);
-  --accent: #7cffc4;
-  --accent-rgb: 124, 255, 196;
-  --accent-2: #9b7bff;
-  --accent-2-rgb: 155, 123, 255;
-  --accent-3: #ffc46b;
-  --accent-ink: #032018;
-  --btn-a: #f2fffa;
-  --btn-b: #b5ffe0;
-  --btn-c: #7cffc4;
-  --vignette: rgba(2, 8, 16, 0.6);
+  /* depth: one shadow language for every glass surface */
+  --depth-1: 0 0.6rem 1.6rem -0.8rem rgba(var(--shadow-rgb), 0.75);
+  --depth-2: 0 1.4rem 3rem -1.4rem rgba(var(--shadow-rgb), 0.85), 0 0.2rem 0.6rem -0.2rem rgba(var(--shadow-rgb), 0.4);
+  --rim: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 /* accessibility modifiers */
@@ -244,10 +184,9 @@ html.high-contrast {
 }
 .lm-micro {
   font-family: var(--f-ui);
-  font-weight: 800;
-  font-size: var(--t-3xs);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font-weight: 700;
+  font-size: var(--t-2xs);
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 .lm-jp {
@@ -359,24 +298,23 @@ html.high-contrast .lm-edge::before {
   flex: 1;
 }
 
-/* section title */
+/* section title: quiet sentence-case label with a hairline that fades out */
 .lm-sectitle {
   display: flex;
   align-items: baseline;
   gap: 0.9rem;
-  margin: 0 0 0.8rem;
-  font-weight: 800;
-  font-size: var(--t-3xs);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--muted);
+  margin: 0 0 0.7rem;
+  font-weight: 700;
+  font-size: var(--t-xs);
+  letter-spacing: 0.005em;
+  color: var(--text);
 }
 .lm-sectitle::after {
   content: "";
   flex: 1;
   height: 1px;
   align-self: center;
-  background: linear-gradient(90deg, var(--line-2), transparent);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.35), transparent 70%);
 }
 .lm-sectitle .lm-jp {
   font-size: var(--t-3xs);

@@ -9,7 +9,7 @@ import type { ChartRef, Difficulty, Genre, RecordEntry } from "../../core/types"
 import { DIFFICULTIES } from "../../core/types";
 import { chartStars, diffName, fcBadge, licenseBadge, rankLetter, starRow } from "../components/badges";
 import { ensureMenuMusic } from "../components/catalog";
-import { MENU_SCENE } from "../components/colors";
+import { menuScene } from "../components/colors";
 import { button, chip, iconButton, setChipActive } from "../components/controls";
 import { clamp, cover, h, setText } from "../components/dom";
 import { feedback } from "../components/feedback";
@@ -350,7 +350,7 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     this.el.style.setProperty("--song-c", m.palette?.accent ?? "#FFC46B");
 
     // scene crossfade
-    ctx.renderer.setScene(m.scene || MENU_SCENE, { fadeMs: o.instant ? 600 : 900 });
+    ctx.renderer.setScene(m.scene || menuScene(ctx.renderer), { fadeMs: o.instant ? 600 : 900 });
 
     // difficulty: keep the same one when available, else the nearest
     const want = o.difficulty ?? (prev ? this.diff : ctx.session.selectedDifficulty ?? this.diff);

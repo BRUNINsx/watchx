@@ -22,7 +22,7 @@ const sizes = arg("sizes", "2400x1080,1920x1080,1280x720,1024x768")
   .split(",")
   .map((s) => s.split("x").map(Number));
 const only = arg("screens", "");
-const theme = arg("theme", "");
+const accent = arg("accent", ""); // e.g. --accent=FF7EB9 (no #)
 const rank = arg("rank", "S");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,7 +50,7 @@ for (const [w, hgt] of sizes) {
   page.on("console", (m) => m.type() === "error" && errors.push(`${w}x${hgt} console: ${m.text()}`));
   await page.goto(url);
   await page.waitForFunction(() => window.__luminote?.ready === true || window.__luminote?.router, null, { timeout: 30000 });
-  if (theme) await page.evaluate((t) => window.__luminote.settings.update({ visuals: { uiTheme: t } }), theme);
+  if (accent) await page.evaluate((c) => window.__luminote.settings.update({ visuals: { accentColor: `#${c}` } }), accent);
   await sleep(1800);
   const go = (s, p, k = "fade") => page.evaluate(([s, p, k]) => window.__luminote.router.go(s, p ?? undefined, k), [s, p, k]);
   for (const [name, spec] of TOUR) {
@@ -96,7 +96,7 @@ for (const [w, hgt] of sizes) {
         await go(s, spec?.params, "fade");
         await sleep(name === "library" ? 2600 : 1700);
       }
-      const f = join(out, `${name}-${w}x${hgt}${theme ? `-${theme}` : ""}.png`);
+      const f = join(out, `${name}-${w}x${hgt}${accent ? `-${accent}` : ""}.png`);
       await page.screenshot({ path: f });
       // overflow check: any element inside the active screen whose box exceeds the viewport
       const ov = await page.evaluate(() => {

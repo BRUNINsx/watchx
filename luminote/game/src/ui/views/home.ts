@@ -1,27 +1,30 @@
-/** Home: main menu, alive while idle (beat-reactive accents, parallax, floating light). */
+/**
+ * Home: the menu travels the world (renderer scene "world-tour") with a small
+ * location caption; the idol/DJ stands at the right, dancing to the menu music;
+ * the buttons sit at the left — a large "Jogar" card, the last song and a dock
+ * with the six destinations.
+ */
 import logoSvg from "../assets/logo-word.svg?raw";
-import type { LoadedSong } from "../../contracts";
+import type { LoadedSong, ScreenId } from "../../contracts";
 import type { PlayResult } from "../../core/types";
 import { diffBadge, rankLetter } from "../components/badges";
 import { ensureMenuMusic, isMenuMusicPlaying } from "../components/catalog";
-import { MENU_SCENE } from "../components/colors";
+import { menuScene, splitCaption } from "../components/colors";
 import { button } from "../components/controls";
-import { clamp, cover, h } from "../components/dom";
+import { clamp, cover, h, setText } from "../components/dom";
 import { feedback } from "../components/feedback";
-import { timeAgo } from "../components/format";
 import { icon, type IconName } from "../components/icons";
-import { motion } from "../components/motion";
+import { createIdolSafe, type IdolHandle, type IdolReaction } from "../components/idol";
+import { anim, dist, EASE, motion } from "../components/motion";
 import { closeTopOverlay } from "../components/overlay";
 import { uiState } from "../components/shared";
 import { tr } from "../strings";
 import { BaseScreen } from "./base";
-import type { ScreenId } from "../../contracts";
 
 interface MenuItem {
   id: ScreenId;
   key: string;
   ico: IconName;
-  soon?: boolean;
 }
 
 const MENU: MenuItem[] = [
@@ -35,11 +38,16 @@ const MENU: MenuItem[] = [
 
 export class HomeScreen extends BaseScreen {
   private ring: HTMLElement | null = null;
-  private ring2: HTMLElement | null = null;
   private eqBars: HTMLElement[] = [];
   private nowChip: HTMLElement | null = null;
-  private layerA: HTMLElement | null = null;
-  private layerB: HTMLElement | null = null;
+  private place: HTMLElement | null = null;
+  private placeName: HTMLElement | null = null;
+  private placeRegion: HTMLElement | null = null;
+  private stage: HTMLElement | null = null;
+  private left: HTMLElement | null = null;
+  private idol: IdolHandle | null = null;
+  private caption = "";
+  private captionT = 0;
   private px = 0;
   private py = 0;
   private tx = 0;
@@ -52,7 +60,7 @@ export class HomeScreen extends BaseScreen {
 
   protected async build(): Promise<void> {
     const ctx = this.ctx;
-    ctx.renderer.setScene(MENU_SCENE, { fadeMs: 1000 });
+    ctx.renderer.setScene(menuScene(ctx.renderer), { fadeMs: 1000 });
     ctx.renderer.setDim(0, 600);
     try {
       ctx.audio.stopPreview(400);
@@ -62,48 +70,46 @@ export class HomeScreen extends BaseScreen {
     void ensureMenuMusic(ctx);
     this.el.classList.add("lm-vignette");
     this.gyroBase = null;
+    this.caption = "";
 
     const songs = await ctx.library.load().catch(() => [] as LoadedSong[]);
     const history = safe(() => ctx.records.history(1), [] as PlayResult[]);
-    const all = safe(() => ctx.records.all(), []);
-    const plays = all.reduce((s, r) => s + r.plays, 0);
-    const stars = all.reduce((s, r) => s + r.bestStars, 0);
 
-    // --- top bar
+    // --- top bar: brand · location caption · now playing
     this.eqBars = [0, 1, 2, 3].map(() => h("i"));
     this.nowChip = h(
       "div",
-      { class: "lm-now", "data-in": "down" },
+      { class: "lm-now" },
       h("span", { class: "lm-now__eq", "aria-hidden": "true" }, this.eqBars),
-      h("span", { class: "lm-now__text" }, h("span", { class: "lm-micro" }, tr("home.nowPlaying")), h("span", { class: "lm-now__title" }, tr("home.menuTheme"))),
+      h("span", { class: "lm-now__text" }, h("span", { class: "lm-now__title" }, tr("home.menuTheme")), h("span", { class: "lm-now__sub" }, tr("home.nowPlaying"))),
+    );
+    this.placeName = h("span", { class: "lm-place__name" });
+    this.placeRegion = h("span", { class: "lm-place__region" });
+    this.place = h(
+      "div",
+      { class: "lm-place is-empty", role: "status", "aria-label": tr("home.place") },
+      icon("pin", "lm-place__pin"),
+      h("span", { class: "lm-place__text" }, this.placeName, this.placeRegion),
     );
     const top = h(
       "header",
-      { class: "lm-home__top" },
-      h(
-        "div",
-        { class: "lm-home__brand", "data-in": "down" },
-        brandArt(),
-        h("span", { class: "lm-jp lm-home__kana" }, tr("ui.brand.kana")),
-      ),
+      { class: "lm-home__top", "data-in": "down" },
+      h("div", { class: "lm-home__brand" }, brandArt()),
       h("div", { class: "lm-topbar__spacer" }),
-      h("div", { class: "lm-home__stats", "data-in": "down" }, icon("starFill"), tr("home.stats", { plays, stars })),
+      this.place,
       this.nowChip,
     );
 
-    // --- hero: play card
+    // --- play card
     this.ring = h("span", { class: "lm-playcard__ring" });
-    this.ring2 = h("span", { class: "lm-playcard__ring lm-playcard__ring--2" });
     const play = h(
       "button",
-      { type: "button", class: "lm-playcard lm-press", "data-in": "left", "aria-label": tr("home.play") },
+      { type: "button", class: "lm-playcard lm-press", "aria-label": tr("home.play") },
       h("span", { class: "lm-playcard__bg", "aria-hidden": "true" }),
-      h("span", { class: "lm-playcard__lanes", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")),
-      h("span", { class: "lm-playcard__disc" }, this.ring2, this.ring, h("span", { class: "lm-playcard__core" }, icon("play"))),
+      h("span", { class: "lm-playcard__disc" }, this.ring, h("span", { class: "lm-playcard__core" }, icon("play"))),
       h(
         "span",
         { class: "lm-playcard__text" },
-        h("span", { class: "lm-jp lm-playcard__jp" }, tr("home.play.jp")),
         h("span", { class: "lm-playcard__title" }, tr("home.play")),
         h("span", { class: "lm-playcard__desc" }, tr("home.play.desc")),
         h("span", { class: "lm-playcard__meta" }, songs.length === 1 ? tr("home.play.meta1") : tr("home.play.meta", { songs: songs.length })),
@@ -111,79 +117,89 @@ export class HomeScreen extends BaseScreen {
     );
     play.addEventListener("click", () => {
       feedback("confirm");
+      this.react("select");
       void this.go("library", undefined, "zoom");
     });
+    this.hover(play);
 
-    // --- continue card (last played)
+    // --- continue (last played)
     const last = history[0];
     const lastSong = last ? ctx.library.byId(last.songId) : undefined;
     let cont: HTMLElement | null = null;
     if (last && lastSong) {
       const rec = safe(() => ctx.records.get(last.songId, last.difficulty), undefined);
-      cont = h(
-        "div",
-        { class: "lm-continue lm-panel lm-edge", "data-in": "left" },
+      const main = h(
+        "button",
+        { type: "button", class: "lm-continue__main lm-press lm-noripple" },
         cover(lastSong.coverUrl, "lm-continue__cover"),
         h(
-          "button",
-          { type: "button", class: "lm-continue__main lm-press lm-noripple" },
-          h("span", { class: "lm-micro" }, `${tr("home.continue.desc")} · ${timeAgo(last.playedAt)}`),
+          "span",
+          { class: "lm-continue__text" },
+          h("span", { class: "lm-continue__label" }, tr("home.continue")),
           h("span", { class: "lm-continue__title" }, lastSong.meta.title),
-          h("span", { class: "lm-continue__meta" }, diffBadge(last.difficulty, lastSong.meta.charts.find((c) => c.difficulty === last.difficulty)?.level), rec ? rankLetter(rec.bestRank, "lm-continue__rank") : null),
         ),
-        button({
-          icon: "play",
-          label: tr("home.quickPlay"),
-          variant: "glass",
-          size: "sm",
-          cls: "lm-continue__go",
-          sound: "confirm",
-          onClick: () => void this.go("play", { songId: last.songId, difficulty: last.difficulty, autoplay: false }, "zoom"),
-        }),
+        h("span", { class: "lm-continue__meta" }, diffBadge(last.difficulty, lastSong.meta.charts.find((c) => c.difficulty === last.difficulty)?.level), rec ? rankLetter(rec.bestRank, "lm-continue__rank") : null),
       );
-      cont.querySelector(".lm-continue__main")?.addEventListener("click", () => {
+      main.addEventListener("click", () => {
         feedback("tap");
+        this.react("select");
         uiState.librarySong = last.songId;
         this.ctx.session.selectedSongId = last.songId;
         this.ctx.session.selectedDifficulty = last.difficulty;
         void this.go("library", { songId: last.songId }, "slide-left");
       });
+      cont = h(
+        "div",
+        { class: "lm-continue" },
+        main,
+        button({
+          icon: "restart",
+          title: tr("home.quickPlay"),
+          variant: "glass",
+          cls: "lm-btn--icon lm-continue__go",
+          sound: "confirm",
+          onClick: () => {
+            this.react("select");
+            void this.go("play", { songId: last.songId, difficulty: last.difficulty, autoplay: false }, "zoom");
+          },
+        }),
+      );
     }
 
-    // --- menu grid
-    const grid = h(
+    // --- dock with the six destinations
+    const dock = h(
       "nav",
-      { class: "lm-home__menu" },
-      MENU.map((m, i) => {
+      { class: "lm-home__menu lm-panel lm-edge", "aria-label": "Menu" },
+      MENU.map((m) => {
         const b = h(
           "button",
-          { type: "button", class: `lm-tile lm-press ${m.soon ? "is-soon" : ""}`, "data-in": "right", "data-d": String(60 + i * 30) },
-          h("span", { class: "lm-tile__glow", "aria-hidden": "true" }),
+          { type: "button", class: "lm-tile lm-press lm-noripple", "data-id": m.id },
           h("span", { class: "lm-tile__ico" }, icon(m.ico)),
-          h(
-            "span",
-            { class: "lm-tile__text" },
-            h("span", { class: "lm-tile__label" }, tr(m.key)),
-            h("span", { class: "lm-tile__desc" }, tr(`${m.key}.desc`)),
-          ),
-          h("span", { class: "lm-jp lm-tile__jp" }, tr(`${m.key}.jp`)),
-          icon("next", "lm-tile__chev"),
+          h("span", { class: "lm-tile__label" }, tr(m.key)),
         );
         b.addEventListener("click", () => {
           feedback("tap");
+          this.react("select");
           void this.go(m.id, undefined, "slide-left");
         });
+        this.hover(b);
         return b;
       }),
     );
 
-    this.layerA = h("div", { class: "lm-home__hero" }, play, cont);
-    this.layerB = grid;
-    this.el.append(
-      h("div", { class: "lm-home__float", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"), h("i")),
-      top,
-      h("main", { class: "lm-home__main" }, this.layerA, this.layerB),
-    );
+    this.left = h("div", { class: "lm-home__left" }, h("div", { class: `lm-home__hero ${cont ? "has-continue" : ""}` }, play, cont), dock);
+
+    // --- the idol's stage (right)
+    this.stage = h("div", { class: "lm-home__stage", "aria-hidden": "true" }, h("span", { class: "lm-home__spot" }));
+    this.idol = createIdolSafe("home");
+    if (this.idol) {
+      this.idol.el.classList.add("lm-home__idol");
+      this.stage.appendChild(this.idol.el);
+      this.stage.classList.add("has-idol");
+    }
+
+    this.el.append(top, h("main", { class: "lm-home__main" }, this.left, this.stage));
+    this.pollCaption(true);
 
     // parallax sources
     this.listen(window, "pointermove", (e) => {
@@ -200,25 +216,89 @@ export class HomeScreen extends BaseScreen {
     });
   }
 
+  /** One orchestrated entrance: the dock rises in sequence while the idol steps in from the right. */
+  protected override async animateIn(from: ScreenId | null): Promise<void> {
+    const d = dist(1);
+    const ps: Promise<void>[] = [];
+    const top = this.el.querySelector(".lm-home__top");
+    if (top) ps.push(anim(top, [{ opacity: 0, transform: `translate3d(0,${-1 * d}rem,0)` }, { opacity: 1, transform: "none" }], { duration: 600, delay: 40 }));
+    const hero = this.left?.querySelector(".lm-home__hero");
+    if (hero) ps.push(anim(hero, [{ opacity: 0, transform: `translate3d(${-2 * d}rem,0,0)` }, { opacity: 1, transform: "none" }], { duration: 700, delay: 80 }));
+    this.left?.querySelectorAll(".lm-tile").forEach((t, i) => {
+      ps.push(anim(t, [{ opacity: 0, transform: `translate3d(0,${1.2 * d}rem,0) scale(${1 - 0.04 * d})` }, { opacity: 1, transform: "none" }], { duration: 560, delay: 200 + i * 45, easing: EASE.out }));
+    });
+    const dock = this.left?.querySelector(".lm-home__menu");
+    if (dock) ps.push(anim(dock, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 140 }));
+    if (this.stage) ps.push(anim(this.stage, [{ opacity: 0, transform: `translate3d(${3 * d}rem,0,0)` }, { opacity: 1, transform: "none" }], { duration: 900, delay: 160, easing: EASE.soft }));
+    if (from && from !== "title" && from !== "boot") this.react("back");
+    await Promise.race([Promise.all(ps), new Promise((r) => setTimeout(r, 900))]);
+  }
+
+  private hover(el: HTMLElement): void {
+    el.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") this.react("hover");
+    });
+  }
+
+  private react(kind: IdolReaction): void {
+    try {
+      this.idol?.react(kind);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Location caption from the world tour; fades when the landscape changes. */
+  private pollCaption(first = false): void {
+    const r = this.ctx.renderer;
+    const text = safe(() => r.currentSceneCaption?.() ?? null, null) ?? "";
+    if (text === this.caption || !this.place || !this.placeName || !this.placeRegion) return;
+    this.caption = text;
+    const parts = splitCaption(text);
+    const swap = (): void => {
+      setText(this.placeName!, parts?.place ?? "");
+      setText(this.placeRegion!, parts?.region ?? "");
+      this.place!.classList.toggle("is-empty", !parts);
+    };
+    if (first || motion() <= 0.02) {
+      swap();
+      return;
+    }
+    const p = this.place;
+    void anim(p, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate3d(0,${-0.4 * dist(1)}rem,0)` }], { duration: 260, easing: EASE.in, fill: "forwards" }).then(() => {
+      if (!this.alive) return;
+      swap();
+      void anim(p, [{ opacity: 0, transform: `translate3d(0,${0.5 * dist(1)}rem,0)` }, { opacity: 1, transform: "none" }], { duration: 520, easing: EASE.out, fill: "forwards" });
+    });
+  }
+
   update(dt: number): void {
     const m = motion();
-    // beat pulse on the play disc
+    // beat: pulse on the play disc + idol dance
     let pulse = 0;
     const mb = safe(() => this.ctx.audio.menuBeat(), null);
     if (mb && mb.bpm > 0) {
       const frac = mb.beat - Math.floor(mb.beat);
       pulse = Math.pow(1 - frac, 3) * (0.55 + 0.45 * clamp(mb.energy, 0, 1));
+      try {
+        this.idol?.setBeat(frac, mb.bpm);
+      } catch {
+        /* ignore */
+      }
     }
     const q = Math.round(pulse * m * 100) / 100;
-    if (q !== this.lastPulse && this.ring && this.ring2) {
+    if (q !== this.lastPulse && this.ring) {
       this.lastPulse = q;
-      this.ring.style.transform = `scale(${(1 + 0.09 * q).toFixed(3)})`;
-      this.ring.style.opacity = (0.35 + 0.65 * q).toFixed(2);
-      this.ring2.style.transform = `scale(${(1.08 + 0.2 * q).toFixed(3)})`;
-      this.ring2.style.opacity = (0.5 * q).toFixed(2);
+      this.ring.style.transform = `scale(${(1 + 0.12 * q).toFixed(3)})`;
+      this.ring.style.opacity = (0.3 + 0.7 * q).toFixed(2);
     }
-    // equalizer (energy), ~30 Hz is plenty
+    // caption + equalizer, ~30 Hz is plenty
     this.eqT += dt;
+    this.captionT += dt;
+    if (this.captionT > 400) {
+      this.captionT = 0;
+      this.pollCaption();
+    }
     if (this.eqT > 33) {
       this.eqT = 0;
       const playing = isMenuMusicPlaying(this.ctx);
@@ -233,15 +313,15 @@ export class HomeScreen extends BaseScreen {
       }
       this.nowChip?.classList.toggle("is-idle", !playing);
     }
-    // parallax (lerp)
+    // parallax (lerp): buttons drift one way, the idol the other
     const k = 1 - Math.exp(-dt / 220);
     this.px += (this.tx * m - this.px) * k;
     this.py += (this.ty * m - this.py) * k;
     const sig = Math.round(this.px * 200) + Math.round(this.py * 200) * 1000;
-    if (sig !== this.lastPx && this.layerA && this.layerB) {
+    if (sig !== this.lastPx && this.left && this.stage) {
       this.lastPx = sig;
-      this.layerA.style.transform = `translate3d(${(this.px * -0.6).toFixed(3)}rem,${(this.py * -0.4).toFixed(3)}rem,0)`;
-      this.layerB.style.transform = `translate3d(${(this.px * 0.5).toFixed(3)}rem,${(this.py * 0.35).toFixed(3)}rem,0)`;
+      this.left.style.transform = `translate3d(${(this.px * -0.5).toFixed(3)}rem,${(this.py * -0.3).toFixed(3)}rem,0)`;
+      this.stage.style.translate = `${(this.px * 0.7).toFixed(3)}rem ${(this.py * 0.25).toFixed(3)}rem`;
     }
   }
 
@@ -251,10 +331,17 @@ export class HomeScreen extends BaseScreen {
   }
 
   protected override teardown(): void {
-    this.ring = this.ring2 = this.nowChip = this.layerA = this.layerB = null;
+    try {
+      this.idol?.destroy();
+    } catch {
+      /* ignore */
+    }
+    this.idol = null;
+    this.ring = this.nowChip = this.left = this.stage = this.place = this.placeName = this.placeRegion = null;
     this.eqBars = [];
     this.lastPulse = -1;
     this.lastEq = [0, 0, 0, 0];
+    this.lastPx = 9;
   }
 }
 

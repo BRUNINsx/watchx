@@ -2,7 +2,7 @@
 import type { DisplayInfo, FpsTarget, PerformanceMode, QualityLevel, Settings, SongClock } from "../../contracts";
 import { approachMs } from "../../core";
 import { suspendMenuMusic } from "../components/catalog";
-import { MENU_SCENE } from "../components/colors";
+import { menuScene } from "../components/colors";
 import { button, row, segmented, slider, stepper, toggle } from "../components/controls";
 import { clamp, h, setText } from "../components/dom";
 import { feedback, haptic, sfx } from "../components/feedback";
@@ -43,7 +43,7 @@ export class SettingsScreen extends BaseScreen<{ section?: Section } | undefined
   private calUi: { status: HTMLElement; dots: HTMLElement; result: HTMLElement; startBtn: HTMLButtonElement; apply: HTMLElement } | null = null;
 
   protected build(p?: { section?: Section }): void {
-    this.ctx.renderer.setScene(MENU_SCENE, { fadeMs: 900 });
+    this.ctx.renderer.setScene(menuScene(this.ctx.renderer), { fadeMs: 900 });
     this.ctx.renderer.setDim(0.25, 600);
     this.el.classList.add("lm-vignette");
     if (p?.section) this.sec = p.section;

@@ -34,6 +34,15 @@ export const HIT_EFFECTS: readonly HitEffectStyle[] = ["burst", "ring", "spark",
 export const HIT_LINES: readonly HitLineStyle[] = ["glow", "solid", "dashed", "minimal"];
 export const PARTICLE_LEVELS: readonly ParticleLevel[] = ["off", "low", "normal", "high"];
 export const UI_THEMES: readonly UiTheme[] = ["nocturne", "sakura", "cyber", "aurora"];
+/** Wave 3: fixed menu theme; the brand cyan is the default accent. */
+export const DEFAULT_ACCENT_COLOR = "#3CF2FF";
+/** Old per-theme look → the curated accent closest to it (src/ui/components/accent.ts SWATCHES). */
+export const LEGACY_THEME_ACCENT: Readonly<Record<UiTheme, string>> = {
+  nocturne: "#3CF2FF",
+  sakura: "#FF7EB9",
+  cyber: "#3CF2FF",
+  aurora: "#3EEBC0",
+};
 export const PERFORMANCE_MODES: readonly PerformanceMode[] = ["battery", "balanced", "max"];
 export const FPS_TARGETS: readonly FpsTarget[] = ["auto", 30, 60, 90, 120, 144, 165, 180];
 export const QUALITY_LEVELS: readonly QualityLevel[] = ["low", "medium", "high", "ultra"];
@@ -75,6 +84,7 @@ export function defaultSettings(): Settings {
       backgroundDim: 0.35,
       animationIntensity: 1,
       uiTheme: "nocturne",
+      accentColor: DEFAULT_ACCENT_COLOR,
       noteScale: 1,
     },
     audio: {
@@ -127,6 +137,13 @@ function hexColor(v: unknown, def: string): string {
   return typeof v === "string" && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v) ? v.toUpperCase() : def;
 }
 
+/** "#rgb" / "#rrggbb" → "#RRGGBB", else `def`. */
+function hex6(v: unknown, def: string): string {
+  const x = hexColor(v, "");
+  if (!x) return def;
+  return x.length === 4 ? `#${x[1]}${x[1]}${x[2]}${x[2]}${x[3]}${x[3]}` : x;
+}
+
 function str(v: unknown, def: string, maxLen = 64): string {
   return typeof v === "string" && v.length > 0 && v.length <= maxLen ? v : def;
 }
@@ -177,7 +194,9 @@ export function sanitizeSettings(raw: unknown): Settings {
       background: str(v.background, d.visuals.background, 2048),
       backgroundDim: num(v.backgroundDim, d.visuals.backgroundDim, 0, 0.9, 0.01),
       animationIntensity: num(v.animationIntensity, d.visuals.animationIntensity, 0, 1, 0.01),
-      uiTheme: oneOf(v.uiTheme, d.visuals.uiTheme, UI_THEMES),
+      // fixed theme: any old choice becomes the accent closest to it (migration, no version bump)
+      uiTheme: d.visuals.uiTheme,
+      accentColor: hex6(v.accentColor, LEGACY_THEME_ACCENT[oneOf(v.uiTheme, d.visuals.uiTheme, UI_THEMES)]),
       noteScale: num(v.noteScale, d.visuals.noteScale, 0.8, 1.3, 0.01),
     },
     audio: {

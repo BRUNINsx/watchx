@@ -1,8 +1,9 @@
-/** Customization: note shapes/colours/size, effects, play background and UI theme, with a live preview. */
-import type { HitEffectStyle, HitLineStyle, NoteColorScheme, ParticleLevel, SceneDef, Settings, UiTheme } from "../../contracts";
+/** Customization: note shapes/colours/size, effects, play background and the menu colour, with a live preview. */
+import type { HitEffectStyle, HitLineStyle, NoteColorScheme, ParticleLevel, SceneDef, Settings } from "../../contracts";
 import type { NoteShape, NoteType } from "../../core/types";
-import { FALLBACK_SCENES, MENU_SCENE, NOTE_TYPES, noteColors, SCHEMES } from "../components/colors";
-import { button, row, segmented, slider } from "../components/controls";
+import { FALLBACK_SCENES, menuScene, NOTE_TYPES, noteColors, SCHEMES } from "../components/colors";
+import { button, chip, row, segmented, slider, toggle } from "../components/controls";
+import { hexToHueBrightness, hexToRgb, hueBrightnessToHex, rgbToHex, SWATCHES } from "../components/accent";
 import { h } from "../components/dom";
 import { feedback } from "../components/feedback";
 import { icon, shapeGlyph } from "../components/icons";
@@ -21,13 +22,6 @@ const TABS: { id: Tab; ico: "sparkle" | "palette" | "layers" | "image" | "grid" 
   { id: "ui", ico: "grid" },
 ];
 const SHAPES: NoteShape[] = ["circle", "square", "diamond", "hexagon", "bar"];
-const THEMES: UiTheme[] = ["nocturne", "sakura", "cyber", "aurora"];
-const THEME_SWATCH: Record<UiTheme, string[]> = {
-  nocturne: ["#0B0820", "#2A1B5C", "#3CF2FF", "#FF4FA3"],
-  sakura: ["#1A0A1E", "#5A1E4E", "#FF7EB9", "#B48CFF"],
-  cyber: ["#030A14", "#08304A", "#2BF6FF", "#FFE45C"],
-  aurora: ["#071222", "#123A52", "#7CFFC4", "#9B7BFF"],
-};
 // preview: lane, type, delay (s) — a 2.4 s loop
 const PREVIEW_NOTES: [number, NoteType, number][] = [
   [0, "tap", 0],
@@ -48,6 +42,12 @@ export class CustomizeScreen extends BaseScreen {
   private prevBg!: HTMLElement;
   private prevNotes: HTMLElement[] = [];
   private customUrl: string | null = null;
+  private sample: HTMLElement | null = null;
+  private prevTitle: HTMLElement | null = null;
+  private swatchBtns: HTMLElement[] = [];
+  private hueCtl: ReturnType<typeof slider> | null = null;
+  private briCtl: ReturnType<typeof slider> | null = null;
+  private customOrb: HTMLElement | null = null;
 
   protected async build(): Promise<void> {
     const ctx = this.ctx;
@@ -69,7 +69,9 @@ export class CustomizeScreen extends BaseScreen {
       h("div", { class: "lm-prev__line" }),
       h("div", { class: "lm-prev__notes" }, this.prevNotes),
     );
-    const left = h("section", { class: "lm-cust__preview lm-panel lm-edge", "data-in": "left" }, h("div", { class: "lm-sectitle" }, h("span", null, tr("cust.preview"))), this.prev);
+    this.sample = this.menuSample();
+    this.prevTitle = h("span", null, tr("cust.preview"));
+    const left = h("section", { class: "lm-cust__preview lm-panel lm-edge", "data-in": "left" }, h("div", { class: "lm-sectitle" }, this.prevTitle), this.prev, this.sample);
 
     const tabs = h(
       "div",
@@ -103,6 +105,8 @@ export class CustomizeScreen extends BaseScreen {
     }
     const s = this.ctx.settings.get();
     const content = t === "notes" ? this.notesTab(s) : t === "colors" ? this.colorsTab(s) : t === "effects" ? this.effectsTab(s) : t === "scene" ? this.sceneTab(s) : this.uiTab(s);
+    this.el.dataset.tab = t;
+    if (this.prevTitle) this.prevTitle.textContent = tr(t === "ui" ? "cust.accent.sample" : "cust.preview");
     const keep = this.body.scrollTop;
     this.body.replaceChildren(content);
     this.body.scrollTop = animate ? 0 : keep;
@@ -268,29 +272,99 @@ export class CustomizeScreen extends BaseScreen {
   }
 
   private uiTab(s: Readonly<Settings>): HTMLElement {
-    return h(
+    const cur = s.visuals.accentColor.toUpperCase();
+    this.swatchBtns = SWATCHES.map((sw) => {
+      const b = h(
+        "button",
+        {
+          type: "button",
+          role: "radio",
+          class: "lm-swatch lm-press lm-noripple",
+          style: `--c:${sw.hex}`,
+          "data-hex": sw.hex,
+          "aria-label": tr(`accent.${sw.id}`),
+        },
+        h("span", { class: "lm-swatch__gem", "aria-hidden": "true" }),
+        h("span", { class: "lm-swatch__name" }, tr(`accent.${sw.id}`)),
+      );
+      b.addEventListener("click", () => {
+        feedback("select");
+        this.setAccent(sw.hex, true);
+      });
+      return b;
+    });
+    const hb = hexToHueBrightness(cur);
+    this.customOrb = h("span", { class: "lm-accent__orb", "aria-hidden": "true" });
+    const fromSliders = (): void => this.setAccent(hueBrightnessToHex(this.hueCtl?.get() ?? 0, this.briCtl?.get() ?? 0.5), false);
+    this.hueCtl = slider({ min: 0, max: 359, step: 1, value: hb.hue, label: tr("cust.accent.hue"), cls: "lm-slider--hue", format: (v) => `${Math.round(v)}°`, onInput: fromSliders });
+    this.briCtl = slider({ min: 0, max: 1, step: 0.01, value: hb.bright, label: tr("cust.accent.bright"), cls: "lm-slider--bright", format: (v) => `${Math.round(v * 100)}%`, onInput: fromSliders });
+    const custom = h(
       "div",
-      { class: "lm-cust__sec" },
-      h("div", { class: "lm-sectitle" }, h("span", null, tr("cust.uiTheme"))),
+      { class: "lm-accent__custom" },
+      this.customOrb,
       h(
         "div",
-        { class: "lm-cards lm-cards--4" },
-        THEMES.map((t) => {
-          const b = h(
-            "button",
-            { type: "button", class: `lm-card lm-card--theme lm-press lm-noripple ${s.visuals.uiTheme === t ? "is-on" : ""}` },
-            h("span", { class: "lm-card__art", style: `background:linear-gradient(150deg, ${THEME_SWATCH[t][1]}, ${THEME_SWATCH[t][0]} 70%)` }, h("i", { style: `background:${THEME_SWATCH[t][2]}` }), h("i", { style: `background:${THEME_SWATCH[t][3]}` })),
-            h("span", { class: "lm-card__label" }, tr(`cust.theme.${t}`)),
-          );
-          b.addEventListener("click", () => {
-            feedback("select");
-            this.set({ visuals: { uiTheme: t } });
-            this.showTab("ui", false);
-          });
-          return b;
-        }),
+        { class: "lm-accent__sliders" },
+        h("div", { class: "lm-accent__sl" }, h("span", { class: "lm-accent__lab" }, tr("cust.accent.hue")), this.hueCtl.el),
+        h("div", { class: "lm-accent__sl" }, h("span", { class: "lm-accent__lab" }, tr("cust.accent.bright")), this.briCtl.el),
       ),
+    );
+    const sec = h(
+      "div",
+      { class: "lm-cust__sec lm-accent" },
+      h("div", { class: "lm-accent__head" }, h("h3", { class: "lm-accent__title" }, tr("cust.accent")), h("p", { class: "lm-accent__desc" }, tr("cust.accent.desc"))),
+      h("div", { class: "lm-swatches", role: "radiogroup", "aria-label": tr("cust.accent") }, this.swatchBtns),
+      h("div", { class: "lm-sectitle lm-sectitle--gap" }, h("span", null, tr("cust.accent.custom"))),
+      custom,
       row(tr("cust.intensity"), null, slider({ min: 0, max: 1, step: 0.05, value: s.visuals.animationIntensity, format: (v) => `${Math.round(v * 100)}%`, onChange: (v) => this.set({ visuals: { animationIntensity: v } }) }).el),
+    );
+    this.paintAccentUi(cur);
+    return sec;
+  }
+
+  /** Live recolour: settings → applyAccent tween (theme.ts); keep this tab's controls in step. */
+  private setAccent(hex: string, syncSliders: boolean): void {
+    const norm = rgbToHex(hexToRgb(hex));
+    this.set({ visuals: { accentColor: norm } });
+    if (syncSliders) {
+      const hb = hexToHueBrightness(norm);
+      this.hueCtl?.set(hb.hue);
+      this.briCtl?.set(hb.bright);
+    }
+    this.paintAccentUi(norm);
+  }
+
+  private paintAccentUi(hex: string): void {
+    let any = false;
+    for (const b of this.swatchBtns) {
+      const on = b.dataset.hex === hex;
+      any ||= on;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-checked", String(on));
+    }
+    this.customOrb?.style.setProperty("--c", hex);
+    this.customOrb?.classList.toggle("is-on", !any);
+    const hue = this.hueCtl?.get() ?? 0;
+    this.briCtl?.el.style.setProperty("--h0", hueBrightnessToHex(hue, 0));
+    this.briCtl?.el.style.setProperty("--h1", hueBrightnessToHex(hue, 1));
+  }
+
+  /** Non-interactive sample of menu parts, shown on the "Cor do menu" tab. */
+  private menuSample(): HTMLElement {
+    const t = toggle(true, () => undefined);
+    const sl = slider({ min: 0, max: 1, step: 0.01, value: 0.62 });
+    return h(
+      "div",
+      { class: "lm-msample", "aria-hidden": "true", inert: "" },
+      button({ label: tr("cust.accent.sample.play"), icon: "play", variant: "primary", size: "lg", cls: "lm-msample__play" }),
+      h("div", { class: "lm-msample__row" }, chip(tr("lib.filter.all"), true, () => undefined), chip(tr("cust.accent.sample.chip"), false, () => undefined, "starFill"), t.el),
+      sl.el,
+      h(
+        "div",
+        { class: "lm-msample__tile lm-panel lm-edge" },
+        h("span", { class: "lm-tile__ico" }, icon("library")),
+        h("span", { class: "lm-msample__lines" }, h("i"), h("i")),
+      ),
     );
   }
 
@@ -301,7 +375,7 @@ export class CustomizeScreen extends BaseScreen {
     else if (bg !== "song" && bg !== "custom") this.ctx.renderer.setScene(bg, { fadeMs: 700 });
     else {
       const sel = this.ctx.session.selectedSongId ? this.ctx.library.byId(this.ctx.session.selectedSongId) : undefined;
-      this.ctx.renderer.setScene(sel?.meta.scene ?? MENU_SCENE, { fadeMs: 700 });
+      this.ctx.renderer.setScene(sel?.meta.scene ?? menuScene(this.ctx.renderer), { fadeMs: 700 });
     }
   }
 
@@ -330,6 +404,9 @@ export class CustomizeScreen extends BaseScreen {
 
   protected override teardown(): void {
     this.tabBtns.clear();
+    this.swatchBtns = [];
+    this.hueCtl = this.briCtl = null;
+    this.customOrb = this.sample = this.prevTitle = null;
     this.prevNotes = [];
     this.prev = null;
   }

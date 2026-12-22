@@ -44,7 +44,7 @@ import {
   type ParallelExt,
   type RenderTarget,
 } from "./gl";
-import { QUALITY_INDEX, SCENE_DEFS, hasScene, sceneFragment } from "./scenes";
+import { QUALITY_INDEX, SCENE_DEFS, TOUR_IDS, WORLD_TOUR, hasScene, sceneCaption, sceneFragment, tourState, type TourState } from "./scenes";
 import { FX_FS, FX_VS, NOTE_FS, NOTE_VS, PANEL_FS, PANEL_VS } from "./playfield-shaders";
 import { EffectPool, FX, FX_STRIDE } from "./effects";
 
@@ -85,6 +85,8 @@ const DEFAULT_COLORS: Record<NoteType, string> = {
   hold: "#3CF2FF",
 };
 const DEFAULT_SHAPES: Record<NoteType, NoteShape> = { tap: "circle", alt: "square", small: "circle", big: "circle", hold: "bar" };
+/** Default scene accent: NoteX brand red-sakura #F0245A. */
+const DEFAULT_ACCENT: readonly [number, number, number] = [0xf0 / 255, 0x24 / 255, 0x5a / 255];
 /** Minimum interval between big-note screen flashes (≤ 3 per second). */
 const FLASH_MIN_INTERVAL = 0.34;
 
@@ -102,6 +104,10 @@ interface TimerExt {
 export interface LuminoteRenderer extends Renderer {
   /** Current playfield geometry in device pixels (debug / tooling). */
   readonly devicePixelRatioUsed: number;
+  /** Seconds added to the wall clock for the world-tour schedule (random start; tooling sets 0). */
+  tourOffset: number;
+  setAccent(rgb: readonly [number, number, number], fadeMs?: number): void;
+  currentSceneCaption(): string | null;
 }
 
 export function createRenderer(canvas: HTMLCanvasElement): LuminoteRenderer {
@@ -166,6 +172,16 @@ class WebGlRenderer implements LuminoteRenderer {
   private parX = 0;
   private parY = 0;
   private framesDrawn = 0;
+  // scene accent (uAccent): eased from → to
+  private sAccent = new Float32Array(DEFAULT_ACCENT);
+  private sAccentFrom = new Float32Array(DEFAULT_ACCENT);
+  private sAccentTo = new Float32Array(DEFAULT_ACCENT);
+  private sAccentT = 1;
+  private sAccentDur = 400;
+  // world-tour
+  tourOffset = Math.floor(Math.random() * TOUR_IDS.length) * 26.5;
+  private readonly tour: TourState = { a: 0, b: 0, mix: 0, camA: [1, 0, 0], camB: [1, 0, 0] };
+  private tourPrimed = -1;
 
   // custom background image
   private customUrl: string | null = null;
@@ -320,7 +336,7 @@ class WebGlRenderer implements LuminoteRenderer {
     if (!e) {
       e = { cur: null, next: null };
       this.sceneProgs.set(id, e);
-      if (this.gl) e.next = createProgram(this.gl, `scene:${id}`, FULLSCREEN_VS, sceneFragment(id, this.qIndex));
+      if (this.gl && id !== WORLD_TOUR) e.next = createProgram(this.gl, `scene:${id}`, FULLSCREEN_VS, sceneFragment(id, this.qIndex));
     }
     return e;
   }
@@ -363,6 +379,30 @@ class WebGlRenderer implements LuminoteRenderer {
     this.fadeDur = fadeMs;
   }
 
+  setAccent(rgb: readonly [number, number, number], fadeMs = 400): void {
+    const to = this.sAccentTo;
+    for (let i = 0; i < 3; i++) {
+      const v = Number(rgb[i]);
+      to[i] = Number.isFinite(v) ? Math.min(Math.max(v, 0), 1) : DEFAULT_ACCENT[i];
+    }
+    if (fadeMs <= 0 || this.framesDrawn === 0) {
+      this.sAccent.set(to);
+      this.sAccentT = 1;
+      return;
+    }
+    this.sAccentFrom.set(this.sAccent);
+    this.sAccentT = 0;
+    this.sAccentDur = fadeMs;
+  }
+
+  currentSceneCaption(): string | null {
+    if (this.sceneId === WORLD_TOUR) {
+      const st = tourState(this.time + this.tourOffset, this.tour);
+      return sceneCaption(TOUR_IDS[st.mix < 0.5 ? st.a : st.b]);
+    }
+    return sceneCaption(this.sceneId);
+  }
+
   setDim(dim: number, fadeMs = 0): void {
     const d = Math.min(Math.max(dim, 0), 0.95);
     if (fadeMs <= 0) {
@@ -389,6 +429,7 @@ class WebGlRenderer implements LuminoteRenderer {
       const gl = this.gl;
       if (gl) {
         for (const [id, e] of this.sceneProgs) {
+          if (id === WORLD_TOUR) continue;
           deleteProgram(gl, e.next);
           e.next = createProgram(gl, `scene:${id}`, FULLSCREEN_VS, sceneFragment(id, this.qIndex));
         }
@@ -514,6 +555,11 @@ class WebGlRenderer implements LuminoteRenderer {
     }
     let flash = u.flash ?? 0;
     if (this.reduceFlashing) flash = Math.min(flash, 0.12);
+    if (this.sAccentT < 1) {
+      this.sAccentT = Math.min(1, this.sAccentT + (dt * 1000) / Math.max(this.sAccentDur, 1));
+      const k = easeInOut(this.sAccentT);
+      for (let i = 0; i < 3; i++) this.sAccent[i] = this.sAccentFrom[i] + (this.sAccentTo[i] - this.sAccentFrom[i]) * k;
+    }
     if (this.dimT < 1) {
       this.dimT = Math.min(1, this.dimT + (dt * 1000) / Math.max(this.dimDur, 1));
       this.dim = this.dimFrom + (this.dimTo - this.dimFrom) * easeInOut(this.dimT);
@@ -546,8 +592,22 @@ class WebGlRenderer implements LuminoteRenderer {
 
   // ------------------------------------------------------------------ passes
 
-  private setSceneUniforms(gl: WebGL2RenderingContext, p: GlProgram, alpha: number, beat: number, bpm: number, intensity: number, flash: number): void {
+  private setSceneUniforms(
+    gl: WebGL2RenderingContext,
+    p: GlProgram,
+    alpha: number,
+    beat: number,
+    bpm: number,
+    intensity: number,
+    flash: number,
+    cam: readonly number[] | null = null,
+  ): void {
     const U = p.u;
+    const a = this.sAccent;
+    if (U.uAccent) gl.uniform3f(U.uAccent, a[0], a[1], a[2]);
+    // reduce-motion (intensity 0) freezes the tour camera at its neutral framing
+    if (cam) gl.uniform3f(U.uCam, 1 + (cam[0] - 1) * intensity, cam[1] * intensity, cam[2] * intensity);
+    else gl.uniform3f(U.uCam, 1, 0, 0);
     gl.uniform2f(U.uRes, this.bg ? this.bg.width : 1, this.bg ? this.bg.height : 1);
     gl.uniform1f(U.uTime, this.time % 3600);
     gl.uniform1f(U.uBeat, beat);
@@ -566,6 +626,68 @@ class WebGlRenderer implements LuminoteRenderer {
     }
   }
 
+  /** True when the scene can be drawn now (for world-tour: the visible stop(s)). */
+  private sceneReady(id: string): boolean {
+    if (id !== WORLD_TOUR) return this.sceneProgram(id) !== null;
+    const st = this.tour;
+    const a = this.sceneProgram(TOUR_IDS[st.a]);
+    return a !== null && (st.mix <= 0 || this.sceneProgram(TOUR_IDS[st.b]) !== null);
+  }
+
+  /**
+   * Draws one scene layer composited with `alpha` over what is already in the target
+   * (alpha 1 = opaque, no blending). World-tour expands to one or two landscape draws:
+   * A with α·(1−m)/(1−α·m), then B with α·m, which composites exactly to
+   * dst·(1−α) + α·(A·(1−m) + B·m).
+   */
+  private drawLayer(gl: WebGL2RenderingContext, id: string, alpha: number, beat: number, bpm: number, intensity: number, flash: number): void {
+    if (id !== WORLD_TOUR) {
+      const p = this.sceneProgram(id);
+      if (p) this.drawScene(gl, p, alpha, beat, bpm, intensity, flash, null);
+      return;
+    }
+    const st = this.tour;
+    const pa = this.sceneProgram(TOUR_IDS[st.a]);
+    const pb = st.mix > 0 ? this.sceneProgram(TOUR_IDS[st.b]) : null;
+    if (!pb) {
+      if (pa) this.drawScene(gl, pa, alpha, beat, bpm, intensity, flash, st.camA);
+      return;
+    }
+    const m = st.mix;
+    if (pa && m < 1) this.drawScene(gl, pa, alpha >= 1 ? 1 : (alpha * (1 - m)) / Math.max(1 - alpha * m, 1e-4), beat, bpm, intensity, flash, st.camA);
+    this.drawScene(gl, pb, pa ? alpha * m : alpha, beat, bpm, intensity, flash, st.camB);
+  }
+
+  private drawScene(gl: WebGL2RenderingContext, p: GlProgram, alpha: number, beat: number, bpm: number, intensity: number, flash: number, cam: readonly number[] | null): void {
+    if (alpha < 1) {
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ZERO);
+    } else gl.disable(gl.BLEND);
+    gl.useProgram(p.prog);
+    this.setSceneUniforms(gl, p, alpha, beat, bpm, intensity, flash, cam);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.drawCalls++;
+    gl.disable(gl.BLEND);
+  }
+
+  /** Keeps the world-tour schedule current and compiles the next stop ahead of time. */
+  private updateTour(): void {
+    if (this.sceneId !== WORLD_TOUR && this.prevSceneId !== WORLD_TOUR) return;
+    const st = tourState(this.time + this.tourOffset, this.tour);
+    this.sceneEntry(TOUR_IDS[st.a]);
+    const next = (st.a + 1) % TOUR_IDS.length;
+    if (this.tourPrimed !== st.a) {
+      // compile the upcoming stop now (async with KHR_parallel_shader_compile): ≈20 s of slack
+      this.tourPrimed = st.a;
+      this.sceneEntry(TOUR_IDS[next]);
+    }
+    // if the next stop is still compiling when its fade is due, hold the current one
+    if (st.mix > 0 && !this.sceneProgram(TOUR_IDS[st.b])) {
+      st.b = st.a;
+      st.mix = 0;
+    }
+  }
+
   private drawBackground(gl: WebGL2RenderingContext, dt: number, beat: number, bpm: number, intensity: number, flash: number): void {
     const bg = this.bg;
     if (!bg) return;
@@ -573,35 +695,21 @@ class WebGlRenderer implements LuminoteRenderer {
     gl.viewport(0, 0, bg.width, bg.height);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(this.emptyVao);
-    const cur = this.sceneProgram(this.sceneId);
-    const prev = this.prevSceneId ? this.sceneProgram(this.prevSceneId) : null;
-    if (cur && this.fade < 1) {
+    this.updateTour();
+    const curOk = this.sceneReady(this.sceneId);
+    const prevOk = this.prevSceneId ? this.sceneReady(this.prevSceneId) : false;
+    if (curOk && this.fade < 1) {
       this.fade = Math.min(1, this.fade + (dt * 1000) / Math.max(this.fadeDur, 1));
     }
-    if (cur && this.fade >= 1) this.prevSceneId = null;
-    if (!cur && !prev) {
+    if (curOk && this.fade >= 1) this.prevSceneId = null;
+    if (!curOk && !prevOk) {
       gl.clearColor(0.05, 0.035, 0.13, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       return;
     }
-    if (prev && (!cur || this.fade < 1)) {
-      gl.useProgram(prev.prog);
-      this.setSceneUniforms(gl, prev, 1, beat, bpm, intensity, flash);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      this.drawCalls++;
-    }
-    if (cur) {
-      const a = prev ? easeInOut(this.fade) : 1;
-      if (a < 1) {
-        gl.enable(gl.BLEND);
-        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ZERO);
-      }
-      gl.useProgram(cur.prog);
-      this.setSceneUniforms(gl, cur, a, beat, bpm, intensity, flash);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      this.drawCalls++;
-      gl.disable(gl.BLEND);
-    }
+    const showPrev = prevOk && this.prevSceneId !== null && (!curOk || this.fade < 1);
+    if (showPrev) this.drawLayer(gl, this.prevSceneId as string, 1, beat, bpm, intensity, flash);
+    if (curOk) this.drawLayer(gl, this.sceneId, showPrev ? easeInOut(this.fade) : 1, beat, bpm, intensity, flash);
   }
 
   private drawComposite(gl: WebGL2RenderingContext): void {

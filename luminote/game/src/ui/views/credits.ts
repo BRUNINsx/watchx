@@ -1,6 +1,6 @@
 /** Credits: project, music + per-song licenses, fonts (OFL texts), technology, disclaimer. */
 import type { LoadedSong } from "../../contracts";
-import { MENU_SCENE } from "../components/colors";
+import { menuScene } from "../components/colors";
 import { button } from "../components/controls";
 import { cover, h } from "../components/dom";
 import { icon, type IconName } from "../components/icons";
@@ -16,7 +16,7 @@ const FONTS = [
 
 export class CreditsScreen extends BaseScreen {
   protected async build(): Promise<void> {
-    this.ctx.renderer.setScene(MENU_SCENE, { fadeMs: 900 });
+    this.ctx.renderer.setScene(menuScene(this.ctx.renderer), { fadeMs: 900 });
     this.ctx.renderer.setDim(0.3, 600);
     this.el.classList.add("lm-vignette");
     const songs = await this.ctx.library.load().catch(() => [] as LoadedSong[]);

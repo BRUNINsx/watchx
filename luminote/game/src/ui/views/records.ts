@@ -3,7 +3,7 @@ import type { LoadedSong } from "../../contracts";
 import type { PlayResult, RecordEntry } from "../../core/types";
 import { DIFFICULTIES } from "../../core/types";
 import { diffBadge, diffName, fcBadge, rankLetter, starRow } from "../components/badges";
-import { MENU_SCENE } from "../components/colors";
+import { menuScene } from "../components/colors";
 import { cover, h } from "../components/dom";
 import { fmtAcc, fmtInt, timeAgo } from "../components/format";
 import { icon, type IconName } from "../components/icons";
@@ -13,7 +13,7 @@ import { BaseScreen } from "./base";
 export class RecordsScreen extends BaseScreen {
   protected async build(): Promise<void> {
     const ctx = this.ctx;
-    ctx.renderer.setScene(MENU_SCENE, { fadeMs: 900 });
+    ctx.renderer.setScene(menuScene(this.ctx.renderer), { fadeMs: 900 });
     ctx.renderer.setDim(0.2, 600);
     this.el.classList.add("lm-vignette");
     const songs = await ctx.library.load().catch(() => [] as LoadedSong[]);

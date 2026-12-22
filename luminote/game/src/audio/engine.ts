@@ -15,7 +15,7 @@
 
 import type { AudioEngine, SfxName, SongClock } from "../contracts";
 import { AnchoredClock, OutputMapper } from "./clock";
-import { synthesizeSfx, type SynthName } from "./sfx";
+import { SYNTH_NAMES, sfxVariation, synthesizeOne, type SynthName } from "./sfx";
 
 /** Scheduling margin ahead of currentTime (s). */
 const SAFETY_SEC = 0.03;
@@ -121,13 +121,20 @@ export class WebAudioEngine implements AudioEngine {
     this.menuDuck.connect(this.menuMute);
     this.menuMute.connect(this.musicMix);
 
-    const data = synthesizeSfx(ctx.sampleRate);
-    for (const name of Object.keys(data) as SynthName[]) {
-      const samples = data[name];
-      const b = ctx.createBuffer(1, samples.length, ctx.sampleRate);
-      b.getChannelData(0).set(samples);
-      this.sfx.set(name, b);
+    // Hitsounds and metronome clicks now (a few ms); the longer menu sounds are
+    // synthesized one per task right after, or on first use if needed sooner.
+    const later: SynthName[] = [];
+    for (const name of SYNTH_NAMES) {
+      if (name.startsWith("hit-") || name.startsWith("click-")) this.sfxBuffer(name);
+      else later.push(name);
     }
+    const step = (): void => {
+      const name = later.shift();
+      if (!name) return;
+      this.sfxBuffer(name);
+      setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
 
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", this.onVisibility);
@@ -448,16 +455,32 @@ export class WebAudioEngine implements AudioEngine {
   // SFX & volumes
   // -------------------------------------------------------------------------
 
+  private sfxBuffer(name: SynthName): AudioBuffer {
+    let b = this.sfx.get(name);
+    if (!b) {
+      const ctx = this.context;
+      const samples = synthesizeOne(name, ctx.sampleRate);
+      b = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+      b.getChannelData(0).set(samples);
+      this.sfx.set(name, b);
+    }
+    return b;
+  }
+
   playSfx(name: SfxName, opts?: { volume?: number; pan?: number }): void {
-    const b = this.sfx.get(name);
     const ctx = this.context;
-    if (!b || ctx.state === "closed") return;
+    if (ctx.state === "closed") return;
+    const b = this.sfxBuffer(name);
     const src = ctx.createBufferSource();
     src.buffer = b;
+    // small per-play pitch/level variation (pentatonic steps for hover/tap), see sfx.ts
+    const v = sfxVariation(name);
+    if (v.rate !== 1) src.playbackRate.value = v.rate;
+    const volume = (opts?.volume ?? 1) * v.gain;
     let out: AudioNode = src;
-    if (opts && opts.volume !== undefined && opts.volume !== 1) {
+    if (volume !== 1) {
       const g = ctx.createGain();
-      g.gain.value = Math.max(0, opts.volume);
+      g.gain.value = Math.max(0, volume);
       out.connect(g);
       out = g;
     }

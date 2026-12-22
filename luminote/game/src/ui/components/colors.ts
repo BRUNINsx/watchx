@@ -26,4 +26,18 @@ export const FALLBACK_SCENES = [
   { id: "cosmos", palette: { sky: "#07051A", glow: "#9B7BFF", accent: "#FFC46B" } },
 ] as const;
 
+/** Classic menu scene (fallback while the renderer has no "world-tour"). */
 export const MENU_SCENE = "aurora-peaks";
+export const WORLD_TOUR = "world-tour";
+
+/** The menu background: the world tour of landscapes when the renderer has it. */
+export function menuScene(renderer: { scenes?: readonly { id: string }[] }): string {
+  return renderer.scenes?.some((s) => s.id === WORLD_TOUR) ? WORLD_TOUR : MENU_SCENE;
+}
+
+/** "Monte Fuji ao amanhecer — Japão" → { place, region }. */
+export function splitCaption(c: string | null | undefined): { place: string; region: string } | null {
+  if (!c) return null;
+  const i = c.lastIndexOf(" — ");
+  return i > 0 ? { place: c.slice(0, i).trim(), region: c.slice(i + 3).trim() } : { place: c.trim(), region: "" };
+}

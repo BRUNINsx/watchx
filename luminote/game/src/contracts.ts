@@ -72,7 +72,13 @@ export interface Settings {
     backgroundDim: number;
     /** 0..1, scales parallax, pulses, camera shake, UI motion. */
     animationIntensity: number;
+    /**
+     * @deprecated Wave 3: the menu has one fixed theme; always "nocturne". Kept so old
+     * saves still parse. The player picks only `accentColor`.
+     */
     uiTheme: UiTheme;
+    /** Menu accent colour, CSS hex "#RRGGBB". The UI derives the palette; renderer.setAccent tints scenes. */
+    accentColor: string;
     /** Note size multiplier 0.8..1.3. */
     noteScale: number;
   };
@@ -211,7 +217,18 @@ export type SfxName =
   | "ui-confirm"
   | "ui-swipe"
   | "result-rank"
-  | "count";
+  | "count"
+  // Wave 3 (docs/SFX.md) — added, all optional to use
+  | "hit-release" // hold note released cleanly
+  | "ui-hover" // focus/hover moves (pentatonic walk)
+  | "ui-toggle-on"
+  | "ui-toggle-off"
+  | "ui-tick" // slider step / scroll detent
+  | "ui-open" // panel, sheet or modal opens
+  | "ui-close" // panel, sheet or modal closes
+  | "ui-error" // not allowed / failed
+  | "ui-start" // start a song (song select → play)
+  | "result-reveal"; // results screen score reveal
 
 // ===========================================================================
 // Gameplay controller (implemented in src/game/play-controller.ts — Agent 2)
@@ -493,4 +510,29 @@ export type { Difficulty, LaneCount, PlayResult, SongMeta };
 export interface TransitionLayer {
   /** Cover the screen with the transition, run `swap` (screen exchange), then reveal. */
   run(kind: TransitionKind, swap: () => Promise<void>): Promise<void>;
+}
+
+// ===========================================================================
+// Wave 3 — renderer: accent recolour + world-tour captions (src/render — Scenes agent)
+// Declared as interface merges so earlier declarations stay untouched; optional
+// so other Renderer implementations (app/fallback-renderer.ts) keep compiling.
+// ===========================================================================
+
+export interface SceneDef {
+  /** Landscape scenes: pt-BR location caption, e.g. "Monte Fuji ao amanhecer — Japão". */
+  caption?: string;
+}
+
+export interface Renderer {
+  /**
+   * UI accent colour (r, g, b in 0..1). Every scene receives it as `uAccent` and tints
+   * its lights / glow / sky highlights toward it. Smooth transition (default 400 ms).
+   */
+  setAccent?(rgb: readonly [number, number, number], fadeMs?: number): void;
+  /**
+   * Caption of the landscape on screen: for "world-tour" the stop currently dominant
+   * (changes mid-crossfade), for a landscape scene its own caption, otherwise null.
+   * Cheap; poll it from `screen.update()` and animate when the string changes.
+   */
+  currentSceneCaption?(): string | null;
 }

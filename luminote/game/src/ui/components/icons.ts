@@ -3,6 +3,8 @@
 const P = {
   play: '<path d="M8 5.2v13.6L18.8 12z" fill="currentColor" stroke="none"/>',
   back: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+  pin: '<path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5z"/>',
   next: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
   library: '<path d="M9 18V6.2l10-2.2v11.8"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15.8" r="2.5"/>',
   trophy:

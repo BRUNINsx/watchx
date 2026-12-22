@@ -1,0 +1,487 @@
+/* ==========================================================================
+   Home — the world tour behind, buttons at the left, the idol/DJ at the right.
+   Composition is in rem (1rem = 1/36 of the height), so every landscape phone
+   shows the same layout; the idol column is what absorbs extra width.
+   ========================================================================== */
+
+.lm-screen--home {
+  --home-w: min(46rem, calc(100% - 19rem));
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+/* ------------------------------------------------------------------ top bar */
+.lm-home__top {
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+  min-height: var(--tap);
+}
+.lm-home__brand {
+  display: flex;
+  align-items: center;
+}
+.lm-home__logo {
+  display: block;
+}
+.lm-home__logo svg {
+  display: block;
+  height: 3.6rem;
+  width: auto;
+  overflow: visible;
+}
+
+/* location caption: a quiet postcard line, not a chip */
+.lm-place {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding-right: 0.4rem;
+}
+.lm-place.is-empty {
+  visibility: hidden;
+}
+.lm-place__pin {
+  width: 1.7rem;
+  height: 1.7rem;
+  flex: none;
+  color: var(--accent);
+  filter: drop-shadow(0 0 0.5rem rgba(var(--glow-rgb), 0.7));
+}
+.lm-place__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  line-height: 1.15;
+  text-shadow: 0 1px 0.6rem rgba(var(--shadow-rgb), 0.9);
+}
+.lm-place__name {
+  font-weight: 700;
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+.lm-place__region {
+  font-weight: 600;
+  font-size: var(--t-3xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lm-now {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  height: 4.2rem;
+  padding: 0 1.5rem 0 1.2rem;
+  border-radius: 2.4rem;
+  background: rgba(var(--bg-rgb), 0.45);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--rim);
+  transition: opacity 300ms;
+}
+.lm-now__eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.22rem;
+  height: 1.7rem;
+}
+.lm-now__eq i {
+  width: 0.3rem;
+  height: 100%;
+  border-radius: 0.2rem;
+  background: linear-gradient(180deg, var(--accent-soft), var(--accent));
+  transform-origin: bottom;
+  transform: scaleY(0.2);
+}
+.lm-now__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  line-height: 1.15;
+}
+.lm-now__title {
+  font-weight: 700;
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+.lm-now__sub {
+  font-weight: 600;
+  font-size: var(--t-3xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lm-now.is-idle {
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------------ layout */
+.lm-home__main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, var(--home-w)) minmax(0, 1fr);
+  gap: 2rem;
+}
+.lm-home__left {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-height: 0;
+  will-change: transform;
+}
+.lm-home__hero {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+/* ------------------------------------------------------------------ play card */
+.lm-playcard {
+  position: relative;
+  flex: 1;
+  min-height: 9rem;
+  display: flex;
+  align-items: center;
+  gap: 2.4rem;
+  padding: 1.6rem 2.8rem 1.6rem 2rem;
+  border: 0;
+  border-radius: var(--r-md) 3.4rem var(--r-md) 3.4rem;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--text);
+  background:
+    radial-gradient(42rem 26rem at 6rem 50%, rgba(var(--accent-rgb), 0.3), transparent 62%),
+    radial-gradient(30rem 22rem at 110% -20%, rgba(var(--accent-2-rgb), 0.22), transparent 65%),
+    linear-gradient(135deg, var(--panel-top), var(--panel-bot));
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--accent-rgb), 0.28),
+    var(--rim),
+    var(--depth-2),
+    0 0 3.4rem -1rem rgba(var(--glow-rgb), 0.55);
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 260ms var(--ease-out);
+}
+.lm-playcard.is-down {
+  transform: scale(0.975);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--accent-rgb), 0.85),
+    0 0 4rem rgba(var(--glow-rgb), 0.6);
+}
+.lm-playcard:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+/* stage beams: two soft light shafts from the top right */
+.lm-playcard__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(112deg, transparent 54%, rgba(var(--hi-rgb), 0.07) 54.2%, rgba(var(--hi-rgb), 0.02) 64%, transparent 64.2%),
+    linear-gradient(112deg, transparent 70%, rgba(var(--accent-2-rgb), 0.12) 70.2%, rgba(var(--accent-2-rgb), 0.02) 80%, transparent 80.2%),
+    linear-gradient(180deg, transparent 55%, rgba(var(--shadow-rgb), 0.3));
+}
+.lm-playcard__disc {
+  position: relative;
+  flex: none;
+  width: 8.8rem;
+  height: 8.8rem;
+  display: grid;
+  place-items: center;
+}
+.lm-playcard__disc::before {
+  /* vinyl grooves */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(var(--hi-rgb), 0.07) 0 1px, transparent 1px 0.45rem);
+  box-shadow: inset 0 0 0 1px rgba(var(--hi-rgb), 0.12);
+}
+.lm-playcard__ring {
+  position: absolute;
+  inset: -0.2rem;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--accent-rgb), 0.9);
+  box-shadow:
+    0 0 1.6rem rgba(var(--glow-rgb), 0.6),
+    inset 0 0 1.2rem rgba(var(--glow-rgb), 0.4);
+  opacity: 0.35;
+}
+.lm-playcard__core {
+  position: relative;
+  width: 64%;
+  height: 64%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: radial-gradient(circle at 38% 30%, var(--btn-a), var(--btn-b) 50%, var(--btn-c));
+  box-shadow:
+    0 0 2.2rem rgba(var(--glow-rgb), 0.7),
+    inset 0 -0.3rem 0.8rem rgba(var(--shadow-rgb), 0.25);
+}
+.lm-playcard__core .lm-ico {
+  width: 2.8rem;
+  height: 2.8rem;
+  margin-left: 0.3rem;
+}
+.lm-playcard__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.lm-playcard__title {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: var(--t-3xl);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 2.4rem rgba(var(--glow-rgb), 0.45);
+}
+.lm-playcard__desc {
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.lm-playcard__meta {
+  margin-top: 0.3rem;
+  font-weight: 700;
+  font-size: var(--t-2xs);
+  color: var(--accent-soft);
+}
+
+/* ------------------------------------------------------------------ continue */
+.lm-continue {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.4rem 0.4rem 0.4rem;
+  border-radius: var(--r-md);
+  background: rgba(var(--bg-rgb), 0.5);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--rim);
+}
+.lm-continue__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--tap);
+  padding: 0 0.6rem 0 0;
+  border: 0;
+  border-radius: calc(var(--r-md) - 0.3rem);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 200ms;
+}
+.lm-continue__main.is-down {
+  background: rgba(var(--accent-rgb), 0.1);
+}
+.lm-continue__cover {
+  width: 4.4rem;
+  height: 4.4rem;
+  flex: none;
+  border-radius: calc(var(--r-md) - 0.3rem);
+}
+.lm-continue__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  line-height: 1.2;
+}
+.lm-continue__label {
+  font-weight: 600;
+  font-size: var(--t-3xs);
+  color: var(--muted);
+}
+.lm-continue__title {
+  font-weight: 800;
+  font-size: var(--t-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lm-continue__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: none;
+}
+.lm-continue__rank {
+  font-size: var(--t-md);
+}
+.lm-continue__go {
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ dock */
+.lm-home__menu {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem;
+  padding: 0.5rem;
+  border-radius: var(--r-lg);
+}
+.lm-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0.85rem 1.1rem 0.8rem;
+  border: 0;
+  border-radius: calc(var(--r-lg) - 0.4rem);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 220ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+/* hairlines between cells */
+.lm-tile:not(:nth-child(3n + 1))::before {
+  content: "";
+  position: absolute;
+  left: -0.1rem;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+.lm-tile:nth-child(n + 4)::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: -0.1rem;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+.lm-tile.is-down {
+  transform: scale(0.96);
+  background: rgba(var(--accent-rgb), 0.14);
+}
+@media (hover: hover) {
+  .lm-tile:hover {
+    background: rgba(var(--accent-rgb), 0.08);
+  }
+  .lm-tile:hover .lm-tile__ico {
+    color: var(--on-accent);
+    background: var(--accent);
+    box-shadow: 0 0 1.4rem rgba(var(--glow-rgb), 0.6);
+  }
+}
+.lm-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.lm-tile__ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.32);
+  transition:
+    background 220ms,
+    color 220ms,
+    box-shadow 220ms;
+}
+.lm-tile__ico .lm-ico {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.lm-tile__label {
+  font-weight: 700;
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ idol stage */
+.lm-home__stage {
+  position: relative;
+  min-width: 0;
+  /* she stands on the bottom edge of the screen and may rise into the top bar's empty middle */
+  margin-bottom: calc(-1 * var(--safe-b));
+  margin-right: calc(-0.5 * var(--safe-r));
+  pointer-events: none;
+}
+.lm-home__spot {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 5rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--glow-rgb), 0.38), rgba(var(--accent-rgb), 0.08) 60%, transparent);
+  transform: translateY(45%);
+}
+.lm-home__stage::before {
+  /* soft spotlight cone from above */
+  content: "";
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: -10%;
+  bottom: 0;
+  background: linear-gradient(180deg, rgba(var(--hi-rgb), 0), rgba(var(--accent-rgb), 0.07) 70%, rgba(var(--accent-rgb), 0.12));
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  transition: opacity 600ms;
+}
+.lm-home__stage.has-idol::before {
+  opacity: 1;
+}
+html.lm-lowfx .lm-home__stage::before {
+  display: none;
+}
+.lm-home__idol {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ------------------------------------------------------------------ responsive */
+/* tall screens (tablets 4:3 – 3:2): the extra height goes to the play card */
+@media (max-aspect-ratio: 3/2) {
+  .lm-screen--home {
+    --home-w: calc(100% - 17rem);
+  }
+  .lm-place__region {
+    display: none;
+  }
+}
+/* very wide (≥ 2.15:1): keep the buttons compact and give the stage room */
+@media (min-aspect-ratio: 43/20) {
+  .lm-screen--home {
+    --home-w: min(48rem, calc(100% - 24rem));
+  }
+}

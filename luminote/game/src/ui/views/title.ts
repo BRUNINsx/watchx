@@ -1,6 +1,6 @@
 /** Title: animated LUMINOTE logo reveal; the first tap unlocks audio and starts the menu music. */
 import logoSvg from "../assets/logo.svg?raw";
-import { MENU_SCENE } from "../components/colors";
+import { menuScene } from "../components/colors";
 import { h } from "../components/dom";
 import { haptic, sfx } from "../components/feedback";
 import { anim, dist, EASE, motion } from "../components/motion";
@@ -23,7 +23,7 @@ export class TitleScreen extends BaseScreen {
 
   protected async build(): Promise<void> {
     this.starting = false;
-    this.ctx.renderer.setScene(MENU_SCENE, { fadeMs: 1400 });
+    this.ctx.renderer.setScene(menuScene(this.ctx.renderer), { fadeMs: 1400 });
     this.ctx.renderer.setDim(0, 600);
     this.el.classList.add("lm-vignette");
 

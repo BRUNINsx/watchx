@@ -141,7 +141,7 @@ def build_song(sid):
         else:
             out = PUBLIC / sid / "audio.ogg"
         out.parent.mkdir(parents=True, exist_ok=True)
-        analysis.encode_ogg(wav, out, 5.0, title=meta["title"], artist=ARTIST)
+        analysis.encode_ogg(wav, out, meta.get("ogg_q", 5.0), title=meta["title"], artist=ARTIST)
         tpl, kpos = kick_template(score)
         if is_loop:
             kpos = [p - score.beat_to_sample(score.loop[0]) for p in kpos]

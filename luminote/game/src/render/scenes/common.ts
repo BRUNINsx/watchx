@@ -20,6 +20,10 @@ uniform float uIntensity;
 uniform vec2 uParallax;
 uniform float uFlash;
 uniform float uAlpha;
+/** UI accent colour (0..1 linear-ish sRGB), smoothed by the renderer. */
+uniform vec3 uAccent;
+/** Camera: zoom (>= 1 zooms in), uv offset x, uv offset y (world-tour drift; (1,0,0) otherwise). */
+uniform vec3 uCam;
 
 const float PI = 3.14159265;
 const float TAU = 6.2831853;
@@ -42,12 +46,19 @@ const mat2 ROT = mat2(0.8, 0.6, -0.6, 0.8);
 /** 0..1 pulse right after each beat (0 when no music). */
 float beatPulse(float sharp) { return uBpm > 0.0 ? exp(-fract(uBeat) * sharp) * uIntensity : 0.0; }
 /** Pixel size in aspect space. */
-float px() { return 1.0 / uRes.y; }
+float px() { return 1.0 / (uRes.y * uCam.x); }
 float aa(float d, float w) { return clamp(0.5 - d / w, 0.0, 1.0); }
 float sdBox(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
 float sdSegment(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
 /** Soft additive glow around a point: radius r, falloff k. */
 float glow(float d, float r) { return r * r / (d * d + r * r); }
+const vec3 LUMA = vec3(0.299, 0.587, 0.114);
+/** Accent re-scaled to the luminance of c (keeps brightness, swaps hue/saturation). */
+vec3 accentAt(vec3 c) { float la = max(dot(uAccent, LUMA), 0.06); return uAccent * (dot(c, LUMA) / la); }
+/** Tints c toward the accent by k (0..1) at constant luminance. */
+vec3 tintA(vec3 c, float k) { return mix(c, accentAt(c), k); }
+/** Accent with a minimum brightness (usable as a light colour even for dark accents). */
+vec3 accentLight() { float m = max(max(uAccent.r, uAccent.g), uAccent.b); return uAccent / max(m, 0.2); }
 vec3 dither(vec3 c) { return c + (hash12(gl_FragCoord.xy + fract(uTime * 7.31) * 113.0) - 0.5) / 255.0; }
 /** Sparse twinkling stars on a grid of cell size cs. */
 float stars(vec2 p, float cs, float density, float t) {
@@ -63,12 +74,14 @@ float stars(vec2 p, float cs, float density, float t) {
 `;
 }
 
-/** Shared main(): aspect-space coordinates, scene(), crossfade alpha, dithering. */
+/** Shared main(): camera (zoom/drift), aspect-space coordinates, scene(), crossfade alpha, dithering. */
 export const SCENE_MAIN = `
 void main() {
   float aspect = uRes.x / uRes.y;
-  vec2 p = vec2(vUv.x * aspect, vUv.y);
-  vec3 col = scene(p, vUv);
+  const vec2 CAM_PIVOT = vec2(0.5, 0.4);
+  vec2 uv = (vUv - CAM_PIVOT) / uCam.x + CAM_PIVOT + uCam.yz;
+  vec2 p = vec2(uv.x * aspect, uv.y);
+  vec3 col = scene(p, uv);
   col = dither(max(col, 0.0));
   outColor = vec4(col, uAlpha);
 }

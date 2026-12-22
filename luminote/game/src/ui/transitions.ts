@@ -5,6 +5,7 @@
  * `next.enter()` plays together with the reveal. Only transform/opacity.
  */
 import type { TransitionKind, TransitionLayer } from "../contracts";
+import { currentAccent, hexToRgb, rgbToLch } from "./components/accent";
 import { h } from "./components/dom";
 import { EASE, isReducedMotion, noFlash } from "./components/motion";
 
@@ -63,8 +64,8 @@ export function createTransitionLayer(host: HTMLElement): TransitionLayer {
         return out;
       };
     } else {
-      // particles: diagonal light shards (petals in the sakura theme)
-      const petals = document.documentElement.dataset.theme === "sakura";
+      // particles: diagonal light shards (petals when the menu colour is a sakura pink)
+      const petals = isSakuraAccent();
       const veil = h("div", { class: "lm-tx__veil lm-tx__veil--soft" });
       const shards: HTMLElement[] = [];
       const n = 22;
@@ -109,4 +110,9 @@ export function createTransitionLayer(host: HTMLElement): TransitionLayer {
   }
 
   return { run };
+}
+
+function isSakuraAccent(): boolean {
+  const x = rgbToLch(hexToRgb(currentAccent()));
+  return x.c > 0.08 && (x.h >= 330 || x.h <= 10);
 }
