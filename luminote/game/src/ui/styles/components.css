@@ -486,7 +486,8 @@ html.high-contrast .lm-btn--primary {
 /* ------------------------------------------------------------------ setting rows */
 .lm-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* the label keeps at least its longest word; a wide control (slider + button) shrinks instead of covering it */
+  grid-template-columns: minmax(min-content, 1fr) auto;
   align-items: center;
   gap: 1.6rem;
   padding: 1.1rem 0.2rem;

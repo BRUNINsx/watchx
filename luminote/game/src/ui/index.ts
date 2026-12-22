@@ -10,6 +10,7 @@ import homeCss from "./styles/home.css?inline";
 import playCss from "./styles/play.css?inline";
 import menusCss from "./styles/menus.css?inline";
 import txCss from "./styles/transitions.css?inline";
+import characterCss from "./styles/character.css?inline";
 import { installPressEffects } from "./components/controls";
 import { initFeedback } from "./components/feedback";
 import { easingCss } from "./components/motion";
@@ -58,7 +59,7 @@ export function installUi(): void {
   installed = true;
   const style = document.createElement("style");
   style.id = "luminote-ui";
-  style.textContent = [fontCss(), PROPS, `:root{${easingCss()}}`, baseCss, componentsCss, screensCss, homeCss, playCss, menusCss, txCss].join("\n");
+  style.textContent = [fontCss(), PROPS, `:root{${easingCss()}}`, baseCss, componentsCss, screensCss, homeCss, playCss, menusCss, txCss, characterCss].join("\n");
   document.head.appendChild(style);
   installPressEffects();
   // warm the main faces so the title reveal does not flash fallback fonts

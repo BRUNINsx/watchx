@@ -77,6 +77,24 @@ async function fetchJson(url: string): Promise<unknown> {
   }
 }
 
+/** Network failure (fetch rejected / 5xx), as opposed to "the file is not there" (404, SPA HTML, bad JSON). */
+function isTransient(err: unknown): boolean {
+  if (err instanceof TypeError) return true;
+  return err instanceof Error && /HTTP 5\d\d/.test(err.message);
+}
+
+/** fetchJson with two quick retries on transient errors (slow phone storage / WebView loader hiccups). */
+async function fetchRetry(url: string): Promise<unknown> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fetchJson(url);
+    } catch (err) {
+      if (i >= 2 || !isTransient(err)) throw err;
+      await new Promise((r) => setTimeout(r, 250 * (i + 1)));
+    }
+  }
+}
+
 const difficultyOrder = (d: Difficulty): number => DIFFICULTIES.indexOf(d);
 
 function checkMeta(raw: unknown, folder: string): SongMeta {
@@ -120,6 +138,9 @@ export class HttpSongLibrary implements SongLibrary {
   /** blob: URLs per imported song, reused while its files are unchanged. */
   private readonly userUrls = new Map<string, { stamp: string; updatedAt: number; audioUrl: string; coverUrl: string }>();
   private userLoad: Promise<void> | null = null;
+  private readonly listeners = new Set<() => void>();
+  private done = false;
+  private packRetry = 0;
 
   constructor(
     baseUrl = appBaseUrl(),
@@ -132,14 +153,48 @@ export class HttpSongLibrary implements SongLibrary {
 
   load(): Promise<LoadedSong[]> {
     if (!this.loading) {
-      this.loading = this.doLoad().catch((err: unknown) => {
-        console.error("[luminote] falha ao carregar o catálogo", err);
-        this.loading = null; // allow a retry later
-        return [];
-      });
+      this.loading = this.doLoad().then(
+        (list) => {
+          this.done = true;
+          this.emit();
+          return list;
+        },
+        (err: unknown) => {
+          console.error("[luminote] falha ao carregar o catálogo", err);
+          this.loading = null; // allow a retry later
+          return [];
+        },
+      );
     }
     // always resolve to the current list (imported songs can change after the first load)
     return this.loading.then(() => this.list);
+  }
+
+  /** True once the first load() finished: songs() is the whole library. */
+  get loaded(): boolean {
+    return this.done;
+  }
+
+  /** Listen for changes of songs() (load finished, pack retried, imported songs refreshed). */
+  onChange(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  private emit(): void {
+    for (const fn of [...this.listeners]) {
+      try {
+        fn();
+      } catch (err) {
+        console.warn("[luminote] ouvinte da biblioteca falhou", err);
+      }
+    }
+  }
+
+  private setList(): void {
+    const before = this.list;
+    this.list = [...this.official, ...this.pack, ...this.personal];
+    if (this.done && (before.length !== this.list.length || before.some((s, i) => s !== this.list[i]))) this.emit();
   }
 
   /** The store of imported songs (null when IndexedDB is unavailable). */
@@ -187,7 +242,7 @@ export class HttpSongLibrary implements SongLibrary {
         }, 5000);
       }
       this.personal = out;
-      this.list = [...this.official, ...this.pack, ...this.personal];
+      this.setList();
     };
     const p = (this.userLoad ?? Promise.resolve()).then(run, run);
     this.userLoad = p;
@@ -298,7 +353,7 @@ export class HttpSongLibrary implements SongLibrary {
     );
     this.official = loaded.filter((s): s is LoadedSong => s !== null);
     this.pack = await this.loadPack(new Set(this.official.map((s) => s.meta.id)));
-    this.list = [...this.official, ...this.pack];
+    this.setList();
     await this.refreshUserSongs();
 
     // Pre-parse every official chart (small JSON files) so the library can show computed
@@ -325,8 +380,10 @@ export class HttpSongLibrary implements SongLibrary {
   private async loadPack(taken: ReadonlySet<string>): Promise<LoadedSong[]> {
     let raw: unknown;
     try {
-      raw = await fetchJson(new URL("index.json", this.packBase).href);
-    } catch {
+      raw = await fetchRetry(new URL("index.json", this.packBase).href);
+    } catch (err) {
+      // a network hiccup (not "no pack": 404 / SPA HTML) must not hide the pack for the whole session
+      if (isTransient(err) && this.packRetry < 3) this.schedulePackRetry(taken);
       return [];
     }
     if (!isObject(raw) || raw.format !== "luminote-catalog" || !Array.isArray(raw.songs)) return [];
@@ -335,7 +392,7 @@ export class HttpSongLibrary implements SongLibrary {
       folders.map(async (folder): Promise<LoadedSong | null> => {
         try {
           const baseUrl = new URL(`${encodeURIComponent(folder)}/`, this.packBase).href;
-          const raw = checkMeta(await fetchJson(new URL("song.json", baseUrl).href), folder);
+          const raw = checkMeta(await fetchRetry(new URL("song.json", baseUrl).href), folder);
           if (taken.has(raw.id)) throw new Error(`id "${raw.id}" já existe no catálogo`);
           const meta: SongMeta = { ...raw, category: "personal", license: { ...PERSONAL_LICENSE } };
           meta.charts = [...meta.charts].sort((a, b) => difficultyOrder(a.difficulty) - difficultyOrder(b.difficulty));
@@ -349,6 +406,18 @@ export class HttpSongLibrary implements SongLibrary {
     );
     const seen = new Set<string>();
     return loaded.filter((s): s is LoadedSong => s !== null && !seen.has(s.meta.id) && !!seen.add(s.meta.id));
+  }
+
+  /** Retries the personal pack later (after a transient error) and publishes the songs it brings. */
+  private schedulePackRetry(taken: ReadonlySet<string>): void {
+    const n = ++this.packRetry;
+    setTimeout(() => {
+      void this.loadPack(taken).then((pack) => {
+        if (!pack.length || this.pack.length) return;
+        this.pack = pack;
+        this.setList(); // publishes the change once the first load finished
+      });
+    }, 1500 * n);
   }
 
   private async fetchChart(song: LoadedSong, difficulty: Difficulty): Promise<ParsedChart> {

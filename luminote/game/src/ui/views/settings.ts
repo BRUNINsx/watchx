@@ -142,6 +142,7 @@ export class SettingsScreen extends BaseScreen<{ section?: Section } | undefined
       row(tr("set.useChartSpeed"), tr("set.useChartSpeed.desc"), toggle(s.gameplay.useChartSpeed, (v) => this.set({ gameplay: { useChartSpeed: v } })).el),
       row(tr("set.timingIndicator"), tr("set.timingIndicator.desc"), toggle(s.gameplay.showTimingIndicator, (v) => this.set({ gameplay: { showTimingIndicator: v } })).el),
       row(tr("set.hitsounds"), tr("set.hitsounds.desc"), toggle(s.gameplay.hitsounds, (v) => this.set({ gameplay: { hitsounds: v } })).el),
+      row(tr("set.character"), tr("set.character.desc"), toggle(s.gameplay.showCharacter, (v) => this.set({ gameplay: { showCharacter: v } })).el),
       row(
         tr("set.laneCover"),
         tr("set.laneCover.desc"),

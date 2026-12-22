@@ -420,7 +420,8 @@ html.lm-still .lm-anim-loop {
 }
 .lm-song__pips {
   display: flex;
-  gap: 0.35rem;
+  flex-wrap: wrap; /* 5 difficulties on a narrow list column: a second row, never under the star */
+  gap: 0.3rem 0.35rem;
   margin-top: 0.2rem;
 }
 .lm-pip {
@@ -964,6 +965,12 @@ html.lm-still .lm-anim-loop {
   letter-spacing: 0.02em;
 }
 
+/* narrow 16:9 phones (≈640 px): a slimmer Jogar button leaves the difficulty tabs room for their names */
+@media (max-width: 700px) {
+  .lm-lib__play {
+    min-width: 15.5rem;
+  }
+}
 /* compact difficulty tabs whenever each tab gets < ~9 rem (16:9 screens, phones with large minimum text) */
 @container diffs (max-width: 38rem) {
   .lm-dtab {
@@ -996,6 +1003,16 @@ html.lm-still .lm-anim-loop {
     bottom: 0.55rem;
     left: 0.7rem;
     right: auto;
+  }
+}
+
+/* very narrow tabs (5 difficulties on a phone): names keep their letters, not their tracking */
+@container diffs (max-width: 30rem) {
+  .lm-dtab {
+    padding-inline: 0.45rem;
+  }
+  .lm-dtab .lm-dtab__name {
+    letter-spacing: 0;
   }
 }
 /* phones in landscape (≤ 520 CSS px tall): minimum text sizes are larger in rem here */
@@ -1126,3 +1143,49 @@ html.lm-still .lm-anim-loop {
   overflow: visible;
 }
 
+/* narrow 16:9 phones: the list column is ~18 rem, too narrow for a row of five difficulty pips
+   beside the star. The star moves up beside title + artist and the pips use the full width. */
+@media (max-aspect-ratio: 2/1) and (max-width: 760px) {
+  .lm-song {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 0.8rem;
+    row-gap: 0.2rem;
+    align-items: start;
+  }
+  .lm-song__text {
+    display: contents;
+  }
+  .lm-song__cover {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    align-self: center;
+  }
+  .lm-song__title {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+  .lm-song__artist {
+    grid-column: 2; /* the star's 44 px hit area reaches down beside it */
+    grid-row: 2;
+  }
+  .lm-song__pips {
+    grid-column: 2 / 4;
+    grid-row: 3;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+    margin-top: 0.1rem;
+  }
+  .lm-pip {
+    min-width: 1.8rem;
+    padding: 0 0.25rem;
+  }
+  .lm-song__fav {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+    height: var(--tap); /* full 44 px hit area, without making the title row taller */
+    margin: -0.45rem 0 -1.1rem;
+  }
+}

@@ -17,6 +17,7 @@ import { closeAllOverlays } from "../components/overlay";
 import { HIST_BIN_MS, HIST_RANGE_MS, uiState } from "../components/shared";
 import { tr } from "../strings";
 import { getCustomBackgroundUrl } from "../custom-bg";
+import { BUST_H, IDLE_ART, createBeatrix, type BeatrixHandle } from "../character/beatrix";
 import { BaseScreen } from "./base";
 
 export interface PlayParams {
@@ -65,6 +66,9 @@ export class PlayScreen extends BaseScreen<PlayParams> {
   private judgeAnim: Animation | null = null;
   private comboAnim: Animation | null = null;
   private countAnim: Animation | null = null;
+  /** Optional Beatrix beside the lanes (settings.gameplay.showCharacter); never touches timing. */
+  private bx: BeatrixHandle | null = null;
+  private bxFever = false;
 
   // last written values
   private dispScore = 0;
@@ -91,12 +95,21 @@ export class PlayScreen extends BaseScreen<PlayParams> {
       /* ignore */
     }
 
+    // Beatrix: decoded before the song starts, placed by placeHud() only where the lanes leave room
+    const s0 = ctx.settings.get();
+    const calm = s0.accessibility.reduceMotion || s0.accessibility.highContrast || s0.performance.reduceEffects || s0.visuals.animationIntensity <= 0.02;
+    if (s0.gameplay.showCharacter && !calm) {
+      this.bx = createBeatrix({ frame: "bust", poses: ["idle", "fever", "miss"], cls: "lm-play__bx is-off" });
+      this.el.append(this.bx.el);
+    }
+
     try {
       if (!ctx.library.songs().length) await ctx.library.load();
       const song = ctx.library.byId(this.params.songId);
       if (!song) throw new Error(`música "${this.params.songId}" não encontrada`);
 
-      this.chart = await ctx.library.loadChart(song, this.params.difficulty);
+      const [chart] = await Promise.all([ctx.library.loadChart(song, this.params.difficulty), this.bx?.ready]);
+      this.chart = chart;
       this.buildHud(song, this.chart);
       this.createController(song, this.chart);
     } catch (err) {
@@ -106,6 +119,7 @@ export class PlayScreen extends BaseScreen<PlayParams> {
   }
 
   private resetState(): void {
+    this.bxFever = false;
     this.started = this.finished = this.pausedUi = this.counting = false;
     this.introHidden = false;
     this.dispScore = 0;
@@ -355,6 +369,7 @@ export class PlayScreen extends BaseScreen<PlayParams> {
       if (show !== !this.comboWrap.classList.contains("is-hidden")) this.comboWrap.classList.toggle("is-hidden", !show);
       if (show && sc.combo > prev && this.comboAnim && motion() > 0) restart(this.comboAnim);
       if (show && sc.combo % 100 === 0 && sc.combo > prev) this.milestone();
+      if (this.bx) this.beatrixCombo(sc.combo, prev);
     }
     const pq = Math.round(f.progress * 400);
     if (pq !== this.lastProgress) {
@@ -384,6 +399,41 @@ export class PlayScreen extends BaseScreen<PlayParams> {
     this.hud.style.setProperty("--combo-y", `${Math.round(hy * 0.4)}px`);
     this.hud.style.setProperty("--judge-y", `${Math.round(hy * 0.66)}px`);
     if (valid) this.hud.style.setProperty("--lanes-w", `${l!.width}px`);
+    if (this.bx) this.placeBeatrix(valid ? l!.left : W / 2, W, H);
+  }
+
+  /**
+   * Beatrix stands in the free strip left of the lanes, under the song card. Runs only when
+   * the lane layout changes (one layout read). Hidden when the strip is too narrow (e.g. 6 lanes
+   * on a narrow phone): she must never reach the lanes, notes, hit line, judgement or HUD.
+   */
+  private placeBeatrix(laneLeft: number, _W: number, H: number): void {
+    const bx = this.bx!;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
+    const card = this.hud.querySelector(".lm-hud__song")?.getBoundingClientRect();
+    const left = card ? card.left : 2.8 * rem;
+    const top = (card ? card.bottom : H * 0.28) + 0.8 * rem;
+    // the lanes flare a little below the hit line, and hit bursts spill past the edge lane
+    const right = laneLeft - 0.04 * H - 1.4 * rem;
+    const aspect = IDLE_ART.w / BUST_H;
+    const height = Math.floor(Math.min(H - top, (right - left) / aspect, H * 0.6));
+    // big enough to read as a character (and not a smudge), small enough to stay in the strip
+    const ok = right - left >= 100 && height >= 120;
+    bx.el.classList.toggle("is-off", !ok);
+    if (!ok) return;
+    bx.el.style.left = `${Math.round(left)}px`;
+    bx.el.style.height = `${height}px`;
+  }
+
+  /** Idle normally, FEVER from combo 50, MISS for 0.8 s when a combo of 10+ breaks. */
+  private beatrixCombo(combo: number, prev: number): void {
+    const bx = this.bx!;
+    const fever = combo >= 50;
+    if (fever !== this.bxFever) {
+      this.bxFever = fever;
+      bx.setBase(fever ? "fever" : "idle");
+    }
+    if (combo < prev && prev >= 10) bx.pose("miss", 800);
   }
 
   private hideIntro(): void {
@@ -493,6 +543,9 @@ export class PlayScreen extends BaseScreen<PlayParams> {
     this.lastScoreInt = this.lastAcc = this.lastCombo = this.lastProgress = -1;
     this.introHidden = false;
     this.finished = false;
+    this.bxFever = false;
+    this.bx?.setBase("idle");
+    this.bx?.pose("idle");
     void anim(this.intro, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: "both" });
     await this.ctrl.restart();
   }
@@ -581,6 +634,8 @@ export class PlayScreen extends BaseScreen<PlayParams> {
       /* ignore */
     }
     this.judgeAnim = this.comboAnim = this.countAnim = null;
+    this.bx?.destroy();
+    this.bx = null;
 
     this.chart = null;
   }

@@ -16,6 +16,7 @@ import { allowFlash, anim, dist, EASE, isReducedMotion } from "../components/mot
 import { toast } from "../components/overlay";
 import { HIST_BIN_MS, HIST_RANGE_MS, uiState, type HitStatsSnapshot } from "../components/shared";
 import { tr } from "../strings";
+import { BEATRIX, createBeatrix, type BeatrixHandle, type BeatrixPose } from "../character/beatrix";
 import { BaseScreen } from "./base";
 
 const J_COLOR: Record<Judgement, string> = {
@@ -41,6 +42,8 @@ export class ResultsScreen extends BaseScreen {
   private histCanvas!: HTMLCanvasElement;
   private stats: HitStatsSnapshot | null = null;
   private rafRoll = 0;
+  /** Beatrix reacting to the result (behind the rank, enters with the rank slam). */
+  private bx: BeatrixHandle | null = null;
 
   protected build(): void {
     const ctx = this.ctx;
@@ -76,12 +79,19 @@ export class ResultsScreen extends BaseScreen {
       r.allPerfect ? fcBadge("ap", true) : r.fullCombo ? fcBadge("fc", true) : null,
       r.autoplay ? h("span", { class: "lm-res__auto" }, icon("robot"), tr("play.autoplay")) : null,
     );
+    const pose: BeatrixPose = r.allPerfect || r.fullCombo ? "victory" : r.rank === "D" || r.rank === "C" ? "miss" : "ready";
+    this.bx = createBeatrix({ frame: "solo", poses: [pose], cls: "lm-res__bx" });
+    this.bx.el.style.opacity = "0";
+    // same eye line for every pose (VICTORY's raised keytar would otherwise push her face down)
+    const eye = BEATRIX[pose].eye[1] / BEATRIX[pose].h;
+    if (eye > 0.19) this.bx.el.style.top = `${(-(eye - 0.19) * 100).toFixed(2)}%`;
     this.stage = h(
       "section",
-      { class: `lm-res__stage lm-res__stage--${r.rank.toLowerCase()}` },
+      { class: `lm-res__stage lm-res__stage--${r.rank.toLowerCase()} has-bx` },
       h("span", { class: "lm-res__halo", "aria-hidden": "true" }),
       this.rays,
-      h("span", { class: "lm-micro lm-res__ranklabel" }, tr("res.rank")),
+      // visually hidden while Beatrix stands there (kept for screen readers)
+      h("span", { class: "lm-micro lm-res__ranklabel", "data-lm-ignore": "" }, tr("res.rank")),
       this.rankEl,
       this.starsEl,
       this.badgesEl,
@@ -169,7 +179,12 @@ export class ResultsScreen extends BaseScreen {
       h("div", { class: "lm-res__grid" }, h("div", { class: "lm-res__col" }, scoreBlock, statsRow, barsEl), timing),
     );
 
-    this.el.append(this.stage, h("div", { class: "lm-res__main" }, panel, actions), h("div", { class: "lm-res__skip lm-micro" }, tr("res.skip")));
+    this.el.append(
+      h("div", { class: "lm-res__bxwrap", "aria-hidden": "true", "data-lm-ignore": "" }, this.bx.el),
+      this.stage,
+      h("div", { class: "lm-res__main" }, panel, actions),
+      h("div", { class: "lm-res__skip lm-micro" }, tr("res.skip")),
+    );
     this.listen(this.el, "pointerdown", (e) => {
       if ((e.target as Element).closest("button")) return;
       this.skip = true;
@@ -378,6 +393,17 @@ export class ResultsScreen extends BaseScreen {
       }).then(() => flash.remove());
     }
     void anim(this.rays, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1)" }], { duration: 900, delay: 300, easing: EASE.out, fill: "both" });
+    if (this.bx) {
+      const bxEl = this.bx.el;
+      bxEl.style.opacity = "";
+      void anim(bxEl, [{ opacity: 0, transform: `translate3d(0,${6 * d}%,0) scale(${1 - 0.05 * d})` }, { opacity: 1, transform: "none" }], {
+        duration: 560,
+        delay: 180,
+        easing: EASE.out,
+        fill: "backwards",
+        essential: true,
+      });
+    }
     // stars pop one by one
     this.starsEl.style.opacity = "";
     Array.from(this.starsEl.children).forEach((s, i) => {
@@ -397,6 +423,8 @@ export class ResultsScreen extends BaseScreen {
 
   protected override teardown(): void {
     cancelAnimationFrame(this.rafRoll);
+    this.bx?.destroy();
+    this.bx = null;
     this.bars = [];
     this.r = null;
   }

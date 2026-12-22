@@ -72,6 +72,7 @@ export function defaultSettings(): Settings {
       hitsounds: true,
       showTimingIndicator: true,
       laneCover: 0,
+      showCharacter: true,
     },
     visuals: {
       shapes: { tap: "circle", alt: "square", small: "circle", big: "circle", hold: "bar" },
@@ -183,6 +184,7 @@ export function sanitizeSettings(raw: unknown): Settings {
       hitsounds: bool(g.hitsounds, d.gameplay.hitsounds),
       showTimingIndicator: bool(g.showTimingIndicator, d.gameplay.showTimingIndicator),
       laneCover: num(g.laneCover, d.gameplay.laneCover, 0, 0.5, 0.01),
+      showCharacter: bool(g.showCharacter, d.gameplay.showCharacter),
     },
     visuals: {
       shapes: outShapes,

@@ -6,6 +6,7 @@ import { cover, h } from "../components/dom";
 import { icon, type IconName } from "../components/icons";
 import { openModal } from "../components/overlay";
 import { tr } from "../strings";
+import { BEATRIX } from "../character/beatrix";
 import { BaseScreen } from "./base";
 
 const FONTS = [
@@ -61,6 +62,25 @@ export class CreditsScreen extends BaseScreen {
       }),
     );
 
+    // the menu character: the player's own art
+    const portrait = h("img", { class: "lm-cred__bxart", src: BEATRIX.ready.url, alt: "", decoding: "async", draggable: "false" });
+    const character = block(
+      "sparkle",
+      tr("cred.character"),
+      h(
+        "div",
+        { class: "lm-cred__song lm-cred__char" },
+        h("span", { class: "lm-cred__bx", "aria-hidden": "true" }, portrait),
+        h(
+          "div",
+          { class: "lm-cred__songtext" },
+          h("strong", null, tr("cred.character.name")),
+          h("span", null, tr("cred.character.art")),
+          h("span", { class: "lm-cred__terms" }, tr("cred.character.desc")),
+        ),
+      ),
+    );
+
     const fonts = block(
       "font",
       tr("cred.fonts"),
@@ -76,7 +96,7 @@ export class CreditsScreen extends BaseScreen {
 
     const tech = block("code", tr("cred.tech"), h("p", { class: "lm-cred__p" }, tr("cred.tech.list")), h("p", { class: "lm-cred__p lm-muted" }, tr("cred.team.list")));
 
-    this.el.append(this.topbar("cred.title", "cred.jp"), h("main", { class: "lm-cred" }, hero, h("div", { class: "lm-cred__cols lm-scroll", "data-in": "right" }, music, fonts, tech)));
+    this.el.append(this.topbar("cred.title", "cred.jp"), h("main", { class: "lm-cred" }, hero, h("div", { class: "lm-cred__cols lm-scroll", "data-in": "right" }, character, music, fonts, tech)));
   }
 
   private async showLicense(name: string, file: string): Promise<void> {

@@ -57,6 +57,10 @@ export class HomeScreen extends BaseScreen {
   private lastPx = 9;
   private gyroBase: { b: number; g: number } | null = null;
   private eqT = 0;
+  private hero: HTMLElement | null = null;
+  private meta: HTMLElement | null = null;
+  private cont: HTMLElement | null = null;
+  private offLibrary: (() => void) | null = null;
 
   protected async build(): Promise<void> {
     const ctx = this.ctx;
@@ -69,11 +73,15 @@ export class HomeScreen extends BaseScreen {
     }
     void ensureMenuMusic(ctx);
     this.el.classList.add("lm-vignette");
+    this.el.classList.remove("has-continue");
     this.gyroBase = null;
     this.caption = "";
 
-    const songs = await ctx.library.load().catch(() => [] as LoadedSong[]);
-    const history = safe(() => ctx.records.history(1), [] as PlayResult[]);
+    // The library normally finished behind the boot splash; if it is still loading
+    // (slow storage), show the menu after a short wait and fill in the count / last
+    // song as soon as it lands (onLibrary), so the menu never keeps a stale number.
+    const loading = ctx.library.load().catch(() => [] as LoadedSong[]);
+    await Promise.race([loading, new Promise((r) => setTimeout(r, 2500))]);
 
     // --- top bar: brand · location caption · now playing
     this.eqBars = [0, 1, 2, 3].map(() => h("i"));
@@ -112,7 +120,7 @@ export class HomeScreen extends BaseScreen {
         { class: "lm-playcard__text" },
         h("span", { class: "lm-playcard__title" }, tr("home.play")),
         h("span", { class: "lm-playcard__desc" }, tr("home.play.desc")),
-        h("span", { class: "lm-playcard__meta" }, songs.length === 1 ? tr("home.play.meta1") : tr("home.play.meta", { songs: songs.length })),
+        (this.meta = h("span", { class: "lm-playcard__meta" })),
       ),
     );
     play.addEventListener("click", () => {
@@ -121,50 +129,6 @@ export class HomeScreen extends BaseScreen {
       void this.go("library", undefined, "zoom");
     });
     this.hover(play);
-
-    // --- continue (last played)
-    const last = history[0];
-    const lastSong = last ? ctx.library.byId(last.songId) : undefined;
-    let cont: HTMLElement | null = null;
-    if (last && lastSong) {
-      const rec = safe(() => ctx.records.get(last.songId, last.difficulty), undefined);
-      const main = h(
-        "button",
-        { type: "button", class: "lm-continue__main lm-press lm-noripple" },
-        cover(lastSong.coverUrl, "lm-continue__cover"),
-        h(
-          "span",
-          { class: "lm-continue__text" },
-          h("span", { class: "lm-continue__label" }, tr("home.continue")),
-          h("span", { class: "lm-continue__title" }, lastSong.meta.title),
-        ),
-        h("span", { class: "lm-continue__meta" }, diffBadge(last.difficulty, lastSong.meta.charts.find((c) => c.difficulty === last.difficulty)?.level), rec ? rankLetter(rec.bestRank, "lm-continue__rank") : null),
-      );
-      main.addEventListener("click", () => {
-        feedback("tap");
-        this.react("select");
-        uiState.librarySong = last.songId;
-        this.ctx.session.selectedSongId = last.songId;
-        this.ctx.session.selectedDifficulty = last.difficulty;
-        void this.go("library", { songId: last.songId }, "slide-left");
-      });
-      cont = h(
-        "div",
-        { class: "lm-continue" },
-        main,
-        button({
-          icon: "restart",
-          title: tr("home.quickPlay"),
-          variant: "glass",
-          cls: "lm-btn--icon lm-continue__go",
-          sound: "start",
-          onClick: () => {
-            this.react("select");
-            void this.go("play", { songId: last.songId, difficulty: last.difficulty, autoplay: false }, "zoom");
-          },
-        }),
-      );
-    }
 
     // --- dock with the six destinations
     const dock = h(
@@ -187,15 +151,32 @@ export class HomeScreen extends BaseScreen {
       }),
     );
 
-    this.left = h("div", { class: "lm-home__left" }, h("div", { class: `lm-home__hero ${cont ? "has-continue" : ""}` }, play, cont), dock);
+    this.hero = h("div", { class: "lm-home__hero" }, play);
+    this.left = h("div", { class: "lm-home__left" }, this.hero, dock);
+    this.onLibrary();
+    this.offLibrary = ctx.library.onChange?.(() => this.onLibrary()) ?? null;
+    void loading.then(() => this.onLibrary());
 
     // --- the idol's stage (right)
     this.stage = h("div", { class: "lm-home__stage", "aria-hidden": "true" }, h("span", { class: "lm-home__halo", "data-lm-ignore": "" }), h("span", { class: "lm-home__spot", "data-lm-ignore": "" }));
     this.idol = createIdolSafe("home");
     if (this.idol) {
-      this.idol.el.classList.add("lm-home__idol");
-      this.stage.appendChild(this.idol.el);
+      const idol = this.idol;
+      idol.el.classList.add("lm-home__idol");
+      this.stage.appendChild(idol.el);
       this.stage.classList.add("has-idol");
+      // tap her: wink + peace sign (READY pose) for a moment
+      idol.el.style.pointerEvents = "auto";
+      idol.el.style.cursor = "pointer";
+      idol.el.addEventListener("click", () => {
+        feedback("tap");
+        try {
+          idol.pose?.("ready", 1500);
+        } catch {
+          /* ignore */
+        }
+        this.react("select");
+      });
     }
 
     this.el.append(top, h("main", { class: "lm-home__main" }, this.left, this.stage));
@@ -214,6 +195,66 @@ export class HomeScreen extends BaseScreen {
       this.tx = clamp((e.beta - this.gyroBase.b) / 18, -1, 1);
       this.ty = clamp(-(e.gamma - this.gyroBase.g) / 18, -1, 1);
     });
+  }
+
+  /** Song count + "Continuar" row from the current library (called again whenever it changes). */
+  private onLibrary(): void {
+    if (!this.alive || !this.meta || !this.hero) return;
+    const lib = this.ctx.library;
+    const n = lib.songs().length;
+    setText(this.meta, n === 0 && !lib.loaded ? tr("ui.loading") : n === 1 ? tr("home.play.meta1") : tr("home.play.meta", { songs: n }));
+    if (!this.cont) {
+      this.cont = this.buildContinue();
+      if (this.cont) {
+        this.hero.append(this.cont);
+        this.el.classList.add("has-continue");
+      }
+    }
+  }
+
+  /** The last played song (cover, title, difficulty, rank) + "Jogar de novo"; null without one. */
+  private buildContinue(): HTMLElement | null {
+    const ctx = this.ctx;
+    const last = safe(() => ctx.records.history(1), [] as PlayResult[])[0];
+    const lastSong = last ? ctx.library.byId(last.songId) : undefined;
+    if (!last || !lastSong) return null;
+    const rec = safe(() => ctx.records.get(last.songId, last.difficulty), undefined);
+    const main = h(
+      "button",
+      { type: "button", class: "lm-continue__main lm-press lm-noripple" },
+      cover(lastSong.coverUrl, "lm-continue__cover"),
+      h(
+        "span",
+        { class: "lm-continue__text" },
+        h("span", { class: "lm-continue__label" }, tr("home.continue")),
+        h("span", { class: "lm-continue__title" }, lastSong.meta.title),
+      ),
+      h("span", { class: "lm-continue__meta" }, diffBadge(last.difficulty, lastSong.meta.charts.find((c) => c.difficulty === last.difficulty)?.level), rec ? rankLetter(rec.bestRank, "lm-continue__rank") : null),
+    );
+    main.addEventListener("click", () => {
+      feedback("tap");
+      this.react("select");
+      uiState.librarySong = last.songId;
+      this.ctx.session.selectedSongId = last.songId;
+      this.ctx.session.selectedDifficulty = last.difficulty;
+      void this.go("library", { songId: last.songId }, "slide-left");
+    });
+    return h(
+      "div",
+      { class: "lm-continue" },
+      main,
+      button({
+        icon: "restart",
+        title: tr("home.quickPlay"),
+        variant: "glass",
+        cls: "lm-btn--icon lm-continue__go",
+        sound: "start",
+        onClick: () => {
+          this.react("select");
+          void this.go("play", { songId: last.songId, difficulty: last.difficulty, autoplay: false }, "zoom");
+        },
+      }),
+    );
   }
 
   /** One orchestrated entrance: the dock rises in sequence while the idol steps in from the right. */
@@ -331,6 +372,9 @@ export class HomeScreen extends BaseScreen {
   }
 
   protected override teardown(): void {
+    this.offLibrary?.();
+    this.offLibrary = null;
+    this.hero = this.meta = this.cont = null;
     try {
       this.idol?.destroy();
     } catch {

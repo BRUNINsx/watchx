@@ -57,6 +57,8 @@ export interface Settings {
     showTimingIndicator: boolean;
     /** Lane cover (0..0.5 of playfield height hidden from the top). */
     laneCover: number;
+    /** Small Beatrix beside the lanes (only where there is free space; off with reduced motion/effects). */
+    showCharacter: boolean;
   };
   visuals: {
     shapes: Record<NoteType, NoteShape>;
@@ -150,6 +152,10 @@ export interface SongLibrary {
   songs(): LoadedSong[];
   byId(id: string): LoadedSong | undefined;
   loadChart(song: LoadedSong, difficulty: Difficulty): Promise<ParsedChart>;
+  /** True once load() finished (the list is complete: catalog + personal pack + imported songs). */
+  readonly loaded?: boolean;
+  /** Called whenever songs() changes (load finished, pack retried, imported songs refreshed). Returns an unsubscribe. */
+  onChange?(fn: () => void): () => void;
 }
 
 // ===========================================================================

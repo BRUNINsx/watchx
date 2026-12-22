@@ -4,7 +4,10 @@
  * automatic overflow/overlap/target detector (e2e/detect.mjs) + screenshots.
  *
  *   node e2e/layout.mjs [--url=…] [--sizes=780x360,915x412] [--only=library,results] [--shots] [--targets]
+ *                       [--no-home-sweep] [--home-sizes=640x360,800x369]
  *
+ * The home sweep (also in --quick) checks the main menu with and without the "Continuar"
+ * row at every phone/tablet viewport, plus the gameplay Beatrix beside the lanes.
  * Output: e2e/out/layout/<viewport>/<state>.jpg and e2e/out/layout-report.json.
  * Exit code 1 if any truncated/clipped/offscreen/overlap issue is found
  * (touch-target issues are reported separately; --strict-targets makes them fail too).
@@ -55,7 +58,7 @@ function testWav(file) {
   return file;
 }
 
-const ACCEPTED = ["span.lm-song__artist"];
+const ACCEPTED = ["span.lm-song__artist", "span.lm-song__alt"]; // the alt title lives inside the artist line
 const SETTINGS = ["gameplay", "audio", "calibration", "performance", "haptics", "accessibility"];
 const CUSTOM = ["notes", "colors", "effects", "scene", "ui"];
 
@@ -80,6 +83,43 @@ function fakeResult(over = {}) {
     playedAt: Date.now(),
     ...over,
   };
+}
+
+/** A finished play of a known song, so the home shows its "Continuar" row. */
+async function seedLastPlayed(page) {
+  await page.evaluate((r) => window.__luminote.records.submit({ ...r, playedAt: Date.now() }), fakeResult({ songId: "yozakura-signal", difficulty: "normal", lanes: 4, score: 912345, accuracy: 93.2, rank: "A", stars: 2, fullCombo: false, allPerfect: false, total: 275, maxCombo: 200, counts: { perfect: 220, great: 40, good: 8, bad: 3, miss: 4 } }));
+}
+
+/**
+ * Gameplay Beatrix (optional side figure): when shown she must stay left of the lanes
+ * (incl. their flare and hit bursts) and clear of the HUD. Adds a hard issue otherwise.
+ */
+async function checkBeatrix(page, tag, states, state) {
+  const r = await page.evaluate(() => {
+    const bx = document.querySelector(".lm-play__bx");
+    if (!bx || bx.classList.contains("is-off") || getComputedStyle(bx).display === "none") return { shown: false };
+    const b = bx.getBoundingClientRect();
+    const lay = window.__luminote.ctx.renderer.laneLayout();
+    const hits = [];
+    for (const sel of [".lm-hud__song", ".lm-hud__score", ".lm-hud__pause", ".lm-hud__judge", ".lm-hud__combo", ".lm-play__intro"]) {
+      for (const e of document.querySelectorAll(sel)) {
+        const q = e.getBoundingClientRect();
+        if (q.width < 1 || q.height < 1) continue;
+        if (Math.min(b.right, q.right) - Math.max(b.left, q.left) > 1 && Math.min(b.bottom, q.bottom) - Math.max(b.top, q.top) > 1) hits.push(sel);
+      }
+    }
+    return { shown: true, box: [b.left, b.top, b.right, b.bottom].map(Math.round), lanesLeft: Math.round(lay.left), gap: Math.round(lay.left - b.right), hits };
+  });
+  if (!r.shown) {
+    console.log(`${tag.padEnd(36)} beatrix: oculta (sem espaço livre)`);
+    return;
+  }
+  const bad = r.gap < 12 || r.hits.length > 0;
+  console.log(`${tag.padEnd(36)} beatrix: ${bad ? "SOBREPÕE" : "ok"} box=${r.box.join(",")} faixas@${r.lanesLeft} folga=${r.gap}px${r.hits.length ? " × " + r.hits.join(" ") : ""}`);
+  if (bad) {
+    states[state]?.issues.push({ type: "overlap", a: "beatrix", b: r.hits.join(" ") || "faixas", box: r.box });
+    hardFails++;
+  }
 }
 
 const browser = await launch();
@@ -136,6 +176,14 @@ for (const vp of vps) {
     }
     await go(page, "home", undefined, "fade", 1200);
     await check("home");
+    if (want("home")) {
+      // with a last played song: the "Continuar" row must never sit under the menu grid
+      await seedLastPlayed(page);
+      await go(page, "records", undefined, "fade", 300);
+      await go(page, "home", undefined, "fade", 1200);
+      await check("home-continue");
+      await page.evaluate(() => window.__luminote.records.clearAll?.());
+    }
 
     // ----------------------------------------------------------- library: each song × each difficulty
     if (want("library")) {
@@ -185,6 +233,7 @@ for (const vp of vps) {
           return c && c.clock.nowMs() > c.chart.firstNoteMs + 1500;
         }, null, { timeout: 30000 });
         await check(`play-hud-${diff}`);
+        await checkBeatrix(page, `${vp.name} play-hud-${diff}`, states, `play-hud-${diff}`);
         await page.evaluate(() => window.dispatchEvent(new CustomEvent("luminote:pause-request")));
         await sleep(600);
         await check(`play-pause-${diff}`, { scope: ".lm-pause" });
@@ -349,6 +398,51 @@ for (const vp of vps) {
   }
   allErrors.push(...errors);
   await ctx.close();
+}
+// ----------------------------------------------------------- home sweep (fast, every phone size)
+if (!flag("no-home-sweep") && want("home")) {
+  const HOME_SIZES = arg("home-sizes", "640x360,732x412,800x369,844x390,915x412,960x432,1024x768,1280x800").split(",");
+  const sweep = {};
+  report.homeSweep = sweep;
+  for (const vp of VIEWPORTS.filter((v) => HOME_SIZES.includes(v.name))) {
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: vp.mobile, hasTouch: vp.mobile, locale: "pt-BR" });
+    const page = await ctx.newPage();
+    const { errors } = collectErrors(page, `${vp.name} `);
+    const dir = join(outDir, "layout", "home-sweep");
+    mkdirSync(dir, { recursive: true });
+    try {
+      await bootToHome(page, url);
+      await page.evaluate(() => window.__luminote.records.clearAll?.());
+      for (const state of ["home", "home-continue"]) {
+        if (state === "home-continue") await seedLastPlayed(page);
+        await go(page, "records", undefined, "fade", 300);
+        await go(page, "home", undefined, "fade", 1300);
+        const issues = await page.evaluate(detectLayout, {});
+        const minor = (i) => (i.type === "truncated" || i.type === "clipped" || i.type === "offscreen") && i.vis >= 0.9;
+        const hard = issues.filter((i) => i.type !== "target" && !minor(i));
+        const tg = issues.filter((i) => i.type === "target");
+        // the count must be the whole library (official + pack + imported), never a stale number
+        const count = await page.evaluate(() => {
+          const t = document.querySelector(".lm-playcard__meta")?.textContent ?? "";
+          return { text: t, n: window.__luminote.ctx.library.songs().length };
+        });
+        if (!count.text.includes(String(count.n))) hard.push({ type: "stale-count", el: count.text, want: count.n });
+        if (state === "home-continue" && !(await page.locator(".lm-continue").count())) hard.push({ type: "missing", el: ".lm-continue" });
+        sweep[`${vp.name}/${state}`] = { issues: hard, targets: tg };
+        hardFails += hard.length;
+        targetFails += tg.length;
+        if (shots) await page.screenshot({ path: join(dir, `${vp.name}-${state}.jpg`), type: "jpeg", quality: 72 });
+        const brief = hard.map((i) => `${i.type}:${i.el ?? i.a + " × " + i.b}${i.vis !== undefined ? ` (${i.vis})` : ""}`);
+        console.log(`${vp.name} ${("sweep " + state).padEnd(28)} ${hard.length ? "ISSUES " + hard.length : "ok"}${tg.length ? `  targets<44: ${tg.length}` : ""}${brief.length ? "\n    " + brief.slice(0, 8).join("\n    ") : ""}`);
+      }
+    } catch (e) {
+      console.log(`${vp.name} FALHA na varredura da home: ${e.message.split("\n")[0]}`);
+      sweep[`${vp.name}/error`] = e.message;
+      hardFails++;
+    }
+    allErrors.push(...errors);
+    await ctx.close();
+  }
 }
 await browser.close();
 

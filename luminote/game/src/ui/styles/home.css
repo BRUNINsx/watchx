@@ -314,9 +314,13 @@
 .lm-continue__title {
   font-weight: 800;
   font-size: var(--t-xs);
-  white-space: nowrap;
+  line-height: 1.15;
+  /* long titles get a second line before an ellipsis (the row is 4.4rem tall) */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .lm-continue__meta {
   display: flex;
@@ -485,6 +489,71 @@ html.lm-lowfx .lm-home__stage::before {
   width: 120%;
   height: 100%;
   background: radial-gradient(50% 55% at 55% 62%, rgba(var(--shadow-rgb), 0.55), rgba(var(--shadow-rgb), 0.25) 55%, transparent 75%);
+}
+
+/* ------------------------------------------------------------------ compact dock
+   With the "Continuar" row, the left column needs ~5rem more than a landscape
+   phone has (the composition is 36rem tall at any width ≥ 16:9): the dock folds
+   into two slim rows — icon beside the label, one tap high — so the play card
+   stays the hero and the last song is never covered. Tall screens (≤ 3:2:
+   tablets) have the room and keep the roomy tiles. */
+@media (min-aspect-ratio: 3/2) {
+  .lm-screen--home.has-continue .lm-home__left {
+    gap: 0.9rem;
+  }
+  .lm-screen--home.has-continue .lm-home__menu {
+    padding: 0.35rem 0.45rem;
+    gap: 0.2rem 0.3rem;
+  }
+  .lm-screen--home.has-continue .lm-tile {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0.2rem 0.6rem 0.2rem 0.55rem;
+  }
+  .lm-screen--home.has-continue .lm-tile__ico {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  .lm-screen--home.has-continue .lm-tile__ico .lm-ico {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+  .lm-screen--home.has-continue .lm-tile__label {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.12;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+  .lm-screen--home.has-continue .lm-playcard {
+    min-height: 7.4rem;
+    gap: 2rem;
+    padding-block: 0.9rem;
+  }
+  .lm-screen--home.has-continue .lm-playcard__disc {
+    width: 7.4rem;
+    height: 7.4rem;
+  }
+  .lm-screen--home.has-continue .lm-playcard__core .lm-ico {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+}
+/* narrow 16:9 phones (≈640 px wide): tighter tiles so "Personalização" fits one line */
+@media (min-aspect-ratio: 3/2) and (max-width: 700px) {
+  .lm-screen--home.has-continue .lm-tile {
+    gap: 0.5rem;
+    padding-inline: 0.4rem 0.3rem;
+  }
+  .lm-screen--home.has-continue .lm-tile__ico {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+  .lm-screen--home.has-continue .lm-tile__label {
+    letter-spacing: -0.01em;
+  }
 }
 
 /* ------------------------------------------------------------------ responsive */

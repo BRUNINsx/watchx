@@ -1404,6 +1404,33 @@ html.lm-still .lm-pnote {
   height: 5rem;
   flex: none;
 }
+/* Beatrix portrait: head-and-shoulders crop of the READY pose in an accent-lit frame */
+.lm-cred__char {
+  align-items: center;
+}
+.lm-cred__bx {
+  position: relative;
+  width: 6.4rem;
+  height: 6.4rem;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--r-md, 1rem);
+  background:
+    radial-gradient(90% 80% at 50% 30%, rgba(var(--glow-rgb), 0.45), transparent 70%),
+    linear-gradient(160deg, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-2-rgb), 0.22));
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--accent-rgb), 0.45),
+    0 0 1.2rem rgba(var(--glow-rgb), 0.25);
+}
+.lm-cred__bxart {
+  position: absolute;
+  /* READY art 665×855, face around (303,150): show the head, the wink and the peace sign */
+  width: 210%;
+  left: -38%;
+  top: -6%;
+  max-width: none;
+  pointer-events: none;
+}
 .lm-cred__songtext {
   display: flex;
   flex-direction: column;

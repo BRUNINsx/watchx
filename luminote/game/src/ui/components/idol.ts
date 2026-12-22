@@ -7,12 +7,15 @@
 import { currentAccent, onAccent } from "./accent";
 
 export type IdolReaction = "hover" | "select" | "back" | "celebrate";
+export type IdolPose = "idle" | "ready" | "fever" | "miss" | "victory";
 
 export interface IdolHandle {
   el: HTMLElement;
   setBeat(beatPhase01: number, bpm: number): void;
   react(kind: IdolReaction): void;
   setAccent(hex: string): void;
+  /** Switch to a pose for `holdMs` (Beatrix keytar idol; no-op otherwise). */
+  pose?(name: IdolPose, holdMs?: number): void;
   destroy(): void;
 }
 
@@ -49,6 +52,7 @@ export function createIdolSafe(size: "home" | "title"): IdolHandle | null {
       setBeat: (p, bpm) => idol.setBeat(p, bpm),
       react: (k) => idol.react(k),
       setAccent: (hex) => idol.setAccent(hex),
+      pose: (name, ms) => idol.pose?.(name, ms),
       destroy: () => {
         off();
         idol.destroy();

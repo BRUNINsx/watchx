@@ -582,6 +582,50 @@ html.lm-lowfx .lm-res__rays {
   animation: none;
   opacity: 0.6;
 }
+/* Beatrix behind the rank: head above the letter, body melting out before the stars */
+.lm-res__bxwrap {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  position: relative;
+  z-index: 0;
+  margin-top: calc(-1 * var(--safe-t, 1.6rem));
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 0;
+  pointer-events: none;
+}
+.lm-bx.lm-res__bx {
+  height: 100%;
+  flex: none;
+  font-size: max(9px, 1rem);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 30%, rgba(0, 0, 0, 0.4) 48%, transparent 64%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 30%, rgba(0, 0, 0, 0.4) 48%, transparent 64%);
+}
+.lm-res__stage.has-bx {
+  justify-content: flex-end;
+}
+/* a dark contour keeps the letter readable over her outfit */
+.lm-res__stage.has-bx > .lm-res__rank {
+  filter: drop-shadow(0 0.15rem 0.1rem rgba(4, 6, 18, 0.85)) drop-shadow(0 0 1.2rem rgba(4, 6, 18, 0.6));
+}
+.lm-res__stage.has-bx > .lm-res__rank.lm-rank--s,
+.lm-res__stage.has-bx > .lm-res__rank.lm-rank--ss,
+.lm-res__stage.has-bx > .lm-res__rank.lm-rank--sss {
+  filter: drop-shadow(0 0.15rem 0.1rem rgba(4, 6, 18, 0.85)) drop-shadow(0 0 0.9rem rgba(var(--rc-rgb), 0.6));
+}
+/* rays and halo go behind her; rank, stars and badges stay in front (DOM order) */
+.lm-res__stage.has-bx > .lm-res__halo,
+.lm-res__stage.has-bx > .lm-res__rays {
+  z-index: -1;
+}
+.lm-res__stage.has-bx .lm-res__ranklabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .lm-res__ranklabel {
   position: relative;
   font-family: var(--f-display);
@@ -689,6 +733,9 @@ html.lm-lowfx .lm-res__rays {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* room for descenders (g, y) inside the clip box */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
 }
 .lm-res__meta {
   display: flex;
@@ -761,18 +808,22 @@ html.lm-lowfx .lm-res__rays {
   font-weight: 600;
 }
 .lm-res__recline {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+  display: block;
+  line-height: 1.3;
   color: var(--muted);
   font-weight: 600;
+  text-wrap: balance;
 }
 .lm-res__recline .lm-ico {
+  display: inline-block;
   width: 1.4rem;
   height: 1.4rem;
+  margin-right: 0.45rem;
+  vertical-align: -0.22em;
 }
 .lm-res__minus {
   color: var(--faint);
+  white-space: nowrap;
 }
 .lm-res__stats {
   display: flex;
@@ -833,6 +884,20 @@ html.lm-lowfx .lm-res__rays {
   }
   .lm-jbar__count {
     font-size: var(--t-xs);
+  }
+}
+/* very narrow (640 px phones) with 4-digit counts: no tracking, slimmer count */
+@container jbars (max-width: 9.5rem) {
+  .lm-jbar .lm-jbar__name {
+    letter-spacing: 0;
+  }
+  .lm-jbar .lm-jbar__count {
+    font-size: var(--t-2xs);
+  }
+}
+@media (max-width: 700px) {
+  .lm-res__bars {
+    padding-inline: 0.8rem;
   }
 }
 .lm-jbar__name {
@@ -977,13 +1042,16 @@ html.lm-lowfx .lm-res__rays {
 .lm-res__apply.lm-btn {
   align-self: stretch;
   min-height: max(44px, 3.4rem);
-  padding: 0.4rem 1rem;
+  padding: 0.4rem 0.7rem;
+  gap: 0.55rem;
   font-size: var(--t-2xs);
   white-space: normal;
 }
-.lm-res__apply .lm-btn__label {
+.lm-res__apply .lm-btn__label,
+.lm-res__apply .lm-btn__text {
   white-space: normal;
   text-align: left;
+  line-height: 1.2;
 }
 .lm-res__need {
   font-size: var(--t-2xs);
@@ -1102,4 +1170,19 @@ html.lm-lowfx .lm-res__rays {
     align-self: start;
     flex-wrap: wrap;
   }
+}
+
+/* ------------------------------------------------------------------ Beatrix beside the lanes
+   Geometry (left/height) comes from PlayScreen.placeBeatrix(); she sits under the HUD in
+   paint order and stands on the bottom edge (the bust framing fades her hips out). */
+.lm-bx.lm-play__bx {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 40vh;
+  font-size: max(9px, 1rem);
+  transition: opacity 300ms;
+}
+.lm-bx.lm-play__bx.is-off {
+  display: none;
 }

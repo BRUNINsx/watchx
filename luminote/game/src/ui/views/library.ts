@@ -19,6 +19,7 @@ import { anim, dist, EASE, motion } from "../components/motion";
 import { toast } from "../components/overlay";
 import { uiState } from "../components/shared";
 import { tr } from "../strings";
+import { preloadReady, readyCutIn } from "../character/cutin";
 import { BaseScreen } from "./base";
 
 interface LibraryParams {
@@ -70,6 +71,7 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     this.previewing = "";
     this.cards.clear();
     this.el.classList.add("lm-vignette");
+    preloadReady();
     void ensureMenuMusic(ctx);
 
     this.songs = await ctx.library.load().catch(() => []);
@@ -212,6 +214,16 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     void favs;
 
     this.listen(window, "keydown", (e) => this.onKey(e));
+    // songs that arrive later (personal pack retried after a network hiccup, imports) show up live
+    const off = ctx.library.onChange?.(() => {
+      const next = ctx.library.songs();
+      if (next.length === this.songs.length && next.every((s, i) => s === this.songs[i])) return;
+      this.songs = [...next];
+      this.renderChips();
+      this.applyFilter(false);
+      if (!this.sel && this.filtered[0]) this.select(this.filtered[0], { instant: true });
+    });
+    if (off) this.onDispose(off);
   }
 
   protected override async animateIn(from: ScreenId | null): Promise<void> {
@@ -629,6 +641,7 @@ export class LibraryScreen extends BaseScreen<LibraryParams> {
     }
     this.ctx.session.selectedSongId = song.meta.id;
     this.ctx.session.selectedDifficulty = this.diff;
+    readyCutIn();
     void this.go("play", { songId: song.meta.id, difficulty: this.diff, autoplay: this.autoplay }, "zoom");
   }
 

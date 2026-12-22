@@ -149,11 +149,16 @@ export function writeJson(name, data) {
 
 /** Landscape phone/tablet/desktop profiles (CSS px). */
 export const VIEWPORTS = [
+  { name: "640x360", width: 640, height: 360, dpr: 3, mobile: true, label: "celular 16:9 pequeno" },
+  { name: "732x412", width: 732, height: 412, dpr: 2.625, mobile: true, label: "celular 16:9" },
   { name: "780x360", width: 780, height: 360, dpr: 3, mobile: true, label: "celular 19.5:9 pequeno" },
   { name: "800x360", width: 800, height: 360, dpr: 3, mobile: true, label: "celular 20:9 (Galaxy A/S)" },
+  { name: "800x369", width: 800, height: 369, dpr: 2.5, mobile: true, label: "celular 19.5:9 (2000×923 px)" },
+  { name: "844x390", width: 844, height: 390, dpr: 3, mobile: true, label: "iPhone 12–14 / 19.5:9" },
   { name: "851x393", width: 851, height: 393, dpr: 2.75, mobile: true, label: "Pixel 5" },
   { name: "915x412", width: 915, height: 412, dpr: 2.625, mobile: true, label: "Pixel 7 / Galaxy S20" },
   { name: "932x430", width: 932, height: 430, dpr: 3, mobile: true, label: "celular grande 6.7\"" },
+  { name: "960x432", width: 960, height: 432, dpr: 2.5, mobile: true, label: "celular 21:9" },
   { name: "1024x768", width: 1024, height: 768, dpr: 2, mobile: true, label: "tablet 4:3" },
   { name: "1280x800", width: 1280, height: 800, dpr: 2, mobile: true, label: "tablet 16:10" },
   { name: "1280x720", width: 1280, height: 720, dpr: 1, mobile: false, label: "notebook/PC" },

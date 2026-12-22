@@ -12,11 +12,13 @@
 import artUrl from "./keytar.webp";
 import blinkUrl from "./keytar-blink.webp";
 import { BlinkScheduler, Spring, accentVars, beatBob, beatPulse, mulberry32 } from "./anim";
+import { BEATRIX, BLINK_RECT, IDLE_ART as ART, placePose, poseLayer, type BeatrixPose } from "./beatrix";
 import type { IdolHandle, IdolOptions, IdolReaction } from "./index";
 
-/** Art size (px) and the blink overlay rectangle inside it. */
-const ART = { w: 637, h: 1067 } as const;
-const BLINK_RECT = { x: 230, y: 109, w: 121, h: 56 } as const;
+/** Poses the menu idol can switch to (the rest stay for gameplay/results). */
+const STAGE_POSES: BeatrixPose[] = ["ready"];
+/** Peace sign of the READY pose (pose px), for the twinkle. */
+const READY_HAND = [185, 180] as const;
 const NOTE_POOL = 6;
 const NOTE_LIFE = 2.4; // s
 const NOTE_GLYPHS = ["♪", "♫", "♬", "♩"];
@@ -76,7 +78,32 @@ export function createKeytarIdol(opts: IdolOptions = {}): IdolHandle {
     `position:absolute;left:${pct(BLINK_RECT.x, ART.w)};top:${pct(BLINK_RECT.y, ART.h)};` +
     `width:${pct(BLINK_RECT.w, ART.w)};height:${pct(BLINK_RECT.h, ART.h)};opacity:0;`;
 
-  body.append(img, lids);
+  // idle layer (art + blink lids) and the extra poses, crossfaded by data-pose (styles/character.css)
+  const idleLayer = document.createElement("div");
+  idleLayer.className = "lm-bx__layer";
+  idleLayer.dataset.p = "idle";
+  idleLayer.style.cssText = "left:0;top:0;width:100%;height:100%;";
+  idleLayer.append(img, lids);
+  body.append(idleLayer);
+  for (const p of STAGE_POSES) {
+    const layer = poseLayer(p, "stage");
+    const pimg = layer.querySelector("img");
+    if (pimg) pimg.style.filter = img.style.filter;
+    body.append(layer);
+  }
+  // READY twinkle by the peace sign
+  const rb = placePose("ready", "stage");
+  const rs = rb.w / BEATRIX.ready.w;
+  const twinkle = document.createElement("span");
+  twinkle.className = "lm-bx__twinkle";
+  twinkle.style.cssText = "position:absolute;inset:0;z-index:2;font-size:2.4vh;";
+  for (let i = 0; i < 2; i++) {
+    const tw = document.createElement("i");
+    tw.style.left = pct(rb.x + (READY_HAND[0] - 40 + i * 70) * rs, ART.w);
+    tw.style.top = pct(rb.y + (READY_HAND[1] - 30 + i * 60) * rs, ART.h);
+    twinkle.append(tw);
+  }
+  el.dataset.pose = "idle";
 
   const notesLayer = document.createElement("div");
   notesLayer.style.cssText = "position:absolute;inset:0;overflow:visible;";
@@ -92,7 +119,7 @@ export function createKeytarIdol(opts: IdolOptions = {}): IdolHandle {
   }
   let noteCursor = 0;
 
-  el.append(aura, floor, body, notesLayer);
+  el.append(aura, floor, body, notesLayer, twinkle);
 
   // ---- state
   const reducedOpt = !!opts.reducedMotion;
@@ -120,6 +147,7 @@ export function createKeytarIdol(opts: IdolOptions = {}): IdolHandle {
 
   let reactKind: IdolReaction | null = null;
   let reactAt = -10;
+  let poseTimer = 0;
 
   let lastBody = "";
   let lastAura = "";
@@ -314,8 +342,21 @@ export function createKeytarIdol(opts: IdolOptions = {}): IdolHandle {
       }
     },
     setAccent,
+    pose(p: BeatrixPose, holdMs = 0): void {
+      if (poseTimer) clearTimeout(poseTimer);
+      poseTimer = 0;
+      const target = p === "idle" || STAGE_POSES.includes(p) ? p : "idle";
+      el.dataset.pose = target;
+      if (target !== "idle" && holdMs > 0) {
+        poseTimer = window.setTimeout(() => {
+          poseTimer = 0;
+          el.dataset.pose = "idle";
+        }, holdMs);
+      }
+    },
     destroy(): void {
       destroyed = true;
+      if (poseTimer) clearTimeout(poseTimer);
       stop();
       io?.disconnect();
       document.removeEventListener("visibilitychange", sync);

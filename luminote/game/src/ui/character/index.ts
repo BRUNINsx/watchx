@@ -15,6 +15,9 @@
 import svgRaw from "./idol.svg?raw";
 import { BlinkScheduler, Spring, accentVars, beatBob, beatPulse, bump, clamp01, easeOutBack, mulberry32 } from "./anim";
 import { createKeytarIdol } from "./keytar";
+import type { BeatrixPose } from "./beatrix";
+
+export { createBeatrix, decodeImages, type BeatrixHandle, type BeatrixPose } from "./beatrix";
 
 export type IdolReaction = "hover" | "select" | "back" | "celebrate";
 
@@ -43,6 +46,8 @@ export interface IdolHandle {
   setBeat(beatPhase01: number, bpm: number): void;
   react(kind: IdolReaction): void;
   setAccent(hex: string): void;
+  /** Beatrix pose for a moment (keytar idol only; the vector idol ignores it). */
+  pose?(name: BeatrixPose, holdMs?: number): void;
   destroy(): void;
 }
 

@@ -500,7 +500,16 @@ select.lm-imp__input option {
 @media (max-width: 760px) {
   .lm-imp__body {
     grid-template-columns: minmax(0, 1fr);
+    /* stacked panels keep their full height and the body scrolls (otherwise the rows squeeze
+       the panels and cut the picker and the "uso pessoal" note on 640 px phones) */
+    grid-auto-rows: max-content;
     overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .lm-imp__main > .lm-imp__scroll,
+  .lm-imp__side > .lm-imp__scroll {
+    flex: none;
+    overflow: visible;
   }
 }
 html.reduce-motion .lm-imp__steps li.is-on::before {
