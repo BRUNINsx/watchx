@@ -43,6 +43,9 @@ for (const [w, hgt] of sizes) {
 
   await page.goto(url);
   await page.waitForFunction(() => window.__editorReady === true, null, { timeout: 30000 });
+  // Software GL runs at ~10 fps here; the renderer's camera-kick spring diverges at that dt
+  // (reported to the render owner), so keep effects reduced for readable screenshots.
+  await page.evaluate(() => window.__luminote.settings.update({ performance: { reduceEffects: true } }));
   await sleep(1200);
   await shot("01-start");
   check(`${tag} start view`, (await st()).mode === "start");
@@ -143,13 +146,14 @@ for (const [w, hgt] of sizes) {
   await page.locator(".lme-test-btn").click();
   await clickText(".lm-modal__panel .lm-btn", "Prévia automática");
   await page.waitForFunction(() => window.__luminoteEditor.screen.debugState().mode === "test", null, { timeout: 10000 });
-  await sleep(4200);
+  await sleep(2200);
+  await shot("07-test");
+  await sleep(2000);
   const judged = await page.evaluate(() => {
     const c = window.__luminoteEditor.screen.debugTest();
     return c ? c.tick().score.judged : -1;
   });
   check(`${tag} test-play judges notes (autoplay)`, judged > 0, `judged=${judged}`);
-  await shot("07-test");
   await page.keyboard.press("Escape");
   await sleep(600);
   s = await st();
@@ -204,6 +208,21 @@ for (const [w, hgt] of sizes) {
   s = await st();
   check(`${tag} existing 6-lane chart loads clean`, s.notes > 100 && s.errors.length === 0, `notes=${s.notes}`);
   await shot("11-existing-6lanes");
+  // test-play from the middle of the song (WAV slice from the playhead)
+  await page.evaluate(() => window.__luminoteEditor.screen["seek"](30000));
+  await page.locator(".lme-test-btn").click();
+  await clickText(".lm-modal__panel .lm-btn", "Prévia automática");
+  await page.waitForFunction(() => window.__luminoteEditor.screen.debugState().mode === "test", null, { timeout: 10000 });
+  await sleep(4500);
+  const mid = await page.evaluate(() => {
+    const c = window.__luminoteEditor.screen.debugTest();
+    const f = c ? c.tick() : null;
+    return f ? { judged: f.score.judged, visualMs: f.visualMs, firstMs: c.chart.firstNoteMs } : null;
+  });
+  check(`${tag} test-play from playhead (6 lanes)`, mid && mid.judged > 0, JSON.stringify(mid));
+  await shot("12-test-6lanes");
+  await page.keyboard.press("Escape");
+  await sleep(500);
   await ctx.close();
 }
 await browser.close();

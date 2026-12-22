@@ -28,7 +28,7 @@ const MENU: MenuItem[] = [
   { id: "records", key: "home.records", ico: "trophy" },
   { id: "customize", key: "home.customize", ico: "palette" },
   { id: "settings", key: "home.settings", ico: "sliders" },
-  { id: "editor", key: "home.editor", ico: "editor", soon: true },
+  { id: "editor", key: "home.editor", ico: "editor" },
   { id: "credits", key: "home.credits", ico: "info" },
 ];
 

@@ -137,6 +137,7 @@ export class EditorScreen extends BaseScreen {
   private lastStatsRev = -1;
   private stats: ChartStats | null = null;
   private refreshers: (() => void)[] = [];
+  private baseRefreshers = 0;
   private test: {
     ctrl: PlayController;
     url: string;
@@ -280,15 +281,15 @@ export class EditorScreen extends BaseScreen {
     const diffRow = h("div", { class: "lme-diffrow" });
     const lanesSeg = segmented<LaneCount>(
       [
-        { value: 4, label: "4 faixas" },
-        { value: 6, label: "6 faixas" },
+        { value: 4, label: "4", title: "4 faixas (novo chart)" },
+        { value: 6, label: "6", title: "6 faixas (novo chart)" },
       ],
       this.pickLanes,
       (v) => (this.pickLanes = v),
       "lme-seg-sm",
     );
-    const editBtn = button({ label: "Editar chart", icon: "editor", variant: "primary", size: "sm", cls: "lme-edit-chart", onClick: () => void this.openCatalog(false) });
-    const newBtn = button({ label: "Novo chart", icon: "plus", variant: "secondary", size: "sm", cls: "lme-new-chart", onClick: () => void this.openCatalog(true) });
+    const editBtn = button({ label: "Editar", icon: "editor", variant: "primary", size: "sm", cls: "lme-edit-chart", title: "Editar o chart existente", onClick: () => void this.openCatalog(false) });
+    const newBtn = button({ label: "Novo", icon: "plus", variant: "secondary", size: "sm", cls: "lme-new-chart", title: "Novo chart em branco", onClick: () => void this.openCatalog(true) });
     const refreshCatalog = (): void => {
       songList.replaceChildren(
         ...songs.map((s) =>
@@ -334,9 +335,8 @@ export class EditorScreen extends BaseScreen {
     const catalog = h(
       "section",
       { class: "lme-card lme-card--catalog lm-panel lm-edge", "data-in": "left" },
-      h("h2", null, icon("library"), "Música do catálogo"),
+      h("h2", null, icon("library"), "Catálogo"),
       songList,
-      h("div", { class: "lme-label" }, "Dificuldade · faixas (novo chart)"),
       diffRow,
       h("div", { class: "lme-row lme-row--2" }, lanesSeg.el, editBtn, newBtn),
     );
@@ -626,7 +626,9 @@ export class EditorScreen extends BaseScreen {
     });
 
     // timeline
-    const tlHost = h("div", { class: "lme-tl", "data-in": "left" }, h("div", { class: "lme-tl__hint" }, "Toque: nota · arraste: rolar · pinça: zoom"));
+    const hint = h("div", { class: "lme-tl__hint" }, "Toque numa faixa: nota · arraste: rolar · pinça: zoom");
+    const tlHost = h("div", { class: "lme-tl", "data-in": "left" }, hint);
+    this.refreshers.push(() => (hint.hidden = s.doc.notes.length > 0));
     const side = h("aside", { class: "lme-side lm-panel lm-edge", "data-in": "right" });
     const transport = this.buildTransport();
 
@@ -682,6 +684,7 @@ export class EditorScreen extends BaseScreen {
     };
     this.ui.panes = panes;
     this.refreshers.push(() => tabs.set(this.tab));
+    this.baseRefreshers = this.refreshers.length;
     side.append(tabs.el, panes.notes, panes.tempo, panes.chart, panes.file);
     this.renderPanes();
     this.refresh();
@@ -699,7 +702,7 @@ export class EditorScreen extends BaseScreen {
     const p = this.ui.panes;
     const s = this.s;
     if (!p || !s) return;
-    this.refreshers = this.refreshers.slice(0, 2); // keep top-bar refreshers
+    this.refreshers = this.refreshers.slice(0, this.baseRefreshers); // keep top-bar refreshers
     p.notes.replaceChildren(...this.notesPane());
     p.tempo.replaceChildren(...this.tempoPane());
     p.chart.replaceChildren(...this.chartPane());
@@ -973,17 +976,18 @@ export class EditorScreen extends BaseScreen {
   private chartPane(): HTMLElement[] {
     const s = this.s!;
     const doc = s.doc;
-    const diff = segmented<Difficulty>(
-      DIFFICULTIES.map((d) => ({ value: d, label: DIFF_LABEL[d] })),
-      doc.meta.difficulty,
-      (v) => {
-        const [lo, hi] = LEVEL_RANGES[v];
-        const level = doc.meta.level < lo || doc.meta.level > hi ? defaultLevel(v) : doc.meta.level;
-        doc.setMeta({ difficulty: v, level }, "Dificuldade");
-        this.changed();
-      },
-      "lme-seg-sm",
-    );
+    const setDiff = (v: Difficulty): void => {
+      const [lo, hi] = LEVEL_RANGES[v];
+      const level = doc.meta.level < lo || doc.meta.level > hi ? defaultLevel(v) : doc.meta.level;
+      doc.setMeta({ difficulty: v, level }, "Dificuldade");
+      this.changed();
+    };
+    const diffChips = DIFFICULTIES.map((d) => {
+      const c = chip(DIFF_LABEL[d], d === doc.meta.difficulty, () => setDiff(d));
+      c.dataset.d = d;
+      return c;
+    });
+    const diff = { el: h("div", { class: "lme-chips" }, diffChips), set: (v: Difficulty) => diffChips.forEach((c) => setChipActive(c, c.dataset.d === v)) };
     const level: Control<number> = stepper({
       value: doc.meta.level,
       min: 1,
@@ -1119,17 +1123,21 @@ export class EditorScreen extends BaseScreen {
     return h(
       "footer",
       { class: "lme-transport lm-panel lm-edge", "data-in": "up" },
-      iconButton("back", "Início da música", () => this.seek(0), "lme-home lme-hide-sm"),
-      iconButton("minus", "Voltar uma divisão (←)", () => this.stepCursor(-1)),
+      iconButton("back", "Voltar uma divisão (←)", () => this.stepCursor(-1), "lme-step"),
       play,
-      iconButton("plus", "Avançar uma divisão (→)", () => this.stepCursor(1)),
+      iconButton("next", "Avançar uma divisão (→)", () => this.stepCursor(1), "lme-step"),
       h("div", { class: "lme-time" }, time, beat),
       h("div", { class: "lme-grow" }),
       rate.el,
       metro,
       hits,
-      iconButton("search", "Menos zoom", () => this.zoom(1 / 1.5), "lme-zoom-out"),
-      iconButton("plus", "Mais zoom", () => this.zoom(1.5), "lme-zoom-in"),
+      h(
+        "div",
+        { class: "lme-zoom", title: "Zoom (pinça ou Ctrl+roda)" },
+        icon("search", "lme-zoom__ico"),
+        iconButton("minus", "Menos zoom (−)", () => this.zoom(1 / 1.5), "lme-zoom-out"),
+        iconButton("plus", "Mais zoom (+)", () => this.zoom(1.5), "lme-zoom-in"),
+      ),
     );
   }
 
@@ -1248,7 +1256,7 @@ export class EditorScreen extends BaseScreen {
     const b = s.doc.timing.msToBeat(ms);
     const measure = Math.floor(b / 4) + 1;
     const inBeat = (((b % 4) + 4) % 4) + 1;
-    if (this.ui.beat) setText(this.ui.beat, `compasso ${measure} · tempo ${fmtNum(inBeat, 2)}`);
+    if (this.ui.beat) setText(this.ui.beat, b < 0 ? "antes do beat 0" : `compasso ${measure} · ${fmtNum(inBeat, 2)}`);
   }
 
   private setType(t: NoteType): void {
@@ -1704,6 +1712,9 @@ export class EditorScreen extends BaseScreen {
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
       this.stepCursor(1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      this.seek(0);
     } else if (e.key === "+" || e.key === "=") this.zoom(1.5);
     else if (e.key === "-") this.zoom(1 / 1.5);
     else if (/^[1-5]$/.test(e.key) && !mod) this.setType(EDIT_NOTE_TYPES[Number(e.key) - 1]!);

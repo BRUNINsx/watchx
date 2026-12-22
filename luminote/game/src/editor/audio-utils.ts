@@ -16,6 +16,8 @@ export class Peaks {
   readonly levels: PeakLevel[] = [];
   readonly sampleRate: number;
   readonly length: number;
+  /** Largest absolute sample value (for display normalisation). */
+  readonly peak: number;
 
   /** `mono` audio; base bucket of `baseSpb` samples; halves until ≤ 64 buckets. */
   constructor(mono: Float32Array, sampleRate: number, baseSpb = 128) {
@@ -38,6 +40,9 @@ export class Peaks {
       max[b] = hi;
     }
     this.levels.push({ spb: baseSpb, min, max });
+    let pk = 0;
+    for (let b = 0; b < n; b++) pk = Math.max(pk, -min[b]!, max[b]!);
+    this.peak = pk;
     let cur = this.levels[0]!;
     while (cur.min.length > 64) {
       const m = Math.ceil(cur.min.length / 2);

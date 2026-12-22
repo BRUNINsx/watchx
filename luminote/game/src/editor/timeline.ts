@@ -486,7 +486,7 @@ export class Timeline {
     const y0 = this.rulerH;
     const hh = this.waveH;
     const mid = y0 + hh / 2;
-    const amp = hh * 0.46;
+    const amp = (hh * 0.46) / Math.max(0.05, p.peak);
     const spp = (p.sampleRate / 1000) / this.pxPerMs;
     const x0 = Math.max(0, Math.floor(this.xOf(0)));
     const x1 = Math.min(this.w, Math.ceil(this.xOf(this.durationMs)));
@@ -529,7 +529,7 @@ export class Timeline {
       } else {
         g.fillStyle = b === 0 ? "rgba(255,79,163,0.95)" : measure ? "rgba(214,226,255,0.5)" : "rgba(214,226,255,0.24)";
         g.fillRect(x - 0.5, top, b === 0 || measure ? 2 : 1, h - top);
-        if (measure || (beatPx > 38 && b % 1 === 0)) {
+        if (b >= 0 && (measure || beatPx > 38)) {
           g.fillStyle = b === 0 ? "#FF4FA3" : measure ? "rgba(234,246,255,0.9)" : "rgba(234,246,255,0.45)";
           g.fillText(measure ? String(b / 4 + 1) : `·${(b % 4) + 1}`, x + 4, this.rulerH / 2);
         }

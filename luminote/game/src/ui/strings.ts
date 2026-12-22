@@ -93,7 +93,7 @@ export const uiStrings: Record<string, string> = {
   "home.settings.desc": "Jogo, áudio e desempenho",
   "home.editor": "Editor de mapas",
   "home.editor.jp": "編集",
-  "home.editor.desc": "Chegando em breve",
+  "home.editor.desc": "Crie e teste seus charts",
   "home.credits": "Créditos",
   "home.credits.jp": "謝辞",
   "home.credits.desc": "Músicas, fontes e licenças",

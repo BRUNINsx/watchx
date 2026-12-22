@@ -569,3 +569,83 @@
   min-height: calc(var(--tap) * 0.85);
   flex: none;
 }
+
+/* transport sizing */
+.lme-transport .lm-btn--icon {
+  width: calc(var(--tap) * 0.9);
+  min-width: calc(var(--tap) * 0.9);
+  min-height: calc(var(--tap) * 0.9);
+}
+.lme-transport .lme-play {
+  width: calc(var(--tap) * 1.25) !important;
+}
+.lme-rate {
+  flex: none !important;
+  width: 16rem;
+}
+.lme-time {
+  white-space: nowrap;
+  min-width: 11rem;
+}
+.lme-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+}
+.lme-zoom__ico {
+  width: 1.6rem;
+  height: 1.6rem;
+  color: var(--muted);
+  margin: 0 0.2rem;
+}
+.lme-tl__hint[hidden] {
+  display: none;
+}
+
+@media (min-aspect-ratio: 16/10) {
+  .lme-start {
+    grid-template-columns: 1.6fr 1fr 0.9fr;
+  }
+}
+.lme-card h2 {
+  font-size: var(--t-sm);
+}
+.lme-start .lme-item {
+  min-height: calc(var(--tap) * 0.85);
+  padding: 0.4rem 0.9rem;
+}
+.lme-row--2 {
+  grid-template-columns: 7rem 1fr 1fr;
+}
+.lme-pane .lm-chip {
+  height: calc(var(--tap) * 0.75);
+  padding: 0 1rem;
+}
+/* 16:9 and narrower: icon-only toggles, tighter transport */
+@media (max-aspect-ratio: 21/10) {
+  .lme-transport .lm-chip span {
+    display: none;
+  }
+  .lme-transport .lm-chip {
+    padding: 0 1.1rem;
+  }
+  .lme-rate {
+    width: 12.5rem;
+  }
+  .lme-time {
+    min-width: 8.6rem;
+  }
+  .lme-time b {
+    font-size: var(--t-xs);
+  }
+  .lme-top__actions .lm-btn:not(.lm-btn--icon) {
+    padding: 0 1.2rem;
+  }
+  .lme-start .lm-btn:not(.lm-btn--icon) > svg {
+    display: none;
+  }
+  .lme-start .lm-btn:not(.lm-btn--icon) {
+    padding: 0 1rem;
+  }
+}

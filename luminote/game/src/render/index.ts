@@ -520,9 +520,13 @@ class WebGlRenderer implements LuminoteRenderer {
     }
     this.flashFx *= Math.exp(-dt * 11);
     this.breakFx *= Math.exp(-dt * 6);
-    // damped spring for the camera kick
-    this.kickV += (-this.kickY * 900 - this.kickV * 38) * dt;
-    this.kickY += this.kickV * dt;
+    // damped spring for the camera kick. Semi-implicit Euler in fixed 1/240 s
+    // substeps (total capped at 0.1 s) so a long frame hitch cannot blow it up.
+    for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 240) {
+      const h = Math.min(left, 1 / 240);
+      this.kickV += (-this.kickY * 900 - this.kickV * 38) * h;
+      this.kickY += this.kickV * h;
+    }
     const target = this.playing ? 1 : 0;
     this.playAlpha += (target - this.playAlpha) * (1 - Math.exp(-dt * (this.playing ? 7 : 10)));
     if (!this.playing && this.playAlpha < 0.002) this.playAlpha = 0;

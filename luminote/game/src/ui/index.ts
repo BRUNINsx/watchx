@@ -15,7 +15,7 @@ import { easingCss } from "./components/motion";
 import { applyUiSettings } from "./components/theme";
 import { CreditsScreen } from "./views/credits";
 import { CustomizeScreen } from "./views/customize";
-import { EditorScreen } from "./views/editor";
+import { createEditorScreen } from "../editor";
 import { HomeScreen } from "./views/home";
 import { LibraryScreen } from "./views/library";
 import { PlayScreen } from "./views/play";
@@ -83,7 +83,7 @@ export function createScreens(ctx: AppContext): Partial<Record<ScreenId, Screen>
     new CustomizeScreen("customize", ctx),
     new SettingsScreen("settings", ctx) as Screen,
     new CreditsScreen("credits", ctx),
-    new EditorScreen("editor", ctx),
+    createEditorScreen(ctx),
   ];
   const out: Partial<Record<ScreenId, Screen>> = {};
   for (const s of list) out[s.id] = s;
