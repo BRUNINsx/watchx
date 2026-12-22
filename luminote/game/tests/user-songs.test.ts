@@ -102,6 +102,17 @@ describe("tags: ID3v2", () => {
       expect(() => readTags(junk)).not.toThrow();
     }
   });
+
+  it("undoes v2.3 unsynchronisation, also when the tag claims a huge size", () => {
+    // "ÿ" (0xFF) is stored as FF 00 in an unsynchronised tag
+    const frame = cat(latin1("TIT2"), be(4), [0, 0], [0], latin1("A"), [0xff, 0x00], latin1("B"));
+    const head = cat(latin1("ID3"), [3, 0, 0x80], syncsafe(200 * 1024 * 1024), frame);
+    const file = new Uint8Array(12 * 1024 * 1024); // the tag "covers" the whole file
+    file.set(head, 0);
+    const t0 = performance.now();
+    expect(readTags(file).title).toBe("AÿB");
+    expect(performance.now() - t0).toBeLessThan(2000);
+  });
 });
 
 describe("tags: FLAC and MP4", () => {

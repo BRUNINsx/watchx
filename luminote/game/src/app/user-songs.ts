@@ -172,12 +172,15 @@ function findTerm(b: Uint8Array, from: number, enc: number): number {
 }
 
 function unsync(b: Uint8Array): Uint8Array {
-  const out: number[] = [];
+  // typed output (never longer than the input): a JS number[] for a tag that claims
+  // the whole 80 MB file would need ~10× that in memory
+  const out = new Uint8Array(b.length);
+  let n = 0;
   for (let i = 0; i < b.length; i++) {
-    out.push(b[i]!);
+    out[n++] = b[i]!;
     if (b[i] === 0xff && b[i + 1] === 0x00) i++;
   }
-  return Uint8Array.from(out);
+  return out.subarray(0, n);
 }
 
 const synchsafe = (b: Uint8Array, o: number): number => ((b[o]! & 0x7f) << 21) | ((b[o + 1]! & 0x7f) << 14) | ((b[o + 2]! & 0x7f) << 7) | (b[o + 3]! & 0x7f);

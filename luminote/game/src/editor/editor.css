@@ -682,6 +682,16 @@
   .lme-pane .lm-chip {
     height: 36px; /* + the chip's 44 px ::after hit extender */
   }
+  .lme-pane .lm-chip::after {
+    /* exactly 44 px (not --tap, which grows past 44 on bigger phones) ... */
+    top: -4px;
+    bottom: -4px;
+  }
+  .lme-pane .lme-chips {
+    /* ... and 8 px between rows, so stacked rows no longer steal each other's taps */
+    row-gap: 8px;
+    padding-block: 4px;
+  }
   .lme-start .lme-item {
     min-height: 44px;
   }

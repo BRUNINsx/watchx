@@ -267,7 +267,7 @@
 }
 .lm-imp__input {
   width: 100%;
-  min-height: 3.6rem;
+  min-height: max(44px, 3.6rem); /* touch target ≥ 44 px on phones */
   padding: 0.6rem 0.9rem;
   border-radius: var(--r-sm);
   border: 1px solid var(--line-2);
@@ -494,7 +494,7 @@ select.lm-imp__input option {
     height: 3.6rem;
   }
   .lm-imp__input {
-    min-height: 3rem;
+    min-height: 44px;
   }
 }
 @media (max-width: 760px) {

@@ -1,3 +1,39 @@
+# NoteX 0.2.0 — segunda entrega
+
+Ainda é protótipo. Testado em navegador (Chromium sem GPU) e no build do APK;
+**nada foi testado em um celular real ainda**.
+
+Instalar: `dist/NoteX-0.2.0.apk` (19,9 MB, versionCode 2). Instala **por cima** da 0.1.0
+(mesma chave), mantendo recordes e configurações.
+
+## Novidades (pedidos após a 0.1.0)
+
+| Pedido | O que foi feito |
+|---|---|
+| Sons "com cara de IA" | SFX novos: kalimba, marimba, felt piano, sino e madeira, em Ré maior pentatônico (tom da música do menu), com leve variação a cada toque. Ouça `design/sfx-preview.ogg`. Detalhes em `docs/SFX.md` |
+| Mais músicas | 6 originais novas (9 no total): Mirage Boss Rush (chiptune 175), Akatsuki Drive (J-rock de abertura 180), Prism Diva (estilo Vocaloid 150), Aurora Bloom (future bass 140), Maré Dourada (samba-pop 128), Horizon Crown (orquestral 140). 5 dificuldades cada, várias com 6 faixas |
+| Megalovania, anime | **Importar minha música**: escolha arquivos seus; o jogo detecta BPM/offset e gera 5 dificuldades. Ficam só no aparelho ("Minhas músicas"). Ver `docs/IMPORT.md` |
+| Menus mais bonitos | Todas as telas redesenhadas (vidro, profundidade, tipografia, disco pulsando na batida) |
+| Tema fixo, só a cor muda | Personalização → **Cor do menu**: 10 cores + personalizada; recolore menu, paisagens e personagem ao vivo |
+| Paisagens do mundo | 8 cenários novos (Fuji, Saara, fiorde com aurora, Rio, Alpes, Egeu, savana, Amazônia) e o menu viajando entre eles com o nome do lugar |
+| Personagem | Sua arte da garota com keytar, recortada e animada (respira, balança, quica na batida, pisca, pula ao tocar nos botões, notas na cor de destaque). A idol vetorial "Lumi" ficou no código como alternativa |
+
+## Testes (completo em `docs/TEST_REPORT_WAVE3.md`)
+
+- 134 testes unitários, 41 charts válidos, 7 suítes e2e (inclui layout em 5 resoluções com 0 problemas e 0 alvos < 44 px), teste do importador e do áudio: tudo OK.
+- Master completo de cada música nova com jogada perfeita = 1.000.000 SSS.
+- 3 bugs corrigidos na revisão (o pior: um MP3 com tag "unsynchronised" gigante podia derrubar o app ao importar).
+
+## Problemas conhecidos novos
+
+- Não testado em celular: seletor de arquivos do Android, formatos que o aparelho decodifica, memória ao importar arquivos grandes (até ~400 MB de pico com 80 MB), som dos SFX no alto-falante, custo das paisagens e da personagem na GPU.
+- A transição entre paisagens do menu desenha dois cenários por 4,5 s — medir em celular fraco.
+- Músicas importadas: um BPM só por música; capa gigante embutida na tag pode pesar.
+- A personagem é uma imagem única: o piscar é uma pintura por cima e os movimentos são do corpo inteiro.
+- Músicas e charts novos foram ajustados por medição, sem ninguém ouvir ou jogar.
+
+---
+
 # NoteX 0.1.0 — primeira entrega (protótipo jogável)
 
 Isto é um **protótipo jogável**, não o produto final. Tudo abaixo foi testado
