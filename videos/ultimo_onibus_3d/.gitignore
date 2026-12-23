@@ -1,0 +1,5 @@
+node_modules/
+build/
+__pycache__/
+# gerados por: python3 sculpt/lucas.py && python3 sculpt/dama.py
+assets/

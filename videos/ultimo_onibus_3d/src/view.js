@@ -1,0 +1,5 @@
+// node src/view.js modelo saida.jpg "az,el,d,ty,tx;..."
+const {chromium}=require('playwright');const {serve}=require('./serve.js');const fs=require('fs'),cp=require('child_process');
+(async()=>{const [,,m,out,shots,js]=process.argv;const {port,close}=await serve();const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('console',x=>{const t=x.text();if(!/GPU stall|will no longer/.test(t))console.log(t.slice(0,900))});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://localhost:${port}/src/viewer.html?m=${m}`);await p.waitForFunction('window.ready',null,{timeout:60000});if(js)await p.evaluate(js);const fsn=[];let i=0;for(const s of shots.split(';')){const d=await p.evaluate(`shot(${s})`);const f=`${out}.${i++}.jpg`;fs.writeFileSync(f,Buffer.from(d.split(',')[1],'base64'));fsn.push(f)}
+await b.close();close();if(fsn.length>1)cp.execFileSync('ffmpeg',['-v','error','-y',...fsn.flatMap(f=>['-i',f]),'-filter_complex',`hstack=${fsn.length}`,out]);else fs.copyFileSync(fsn[0],out);fsn.forEach(f=>fs.unlinkSync(f))})();
