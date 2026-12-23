@@ -1,3 +1,45 @@
+# NoteX 0.2.2 — entrega com o pacote pessoal sincronizado
+
+Testado em navegador (Chromium sem GPU) e no build do APK; **ainda não testado em celular real**.
+
+Instalar: `dist/NoteX-0.2.2.apk` (versionCode 4). Instala **por cima** da 0.2.0/0.2.1 (mesma chave),
+mantendo recordes e configurações.
+
+O **pacote pessoal** (músicas do próprio jogador) vai só dentro do APK: áudio, charts, capas e
+metadados nunca entram no repositório (é público). O código que gera o pacote é genérico
+(`tools/personal-pack/`, ver `docs/IMPORT.md`).
+
+## O que mudou desde a 0.2.0
+
+| Área | O que foi feito |
+|---|---|
+| Áudio | Corrigido o corte: as faixas do pacote terminavam ~8% antes (corte calculado antes da reamostragem) |
+| Grade de batidas | Mapa de tempo contínuo ancorado no corpo do ataque (bumbo/caixa/voz), não no primeiro chiado agudo; edições de meia batida só com prova de dois rastreadores; modo rubato para música de andamento livre |
+| Notas | Nota no tempo medido do ataque (no corpo do som); só entra nota confirmada por 2 de 3 detectores independentes a até 12 ms; nenhuma nota em silêncio; densidade acompanha a intensidade da música |
+| Dificuldades | Cada música inclui só as dificuldades que atingem o mínimo de notas com ataques reais (escolha do jogador: sem notas de enchimento). Toda música tem pelo menos o Easy |
+| Menu | Linha "Continuar" e contagem de músicas corrigidas; "Continuar" some se a dificuldade jogada não existe mais |
+| Personagem | Poses da Beatrix (pronta, fever, erro, vitória) no menu, na partida e no resultado |
+| QA | HUD zera ao reiniciar; tela de recordes conta só dificuldades que existem |
+
+## Como a sincronia foi verificada
+
+Ciclo analisador → revisor → corretores, 5 rodadas, com auditoria independente (`tools/personal-pack/audit.py`):
+
+- Áudio e relógio do jogo idênticos ao que a análise ouviu: 20/20 músicas.
+- Detector reservado (nunca usado pelos corretores): 91,3% das notas a até 15 ms de um ataque; 4,8% a mais de 30 ms.
+- Amostra cega ouvida à mão pelo revisor: ~1–2% das notas não caem num ataque claro (espalhadas, sem padrão corrigível).
+- Partida automática de cada chart mais difícil das 20 músicas no jogo: 1.000.000 SSS em todas.
+- tsc, 164 testes unitários, validador de charts e e2e: OK.
+
+## Problemas conhecidos
+
+- **Grade de batidas não 100%.** A grade só comanda as linhas de compasso e a pulsação do cenário, não o tempo das notas nem o julgamento. Ainda há trechos com a grade 10–20 ms adiantada e pontos de tempo desnecessários em várias músicas (efeito visual mínimo).
+- Músicas esparsas têm poucas dificuldades (algumas só o Easy); duas ficam com Easy abaixo do mínimo normal (0,8 e 1,0 nota/s).
+- Sem notas longas (hold) no pacote pessoal: nenhum método mediu o fim delas com precisão suficiente.
+- Não testado em celular: latência real, taxa de atualização alta, GPU, bateria e aquecimento.
+
+---
+
 # NoteX 0.2.0 — segunda entrega
 
 Ainda é protótipo. Testado em navegador (Chromium sem GPU) e no build do APK;

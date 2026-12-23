@@ -1,7 +1,7 @@
 // Plays every song of the personal pack in the real game (headless Chromium, autoplay) and checks that
 // it loads, plays to the end and shows the results screen with an all-Perfect 1,000,000 score.
 // Also loads every difficulty's chart through the app's library.
-//   node tools/personal-pack/playcheck.mjs [--diff=master] [--par=4] [--only=a,b] [--out=report.json]
+//   node tools/personal-pack/playcheck.mjs [--diff=master (falls back to the hardest shipped)] [--par=4] [--only=a,b] [--out=report.json]
 // Starts its own dev server on a free port (game/e2e/lib.mjs) and stops it at exit.
 import { writeFileSync } from "node:fs";
 import { arg, bootToHome, collectErrors, go, launch, sleep, startServer, stopServer, waitScreen } from "../../game/e2e/lib.mjs";
@@ -49,7 +49,12 @@ try {
       for (const c of s.charts) if (c.error) r.fails.push(`chart ${c.d}: ${c.error}`);
       const e0 = errors.length;
       try {
-        await go(page, "play", { songId: s.id, difficulty: diff, autoplay: true }, "zoom", 0);
+        // the requested difficulty, or the song's hardest one when it doesn't ship that difficulty
+        const order = ["easy", "normal", "hard", "expert", "master"];
+        const have = s.charts.filter((c) => !c.error).map((c) => c.d);
+        const d = have.includes(diff) ? diff : have.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+        r.diff = d;
+        await go(page, "play", { songId: s.id, difficulty: d, autoplay: true }, "zoom", 0);
         await page.waitForFunction(() => window.__luminote.activePlay()?.clock.playing, null, { timeout: 60000 });
         const res = await page.evaluate(async () => {
           const c = window.__luminote.activePlay();

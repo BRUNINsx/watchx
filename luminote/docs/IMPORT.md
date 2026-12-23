@@ -120,7 +120,7 @@ espaço, o jogo avisa antes de importar.
 
 Além da importação no aparelho, a build do jogador pode trazer um **pacote pessoal** já pronto: as
 músicas ficam em `game/public/songs-personal/` (mesmo formato do catálogo: `index.json` + uma pasta por
-música com `song.json`, `audio.ogg`, `cover.webp` e os 5 `.lnchart`). O app carrega esse índice depois do
+música com `song.json`, `audio.ogg`, `cover.webp` e um `.lnchart` por dificuldade incluída). O app carrega esse índice depois do
 catálogo oficial (`HttpSongLibrary.loadPack`), força `category: "personal"` e a licença pessoal, e as
 músicas aparecem em **Minhas músicas** com o selo **Pessoal**, nunca exportáveis com o áudio. Sem a
 pasta (ou sem o índice) o jogo segue normalmente, sem avisos. O catálogo oficial (`songs/index.json`)
@@ -144,7 +144,7 @@ python3 -m venv /tmp/pp-venv
     --meta minhas-meta.json --work /tmp/notex-pack --clicks musica-a musica-b
 node tools/charts/validate.mjs          # oficial + songs-personal
 cd game && npx vitest run tests/songs.test.ts tests/personal-pack.test.ts
-node ../tools/personal-pack/playcheck.mjs --par=4   # toca cada master no jogo (autoplay, Chromium headless)
+node ../tools/personal-pack/playcheck.mjs --par=4   # toca o chart mais difícil de cada música no jogo (autoplay, Chromium headless)
 cd ../android && ./build-apk.sh
 ```
 
@@ -155,27 +155,25 @@ Etapas (`--steps transcode,analyze,chart,cover,index,verify`, padrão: todas):
   limitador suave só quando preciso) e grava OGG Vorbis q4 44,1 kHz. Confere o OGG contra o original:
   duração igual à do original menos o corte, amostra por amostra, e atraso zero no começo e perto do fim.
 - **analyze**: lista os ataques candidatos (fluxo espectral por faixa — graves, médios, agudos e banda
-  toda — com detecção de picos estrita e a latência de cada faixa calibrada nos tempos exatos das
-  músicas oficiais); madmom (RNN + DBN, compassos de 3/4 e 4/4) rastreia batidas e tempos fortes; cada
-  batida é refinada num envelope de 2,9 ms; o BPM é levado para a faixa 80–190. O mapa de tempo é um
-  ajuste contínuo às batidas e aos ataques fortes de bumbo/caixa: ganha um ponto (sempre numa linha de
-  compasso) só onde o resíduo pede, e uma edição (salto de fase) só quando o salto persiste dos dois
-  lados. Se o mapa não passar nos limites de qualidade, a música falha em vez de sair fora de sincronia
-  (`analysis-failed.json`). Também extrai notas tonais (voz/melodia) com a duração do som e o nível por
-  batida.
-- **chart**: uma nota só existe sobre um ataque candidato com tempo preciso (banda toda, agudos ou
-  médios; o bumbo usa o tempo da banda toda/agudos). Ela vai para uma posição limpa da grade (1/1, 1/2,
-  1/4, 1/3, 1/6, 1/8, 1/12, a mais simples primeiro) quando há uma a no máximo ±8 ms do ataque; senão fica
-  no próprio ataque, como batida fracionária exata (swing, bateria ao vivo, rubato). Ataques fortes a
-  8–30 ms da grade de 1/4 são contados por bloco, para achar erros no mapa; compassos em silêncio não têm
-  notas. Densidade por trecho segue a energia; o alvo é logo acima do piso oficial de notas/s; quando os
-  ataques reais acabam, entram acordes só em ataques fortes (inícios de seção, bumbo + caixa juntos) e,
-  se ainda faltar, o chart fica na densidade natural da música e é marcado DENSITY-LIMITED — nunca se
-  completa com notas sem som. Cada dificuldade tem
-  ≥ 1,15 × as notas/s da anterior. Holds duram o som da própria nota (até a próxima nota da outra mão).
-  Master em 6 pistas nas músicas rápidas/densas; `big` nos inícios de seção; `small` nas semicolcheias.
-  Regras do `validate.mjs` (jacks, simultâneas, nada nos primeiros 1,5 s) aplicadas na geração;
-  estrelas pelo mesmo cálculo do `rateChart`.
+  toda — com latência de cada faixa calibrada nos tempos exatos das músicas oficiais). Cada ataque tem
+  dois tempos: `t` (primeira energia) e `t_body` (início do corpo do som — bumbo, caixa, voz), porque em
+  mixagens reais o chiado agudo de uma consoante, palheta ou chimbal chega 10–45 ms antes do que se ouve
+  como a batida. madmom (RNN + DBN) rastreia batidas e tempos fortes. O mapa de tempo é um ajuste
+  contínuo ancorado em `t_body` dos ataques fortes, com pontos de tempo só onde baixam o erro local em
+  ≥ 1 ms; uma edição (salto de fase) só entra quando os ataques e a ativação de batida concordam dos dois
+  lados; trechos curtos de tempo estranho que escondem um salto de fase são recusados. Músicas de
+  andamento livre usam o modo rubato. Se o mapa não passar nos limites de qualidade, a música falha em
+  vez de sair fora de sincronia (`analysis-failed.json`).
+- **chart**: uma nota só existe sobre um ataque real, no tempo `t_body`, e só de classes de ataque com
+  precisão ≥ 95% medida em misturas de referência. Toda nota precisa ser confirmada por pelo menos 2 de 3
+  detectores independentes (os públicos de `audit.py`) a até 12 ms; a que não é confirmada sai — nunca
+  é movida para onde não há som. A nota vai para a grade só se houver uma posição a ≤ 3 ms; senão fica
+  na batida fracionária exata do ataque. Compassos em silêncio não têm notas; a densidade por trecho
+  segue a intensidade da música. Cada dificuldade precisa atingir o mínimo de notas/s com esses ataques
+  (pacote pessoal: hard 3,0, expert 3,8, master 4,5) e ter ≥ 1,15 × a anterior; a que não atinge **não
+  é incluída** (sem notas de enchimento). Toda música mantém pelo menos o Easy (mínimo 0,6 nota/s).
+  Sem holds no pacote pessoal (o fim do som não é medido com precisão suficiente). Regras do
+  `validate.mjs` (jacks, simultâneas, nada nos primeiros 1,5 s) aplicadas na geração.
 - **cover**: cena do NoteX renderizada + título/artista com a etiqueta "PESSOAL" (`covers.mjs`, sem arte
   das músicas).
 - **index**: `song.json` (prévia de 15 s no trecho mais forte, cena e paleta) e `index.json`.
@@ -188,6 +186,22 @@ Etapas (`--steps transcode,analyze,chart,cover,index,verify`, padrão: todas):
 `--meta` aceita um JSON por nome de arquivo para corrigir título/artista/gênero/cena
 (`{"arquivo.mp3": {"id": "...", "title": "...", "artist": "...", "genre": "pop-br", "scene": "rio-bay",
 "master6": true, "settings": {...}}}`); sem ele, usa as tags ID3 e um nome de arquivo limpo. `settings`
-ajusta a análise de uma música só quando há evidência medida: `"barPhase"` (qual batida do compasso é a
-1) e `"mapP95Ms"` (limite do mapa para músicas de andamento livre, rubato).
+ajusta a análise de uma música só quando há evidência medida (todas em segundos ou batidas, nunca
+por nome de música no código):
+
+- `barPhase`: qual batida do compasso é a 1.
+- `attackShiftMs`: constante somada aos tempos medidos (só com ≥ 3 de 4 detectores concordando).
+- `rubato: true`: mapa suave com um vértice por batida, para andamento livre.
+- `editOverrides`, `dropTempoPointsS`, `extendBackFromS`, `forceKnotsS`: correções pontuais do mapa
+  (remover/mover uma edição, tirar ou forçar um ponto de tempo, estender o mapa para trás). Se o mapa
+  corrigido falhar nos limites, a correção é descartada (`mapModsRejected`).
+- `densityInverseOk`: dificuldades cuja densidade pode ir contra a intensidade (aprovadas à mão).
+
+### Auditoria independente
+
+`tools/personal-pack/audit.py` mede o pacote sem usar o construtor: áudio idêntico ao original (G1),
+relógio do jogo (G2), grade de batidas contra rastreadores independentes (G3), cada nota contra
+detectores de ataque (G4), sentido musical — silêncio, densidade, escada (G5) — e as checagens do jogo,
+incluindo uma partida automática do chart mais difícil de cada música (G6). Sinal: + = grade/nota depois
+do ataque. Casos duvidosos vão para aprovação manual.
 

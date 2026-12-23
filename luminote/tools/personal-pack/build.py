@@ -25,13 +25,17 @@ Steps (per song):
              the OGG is checked against the source (length to the sample, cross-correlation lag 0 near
              the start and near the end).
   analyze    attack candidates (band spectral flux, strict peak picking, per-band latency calibrated on the
-             official songs' exact times), madmom RNN+DBN beats (librosa fallback), beats refined on the
-             2.9 ms full-band envelope, tempo octave (80-190 BPM), a continuous timing map fitted to the
-             attacks next to the grid (refined beats only where attacks are sparse; bar-line knots only
-             where a block's residual is significant; edits = phase steps confirmed on the attacks, half-beat
-             steps decided by the beat activation, plus a phase guard on the activation; rubato songs: a
-             smoothing spline with a vertex per beat), bar phase by downbeat vote; the map must pass a guard
-             or the song fails (analysis-failed.json). Harmonic onsets with sustain, loudness per beat,
+             official songs' exact times; each with a body-anchored time t_body, the rise of the sound's
+             low/mid body), madmom RNN+DBN beats (librosa fallback), beats refined on the 2.9 ms full-band
+             envelope, tempo octave (80-190 BPM), a continuous timing map fitted to the body-anchored attacks
+             next to the grid (attack classes normalized against the kick/snare attacks; refined beats only
+             where attacks are sparse; bar-line knots only where a block's residual is significant, kept only
+             when they lower the local p90 by >= 1 ms and a block needs them; spans of clear pulse the map
+             misses get knots too; edits = phase steps confirmed on the attacks, half-beat steps decided by the
+             beat activation and checked on the kick/snare attacks, placed by a +-16-beat scan, plus a phase
+             guard on the activation; short tempo stretches that hide a phase step become edits; rubato songs:
+             a smoothing spline with a vertex per beat, no edits), bar phase by downbeat vote; the map must
+             pass a guard or the song fails (analysis-failed.json). Harmonic onsets with sustain, loudness per beat,
              preview window. Per-song attackShiftMs moves every measured time (map and notes together).
   chart      5 difficulties (easy..master; master on 6 lanes for fast/dense songs): a note only on a precise
              attack candidate, on a clean tick (1/1..1/12) when one is within +-8 ms, else on the exact

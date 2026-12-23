@@ -1,8 +1,10 @@
 """Rhythm analysis of one song (decoded audio.ogg) -> analysis.json + events.npz.
 
-1. Attack candidates (onsets.candidates): strict band-flux peaks, merged, one latency-corrected time each.
-   Per song `attackShiftMs` (meta.json settings) moves every builder-measured time (candidates, refined beats,
-   harmonic onsets) by a constant, for a recording on which the builder's attack times are proven early/late.
+1. Attack candidates (onsets.candidates): strict band-flux peaks, merged, one latency-corrected time each, and a
+   body-anchored time `t_body` (the rise of the sound's low/mid body, not its high-frequency front). The map is
+   anchored on `t_body` (fallback `t`); events.npz keeps both (cand_t, cand_t_body, cand_body, cand_body_db,
+   cand_lead_ms). Per song `attackShiftMs` (meta.json settings) moves every builder-measured time (candidates
+   incl. t_body, refined beats, harmonic onsets) by a constant, for a recording on which they are proven early/late.
 2. Beat tracking: madmom RNNDownBeatProcessor (activations cached in madmom.npz) + DBN (3/4 or 4/4);
    librosa beat_track fallback. Tempo octave: halve/double until the BPM is one a player taps (80-190).
 3. Beat refinement: a local (time, period) grid fit per tracked beat on the 2.9 ms onset envelope.
@@ -21,8 +23,13 @@
      displaced phase.
 6. Timing map: per piece between edits, a continuous piecewise-linear fit of observation time vs beat (knots
    on bar lines), one straight line unless a 16-beat block's median residual exceeds max(3 ms, 2.5 x its
-   standard error) (bars of attacks: max(8 ms, 2.5 x SE)); a knot is pruned when the piece stays within
-   that rule and its p90 rises < 1 ms. Observations, refitted until stable: every precise attack with a
+   standard error) (bars of attacks: max(8 ms, 2.5 x SE)). A knot (tempo point) stays only if the piece
+   refitted without it raises the p90 of the attack observations within +-16 beats by >= 1 ms and some block
+   or bar then breaks the rule (by >= 2 ms beyond it), and never when its removal would leave a block beyond the
+   guard; a song whose map then fails the guard is refitted with the plain rule (no new violation, p90 < 1 ms),
+   then with knots every 2 beats around the anchored beats the map misses by > 25 ms (a rubato passage).
+   Attack classes are normalized: each class (other attacks, high-only attacks, refined beats) has its song-wide
+   median residual against the strong (kick/snare) attacks, from the 16-beat blocks with both, subtracted. Observations, refitted until stable: every precise attack with a
    clear full-band rise within 1/16 beat of a beat or half-beat of the current map (half-beats only when the
    song's off-beat attacks are not swung, and only in 16-beat blocks with < 8 beat attacks whose half-beat
    attacks agree with them); a 16-beat block with >= 4 strong (kick/snare) attacks uses only
@@ -33,7 +40,17 @@
    Phase guard: runs of >= 16 beats where the beat activation sits on the map's half-beats (>= 1.25 x, and
    >= 0.2 on average) get a half-beat edit at each end, kept only when both one-beat transitions of the
    refitted map come out within 0.3 beat of nominal; a run starting <= 2 beats after a half-beat edit
-   moves that edit to the run's end instead (the tracker's beats in between become half-beat observations). The chart format (offsetMs + {beat, bpm} points) represents the map exactly.
+   moves that edit to the run's end instead (the tracker's beats in between become half-beat observations).
+   The relabel of the tracker beats in a run is measured (the tracker may already have followed the step); when
+   the run has no musical way back (its end transition fails) the open-ended variant (one edit at its start)
+   is tried.
+   Edit checks: a half-beat edit (a pair, or the last one) is dropped when the strong attacks over its span sit
+   on the old phase more often (>= 3) than on the new one; each non-phase edit is placed at the beat of a
+   +-16-beat scan where the evidence (beat activation + attacks within 10 ms) of the left and right maps is best,
+   moving only on a clear gain (>= 1) or within the top plateau. Excursions (a <= 16-beat stretch whose tempo
+   differs > 2 % from both neighbours and adds up to >= 1/8 beat) are replaced by an edit when the edit scores
+   better on that evidence and the refit keeps it. All of it is logged in fit.steps / fit.excursions.
+   Rubato songs get no edits. The chart format (offsetMs + {beat, bpm} points) represents the map exactly.
    Guard: a 16-beat block with >= 8 attack observations fails when its median breaks the noise-aware rule
    (|median| > max(3 ms, 2.5 SE)) by more than 6 ms or a third of it are outliers; p95 of the tracked beats
    anchored by a strong attack <= 25 ms; every tempo point within 10-1000 BPM; or the song fails. Blocks without enough attacks are reported
@@ -83,6 +100,16 @@ STRONG_PCT = 70  # strong attacks: kick/snare prominence above this percentile o
 ANCHOR_PCT = 40  # anchor attacks: full-band prominence above this percentile of the full-band attacks
 RUBATO_P95_MS = 12.0  # rubato songs: p95 of the attack-anchored beats the smoothing must reach
 SIMPLIFY_MS = 2.0  # rubato songs: vertices the straight line through the kept ones reproduces this well are removed
+PRUNE_SPAN = 16  # a knot is kept only if it lowers the p90 of the attack observations within +-this many beats ...
+CLASS_MAX_S = 0.020  # largest song-wide offset of an observation class against the strong attacks that is corrected
+EXCURSION_LEN, EXCURSION_DEV, EXCURSION_DRIFT = 16, 0.02, 0.125  # short tempo stretch: < beats, deviation from both neighbours, drift (beats)
+EDIT_SCAN = 16  # an edit's position is searched this many beats each side (evidence: activation + attacks)
+HIT_S = 0.010  # attack-evidence window around a beat
+HIT_W = 0.5  # weight of an attack hit against the beat activation (0..1) in the evidence score
+EDIT_MOVE_MIN = 1.0  # an edit moves only for this much more evidence (or along a plateau of equal evidence)
+_MODE = {"strictPrune": True, "forceKnots": [], "clear": None, "noMods": False}  # set by fit_timing (guard repair)
+TRAP_ACT, TRAP_MS, CLEAR_MS = 0.5, 30.0, 15.0  # clear activation; trapped-beat miss; clear-pulse span rule (ms)
+PRUNE_KEEP_EXCESS_S = 0.002  # ... unless removing it breaks a block/bar by more than this beyond the rule
 
 
 # ---------------------------------------------------------------------------- beat tracking
@@ -523,13 +550,15 @@ def violations(k, r, w, k0, k1) -> dict[tuple[float, int], float]:
 
 def fit_piece(k, t, w, k0: float, k1: float, bar_ok) -> tuple[list[float], np.ndarray]:
     """Fewest bar-line knots that remove every violation (see `violations`); one straight line when it has none."""
-    knots: list[float] = []
+    knots: list[float] = sorted(c for c in _MODE["forceKnots"] if k0 + 4 <= c <= k1 - 4)
     stuck: set[tuple[float, int]] = set()
     rel = w >= 0.5
 
     def viol(kn):
-        _, r = robust_spline(k, t, w, kn)
-        return violations(k, r, w, k0, k1)
+        coef, r = robust_spline(k, t, w, kn)
+        v = violations(k, r, w, k0, k1)
+        v.update(clear_violations(k0, k1, lambda x: spline_basis(np.asarray(x, float), list(kn)) @ coef))
+        return v
 
     def score(kn):
         v = viol(kn)
@@ -559,20 +588,126 @@ def fit_piece(k, t, w, k0: float, k1: float, bar_ok) -> tuple[list[float], np.nd
             continue
         knots = sorted(knots + best)
         cur = v
-    # prune knots: the piece stays within the rule (no new or worse violation) and its p90 rises < 1 ms
-    changed = True
-    while changed and knots:
-        changed = False
-        base = p90(knots)
-        for q in list(knots):
+    if not _MODE["strictPrune"]:  # fallback (a song whose strict map fails the guard): prune only what the rule allows
+        changed = True
+        while changed and knots:
+            changed = False
+            base = p90(knots)
+            for q in [x for x in knots if x not in _MODE["forceKnots"]]:
+                trial = [x for x in knots if x != q]
+                v = viol(trial)
+                if all(key in cur and x <= cur[key] + 0.0002 for key, x in v.items()) and p90(trial) - base < PRUNE_P90_MS / 1000:
+                    knots, cur = trial, v
+                    changed = True
+                    break
+        coef, _ = robust_spline(k, t, w, knots)
+        return knots, coef
+    # prune knots (A2): a knot stays only if the piece refitted without it raises the p90 of the attack
+    # observations within +-PRUNE_SPAN beats of it by >= PRUNE_P90_MS and without it some block or bar would
+    # break the rule (a new or worse violation); a removal that leaves an attack block beyond the guard is never made
+    while knots:
+        coef, _ = robust_spline(k, t, w, knots)
+        verts = piece_verts(k0, k1, knots, coef)
+        cur = violations(k, t - map_eval(verts, k), w, k0, k1)
+        cur.update(clear_violations(k0, k1, lambda x: map_eval(verts, x)))
+        worst = None
+        for q in knots:
             trial = [x for x in knots if x != q]
-            v = viol(trial)
-            if all(key in cur and x <= cur[key] + 0.0002 for key, x in v.items()) and p90(trial) - base < PRUNE_P90_MS / 1000:
-                knots, cur = trial, v
-                changed = True
-                break
+            c2, _ = robust_spline(k, t, w, trial)
+            v2 = piece_verts(k0, k1, trial, c2)
+            gain = local_gain(k, t, w, verts, v2, q)
+            v = violations(k, t - map_eval(v2, k), w, k0, k1)
+            v.update(clear_violations(k0, k1, lambda x: map_eval(v2, x)))
+            if q in _MODE["forceKnots"]:
+                continue
+            worse = [x - cur.get(key, 0.0) for key, x in v.items() if key not in cur or x > cur[key] + 0.0002]
+            needed = bool(worse)
+            if (not needed or (gain < PRUNE_P90_MS / 1000 and max(worse) < PRUNE_KEEP_EXCESS_S)) and not guard_break(k, t - map_eval(v2, k), w, k0, k1, t - map_eval(verts, k)):
+                if worst is None or gain < worst[0]:
+                    worst = (gain, q)
+        if worst is None:
+            break
+        knots = [x for x in knots if x != worst[1]]
     coef, _ = robust_spline(k, t, w, knots)
     return knots, coef
+
+
+def piece_verts(k0, k1, knots, coef) -> list[tuple[float, float]]:
+    vb = np.array([k0] + list(knots) + [k1], float)
+    return list(zip(vb.tolist(), (spline_basis(vb, list(knots)) @ coef).tolist()))
+
+
+def clear_violations(k0: float, k1: float, map_fn) -> dict[tuple[float, int], float]:
+    """Spans the map misses on a clear pulse: 8-beat spans (every 4 beats) with >= 6 tracked beats on a clear beat
+    activation (_MODE["clear"]) whose refined beats sit off the map, against the piece's median, by more than
+    max(CLEAR_MS, NOISE_K x SE). The attacks there may lie outside the observation window of a map seeded off."""
+    cf = _MODE.get("clear")
+    if cf is None:
+        return {}
+    kc, tc = cf()
+    m = (kc >= k0) & (kc <= k1)
+    if m.sum() < 6:
+        return {}
+    kc, tc = kc[m], tc[m]
+    rc = tc - np.asarray(map_fn(kc), float)
+    rc = rc - float(np.median(rc))
+    keep = np.abs(rc) < 0.08
+    kc, rc = kc[keep], rc[keep]
+    out = {}
+    for b0 in np.arange(k0, k1 + 1, 4):
+        mm = (kc >= b0) & (kc < b0 + 8)
+        if mm.sum() >= 6:
+            md, thr = abs(float(np.median(rc[mm]))), max(CLEAR_MS / 1000, NOISE_K * block_se(rc[mm]))
+            if md > thr:
+                out[(float(b0), 8)] = md - thr
+    return out
+
+
+def guard_break(k, r, w, k0, k1, r_before=None) -> bool:
+    """Would residuals r break the guard: a 16-beat block (every 8 beats) with >= ANCHOR_MIN attack observations
+    (w >= 1, |r| <= 60 ms) whose median is significant (> max(KNOT_MS, NOISE_K SE)) and > 0.9 GUARD_BLOCK_MS
+    (and was not already so with r_before)."""
+    def bad(rr):
+        out = set()
+        for b0 in np.arange(k0, k1 + 1, BLOCK // 2):
+            m = (w >= 1.0) & (k >= b0) & (k < b0 + BLOCK) & (np.abs(rr) <= 0.06)
+            if m.sum() >= ANCHOR_MIN:
+                md = abs(float(np.median(rr[m])))
+                if md > max(KNOT_MS / 1000, NOISE_K * block_se(rr[m])) and md > 0.9 * GUARD_BLOCK_MS / 1000:
+                    out.add(float(b0))
+        return out
+    return bool(bad(r) - (bad(r_before) if r_before is not None else set()))
+
+
+def local_gain(k, t, w, verts, verts_without, q, span: float = PRUNE_SPAN) -> float:
+    """How much a map vertex at beat q lowers the p90 |residual| (s) of the observations within +-span beats
+    (the attack observations, w >= 1, when there are >= 8, else the reliable ones) against the map without it."""
+    near = np.abs(k - q) <= span
+    m = near & (w >= 1.0)
+    if m.sum() < 8:
+        m = near & (w >= 0.5)
+    if m.sum() < 4:
+        return 0.0
+    a = np.percentile(np.abs(t[m] - map_eval(verts, k[m])), 90)
+    b = np.percentile(np.abs(t[m] - map_eval(verts_without, k[m])), 90)
+    return float(b - a)
+
+
+def prune_vertices(k, t, w, verts: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Rubato maps (A2): inner vertices are removed, the least useful first, while removing one (the straight
+    segment between its neighbours) raises the p90 of the observations within +-PRUNE_SPAN beats by less than
+    PRUNE_P90_MS."""
+    verts = list(verts)
+    while len(verts) > 2:
+        best = None
+        for i in range(1, len(verts) - 1):
+            g = local_gain(k, t, w, verts, verts[:i] + verts[i + 1:], verts[i][0])
+            if g < PRUNE_P90_MS / 1000 and (best is None or g < best[0]):
+                best = (g, i)
+        if best is None:
+            break
+        verts.pop(best[1])
+    return verts
 
 
 def nice_bpm(b: float, nbeats: int) -> float:
@@ -650,8 +785,9 @@ def build_map(k, t, w, edits, bpb: int, phase: int, p: float, rubato: bool = Fal
         if rubato and kk.size >= 8:
             J, T = rubato_piece(kk, tt, ww, k0, k1)
             sel = simplify(J[:-1], T[:-1])
-            verts += [(float(J[s]), float(T[s])) for s in sel]
-            info.append({"fromBeat": int(k0), "toBeat": int(k1), "knots": [int(J[s]) for s in sel[1:-1]], "rubato": True})
+            pv = prune_vertices(kk, tt, ww, [(float(J[s]), float(T[s])) for s in sel])
+            verts += pv
+            info.append({"fromBeat": int(k0), "toBeat": int(k1), "knots": [int(v[0]) for v in pv[1:-1]], "rubato": True})
             continue
         if np.unique(np.round(kk)).size < 2:  # (a piece without observations) keeps the song's beat period
             coef = np.array([float(np.median(tt - p * kk)) if tt.size else 0.0, p])
@@ -756,7 +892,41 @@ def swing_offset(verts, k_att, t_att, kind) -> float | None:
     return None
 
 
-def anchor_fit(trk, edits, anchors, strong, p, bpb, phase, dur, rubato, iters: int = 6):
+def class_offsets(verts, ka, ta, kd, hi_only, k0, t0, w0, s0, p) -> dict[int, float]:
+    """Song-wide offset (s) of each observation class against the strong (kick/snare) attacks, from the 16-beat
+    blocks where both occur (weighted median of the block median differences; song-wide medians when fewer
+    than 3 such blocks). Classes: 0 strong attacks (and the tracker's strong-attack observations), 1 other
+    anchor attacks with a low/mid peak, 2 high-band-only anchor attacks, 3 refined tracker beats."""
+    ca = np.where(np.isin(kd, (3, 4)), 0, np.where(np.isin(np.round(ta, 6), hi_only), 2, 1))
+    rel = w0 >= 0.5
+    k = np.concatenate([ka, k0[rel]])
+    t = np.concatenate([ta, t0[rel]])
+    c = np.concatenate([ca, np.where(s0[rel] >= 1, 0, 3)])
+    r = t - map_eval(verts, k)
+    ok = np.abs(r) <= p / 8
+    k, r, c = k[ok], r[ok], c[ok]
+    blk = np.floor(k / BLOCK)
+    off = {0: 0.0}
+    for cl in (1, 2, 3):
+        diffs, wts = [], []
+        for b in np.unique(blk[c == cl]):
+            m0, m1 = (blk == b) & (c == 0), (blk == b) & (c == cl)
+            if m0.sum() >= 2 and m1.sum() >= 2:
+                diffs.append(float(np.median(r[m1]) - np.median(r[m0])))
+                wts.append(float(min(m0.sum(), m1.sum())))
+        if len(diffs) >= 3:
+            o = np.argsort(diffs)
+            cw = np.cumsum(np.array(wts)[o])
+            v = float(np.array(diffs)[o][np.searchsorted(cw, cw[-1] / 2)])
+        elif (c == 0).sum() >= 20 and (c == cl).sum() >= 20:
+            v = float(np.median(r[c == cl]) - np.median(r[c == 0]))
+        else:
+            v = 0.0
+        off[cl] = float(np.clip(v, -CLASS_MAX_S, CLASS_MAX_S))
+    return off
+
+
+def anchor_fit(trk, edits, anchors, strong, p, bpb, phase, dur, rubato, iters: int = 6, hi_only=None):
     """Map from attack observations, refitted until the set of attached attacks is stable. Per 16-beat block:
     half-beat attacks only when it has < ANCHOR_MIN beat attacks and they agree with those (no local swing);
     the strong attacks when it has >= STRONG_MIN of them, else also the other anchor attacks; the tracker's
@@ -770,8 +940,16 @@ def anchor_fit(trk, edits, anchors, strong, p, bpb, phase, dur, rubato, iters: i
     prev = None
     res = (k0, t0, w0, s0)
     n_str = n_oth = n_trk = n_anch = 0
+    hi_only = np.zeros(0) if hi_only is None else np.round(hi_only, 6)
+    offs = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0}
     for it in range(iters):
         ka, ta, kd = attack_observations(verts, edits, lo, hi, anchors, strong, p, dur, half_ok, rubato)
+        # A1: each observation class is moved by its song-wide offset against the strong attacks, so a switch of
+        # classes between blocks cannot bend the map
+        offs = class_offsets(verts, ka, ta, kd, hi_only, k0, t0, w0, s0, p)
+        ca = np.where(np.isin(kd, (3, 4)), 0, np.where(np.isin(np.round(ta, 6), hi_only), 2, 1))
+        ta = ta - np.array([offs[int(x)] for x in ca]) if ta.size else ta
+        t0n = t0 - np.where(s0 >= 1, 0.0, offs[3])
         if it == 0 and half_ok:
             swing = swing_offset(verts, ka, ta, kd)
             if swing is None or abs(swing) * 1000 > SWING_MS:
@@ -805,7 +983,7 @@ def anchor_fit(trk, edits, anchors, strong, p, bpb, phase, dur, rubato, iters: i
         # a tracker observation on an attack observation's tick is replaced by it
         use &= ~np.isin(np.round(k0 * 2).astype(int), np.round(ka * 2).astype(int))
         k = np.concatenate([ka, k0[use]])
-        t = np.concatenate([ta, t0[use]])
+        t = np.concatenate([ta, t0n[use]])
         w = np.concatenate([np.ones(ka.size), w0[use]])
         s = np.concatenate([kd, s0[use]])
         o = np.argsort(k, kind="stable")
@@ -817,8 +995,146 @@ def anchor_fit(trk, edits, anchors, strong, p, bpb, phase, dur, rubato, iters: i
             break
         prev = sig
     info = {"halfBeatAttacks": bool(half_ok), "swingMs": None if swing is None else round(swing * 1000, 2),
-            "anchoredBlocks": n_anch, "strongObs": n_str, "otherAttackObs": n_oth, "trackerObs": n_trk}
+            "anchoredBlocks": n_anch, "strongObs": n_str, "otherAttackObs": n_oth, "trackerObs": n_trk,
+            "classOffsetsMs": {["strong", "otherAttack", "highOnly", "refinedBeat"][c]: round(v * 1000, 2) for c, v in offs.items()}}
     return (*res, verts, pieces, info)
+
+
+def evidence(g: np.ndarray, a: np.ndarray | None, att: np.ndarray) -> np.ndarray:
+    """Per grid time: beat activation + HIT_W when an attack lies within HIT_S (the local evidence for a beat)."""
+    e = act_at(a, g) if a is not None else np.zeros(np.size(g))
+    return e + HIT_W * (np.abs(O.nearest(att, np.asarray(g, float))) <= HIT_S)
+
+
+def side_maps(verts, e: float):
+    """The map's vertices left of an edit at beat e (up to e - 1) and right of it (from e); each side extends
+    linearly beyond its ends. -> (left, right) or None."""
+    L = [v for v in verts if v[0] <= e - 1 + 1e-9]
+    R = [v for v in verts if v[0] >= e - 1e-9]
+    return (L, R) if len(L) >= 2 and len(R) >= 2 else None
+
+
+def place_edits(verts, edits, a, att, lo, hi) -> list[dict]:
+    """A4: each edit (except the phase guard's) moves to the beat where the evidence (activation + attacks) of
+    the map left of it (extended) switches to the map right of it, searched +-EDIT_SCAN beats (between the
+    neighbouring edits). On a plateau (no evidence either way, e.g. a pulse-less break) the latest beat is
+    taken, so the new phase is measured right where the music resumes. -> log rows"""
+    log = []
+    for i, ed in enumerate(edits):
+        if ed.get("phase"):
+            continue
+        e = int(ed["beat"])
+        sm = side_maps(verts, e)
+        if sm is None:
+            continue
+        prv = int(edits[i - 1]["beat"]) if i else int(np.floor(lo))
+        nxt = int(edits[i + 1]["beat"]) if i + 1 < len(edits) else int(np.floor(hi))
+        c0, c1 = max(e - EDIT_SCAN, prv + 2), min(e + EDIT_SCAN, nxt - 2)
+        if c1 <= c0:
+            continue
+        J = np.arange(c0 - 8, c1 + 8, dtype=float)
+        el, er = evidence(map_eval(sm[0], J), a, att), evidence(map_eval(sm[1], J), a, att)
+        cand = np.arange(c0, c1 + 1)
+        sc = np.array([el[J < c].sum() + er[J >= c].sum() for c in cand])
+        old = float(sc[cand == e][0]) if (cand == e).any() else -np.inf
+        best = int(cand[np.flatnonzero(sc >= sc.max() - 0.02)[-1]])
+        if sc.max() < old + EDIT_MOVE_MIN and old < sc.max() - 0.02:
+            best = e  # not clearly better elsewhere
+        log.append({"beat": e, "kind": "placed", "toBeat": best, "score": round(float(sc.max()), 2),
+                    "scoreAtOld": round(float(sc[cand == e][0]), 2) if (cand == e).any() else None})
+        ed["beat"] = best
+    edits.sort(key=lambda x: x["beat"])
+    return log
+
+
+def half_edit_checks(verts, edits, a, strong, p, hi) -> tuple[list[tuple[int, int, float]], list[dict]]:
+    """A4: a half-beat edit (and the half-beat edit that undoes it) is dropped when the strong attacks contradict
+    the phase it starts: over its span (to the edit that undoes it, else 32 beats) more kick/snare attacks within
+    15 ms of the old phase's beats than of the new phase's (>= 3). Only a pair, or the song's last edit, can be
+    dropped cleanly; otherwise the evidence is only logged (manual route). -> ([(from, to, relabel)], log)"""
+    drops, log = [], []
+    i = 0
+    while i < len(edits):
+        ed = edits[i]
+        f = float(ed["stepBeats"])
+        if abs(abs(f) - 0.5) >= 0.12:
+            i += 1
+            continue
+        e = int(ed["beat"])
+        nx = edits[i + 1] if i + 1 < len(edits) else None
+        pair = nx is not None and abs(abs(float(nx["stepBeats"])) - 0.5) < 0.12 and nx["beat"] - e <= 64 \
+            and abs(f + float(nx["stepBeats"])) < 0.12
+        end = int(nx["beat"]) if nx is not None else int(np.floor(hi)) + 1
+        J = np.arange(e, min(end, e + 32) if not pair else end, dtype=float)
+        if J.size < 4:
+            i += 1
+            continue
+        g_new = map_eval(verts, J)
+        g_old = g_new - f * p
+        h_new = int((np.abs(O.nearest(strong, g_new)) <= 0.015).sum())
+        h_old = int((np.abs(O.nearest(strong, g_old)) <= 0.015).sum())
+        a_new = float(act_at(a, g_new).mean()) if a is not None else 0.0
+        a_old = float(act_at(a, g_old).mean()) if a is not None else 0.0
+        ev = {"beats": int(J.size), "hitsNew": h_new, "hitsOld": h_old, "actNew": round(a_new, 3), "actOld": round(a_old, 3)}
+        ed["evidence"] = ev
+        contra = h_old > h_new and h_old >= 3
+        row = {"beat": e, "kind": "halfEditCheck", "pair": bool(pair), **ev}
+        if contra and (pair or nx is None):
+            drops.append((e, end, 0.5 * float(np.sign(f))))
+            row["dropped"] = True
+            if pair:
+                row["droppedWith"] = int(nx["beat"])
+                i += 1
+        elif contra or h_new == h_old:
+            row["manual"] = True  # attacks contradict or cannot tell, and the edit cannot be dropped cleanly
+        log.append(row)
+        i += 1
+    return drops, log
+
+
+def excursions(verts, edits) -> list[tuple[int, int]]:
+    """A3: short tempo stretches of a (non-rubato) map: a segment of < EXCURSION_LEN beats between two vertices
+    whose tempo deviates > EXCURSION_DEV from both neighbouring segments, with an accumulated drift against them
+    > EXCURSION_DRIFT beat (an edit's one-beat transition is not one). -> [(first beat, end beat)]"""
+    out = []
+    trans = {int(e["beat"]) - 1 for e in edits}
+    for i in range(1, len(verts) - 2):
+        (b0, t0), (b1, t1) = verts[i], verts[i + 1]
+        if b1 - b0 >= EXCURSION_LEN or int(round(b0)) in trans:
+            continue
+        per = (t1 - t0) / (b1 - b0)
+        pl = (verts[i][1] - verts[i - 1][1]) / (verts[i][0] - verts[i - 1][0])
+        pr = (verts[i + 2][1] - verts[i + 1][1]) / (verts[i + 2][0] - verts[i + 1][0])
+        if int(round(verts[i - 1][0])) in trans or int(round(b1)) in trans:
+            continue
+        dev = min(abs(per / pl - 1), abs(per / pr - 1))
+        drift = (b1 - b0) * min(abs(per - pl) / pl, abs(per - pr) / pr)
+        if dev > EXCURSION_DEV and drift > EXCURSION_DRIFT:
+            out.append((int(round(b0)), int(round(b1))))
+    return out
+
+
+def excursion_edit(verts, b0: int, b1: int, a, att, lo, hi, edits) -> tuple[int, float, float] | None:
+    """A3: the best one-beat edit that replaces the short stretch b0..b1: the map left of b0 (extended) up to the
+    edit, the map right of b1 (extended back) from it, the edit beat searched from b0 - 24 to b1 + 8 by the
+    evidence (activation + attacks) over b0 - 24 .. b1 + 24. -> (edit beat, its score, the stretch's score)"""
+    L = [v for v in verts if v[0] <= b0 + 1e-9]
+    R = [v for v in verts if v[0] >= b1 - 1e-9]
+    if len(L) < 2 or len(R) < 2:
+        return None
+    prv = max([int(e["beat"]) for e in edits if e["beat"] <= b0] + [int(np.floor(lo))])
+    nxt = min([int(e["beat"]) for e in edits if e["beat"] > b1] + [int(np.floor(hi))])
+    J = np.arange(max(b0 - 24, prv), min(b1 + 24, nxt), dtype=float)
+    if J.size < 16:
+        return None
+    el, er = evidence(map_eval(L, J), a, att), evidence(map_eval(R, J), a, att)
+    keep = float(evidence(map_eval(verts, J), a, att).sum())
+    cand = np.arange(max(b0 - 24, prv + 2), min(b1 + 8, nxt - 2) + 1)
+    if cand.size == 0:
+        return None
+    sc = np.array([el[J < c].sum() + er[J >= c].sum() for c in cand])
+    j = int(np.flatnonzero(sc >= sc.max() - 0.02)[-1])
+    return int(cand[j]), float(sc[j]), keep
 
 
 def half_beat_runs(verts, lo, hi, a, edits, done=()) -> list[tuple[int, int, float]]:
@@ -889,11 +1205,76 @@ def bar_phase(k, rt, act, bpb: int) -> tuple[int, list[float]]:
 
 
 def fit_timing(cand: dict, rt: np.ndarray, conf: np.ndarray, act: np.ndarray | None, bpb: int, dur: float, settings: dict) -> dict:
+    """Timing map (see _fit_timing). The strict knot pruning (A2) is used unless its map fails the guard; then the
+    map is refitted with the plain pruning (fit.pruneFallback), then with knots every 2 beats around the anchored
+    beats the map misses (fit.guardRepairBeats). A map with trapped beats (fit.trapBeats) is refitted once with
+    knots every 2 beats around them, kept when it passes the guard with fewer trapped beats (fit.trapRepairBeats)."""
+    def run(strict: bool, forced: list[float]) -> dict:
+        _MODE["strictPrune"], _MODE["forceKnots"] = strict, sorted(forced)
+        r = _fit_timing(cand, rt, conf, act, bpb, dur, settings)
+        r["fit"]["pruneFallback"] = not strict
+        return r
+
+    def knots_around(beats: list[float]) -> list[float]:
+        out: list[float] = []
+        for c in sorted({float(round(kk) + d) for kk in beats for d in (-4, -2, 0, 2, 4)}):
+            if not out or c - out[-1] >= 2:
+                out.append(c)
+        return out
+
+    try:
+        res, strict, forced = run(True, []), True, []
+        if not res["fit"]["ok"]:
+            res2 = run(False, [])
+            if res2["fit"]["ok"]:
+                res, strict = res2, False
+            else:
+                # guard repair (a rubato passage the bar-line knots cannot follow), up to 3 rounds
+                best, worst_all = res, []
+                for _ in range(3):
+                    worst_all += [kk for kk, r in best["fit"].get("anchoredWorstK", []) if abs(r) > GUARD_P95_MS]
+                    if not worst_all:
+                        break
+                    res3 = run(True, knots_around(worst_all))
+                    res3["fit"]["guardRepairBeats"] = [round(float(x), 1) for x in worst_all]
+                    best = res3
+                    if res3["fit"]["ok"]:
+                        res, forced = res3, knots_around(worst_all)
+                        break
+        if not res["fit"]["ok"] and any(settings.get(x) for x in ("editOverrides", "dropTempoPointsS", "extendBackFromS")) and not _MODE.get("noMods"):
+            _MODE["noMods"] = True
+            try:
+                res0 = fit_timing(cand, rt, conf, act, bpb, dur, settings)
+            finally:
+                _MODE["noMods"] = False
+            res0["fit"]["mapModsRejected"] = True
+            return res0
+        trap = res["fit"].get("trapK") or []
+        if res["fit"]["ok"] and trap:
+            res4 = run(strict, sorted(set(forced) | set(knots_around(trap))))
+            if res4["fit"]["ok"] and len(res4["fit"].get("trapK") or []) < len(trap):
+                res4["fit"]["trapRepairBeats"] = res["fit"]["trapBeats"]
+                res = res4
+            else:
+                res["fit"]["trapRepairRejected"] = True
+        return res
+    finally:
+        _MODE["strictPrune"], _MODE["forceKnots"], _MODE["clear"] = True, [], None
+
+
+def _fit_timing(cand: dict, rt: np.ndarray, conf: np.ndarray, act: np.ndarray | None, bpb: int, dur: float, settings: dict) -> dict:
     """Timing map of a song from its attack candidates, refined tracked beats and beat activation (steps 4-7
     of the module doc). -> dict(timing, fit, kc (chart beats of the observations), ot, ow, osrc, shift, p)"""
     a = beat_activation(act)
+    tb = cand.get("t_body")
+    if tb is not None:  # A1: the map is anchored on the body of each attack (onsets.candidates: t_body, else t)
+        o = np.argsort(np.asarray(tb), kind="stable")
+        n = len(tb)
+        cand = {key: (np.asarray(v)[o] if np.ndim(v) == 1 and len(v) == n else v) for key, v in cand.items()}
+        cand["t"] = cand["t_body"]
     strong = strong_attacks(cand)
     anchors = anchor_attacks(cand, strong)
+    hi_only = anchors[np.isin(np.round(anchors, 6), np.round(cand["t"][(cand["low"] <= 0) & (cand["mid"] <= 0)], 6))]
     rubato = bool(settings.get("rubato"))
     keep, k = label_beats(rt)
     rt, conf = rt[keep], conf[keep]
@@ -903,17 +1284,25 @@ def fit_timing(cand: dict, rt: np.ndarray, conf: np.ndarray, act: np.ndarray | N
     ot, ow, osrc = observations(rt, good, strong)
     p = float(np.median(np.diff(rt) / np.diff(k)))
     k, kept, edits, steplog = resolve_steps(k, ot, ow, p, strong, anchors, a)
+    if rubato and edits:  # rubato: the smooth map follows tempo drift; a phase step there is not an edit
+        steplog.append({"beat": int(edits[0]["beat"]), "kind": "rubatoNoEdit", "edits": [[int(e["beat"]), e["stepBeats"]] for e in edits]})
+        edits = []
     rt, conf, ot, ow, osrc = rt[kept], conf[kept], ot[kept], ow[kept], osrc[kept]
     k_rt, good = k.copy(), conf >= 1.15
     if a is not None:
         good &= act_at(a, rt) >= PULSE_MIN_ACT
+    clear_rt = (act_at(a, rt, 0.02) >= TRAP_ACT) if (a is not None and not rubato) else np.zeros(rt.size, bool)
+    _MODE["clear"] = lambda: (k_rt[clear_rt & (np.abs(k_rt - np.round(k_rt)) < 1e-6)], rt[clear_rt & (np.abs(k_rt - np.round(k_rt)) < 1e-6)])
     phase, phase_scores = bar_phase(k, rt, act, bpb)
     if settings.get("barPhase") is not None:
         phase = int(settings["barPhase"]) % bpb
     trk = (k.copy(), ot, ow, osrc)
+    if settings.get("forceKnotsS") and not _MODE.get("noMods"):  # per-song knots (reviewed), as tracked-beat labels
+        oo = np.argsort(ot, kind="stable")
+        _MODE["forceKnots"] = sorted(set(_MODE["forceKnots"]) | {float(round(np.interp(float(ts), ot[oo], k[oo]))) for ts in settings["forceKnotsS"]})
     done: list[tuple[int, int]] = []
     runs_log: list[dict] = []
-    k, ot2, ow2, osrc2, verts, pieces, ainfo = anchor_fit(trk, edits, anchors, strong, p, bpb, phase, dur, rubato)
+    k, ot2, ow2, osrc2, verts, pieces, ainfo = anchor_fit(trk, edits, anchors, strong, p, bpb, phase, dur, rubato, hi_only=hi_only)
     for it in range(3):
         runs = half_beat_runs(verts, trk[0].min(), trk[0].max(), a, edits, done)
         if not runs:
@@ -936,17 +1325,39 @@ def fit_timing(cand: dict, rt: np.ndarray, conf: np.ndarray, act: np.ndarray | N
                 entry["movedEditFrom"] = int(kb)
             else:
                 # relabel the tracker's observations in [s, e) as half-beats, a half-beat edit at each end
+                # (by half a beat when the tracker stayed on the map's phase; not at all when it already moved to the
+                # half-beats with the activation: the shift is measured on the tracker's observations)
                 m = (kt >= s) & (kt < e)
-                kt[m] += 0.5
-                keepm = ~(m & (kt >= e))
+                rr = float(np.median((trk[1][m] - map_eval(verts, kt[m])) / p)) if m.any() else 0.0
+                dl = float(np.round(2 * rr) / 2 + 0.5)
+                kt[m] += dl
+                keepm = ~(m & ((kt >= e) | (kt < s)))
                 ed2 = sorted(edits + [{"beat": int(b), "stepBeats": st, "phase": True} for b, st in ((s, -0.5), (e, 0.5))
                                       if not any(y["beat"] == b for y in edits)], key=lambda y: y["beat"])
-                checks, krange, kshift = [(s, -0.5), (e, 0.5)], (s, e), 0.5
+                checks, krange, kshift = [(s, -0.5), (e, 0.5)], (s, e), dl
+                entry["relabel"] = dl
             trk2 = (kt[keepm], trk[1][keepm], trk[2][keepm], trk[3][keepm])
-            res2 = anchor_fit(trk2, ed2, anchors, strong, p, bpb, phase, dur, rubato)
+            res2 = anchor_fit(trk2, ed2, anchors, strong, p, bpb, phase, dur, rubato, hi_only=hi_only)
             # kept only when the one-beat transitions of the refitted map come out near their nominal length
             tr = [float(np.diff(map_eval(res2[4], [b - 1.0, float(b)]))[0]) / p - (1 + st) for b, st in checks]
             entry["transitionErrBeats"] = [round(v, 3) for v in tr]
+            if max(abs(v) for v in tr) > TRANSITION_TOL and not near and abs(tr[0]) <= TRANSITION_TOL:
+                # the start holds but the restore does not: the new phase continues to the next edit (no restore)
+                nxt = min([int(y["beat"]) for y in edits if y["beat"] > s] + [int(np.floor(trk[0].max())) + 1])
+                kt = trk[0].copy()
+                m = (kt >= s) & (kt < nxt)
+                kt[m] += dl
+                keepm = ~(m & ((kt >= nxt) | (kt < s)))
+                ed3 = sorted(edits + ([{"beat": int(s), "stepBeats": -0.5, "phase": True}] if not any(y["beat"] == s for y in edits) else []),
+                             key=lambda y: y["beat"])
+                trk3 = (kt[keepm], trk[1][keepm], trk[2][keepm], trk[3][keepm])
+                res3 = anchor_fit(trk3, ed3, anchors, strong, p, bpb, phase, dur, rubato, hi_only=hi_only)
+                tr3 = float(np.diff(map_eval(res3[4], [s - 1.0, float(s)]))[0]) / p - 0.5
+                entry["openEndedTransitionErr"] = round(tr3, 3)
+                if abs(tr3) <= TRANSITION_TOL:
+                    entry["openEnded"] = True
+                    trk2, ed2, res2, krange = trk3, ed3, res3, (s, nxt)
+                    tr = [tr3]
             if max(abs(v) for v in tr) > TRANSITION_TOL:
                 entry["rejected"] = True
             else:
@@ -954,6 +1365,170 @@ def fit_timing(cand: dict, rt: np.ndarray, conf: np.ndarray, act: np.ndarray | N
                 k_rt[(k_rt >= krange[0]) & (k_rt < krange[1])] += kshift
                 k, ot2, ow2, osrc2, verts, pieces, ainfo = res2
             runs_log.append(entry)
+    lo_k, hi_k = float(trk[0].min()), float(trk[0].max())
+    fitargs = (anchors, strong, p, bpb, phase, dur, rubato)
+    # A4: half-beat edits whose phase the strong attacks contradict are dropped (with the edit undoing them)
+    drops, hlog = half_edit_checks(verts, edits, a, strong, p, hi_k)
+    steplog += hlog
+    if drops and not rubato:
+        kt = trk[0].copy()
+        gone = set()
+        for row in hlog:
+            if row.get("dropped"):
+                gone |= {row["beat"]} | ({row["droppedWith"]} if "droppedWith" in row else set())
+        for e0, e1, sh in drops:
+            kt[(kt >= e0) & (kt < e1)] += sh
+            k_rt[(k_rt >= e0) & (k_rt < e1)] += sh
+        edits = [x for x in edits if int(x["beat"]) not in gone]
+        trk = (kt, trk[1], trk[2], trk[3])
+        k, ot2, ow2, osrc2, verts, pieces, ainfo = anchor_fit(trk, edits, *fitargs, hi_only=hi_only)
+    # A4: every edit sits where the evidence switches sides
+    if not rubato and edits:
+        before = [int(x["beat"]) for x in edits]
+        plog = place_edits(verts, edits, a, anchors, lo_k, hi_k)
+        steplog += plog
+        if [int(x["beat"]) for x in edits] != before:
+            k, ot2, ow2, osrc2, verts, pieces, ainfo = anchor_fit(trk, edits, *fitargs, hi_only=hi_only)
+    # A3: a short tempo stretch is a confirmed tempo change only if the evidence there beats the one-beat edit
+    # that replaces it; otherwise the edit goes in (A2 removes the stretch's knots when they are not needed)
+    exlog = []
+    tried: set[tuple[int, int]] = set()
+    for _ in range(4):
+        if rubato:
+            break
+        ex = [x for x in excursions(verts, edits) if x not in tried]
+        if not ex:
+            break
+        b0, b1 = ex[0]
+        tried.add((b0, b1))
+        best = excursion_edit(verts, b0, b1, a, anchors, lo_k, hi_k, edits)
+        row = {"fromBeat": b0, "toBeat": b1}
+        if best is None:
+            row["verdict"] = "untestable"
+            exlog.append(row)
+            continue
+        e, sc, keep = best
+        row.update({"editBeat": e, "editScore": round(sc, 2), "stretchScore": round(keep, 2)})
+        if sc < keep + 1.0:
+            row["verdict"] = "kept (tempo change)"
+            exlog.append(row)
+            continue
+        L = [v for v in verts if v[0] <= b0 + 1e-9]
+        R = [v for v in verts if v[0] >= b1 - 1e-9]
+        f = float((map_eval(R, [e])[0] - map_eval(L, [e])[0]) / p)
+        ed2 = sorted(edits + [{"beat": int(e), "stepBeats": round(f, 4), "excursion": True}], key=lambda y: y["beat"])
+        res2 = anchor_fit(trk, ed2, *fitargs, hi_only=hi_only)
+        J = np.arange(max(b0 - 24, lo_k), min(b1 + 24, hi_k), dtype=float)
+        new = float(evidence(map_eval(res2[4], J), a, anchors).sum())
+        tr = float(np.diff(map_eval(res2[4], [e - 1.0, float(e)]))[0]) / p
+        row.update({"refitScore": round(new, 2), "transitionBeats": round(tr, 3)})
+        if new >= keep + 0.5 and 0.2 <= tr <= 1.8:
+            row["verdict"] = "edit"
+            for x in ed2:
+                if x.get("excursion"):
+                    x["stepBeats"] = round(tr - 1.0, 4)
+            edits = ed2
+            k, ot2, ow2, osrc2, verts, pieces, ainfo = res2
+        else:
+            row["verdict"] = "kept (edit not better)"
+        exlog.append(row)
+    # per-song edit overrides (meta.json settings.editOverrides, reviewed): {"atS": t, "drop": true} removes the
+    # edit nearest t (within 3 beats); {"atS": t, "moveToS": t2} moves it to the tracked beat at t2. The tracker
+    # beats between the old and the new state change phase with it (half-beat steps: relabel by 1/2; other steps:
+    # no relabel, the map absorbs them as a tempo change)
+    ovr = [] if rubato else list(settings.get("editOverrides") or [])
+    if ovr and not _MODE.get("noMods"):
+        kt = trk[0].copy()
+        oo = np.argsort(trk[1], kind="stable")
+        k_at = lambda ts: float(np.interp(ts, trk[1][oo], kt[oo]))
+        for ov in ovr:
+            ke = k_at(float(ov["atS"]))
+            near = [x for x in edits if abs(x["beat"] - ke) <= 3]
+            row = {"beat": int(round(ke)), "kind": "editOverride", "spec": ov}
+            if not near:
+                row["result"] = "no edit there"
+                steplog.append(row)
+                continue
+            ed = min(near, key=lambda x: abs(x["beat"] - ke))
+            f, e = float(ed["stepBeats"]), int(ed["beat"])
+            sh = 0.5 * float(np.sign(f)) if abs(abs(f) - 0.5) < 0.1 else 0.0
+            nxt = min([int(x["beat"]) for x in edits if x["beat"] > e], default=10 ** 9)
+            row["beat"] = e
+            if ov.get("drop"):
+                kt[(kt >= e) & (kt < nxt)] += sh
+                k_rt[(k_rt >= e) & (k_rt < nxt)] += sh
+                edits = [x for x in edits if x is not ed]
+                row["result"] = "dropped"
+            elif "moveToS" in ov:
+                e2 = int(round(k_at(float(ov["moveToS"]))))
+                if e2 < e:
+                    kt[(kt >= e2) & (kt < e)] -= sh
+                    k_rt[(k_rt >= e2) & (k_rt < e)] -= sh
+                else:
+                    kt[(kt >= e) & (kt < e2)] += sh
+                    k_rt[(k_rt >= e) & (k_rt < e2)] += sh
+                ed["beat"] = e2
+                ed["override"] = True
+                row["result"] = f"moved to {e2}"
+            steplog.append(row)
+        trk = (kt, trk[1], trk[2], trk[3])
+        edits = sorted(edits, key=lambda y: y["beat"])
+        k, ot2, ow2, osrc2, verts, pieces, ainfo = anchor_fit(trk, edits, *fitargs, hi_only=hi_only)
+    # per-song map edits (settings, reviewed): dropTempoPointsS removes the vertices nearest the given times
+    # (within 1/2 beat; never an edit's transition or the ends); extendBackFromS drops every vertex (and edit)
+    # before the first vertex at/after that time and extends that segment backwards at its own tempo
+    mods = []
+    ext_t = None  # extendBackFromS: the anchored-beat guard starts at the extended segment (reviewed: undecidable before)
+    if rubato and len(verts) > 2:
+        # rubato maps: a vertex stays only if it lowers the p90 of the attack observations (w >= 1) within
+        # +-PRUNE_SPAN beats by >= PRUNE_P90_MS against the straight segment between its neighbours
+        att = ow2 >= 1.0
+        ka_, ta_ = k[att], ot2[att]
+        n0 = len(verts)
+        while len(verts) > 2:
+            best = None
+            for i in range(1, len(verts) - 1):
+                q = verts[i][0]
+                near = np.abs(ka_ - q) <= PRUNE_SPAN
+                if near.sum() < 4:
+                    g = 0.0
+                else:
+                    v2 = verts[:i] + verts[i + 1:]
+                    g = float(np.percentile(np.abs(ta_[near] - map_eval(v2, ka_[near])), 90) - np.percentile(np.abs(ta_[near] - map_eval(verts, ka_[near])), 90))
+                if best is None or g < best[0]:
+                    best = (g, i)
+            if best[0] >= PRUNE_P90_MS / 1000:
+                break
+            verts = verts[:best[1]] + verts[best[1] + 1:]
+        mods.append({"rubatoAttackPrune": n0 - len(verts)})
+    if not _MODE.get("noMods"):
+        drop_s = list(settings.get("dropTempoPointsS") or [])
+        ext = settings.get("extendBackFromS")
+        if drop_s or ext is not None:
+            fixed = {float(x["beat"]) for x in edits} | {float(x["beat"]) - 1.0 for x in edits}
+            vt = np.array([v[1] for v in verts])
+            gone = set()
+            for ts in drop_s:
+                i = int(np.argmin(np.abs(vt - float(ts))))
+                ok_i = 0 < i < len(verts) - 1 and abs(vt[i] - float(ts)) <= p / 2 and verts[i][0] not in fixed
+                mods.append({"dropS": ts, "vertexBeatK": verts[i][0], "done": bool(ok_i)})
+                if ok_i:
+                    gone.add(i)
+            verts = [v for i, v in enumerate(verts) if i not in gone]
+            if ext is not None:
+                vt = np.array([v[1] for v in verts])
+                i0 = int(np.searchsorted(vt, float(ext) - p / 2))
+                if 0 < i0 < len(verts) - 1:
+                    (ka_, ta_), (kb_, tb_) = verts[i0], verts[i0 + 1]
+                    slope = (tb_ - ta_) / (kb_ - ka_)
+                    k_first = verts[0][0]
+                    dropped_edits = [int(x["beat"]) for x in edits if x["beat"] <= ka_]
+                    verts = [(k_first, ta_ - (ka_ - k_first) * slope)] + verts[i0:]
+                    edits = [x for x in edits if x["beat"] > ka_]
+                    mods.append({"extendBackFromS": ext, "fromVertexK": ka_, "droppedEditsK": dropped_edits, "done": True})
+                    ext_t = ta_
+                else:
+                    mods.append({"extendBackFromS": ext, "done": False})
     ot, ow, osrc = ot2, ow2, osrc2
     # chart beat 0 = the bar line in [0, one bar) of the audio start (the first segment extends backwards)
     lx = float(np.ceil(k.min()))
@@ -976,8 +1551,10 @@ def fit_timing(cand: dict, rt: np.ndarray, conf: np.ndarray, act: np.ndarray | N
         s["beat"] = int(s["beat"] - shift)
         if "toBeat" in s:
             s["toBeat"] = int(s["toBeat"] - shift)
-    for r in runs_log:
+    for r in runs_log + exlog:
         r["fromBeat"], r["toBeat"] = int(r["fromBeat"] - shift), int(r["toBeat"] - shift)
+        if "editBeat" in r:
+            r["editBeat"] = int(r["editBeat"] - shift)
     for pc in pieces:
         pc["fromBeat"], pc["toBeat"] = int(pc["fromBeat"] - shift), int(pc["toBeat"] - shift)
         pc["knots"] = [int(c - shift) for c in pc["knots"]]
@@ -986,7 +1563,35 @@ def fit_timing(cand: dict, rt: np.ndarray, conf: np.ndarray, act: np.ndarray | N
     integ = np.abs(k_rt - np.round(k_rt)) < 1e-6
     fit = grid_fit(timing, k_rt[integ] - shift, rt[integ], good[integ], p)
     anch = good & integ & (np.abs(O.nearest(strong, rt)) <= 0.025)
+    if ext_t is not None:
+        anch &= rt >= ext_t - 0.5 * p
     fit["p95AnchoredMs"] = grid_fit(timing, k_rt[anch] - shift, rt[anch], np.ones(int(anch.sum()), bool), p)["p95Ms"] if anch.sum() >= 8 else None
+    ra = (rt[anch] - beat_times(timing, k_rt[anch] - shift)) * 1000
+    wi = np.argsort(-np.abs(ra))[:8]
+    fit["anchoredWorst"] = [[round(float(k_rt[anch][i] - shift), 1), round(float(ra[i]), 1)] for i in wi]
+    fit["anchoredWorstK"] = [[float(k_rt[anch][i]), float(ra[i])] for i in wi]
+    if mods:
+        fit["mapMods"] = mods
+    # trapped beats: tracked beats on a clear beat activation (>= TRAP_ACT within 20 ms of the refined beat) that
+    # the map misses by > TRAP_MS (< 1/4 beat), in runs of >= 3 (<= 2 beats apart, same side): the map was seeded
+    # off there and its attacks (outside or at the edge of the observation window) never pulled it back
+    aa = beat_activation(act)
+    trap: list[float] = []
+    if aa is not None:
+        kr = k_rt[integ]
+        rr = rt[integ] - beat_times(timing, kr - shift)
+        miss = (act_at(aa, rt[integ], 0.02) >= TRAP_ACT) & (np.abs(rr) > TRAP_MS / 1000) & (np.abs(rr) < p / 4)
+        km, sm = kr[miss], np.sign(rr[miss])
+        i = 0
+        while i < km.size:
+            j = i
+            while j + 1 < km.size and km[j + 1] - km[j] <= 2 and sm[j + 1] == sm[i]:
+                j += 1
+            if j - i + 1 >= 3:
+                trap += [float(x) for x in km[i:j + 1]]
+            i = j + 1
+    fit["trapBeats"] = [round(float(x - shift), 1) for x in trap]
+    fit["trapK"] = trap
     fit["p95AboveTarget"] = bool(fit["p95Ms"] > P95_TARGET_MS)
     obs = grid_fit(timing, kc, ot, ow >= 0.5, p)
     prec = grid_fit(timing, kc, ot, ow >= 1.0, p)  # attack observations only
@@ -1008,7 +1613,7 @@ def fit_timing(cand: dict, rt: np.ndarray, conf: np.ndarray, act: np.ndarray | N
             se = block_se(r / 1000) * 1000
             if abs(float(np.median(r))) > max(KNOT_MS, NOISE_K * se):
                 noise.append([b[0], round(float(np.median(r)), 2), round(se, 2), int(r.size)])
-    fit.update({"edits": edits, "steps": steplog, "phaseRuns": runs_log, "pieces": pieces, "barPhaseScores": phase_scores,
+    fit.update({"edits": edits, "steps": steplog, "phaseRuns": runs_log, "excursions": exlog, "pieces": pieces, "barPhaseScores": phase_scores,
                 "noiseBlocks": noise, "anchorFit": ainfo, "rubato": rubato, "attackShiftMs": float(settings.get("attackShiftMs", 0.0)),
                 "strongWindows": strong_windows(timing, strong, dur, p)})
     # the guard (review A4.4): a block with >= ANCHOR_MIN attack observations fails when its median is both
@@ -1098,7 +1703,15 @@ def analyze(ogg: Path, wd: Path, settings: dict | None = None) -> dict:
     "barPhase": beat of the bar that is beat 1 (0..bpb-1), overrides the downbeat vote;
     "attackShiftMs": constant added to every builder-measured time (candidates, refined beats, harmonic onsets),
         for a recording on which >= 3 of 4 independent detectors put the builder's attacks early (+) or late (-);
-    "rubato": true for a song with beat-to-beat rubato: a vertex on every beat (smoothing spline)."""
+    "rubato": true for a song with beat-to-beat rubato: a vertex on every beat (smoothing spline), then vertices that
+        lower the attacks' local p90 by < 1 ms are removed;
+    reviewed map corrections (times in s, so they survive a renumbering; a map that then fails the guard is rebuilt
+    without them, fit.mapModsRejected):
+    "editOverrides": [{"atS": t, "drop": true} | {"atS": t, "moveToS": t2}]: remove / move the edit nearest t;
+    "dropTempoPointsS": [t, ...]: remove the map vertex nearest each t (never an edit's transition);
+    "extendBackFromS": t: the first vertex at/after t starts the map; its segment extends backwards (earlier
+        vertices and edits go; the anchored-beat guard starts there);
+    "forceKnotsS": [t, ...]: a knot at the tracked beat nearest each t (kept through pruning)."""
     settings = settings or {}
     shift_s = float(settings.get("attackShiftMs", 0.0)) / 1000
     y = audio.decode(ogg, channels=1)[0]
@@ -1106,6 +1719,8 @@ def analyze(ogg: Path, wd: Path, settings: dict | None = None) -> dict:
     env = O.envelopes(y)
     cand = O.candidates(env)
     cand["t"] = cand["t"] + shift_s
+    if "t_body" in cand:
+        cand["t_body"] = cand["t_body"] + shift_s
     bt, pos, bpb, tracker, act = track_beats(y, wd / "madmom.npz")
     bt, pos, bpb, factor = fix_octave(bt, pos, bpb)
     rt, rp, conf = refine(bt, env["all"])
@@ -1139,7 +1754,7 @@ def analyze(ogg: Path, wd: Path, settings: dict | None = None) -> dict:
             j = int(np.argmin(np.abs(cand["t"] - ht)))
             if abs(cand["t"][j] - ht) <= 0.025 and hs > ch[j]:
                 ch[j], cp[j], ce[j] = hs, hp, ht + hsus
-    ev = {f"cand_{x}": cand[x] for x in ("t", "low", "mid", "high", "all", "db", "src")}
+    ev = {f"cand_{x}": cand[x] for x in ("t", "low", "mid", "high", "all", "db", "src", "t_body", "body", "body_db", "lead_ms") if x in cand}
     ev.update({"cand_harm": ch, "cand_pitch": cp, "cand_sus_end": ce, "harm_env": harm["env"], "harm_fps": harm["fps"]})
     db = env["db"]
     gt = grid[grid < dur]
