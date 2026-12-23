@@ -11,7 +11,8 @@ The pack folder is git-ignored: it is for the player's own device/APK and is nev
 Options:
     --out DIR         pack folder (default: game/public/songs-personal)
     --work DIR        intermediate files: decoded audio, analysis cache, reports (default: $TMPDIR/notex-pack)
-    --meta FILE       optional JSON {"<file name>": {id,title,artist,genre,scene,tags,description,master6}}
+    --meta FILE       optional JSON {"<file name>": {id,title,artist,genre,scene,tags,description,master6,
+                      settings: {barPhase, attackShiftMs, rubato}}} (settings: see analysis.analyze)
     --only ID ...     process only these song ids (the index always lists every built song)
     --steps LIST      comma list of transcode,analyze,chart,cover,index,verify (default: all)
     --jobs N          parallel workers for transcode/analysis (default: 3)
@@ -19,19 +20,29 @@ Options:
     --clicks ID ...   also render <work>/<id>/clicks-master.wav (music + a click on every master note)
 
 Steps (per song):
-  transcode  ffmpeg: trim leading/trailing digital silence > 1 s, two-pass loudness to -14 LUFS
-             integrated (true peak <= -1 dBTP), OGG Vorbis 44.1 kHz stereo.
-  analyze    madmom RNN+DBN beat/downbeat tracking (librosa fallback) on the decoded OGG, beat
-             refinement on a 2.9 ms onset envelope, tempo-octave choice (80-190 BPM), drift detection
-             and a multi-point timing map when the tempo moves; band onsets (kick/snare/hats),
-             harmonic (vocal/melody) onsets, sustained notes, loudness sections, preview window.
-  chart      5 difficulties (easy..master; master on 6 lanes for fast/dense songs), notes only on
-             detected events snapped to the grid, ergonomic lanes, levels and stars like the official
-             charts (rateChart port), validated by tools/charts/validate.mjs.
+  transcode  ffmpeg: trim leading/trailing digital silence > 1 s (sample-exact: resample first, then cut),
+             two-pass loudness to -14 LUFS integrated (true peak <= -1 dBTP), OGG Vorbis 44.1 kHz stereo;
+             the OGG is checked against the source (length to the sample, cross-correlation lag 0 near
+             the start and near the end).
+  analyze    attack candidates (band spectral flux, strict peak picking, per-band latency calibrated on the
+             official songs' exact times), madmom RNN+DBN beats (librosa fallback), beats refined on the
+             2.9 ms full-band envelope, tempo octave (80-190 BPM), a continuous timing map fitted to the
+             attacks next to the grid (refined beats only where attacks are sparse; bar-line knots only
+             where a block's residual is significant; edits = phase steps confirmed on the attacks, half-beat
+             steps decided by the beat activation, plus a phase guard on the activation; rubato songs: a
+             smoothing spline with a vertex per beat), bar phase by downbeat vote; the map must pass a guard
+             or the song fails (analysis-failed.json). Harmonic onsets with sustain, loudness per beat,
+             preview window. Per-song attackShiftMs moves every measured time (map and notes together).
+  chart      5 difficulties (easy..master; master on 6 lanes for fast/dense songs): a note only on a precise
+             attack candidate, on a clean tick (1/1..1/12) when one is within +-8 ms, else on the exact
+             attack (fractional beat); no notes in silent bars,
+             chords only on strong attacks, holds from the note's own sustain; density aims just above the
+             official floor and stays at the music's natural density when the attacks run out
+             (DENSITY-LIMITED, never filled); ladder >= 1.15 x; validated by tools/charts/validate.mjs.
   cover      1024x1024 WebP from a NoteX scene + title typography (tools/personal-pack/covers.mjs).
   index      song.json per song + index.json.
-  verify     sync metrics (grid vs onsets per 30 s window, notes within +-25 ms of an onset) ->
-             <work>/pack-report.md and report.json.
+  verify     builder-side consistency report (alignment, map fit, candidates, notes vs candidates, density,
+             ladder, holds) -> <work>/pack-report.md and report.json. Not independent sync evidence.
 """
 from __future__ import annotations
 
@@ -129,7 +140,8 @@ def song_entries(src_dir: Path, overrides: dict) -> list[dict]:
         genre = ov.get("genre") if ov.get("genre") in GENRES else "pop"
         scene = ov.get("scene") or GENRE_SCENE[genre]
         out.append({"id": sid, "src": str(f), "title": title, "artist": artist, "genre": genre, "scene": scene,
-                    "tags": ov.get("tags", []), "description": ov.get("description"), "master6": ov.get("master6")})
+                    "tags": ov.get("tags", []), "description": ov.get("description"), "master6": ov.get("master6"),
+                    "settings": ov.get("settings", {})})
     return out
 
 
@@ -152,7 +164,10 @@ def step_transcode(e: dict, work: Path, quality: float) -> dict:
         head += loud["tp"] + 1.0 + 0.3
         rep = audio.transcode(Path(e["src"]), ogg, quality=quality, extra_headroom_db=head)
         loud = audio.measure_loudness(ogg)
-    rep["lagMs"] = audio.check_alignment(Path(e["src"]), ogg, rep["trimStartS"])
+    al = audio.check_alignment(Path(e["src"]), ogg, rep["trimStartS"], rep["trimEndS"])
+    rep.update({"lagMs": al["lagMs"], "lags": al["lags"], "oggSamples": al["oggSamples"]})
+    if not al["ok"]:  # the OGG must be the trimmed source, sample for sample in length and position
+        raise RuntimeError(f"{e['id']}: alignment check failed {al}")
     rep.update({"outLufs": loud["lufs"], "outTp": loud["tp"], "bytes": ogg.stat().st_size})
     (wd / "transcode.json").write_text(json.dumps(rep, indent=1))
     return rep
@@ -162,7 +177,7 @@ def step_analyze(e: dict, work: Path) -> dict:
     import analysis
 
     wd = work / e["id"]
-    res = analysis.analyze(wd / "audio.ogg", wd)
+    res = analysis.analyze(wd / "audio.ogg", wd, e.get("settings"))
     return res
 
 
@@ -206,7 +221,7 @@ def main(argv=None) -> int:
     if "analyze" in steps:
         for e, r in zip(todo, run_parallel(step_analyze, todo, a.jobs, a.work)):
             print(f"[analyze]   {e['id']:<28} bpm {r['bpm']:<8} points {len(r['timing']['bpms']):<3} offset {r['timing']['offsetMs']:8.1f} ms  "
-                  f"drift-fit rms {r['fit']['rmsMs']:.1f} ms  ({r['tracker']})")
+                  f"beats p95 {r['fit']['p95Ms']} ms (anchored {r['fit']['p95AnchoredMs']})  edits {len(r['fit']['edits'])}  ({r['tracker']})")
     if "chart" in steps:
         import charter
 

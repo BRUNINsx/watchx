@@ -1,12 +1,26 @@
 """Chart writer of the personal pack: analysis.json + events.npz -> 5 .lnchart files + song.json.
 
-Notes only go where the audio has an event: every candidate is a detected onset (kick / snare-voice /
-hats / harmonic-vocal) snapped to the song's own grid (the timing map, which may hold several BPM
-points), at 1/1..1/4 of a beat, or 1/3 in bars where triplets clearly dominate the off-beats.
-Per difficulty the most salient candidates of each bar are kept (salience x section loudness), the
-amount solved by bisection so the average density lands in the official band. Lanes follow the melody
-contour for pitched events and alternate hands for drums; the rules of tools/charts/validate.mjs
-(jacks, simultaneous notes, nothing inside a hold, first 1.5 s empty) are enforced while placing.
+Notes only go where the audio has a verified attack: an attack candidate (onsets.candidates) of a class
+that onsets.admit() accepts (>= 95 % of the class within 10 ms of a true attack on every ground-truth test
+set: the official songs and synthetic stress mixes, see calibrate.py --precision) whose sound right after
+the attack is not near silence (per-note gate). A note sits on a tick of the song's own grid (the timing
+map) only when one is within +-3 ms of its attack (1/1, 1/2, 1/4, 1/3, 1/6, 1/8, 1/12, coarsest first),
+else on the attack itself as an exact fractional beat (16th swing, triplet swing, live timing, rubato).
+Strong attacks 8..30 ms from their 1/4 tick are counted per 16-beat block (many on one side means the
+map is off there, see the report). Bars below the silence gate get no notes.
+
+Per difficulty the most salient slots of each bar are kept; each bar's quota follows its loudness rank
+(0.6..1.4 x the chart mean, so density follows loudness) and the amount is solved by bisection so the
+density lands just above the official floor. Loud bars that fall short may use every verified attack
+(16ths regardless of salience; 1/8-beat runs of verified hats at >= 70 ms on master); chords only on
+strong verified attacks (accents, kick + snare together), within the chord caps. Nothing is ever filled.
+The difficulties are built from master down, each >= 1.15 x denser than the nearest shipped one above,
+and a difficulty ships (is listed in song.json) only when it meets the personal-pack floor of
+validate.mjs with verified attacks; the others are written to <work>/<id>/unshipped/ for inspection.
+Holds follow the note's own sustained sound.
+Lanes follow the melody contour for pitched events and alternate hands for drums; the rules of
+tools/charts/validate.mjs (jacks, simultaneous notes, nothing inside a hold, first 1.5 s empty) are
+enforced while placing.
 """
 from __future__ import annotations
 
@@ -20,18 +34,36 @@ from analysis import beat_times
 
 DIFFS = ["easy", "normal", "hard", "expert", "master"]
 NPS_BAND = {"easy": (1.0, 1.5), "normal": (2.0, 2.8), "hard": (3.5, 4.5), "expert": (5.0, 6.5), "master": (7.0, 9.0)}
+# lowest density validate.mjs accepts for the personal pack (charts flagged DENSITY-LIMITED only)
+PERSONAL_FLOOR = {"easy": 1.0, "normal": 2.0, "hard": 3.0, "expert": 3.8, "master": 4.5}
+LADDER = 1.15  # each difficulty at least this much denser than the one below
 LEVELS = {"easy": (2, 3), "normal": (5, 6), "hard": (8, 9), "expert": (11, 12), "master": (13, 14)}
 SPEED = {"easy": 0.9, "normal": 1.0, "hard": 1.05, "expert": 1.1, "master": 1.15}
 RULES = {
-    #          min gap beats / ms, finest run gap (beats), jack (beats, ms), hold min beats, holds share, chord share
-    "easy": dict(gap=1.0, gap_ms=380, run=1.0, jack=1.0, jack_ms=400, hold_min=2.0, hold_share=0.10, chord=0.0, run_sal=9.0, gamma=0.8, simul=1),
-    "normal": dict(gap=0.5, gap_ms=210, run=0.5, jack=0.5, jack_ms=250, hold_min=1.5, hold_share=0.09, chord=0.05, run_sal=9.0, gamma=1.0, simul=2),
-    "hard": dict(gap=0.5, gap_ms=125, run=0.25, jack=0.5, jack_ms=170, hold_min=1.0, hold_share=0.07, chord=0.08, run_sal=0.9, gamma=1.3, simul=2),
-    "expert": dict(gap=0.25, gap_ms=95, run=0.25, jack=0.5, jack_ms=140, hold_min=1.0, hold_share=0.06, chord=0.12, run_sal=0.6, gamma=1.5, simul=2),
-    "master": dict(gap=0.25, gap_ms=70, run=0.25, jack=0.5, jack_ms=120, hold_min=1.0, hold_share=0.05, chord=0.18, run_sal=0.4, gamma=1.5, simul=2),
+    # gap: min gap (beats / ms); run: finest gap allowed on 16th/triplet positions (beats); run_sal: min salience
+    # there (waived in loud bars that fall short: every slot is a verified attack); jack (beats, ms); hold_min
+    # (beats); hold_share; chord: chord-note share (first pass / when needed); release: beats between a hold's
+    # tail and the next note on the same hand; hat_run: finest gap between two verified hat notes (>= gap_ms)
+    "easy": dict(gap=1.0, gap_ms=380, run=1.0, run_sal=9.0, jack=1.0, jack_ms=400, hold_min=2.0, hold_share=0.10,
+                 chord=0.0, chord_max=0.0, release=1.0),
+    "normal": dict(gap=0.5, gap_ms=210, run=0.5, run_sal=9.0, jack=0.5, jack_ms=250, hold_min=1.5, hold_share=0.09,
+                   chord=0.05, chord_max=0.05, release=0.5),
+    "hard": dict(gap=0.5, gap_ms=125, run=0.25, run_sal=0.6, jack=0.5, jack_ms=170, hold_min=1.0, hold_share=0.07,
+                 chord=0.08, chord_max=0.25, release=0.5),
+    "expert": dict(gap=0.25, gap_ms=95, run=0.25, run_sal=0.5, jack=0.5, jack_ms=140, hold_min=1.0, hold_share=0.06,
+                   chord=0.12, chord_max=0.35, release=0.5),
+    "master": dict(gap=0.25, gap_ms=70, run=1 / 6, run_sal=0.4, jack=0.5, jack_ms=120, hold_min=1.0, hold_share=0.05,
+                   chord=0.18, chord_max=0.35, release=0.25, hat_run=0.125),
 }
 FIRST_MS = 1500.0
-SNAP_S = 0.022  # an onset belongs to a grid slot when it is within 22 ms of it
+SNAP_S = 0.003  # a note goes on a tick only when one is within 3 ms of its attack (the timing resolution), else on the attack
+SKIP_S = 0.030  # map check: strong attacks 8..30 ms from their 1/4 tick, counted per 16-beat block
+TICKS = (1, 2, 4, 3, 6, 8, 12)  # subdivisions tried, coarsest (most readable) first
+CLASS_S = 0.030  # position class (beat / 8th / fine) of an attack: nearest beat or 8th within 30 ms (<= 1/8 beat)
+GATE_REL_DB, GATE_ABS_DBFS = 30.0, -50.0  # silent bar: below the song median - 30 dB or below -50 dBFS
+NOTE_GATE_DBFS, NOTE_GATE_REL_DB = -45.0, 30.0  # per note: level of the 30 ms after the attack >= -45 dBFS and
+# within 30 dB of the song's median loudness (fades, pauses inside a bar, the tail of a song)
+QUOTA = (0.6, 1.4)  # per-bar note quota x the chart mean, by the bar's loudness rank (quietest .. loudest)
 EPS = 1e-6
 AUTHOR = "NoteX (pacote pessoal)"
 
@@ -40,154 +72,266 @@ AUTHOR = "NoteX (pacote pessoal)"
 
 
 class Slot:
-    __slots__ = ("beat", "t", "low", "mid", "high", "harm", "any", "pitch", "sus", "sal", "src", "accent")
+    __slots__ = ("beat", "t", "ct", "low", "mid", "high", "harm", "all", "pitch", "sus_end", "sal", "src", "accent", "band", "cls", "div")
 
     def __init__(self, beat: float, t: float):
         self.beat, self.t = beat, t
-        self.low = self.mid = self.high = self.harm = self.any = 0.0
+        self.ct = t
+        self.low = self.mid = self.high = self.harm = self.all = 0.0
         self.pitch = None
-        self.sus = 0.0
-        self.sal = 0.0
+        self.sus_end = 0.0
+        self.sal = -1.0
         self.src = "tap"
         self.accent = False
+        self.band = 0
+        self.cls = "fine"  # "beat", "8th" or "fine" (16ths, triplets, swing, anything in between)
+        self.div = 0  # tick subdivision the note sits on (1, 2, 4, 3, 6, 8, 12), 0 = exact attack time
 
 
-def metric_bonus(beat: float, bpb: int) -> float:
-    f = beat % bpb
-    if abs(f) < EPS:
-        return 0.45
-    if abs(beat - round(beat)) < EPS:
-        return 0.25 if (bpb == 4 and abs(f - 2) < EPS) else 0.18
-    if abs(beat * 2 - round(beat * 2)) < EPS:
-        return 0.06
-    return 0.0
+def metric_bonus(s: "Slot", bpb: int) -> float:
+    if s.cls == "beat":
+        k = int(round(s.beat))
+        return 0.45 if k % bpb == 0 else (0.25 if (bpb == 4 and k % bpb == 2) else 0.18)
+    return 0.06 if s.cls == "8th" else 0.0
 
 
-def build_slots(an: dict, ev: dict) -> tuple[list[Slot], np.ndarray]:
+def beat_of(timing: dict, t: np.ndarray) -> np.ndarray:
+    """Exact inverse of beat_times (seconds -> beats) on the piecewise-linear timing map."""
+    pts = sorted(timing["bpms"], key=lambda p: p["beat"])
+    pb = np.array([p["beat"] for p in pts], float)
+    pt = beat_times(timing, pb)
+    t = np.asarray(t, float)
+    i = np.clip(np.searchsorted(pt, t, side="right") - 1, 0, pb.size - 1)
+    bpm = np.array([p["bpm"] for p in pts])[i]
+    return pb[i] + (t - pt[i]) * bpm / 60.0
+
+
+def _norm(v: np.ndarray) -> np.ndarray:
+    nz = v[v > 0]
+    ref = float(np.percentile(nz, 90)) if nz.size >= 10 else 1.0
+    return np.clip(v / max(ref, 1e-9), 0.0, 2.0)
+
+
+def salience(lo, mi, hi, ha, al, band) -> float:
+    s = 1.0 * lo + 0.85 * mi + 0.3 * hi + 0.95 * ha + 0.25 * max(lo, mi, ha)
+    if s <= 0:
+        s = 0.3 * al  # a broadband attack with no band label: real, but the weakest kind
+    if band == 3:
+        s *= 0.8  # time from the low band only (no broadband transient): bass notes, soft kicks
+    return s
+
+
+def _snap(times, grid_t):
+    i = np.clip(np.searchsorted(grid_t, times), 1, grid_t.size - 1)
+    j = np.where(np.abs(grid_t[i - 1] - times) <= np.abs(grid_t[i] - times), i - 1, i)
+    return j, grid_t[j] - times
+
+
+def attack_info(wd: Path, ev: dict) -> dict:
+    """Attack quality of the song's candidates (onsets.attack_features on the decoded audio.ogg): admitted
+    note positions, kick labels that pass the kick signature, post-attack level."""
+    import audio
+    import onsets as O
+
+    y = audio.decode(wd / "audio.ogg", channels=1)[0]
+    env = O.envelopes(y)
+    cand = {k: np.asarray(ev[f"cand_{k}"], float) for k in ("t", "low", "mid", "high", "all", "src")}
+    f = O.attack_features(y, env, cand["t"])
+    return {"admit": O.admit(cand, f), "low_label": O.low_label(cand, f), "post_dbfs": f["post_dbfs"]}
+
+
+def build_slots(an: dict, ev: dict, att: dict) -> tuple[list[Slot], np.ndarray, dict]:
     timing = an["timing"]
     last = an["lastBeat"]
     dur = an["durationMs"] / 1000
     bpb = an["beatsPerBar"]
     beats16 = np.arange(0, (last + 1) * 4) / 4.0
     t16 = beat_times(timing, beats16)
-    trip = np.array([b + f for b in range(last + 1) for f in (1 / 3, 2 / 3)])
-    ttrip = beat_times(timing, trip)
 
-    def snap(times, grid_t):
-        i = np.clip(np.searchsorted(grid_t, times), 1, grid_t.size - 1)
-        j = np.where(np.abs(grid_t[i - 1] - times) <= np.abs(grid_t[i] - times), i - 1, i)
-        return j, np.abs(grid_t[j] - times)
+    ct = np.asarray(ev["cand_t"], float)
+    raw_low = np.where(att["low_label"], np.asarray(ev["cand_low"], float), 0.0)  # kick label only with the kick signature
+    lo = _norm(raw_low)
+    mi, hi, al = (_norm(np.asarray(ev[f"cand_{x}"], float)) for x in ("mid", "high", "all"))
+    ha = _norm(np.asarray(ev["cand_harm"], float))
+    band = np.asarray(ev["cand_src"], float).astype(int)
+    pitch, sus_end = np.asarray(ev["cand_pitch"], float), np.asarray(ev["cand_sus_end"], float)
+    sal = np.array([salience(lo[i], mi[i], hi[i], ha[i], al[i], band[i]) for i in range(ct.size)])
 
-    # triplet bars: strong onsets near 1/3, 2/3 of a beat (and not near a 16th) outnumber those on the
-    # 16th off-beats (1/4, 3/4)
-    t_all, s_all = ev["all_t"], ev["all_s"]
-    strong = s_all > np.percentile(s_all, 50) if s_all.size else np.zeros(0, bool)
-    ts = t_all[strong]
-    j16, d16 = snap(ts, t16)
-    jt, dt = snap(ts, ttrip)
-    nbars = (last + 1) // bpb + 1
-    trip_hits = np.zeros(nbars)
-    off16_hits = np.zeros(nbars)
-    for x in range(ts.size):
-        if dt[x] <= SNAP_S and d16[x] > 0.030:
-            trip_hits[int(trip[jt[x]] // bpb)] += 1
-        if d16[x] <= SNAP_S and (beats16[j16[x]] * 4) % 2 == 1:
-            off16_hits[int(beats16[j16[x]] // bpb)] += 1
-    trip_bar = (trip_hits >= 3) & (trip_hits > 1.5 * off16_hits)
+    j16, o16 = _snap(ct, t16)  # o = tick time - candidate time
+    # note positions: admitted classes only (onsets.admit: full-band time with a broadband transient, clear
+    # high-band rises, strong low+mid hits; never mid-band times, low-only or label-less peaks), and only
+    # where the sound after the attack is not near silence (per-note gate)
+    dbfs_beats = np.asarray(ev["beat_dbfs"], float)
+    loud_ref = float(np.median(dbfs_beats[dbfs_beats > -90])) if np.any(dbfs_beats > -90) else -20.0
+    note_gate = max(NOTE_GATE_DBFS, loud_ref - NOTE_GATE_REL_DB)
+    admitted = np.asarray(att["admit"], bool) & (band <= 2)
+    loud_ok = np.asarray(att["post_dbfs"], float) >= note_gate
+    precise = admitted & loud_ok
+    strong = precise & (sal >= np.percentile(sal[precise], 50)) if precise.any() else np.zeros(ct.size, bool)
+    spb = 60.0 / np.interp(ct, beat_times(timing, np.array([p["beat"] for p in timing["bpms"]], float)),
+                           np.array([p["bpm"] for p in timing["bpms"]], float))  # local seconds per beat (approx.)
+    bx = beat_of(timing, ct)
 
     slots: dict[float, Slot] = {}
-
-    def add(band: str, times: np.ndarray, strength: np.ndarray, extra=None):
-        if times.size == 0:
-            return
-        j, d = snap(times, t16)
-        jt_, dt_ = snap(times, ttrip)
-        for x in range(times.size):
-            b16 = float(beats16[j[x]])
-            use_trip = trip_bar[int(trip[jt_[x]] // bpb)] and dt_[x] < d[x]
-            if use_trip and dt_[x] <= SNAP_S:
-                b, t = round(float(trip[jt_[x]]), 6), float(ttrip[jt_[x]])
-            elif d[x] <= SNAP_S and not (trip_bar[int(b16 // bpb)] and (b16 * 4) % 2 == 1):
-                b, t = b16, float(t16[j[x]])
-            else:
-                continue
-            if t * 1000 < FIRST_MS or t > dur - 0.3:
-                continue
-            s = slots.get(b)
-            if s is None:
-                s = slots[b] = Slot(b, t)
-            v = float(strength[x])
-            if v > getattr(s, band):
-                setattr(s, band, v)
-                if extra is not None:
-                    p, sus = extra[0][x], extra[1][x]
-                    s.pitch, s.sus = float(p), float(sus)
-
-    add("low", ev["low_t"], ev["low_s"])
-    add("mid", ev["mid_t"], ev["mid_s"])
-    add("high", ev["high_t"], ev["high_s"])
-    add("harm", ev["harm_t"], ev["harm_s"], (ev["harm_pitch"], ev["harm_sustain"]))
-    add("any", ev["all_t"], ev["all_s"])  # every full-band onset (weaker events for the dense charts)
+    off = np.where(np.abs(o16) <= SKIP_S, -o16, np.nan)  # candidate - nearest 1/4 tick (map check)
+    skipped = np.abs(off) > SNAP_S  # (no longer skipped: kept for the map check statistics)
+    n_tick = 0
+    for x in np.flatnonzero(precise):
+        if ct[x] * 1000 < FIRST_MS + 1 or ct[x] > dur - 0.3:
+            continue
+        beat, t, div = None, None, 0
+        for d in TICKS:  # the coarsest clean tick within 8 ms of the attack
+            tb = round(bx[x] * d) / d
+            tt = float(beat_times(timing, [tb])[0])
+            if abs(tt - ct[x]) <= SNAP_S:
+                beat, t, div = round(tb, 6), tt, d
+                break
+        if beat is None:  # no tick there: the note goes on the attack itself (swing, live timing, rubato)
+            beat = round(float(bx[x]), 4)
+            t = float(beat_times(timing, [beat])[0])
+        else:
+            n_tick += 1
+        if t * 1000 < FIRST_MS or t > dur - 0.3:
+            continue
+        s = slots.get(beat)
+        if s is None:
+            s = slots[beat] = Slot(beat, t)
+            s.div = div
+            tol = min(CLASS_S / spb[x], 0.125)
+            fb = bx[x]
+            s.cls = "beat" if abs(fb - round(fb)) <= tol else ("8th" if abs(fb * 2 - round(fb * 2)) / 2 <= tol else "fine")
+        if sal[x] > s.sal:  # the strongest candidate of the slot gives its time, sustain and pitch
+            s.sal, s.ct, s.band = sal[x], float(ct[x]), int(band[x])
+            s.pitch = float(pitch[x]) if ha[x] > 0 else None
+            s.sus_end = float(sus_end[x]) if ha[x] > 0 else 0.0
+        s.low, s.mid, s.high, s.harm, s.all = max(s.low, lo[x]), max(s.mid, mi[x]), max(s.high, hi[x]), max(s.harm, ha[x]), max(s.all, al[x])
     out = sorted(slots.values(), key=lambda s: s.beat)
-    # keep only slots that a full-band onset confirms (within 24 ms): every note lands on an audible attack
-    if t_all.size:
-        st = np.array([s.t for s in out])
-        i = np.clip(np.searchsorted(t_all, st), 1, t_all.size - 1)
-        dmin = np.minimum(np.abs(t_all[i - 1] - st), np.abs(t_all[i] - st))
-        out = [s for s, d in zip(out, dmin) if d <= 0.024]
+    if out:  # nothing after the last attack that passes the gates (fade-outs)
+        last_ok = max(s.ct for s in out)
+        out = [s for s in out if s.ct <= last_ok]
     for s in out:
-        lo, mi, hi, ha = min(s.low, 2.0), min(s.mid, 2.0), min(s.high, 2.0), min(s.harm, 2.0)
-        s.sal = 1.0 * lo + 0.85 * mi + 0.3 * hi + 0.95 * ha + 0.25 * max(lo, mi, ha) + 0.3 * min(s.any, 2.0) + metric_bonus(s.beat, bpb)
-        top = max((lo, "kick"), (mi * 0.95, "snare"), (hi * 0.5, "hat"), (ha * 1.05, "melody"))
-        s.src = top[1]
-        if s.src != "melody" and s.pitch is None:
-            s.sus = 0.0
-    # bar energy 0.15..1 from the loudness per beat
+        s.sal = salience(s.low, s.mid, s.high, s.harm, s.all, s.band) + 0.1 * metric_bonus(s, bpb)  # bonus: tie-breaker
+        top = max((s.low, "kick"), (s.mid * 0.95, "snare"), (s.high * 0.5, "hat"), (s.harm * 1.05, "melody"))
+        s.src = top[1] if top[0] > 0 else "hat"
+    # bar energy 0.15..1 from the loudness per beat; 0 (no notes) in silent bars
     db = np.asarray(ev["beat_db"], float)
+    dbfs = np.asarray(ev["beat_dbfs"], float)
     lo_db, hi_db = np.percentile(db, 10), np.percentile(db, 95)
+    med_db = float(np.median(db))
     e_beat = 0.15 + 0.85 * np.clip((db - lo_db) / max(1e-6, hi_db - lo_db), 0, 1)
     nb = int(math.ceil(e_beat.size / bpb))
     e_bar = np.array([e_beat[i * bpb:(i + 1) * bpb].mean() for i in range(nb)])
+    gated = []
+    for i in range(nb):
+        bdb, bfs = db[i * bpb:(i + 1) * bpb], dbfs[i * bpb:(i + 1) * bpb]
+        if bdb.mean() < med_db - GATE_REL_DB or 10 * np.log10(np.mean(10 ** (bfs / 10))) < GATE_ABS_DBFS:
+            e_bar[i] = 0.0
+            gated.append(i)
+    # per-bar quota factor from the bar's loudness rank among the non-silent bars (density follows loudness)
+    q_bar = np.zeros(nb)
+    live = np.flatnonzero(e_bar > 0)
+    if live.size:
+        order = np.argsort(np.argsort(e_bar[live], kind="stable"), kind="stable")
+        rank = order / max(1, live.size - 1)
+        q_bar[live] = QUOTA[0] + (QUOTA[1] - QUOTA[0]) * rank
     # accents: first beat of a bar whose energy jumps up (section starts) with a strong low/mid hit
     for s in out:
-        if abs(s.beat - round(s.beat)) < EPS and int(round(s.beat)) % bpb == 0:
+        if s.cls == "beat" and int(round(s.beat)) % bpb == 0:
             bi = int(round(s.beat)) // bpb
             if 1 <= bi < nb and e_bar[bi] >= 0.7 and e_bar[bi] - e_bar[max(0, bi - 2):bi].mean() > 0.12 and max(s.low, s.mid) > 0.6:
                 s.accent = True
-    return out, e_bar
+    # map check: 16-beat blocks where >= 50 % of the strong candidates sit 8..30 ms off their tick on the same side
+    kb = np.full(ct.size, -1)
+    kb[~np.isnan(off)] = (np.interp(ct[~np.isnan(off)], t16, beats16) // 16).astype(int)
+    offset_blocks = []
+    for blk in np.unique(kb[kb >= 0]):
+        m = (kb == blk) & strong
+        if m.sum() < 6:
+            continue
+        late, early = np.sum(skipped & m & (off > 0)), np.sum(skipped & m & (off < 0))
+        if max(late, early) >= 0.5 * m.sum():
+            offset_blocks.append({"beat": int(blk * 16), "strong": int(m.sum()), "late": int(late), "early": int(early),
+                                  "medianOffMs": round(float(np.median(off[m])) * 1000, 1)})
+    within = ~np.isnan(off)
+    body = (ct * 1000 >= FIRST_MS) & (ct <= dur - 0.3)
+    stats = {"candidates": int(ct.size), "candidatesPerS": round(ct.size / dur, 2),
+             "preciseCandidatesPerS": round(int(((band <= 2) & body).sum()) / dur, 2),
+             "admittedPerS": round(int((admitted & body).sum()) / dur, 2),
+             "verifiedPerS": round(int((precise & body).sum()) / dur, 2),
+             "noteGateDbfs": round(note_gate, 1), "gatedQuietAttacks": int((admitted & ~loud_ok & body).sum()),
+             "nearTick30": int(within.sum()),
+             "slots": len(out), "slotsPerS": round(len(out) / dur, 2),
+             "strongOff8to30Share": round(float((skipped & strong & within).sum() / max(1, (within & strong).sum())), 3),
+             "tickedSlots": n_tick, "gatedBars": gated, "offsetBlocks": offset_blocks,
+             "slotOffMs": {"p50": round(float(np.median(np.abs([s.ct - s.t for s in out]))) * 1000, 2) if out else None,
+                           "max": round(float(np.max(np.abs([s.ct - s.t for s in out]))) * 1000, 2) if out else None}}
+    stats["verifiedSlotsPerS"] = round(len(out) / dur, 2)
+    # verified slots per bar by loudness tercile of the non-silent bars (quiet / middle / loud)
+    per_bar = np.zeros(nb)
+    for s in out:
+        b = int(s.beat // bpb + EPS)
+        if b < nb:
+            per_bar[b] += 1
+    if live.size >= 3:
+        tq = [live[(q_bar[live] >= QUOTA[0] + (QUOTA[1] - QUOTA[0]) * lo) & (q_bar[live] <= QUOTA[0] + (QUOTA[1] - QUOTA[0]) * hi + EPS)]
+              for lo, hi in ((0, 1 / 3), (1 / 3 + EPS, 2 / 3), (2 / 3 + EPS, 1))]
+        stats["verifiedPerBarByLoudness"] = [round(float(per_bar[x].mean()), 2) if x.size else None for x in tq]
+    return out, q_bar, stats
 
 
 # ---------------------------------------------------------------------------- selection + placement
 
 
-def select(slots: list[Slot], e_bar: np.ndarray, bpb: int, rule: dict, scale: float) -> list[Slot]:
+def _min_gap_ok(s: Slot, p: Slot, rule: dict) -> bool:
+    """Spacing between two chosen slots: gap_ms always; in beats the difficulty's gap, its run on 16th /
+    triplet positions, and (master) hat_run between two verified hat notes."""
+    if abs(s.t - p.t) * 1000 < rule["gap_ms"]:
+        return False
+    g = rule["gap"]
+    if s.cls == "fine" or p.cls == "fine":
+        g = min(g, rule["run"])
+    if rule.get("hat_run") and s.src == "hat" and p.src == "hat":
+        g = min(g, rule["hat_run"])
+    return abs(s.beat - p.beat) >= g - EPS
+
+
+def select(slots: list[Slot], q_bar: np.ndarray, bpb: int, rule: dict, scale: float, relax_all: bool = False) -> list[Slot]:
+    """Per bar the most salient slots up to the bar's quota (scale x loudness-rank factor x beats per bar).
+    16th / triplet positions need the difficulty's run and run salience (easy: beats and strong 8ths); a
+    loud bar (upper half of the loudness ranks) that falls short of its quota may also take the weaker
+    verified attacks (any 8th on easy), every bar with relax_all (used only when a chart misses its floor)."""
     by_bar: dict[int, list[Slot]] = {}
     for s in slots:
         by_bar.setdefault(int(s.beat // bpb + EPS), []).append(s)
     chosen: list[Slot] = []
     for bar in sorted(by_bar):
-        e = e_bar[min(bar, e_bar.size - 1)]
-        k = scale * (e ** rule["gamma"]) * bpb
+        q = q_bar[min(bar, q_bar.size - 1)]
+        if q <= 0:
+            continue  # silent bar
+        k = scale * q * bpb
         kk = int(k) + (1 if k - int(k) > 0.5 else 0)
         picked: list[Slot] = []
-        for s in sorted(by_bar[bar], key=lambda s: (-s.sal, s.beat)):
-            if len(picked) >= kk:
-                break
-            frac = s.beat - math.floor(s.beat + EPS)
-            fine = not (abs(frac * 2 - round(frac * 2)) < EPS)  # 16th or triplet position
-            if fine and (rule["run"] > 0.25 + EPS or s.sal < rule["run_sal"]):
-                continue
-            if rule["gap"] >= 1 and abs(frac) > EPS and abs(frac - 1) > EPS:
-                if not (abs(frac - 0.5) < EPS and s.sal > 2.2):  # easy: on-beat (+ very strong 8ths)
+        cands = sorted(by_bar[bar], key=lambda s: (-s.sal, s.beat))
+        for relaxed in ((False, True) if (q >= 1.0 or relax_all) else (False,)):
+            for s in cands:
+                if len(picked) >= kk:
+                    break
+                if s in picked:
                     continue
-            if all(abs(s.beat - p.beat) >= min(rule["gap"], rule["run"] if fine else rule["gap"]) - EPS and
-                   abs(s.t - p.t) * 1000 >= rule["gap_ms"] for p in picked):
-                picked.append(s)
+                fine = s.cls == "fine"  # 16th, triplet, swing or in-between position
+                if fine and rule["run"] > 0.25 + EPS and not (relax_all and relaxed):
+                    continue  # easy / normal: no 16th positions (unless the chart misses its floor)
+                if fine and rule["run"] <= 0.25 + EPS and s.sal < rule["run_sal"] and not relaxed:
+                    continue
+                if rule["gap"] >= 1 and s.cls == "8th" and not (s.sal > 2.2 or relaxed):
+                    continue  # easy: on-beat (+ strong 8ths)
+                if all(_min_gap_ok(s, p, rule) for p in picked):
+                    picked.append(s)
         chosen += picked
     chosen.sort(key=lambda s: s.beat)
     out: list[Slot] = []
     for s in chosen:  # gaps across bar lines
-        if out and ((s.t - out[-1].t) * 1000 < rule["gap_ms"] or s.beat - out[-1].beat < min(rule["gap"], rule["run"]) - EPS):
+        if out and not _min_gap_ok(s, out[-1], rule):
             if s.sal > out[-1].sal:
                 out[-1] = s
             continue
@@ -297,80 +441,127 @@ class Placer:
             self.prev_t = s.t * 1000
 
 
+def chord_worthy(s: Slot) -> bool:
+    """Strong real attacks only: a section-start accent, kick + snare together, or a very strong hit on a
+    beat."""
+    on_beat = s.cls == "beat"
+    on_8th = s.cls in ("beat", "8th")
+    return s.accent or (on_8th and s.low >= 0.6 and s.mid >= 0.6) or (on_beat and max(s.low, s.mid) >= 1.4)
+
+
 def place(sel: list[Slot], diff: str, lanes: int, rule: dict, timing: dict, bpm0: float, dur_ms: float, max_simul: int,
-          harm=None) -> list[dict]:
+          chord_share: float, harm=None, beat_of=None) -> tuple[list[dict], dict]:
     jack_ms = max(rule["jack_ms"], 0.5 * 60000.0 / bpm0 + 1.0)
     P = Placer(lanes, rule, jack_ms)
     mel = [(s.beat, s.pitch) for s in sel if s.src == "melody" and s.pitch]
     notes: list[dict] = []
-    holds = 0
     big_last = -1e9
-    chords = 0
-    hold_quant = 0.5 if diff == "easy" else 0.25
-    harm_med = float(np.median(harm[0])) if harm is not None else 0.0
+    chord_notes = 0
     for i, s in enumerate(sel):
-        nxt = sel[i + 1] if i + 1 < len(sel) else None
         prange = [p for b, p in mel if abs(b - s.beat) <= 8] if s.pitch else None
-        # ---- hold: the gap to the next note is long and the tonal sound keeps ringing through it
-        hold_end_b = None
-        if harm is not None and nxt is not None and holds < rule["hold_share"] * len(sel) + 2:
-            release = 1.0 if diff == "easy" else (0.25 if diff == "master" else 0.5)
-            L = math.floor((nxt.beat - s.beat - release) / hold_quant + EPS) * hold_quant
-            L = min(L, 4.0)
-            if L >= rule["hold_min"] - EPS:
-                env, fps = harm
-                end_t = float(beat_times(timing, [s.beat + L])[0])
-                a, b, c = int((s.t - 0.02) * fps), int((s.t + 0.12) * fps), int(end_t * fps)
-                if 0 <= a < b < c <= env.size:
-                    start = float(env[a:b].max())
-                    body = float(np.percentile(env[b:c], 20))
-                    if start >= harm_med and body >= start - 7.0:
-                        hold_end_b = s.beat + L
         lane = P.pick(s, prange)
         if lane is None:
             continue
         typ = "tap"
-        t_ms = s.t * 1000
-        if hold_end_b is not None and P.n_held(t_ms) == 0:
-            end_t = float(beat_times(timing, [hold_end_b])[0] * 1000)
-            if end_t <= dur_ms - 50:
-                typ = "hold"
-        if typ != "hold":
-            if s.accent and s.beat - big_last >= (32 if diff == "easy" else 16) - EPS:
-                typ = "big"
-                big_last = s.beat
-            elif diff in ("hard", "expert", "master") and abs(s.beat * 2 - round(s.beat * 2)) > EPS:
-                typ = "small"
-            elif s.src in ("hat", "snare") or abs(s.beat - round(s.beat)) > EPS:
-                typ = "alt"
-        note = {"beat": round(s.beat, 6), "lane": lane, "type": typ}
-        if typ == "hold":
-            note["endBeat"] = round(hold_end_b, 6)
-            holds += 1
-            P.commit(lane, s, end_t=float(beat_times(timing, [hold_end_b])[0] * 1000), end_b=hold_end_b)
+        if s.accent and s.beat - big_last >= (32 if diff == "easy" else 16) - EPS:
+            typ = "big"
+            big_last = s.beat
+        elif diff in ("hard", "expert", "master") and s.cls == "fine":
+            typ = "small"
+        elif s.src in ("hat", "snare") or s.cls != "beat":
+            typ = "alt"
+        notes.append({"beat": round(s.beat, 6), "lane": lane, "type": typ, "_slot": s, "_t": s.t * 1000})
+        P.commit(lane, s)
+        # chord: a second note on the other hand, strong real attacks only, within the chord-note share
+        if max_simul >= 2 and chord_share > 0 and chord_worthy(s) and chord_notes + 2 <= chord_share * (len(notes) + 1) + 2:
+            other = 1 - P.hand(lane)
+            l2 = P.pick(s, prange, avoid={lane}, want_hand=other)
+            if l2 is not None and P.hand(l2) == other:
+                notes.append({"beat": round(s.beat, 6), "lane": l2, "type": "big" if typ == "big" else ("small" if typ == "small" else "alt"),
+                              "_slot": s, "_t": s.t * 1000})
+                P.commit(l2, s, primary=False)
+                chord_notes += 2
+                # 6-lane master: a third note on the biggest accents
+                if max_simul >= 3 and typ == "big":
+                    l3 = P.pick(s, prange, avoid={lane, l2})
+                    if l3 is not None:
+                        notes.append({"beat": round(s.beat, 6), "lane": l3, "type": "big", "_slot": s, "_t": s.t * 1000})
+                        P.commit(l3, s, primary=False)
+                        chord_notes += 1
+    hstats = make_holds(notes, diff, lanes, rule, timing, jack_ms, dur_ms, harm, beat_of)
+    hstats["onTick"] = sum(1 for n in notes if n["_slot"].div)
+    hstats["exactAttack"] = sum(1 for n in notes if not n["_slot"].div)
+    for n in notes:
+        n.pop("_slot", None)
+        n.pop("_t", None)
+    return notes, {"chordNotes": chord_notes, **hstats}
+
+
+def make_holds(notes: list[dict], diff: str, lanes: int, rule: dict, timing: dict, jack_ms: float, dur_ms: float, harm, beat_of) -> dict:
+    """Turn single notes into holds where the note's own sustained sound (harmonic onset -> its end) lasts
+    >= hold_min beats. Tail = sustain end snapped to 1/4 beat (1/2 on easy), capped at the next note's onset
+    when that note is on the other hand (normal and up), else at the next note - release; also never a jack
+    from the tail. The harmonic level must hold within 7 dB of the attack through the body."""
+    if harm is None or beat_of is None or not notes:
+        return {"holds": 0, "holdTailErrMs": []}
+    env, fps = harm
+    harm_med = float(np.median(env))
+    q = 0.5 if diff == "easy" else 0.25
+    half = lanes // 2
+    hand = lambda l: 0 if l < half else 1
+    idx = sorted(range(len(notes)), key=lambda i: (notes[i]["_t"], notes[i]["lane"]))
+    order = [notes[i] for i in idx]
+    starts = np.array([n["_t"] for n in order])
+    max_holds = int(rule["hold_share"] * len(notes)) + 2
+    holds, errs = 0, []
+    for a, n in enumerate(order):
+        if holds >= max_holds:
+            break
+        s = n["_slot"]
+        if s.sus_end <= s.ct or n["type"] == "big":
+            continue
+        same = np.flatnonzero(np.abs(starts - n["_t"]) <= 2)
+        if same.size > 1:
+            continue  # part of a chord
+        later = [m for m in order[a + 1:] if m["_t"] > n["_t"] + 2]
+        if not later:
+            continue
+        nx = later[0]
+        nx_chord = sum(1 for m in later if abs(m["_t"] - nx["_t"]) <= 2) > 1
+        sus_b = float(beat_of(s.sus_end))
+        tail = round(sus_b / q) * q
+        if diff != "easy" and hand(nx["lane"]) != hand(n["lane"]) and not nx_chord:
+            cap = nx["beat"]
         else:
-            P.commit(lane, s)
-        notes.append(note)
-        # ---- chord: a second note on the other hand for accents / strong on-beat hits
-        if rule["simul"] >= 2 and typ != "hold" and P.n_held(t_ms) == 0:
-            strong_on_beat = abs(s.beat - round(s.beat)) < EPS and (max(s.low, s.mid) > 1.0 and s.low > 0.3 and s.mid > 0.3
-                                                                     or rule.get("relax") and max(s.low, s.mid, s.harm) > 0.4)
-            if rule.get("relax") and max(s.low, s.mid, s.harm) > (0.3 if abs(s.beat * 2 - round(s.beat * 2)) < EPS else 0.8):
-                strong_on_beat = True
-            if (s.accent or strong_on_beat) and chords < rule["chord"] * (i + 1) + 1:
-                other = 1 - P.hand(lane)
-                l2 = P.pick(s, prange, avoid={lane}, want_hand=other)
-                if l2 is not None and P.hand(l2) == other:
-                    notes.append({"beat": round(s.beat, 6), "lane": l2, "type": "big" if typ == "big" else ("small" if typ == "small" else "alt")})
-                    P.commit(l2, s, primary=False)
-                    chords += 1
-                    # 6-lane master: a third note on the biggest accents
-                    if max_simul >= 3 and typ == "big":
-                        l3 = P.pick(s, prange, avoid={lane, l2})
-                        if l3 is not None:
-                            notes.append({"beat": round(s.beat, 6), "lane": l3, "type": "big"})
-                            P.commit(l3, s, primary=False)
-    return notes
+            cap = nx["beat"] - rule["release"]
+        cap = math.floor(cap / q + EPS) * q
+        capped = tail > min(cap, n["beat"] + 4.0) + EPS
+        tail = min(tail, cap, n["beat"] + 4.0)
+        # no jack from the tail: next note on the same lane >= jack after it
+        nl = next((m for m in later if m["lane"] == n["lane"]), None)
+        if nl is not None:
+            lim_t = nl["_t"] - jack_ms
+            while tail > n["beat"] and float(beat_times(timing, [tail])[0] * 1000) > lim_t:
+                tail -= q
+                capped = True
+        if tail - n["beat"] < rule["hold_min"] - EPS:
+            continue
+        end_t = float(beat_times(timing, [tail])[0])
+        if end_t * 1000 > dur_ms - 50:
+            continue
+        a0, b0, c0 = int((s.ct - 0.02) * fps), int((s.ct + 0.12) * fps), int(end_t * fps)
+        if not (0 <= a0 < b0 < c0 <= env.size):
+            continue
+        start = float(env[a0:b0].max())
+        body = float(np.percentile(env[b0:c0], 20))
+        if start < harm_med or body < start - 7.0:
+            continue
+        n["type"] = "hold"
+        n["endBeat"] = round(tail, 6)
+        holds += 1
+        if not capped:
+            errs.append(round((end_t - s.sus_end) * 1000, 1))
+    return {"holds": holds, "holdTailErrMs": errs}
 
 
 # ---------------------------------------------------------------------------- rating / stats / json
@@ -484,41 +675,103 @@ def clean(v):
 
 
 def candidate_rate(slots: list[Slot], an: dict) -> float:
-    """Strong candidates per second (decides 6-lane masters)."""
+    """Strong slots per second (decides 6-lane masters)."""
     dur = an["durationMs"] / 1000
     return sum(1 for s in slots if s.sal > 1.0) / max(1.0, dur)
 
 
-def build_chart(slots, e_bar, an, diff, lanes, song_id, harm=None):
-    rule = dict(RULES[diff])
+def loud_rho(notes: list[dict], q_bar: np.ndarray, bpb: int) -> dict:
+    """Density vs loudness: Spearman rho of notes per bar vs the bar's loudness rank (non-silent bars), and
+    over 8-bar windows."""
+    from scipy.stats import spearmanr
+
+    n_bar = np.zeros(q_bar.size)
+    for n in notes:
+        b = int(n["beat"] // bpb + EPS)
+        if b < q_bar.size:
+            n_bar[b] += 1
+    live = q_bar > 0
+    out = {"rhoBar": None, "rho8": None}
+    if live.sum() >= 8:
+        out["rhoBar"] = round(float(spearmanr(n_bar[live], q_bar[live])[0]), 3)
+    w = [(n_bar[i:i + 8][live[i:i + 8]].mean(), q_bar[i:i + 8][live[i:i + 8]].mean()) for i in range(0, q_bar.size, 8) if live[i:i + 8].sum() >= 4]
+    if len(w) >= 6:
+        a, b = zip(*w)
+        out["rho8"] = round(float(spearmanr(a, b)[0]), 3)
+    return out
+
+
+def build_chart(slots, q_bar, an, diff, lanes, song_id, harm=None, beat_of=None, cap_nps=None, relax_all=False):
+    """-> (chart, notes/s, info). Aims at the official floor + 0.1 (or cap_nps, the ladder limit from the
+    difficulty above); chords up to chord_max only when the real attacks run out; below the floor the chart
+    keeps its natural density and is flagged densityLimited."""
+    rule = RULES[diff]
+    if relax_all:  # below its floor: one grid step finer in beats; the ms gaps (easy 380, normal 210, hard 125) stay
+        rule = {**rule, **{"easy": dict(gap=0.5, run=0.5), "normal": dict(gap=0.25, run=0.25), "hard": dict(gap=0.25)}.get(diff, {})}
     bpb = an["beatsPerBar"]
     timing = an["timing"]
     bpm0 = timing["bpms"][0]["bpm"]
     dur_ms = an["durationMs"]
     max_simul = 3 if (diff == "master" and lanes == 6) else (1 if diff == "easy" else 2)
     lo_b, hi_b = NPS_BAND[diff]
-    target = (lo_b + hi_b) / 2
+    target = lo_b + 0.1
+    if cap_nps is not None:
+        target = min(target, cap_nps)
 
-    def make(scale):
-        sel = select(slots, e_bar, bpb, rule, scale)
-        notes = place(sel, diff, lanes, rule, timing, bpm0, dur_ms, max_simul, harm)
+    def make(scale, share):
+        return make_q(scale, share, q_bar)
+
+    def make_q(scale, share, qb):
+        sel = select(slots, qb, bpb, rule, scale, relax_all)
+        notes, pst = place(sel, diff, lanes, rule, timing, bpm0, dur_ms, max_simul, share, harm, beat_of)
         if not notes:
-            return None, 0.0
+            return None, 0.0, None
         c = {"songId": song_id, "difficulty": diff, "level": LEVELS[diff][0], "lanes": lanes, "author": AUTHOR,
              "speedMultiplier": SPEED[diff], "timing": timing, "notes": notes}
-        return c, nps_of(c)
+        return c, nps_of(c), pst
 
-    for attempt in range(8):
-        c, nps = solve(make, target)
-        if nps >= lo_b or diff == "easy":
-            break
-        # sparse audio (slow songs, few hits): more two-note chords on the beats
-        rule["chord"] += 0.08
-        rule["relax"] = True
-        rule["run_sal"] = 0.0
-        rule["gamma"] = max(0.6, rule["gamma"] - 0.2)
-    c["level"] = LEVELS[diff][1] if nps >= target else LEVELS[diff][0]
-    return c, nps
+    share = rule["chord"]
+    best = solve(lambda sc: make(sc, share), target)
+    if best[1] < target - 0.05 and rule["chord_max"] > rule["chord"]:
+        b2 = solve(lambda sc: make(sc, rule["chord_max"]), target)
+        if abs(b2[1] - target) < abs(best[1] - target):
+            best, share = b2, rule["chord_max"]
+    # density follows loudness (Spearman rho of notes per bar vs the bar's loudness rank >= 0): if not, first a
+    # stronger loudness contrast of the bar quotas at the same density, then (a chart left at its densest
+    # because its verified attacks run out in the loud bars) thinning toward the personal floor
+    def rho_of(res):
+        return loud_rho(res[0]["notes"], q_bar, bpb)["rhoBar"] if res[0] else None
+
+    r0 = rho_of(best)
+    if r0 is not None and r0 < 0:
+        for m in (1.75, 2.5):
+            q2 = np.where(q_bar > 0, np.maximum(0.1, 1 + (q_bar - 1) * m), 0.0)
+            alt = solve(lambda sc: make_q(sc, share, q2), min(target, best[1]))
+            ra = rho_of(alt)
+            if ra is not None and ra >= 0 and alt[1] >= best[1] - 0.02:
+                best, r0 = alt, ra
+                break
+    floor_p = PERSONAL_FLOOR[diff] + 0.1
+    if r0 is not None and r0 < 0 and best[1] > floor_p:
+        for k in range(1, 7):
+            tg = best[1] - (best[1] - floor_p) * k / 6
+            cand = solve(lambda sc: make(sc, share), tg)
+            if cand[0] is None or cand[1] < floor_p - 0.05:
+                break
+            if (rho_of(cand) or -1.0) >= 0:
+                best = cand
+                break
+    c, nps, pst = best
+    c["level"] = LEVELS[diff][1] if nps >= (lo_b + hi_b) / 2 else LEVELS[diff][0]
+    n = len(c["notes"])
+    info = {"nps": round(nps, 3), "notes": n, "floor": lo_b, "target": round(target, 3), "ladderCap": None if cap_nps is None else round(cap_nps, 3),
+            "densityLimited": bool(nps < lo_b - EPS),
+            "limitReason": None if nps >= lo_b - EPS else ("ladder" if cap_nps is not None and cap_nps < lo_b else "attacks"),
+            "belowPersonalFloor": bool(nps < PERSONAL_FLOOR[diff] - EPS),
+            "chordShareCap": share, "chordShare": round(pst["chordNotes"] / max(1, n), 3), "holds": pst["holds"],
+            "holdTailErrMs": pst["holdTailErrMs"], "distinctTimes": len({x["beat"] for x in c["notes"]}),
+            "onTick": pst["onTick"], "exactAttack": pst["exactAttack"], "relaxed": relax_all, **loud_rho(c["notes"], q_bar, bpb)}
+    return c, nps, info
 
 
 def solve(make, target):
@@ -526,18 +779,22 @@ def solve(make, target):
     best = None
     for _ in range(36):
         mid = (lo + hi) / 2
-        c, nps = make(mid)
+        c, nps, pst = make(mid)
         if c is None:
             lo = mid
             continue
         if best is None or abs(nps - target) < abs(best[1] - target):
-            best = (c, nps)
+            best = (c, nps, pst)
         if nps < target:
             lo = mid
         else:
             hi = mid
         if abs(nps - target) < 0.03:
             break
+    # the densest chart the real attacks allow, if the target is out of reach
+    c, nps, pst = make(12.0)
+    if c is not None and nps < target and (best is None or nps > best[1]):
+        best = (c, nps, pst)
     return best
 
 
@@ -545,35 +802,66 @@ def build_song(e: dict, work: Path, out: Path) -> dict:
     wd = work / e["id"]
     an = json.loads((wd / "analysis.json").read_text())
     ev = dict(np.load(wd / "events.npz"))
-    slots, e_bar = build_slots(an, ev)
+    att = attack_info(wd, ev)
+    slots, q_bar, slot_stats = build_slots(an, ev, att)
     harm = (ev["harm_env"], float(ev["harm_fps"])) if "harm_env" in ev else None
+    b_of = lambda t: float(beat_of(an["timing"], np.atleast_1d(t))[0])
     sid = e["id"]
     sd = out / sid
-    sd.mkdir(parents=True, exist_ok=True)
     m6 = e.get("master6")
     if m6 is None:
         m6 = candidate_rate(slots, an) >= 2.2 and an["bpm"] >= 95
-    refs = []
-    stats = {}
-    for diff in DIFFS:
+    built = {}
+    upper = None  # density of the nearest shipped difficulty above
+    for diff in reversed(DIFFS):  # master first: each lower difficulty stays >= LADDER x below the shipped one above
         lanes = 6 if (diff == "master" and m6) else 4
-        c, nps = build_chart(slots, e_bar, an, diff, lanes, sid, harm)
-        if diff == "master" and lanes == 4 and nps < NPS_BAND["master"][0]:
-            lanes = 6  # sparse audio: the 6-lane layout allows the extra chords the density band needs
-            c, nps = build_chart(slots, e_bar, an, diff, lanes, sid, harm)
+        cap = upper / LADDER - 0.03 if upper else None
+        c, nps, info = build_chart(slots, q_bar, an, diff, lanes, sid, harm, b_of, cap)
+        if diff == "master" and lanes == 4 and info["densityLimited"]:
+            c6, nps6, info6 = build_chart(slots, q_bar, an, diff, 6, sid, harm, b_of, cap)
+            if nps6 > nps + 0.1:  # the 6-lane layout allows 3-note chords on the biggest accents
+                c, nps, info, lanes = c6, nps6, info6, 6
+        floor = PERSONAL_FLOOR[diff]
+        if nps < floor - EPS:  # below the floor: waive the salience filters in every bar (still verified attacks only)
+            r = build_chart(slots, q_bar, an, diff, lanes, sid, harm, b_of, cap, relax_all=True)
+            if r[1] > nps + EPS:
+                c, nps, info = r
+        info["ship"] = bool(nps >= floor - EPS)
+        if not info["ship"]:  # what limits it: too few verified attacks, or the spacing / chord rules
+            info["limitReason"] = "verified attacks" if slot_stats["verifiedSlotsPerS"] < floor else "spacing rules"
+        built[diff] = (c, nps, info, lanes)
+        if info["ship"]:
+            upper = nps
+    import shutil
+
+    refs = []
+    stats = {"slots": slot_stats, "m6": bool(m6), "charts": {}, "shipped": [d for d in DIFFS if built[d][2]["ship"]]}
+    un = wd / "unshipped"
+    shutil.rmtree(un, ignore_errors=True)
+    if stats["shipped"]:
+        sd.mkdir(parents=True, exist_ok=True)
+    for diff in DIFFS:
+        c, nps, info, lanes = built[diff]
         stars = rate(c)
-        (sd / f"{diff}.lnchart").write_text(serialize(c))
-        refs.append({"difficulty": diff, "level": c["level"], "lanes": lanes, "file": f"{diff}.lnchart", "noteCount": len(c["notes"]), "stars": stars})
         types = {}
         for n in c["notes"]:
             types[n["type"]] = types.get(n["type"], 0) + 1
-        stats[diff] = {"nps": round(nps, 2), "types": types}
-    # copy audio
-    import shutil
-
+        stats["charts"][diff] = {**info, "lanes": lanes, "stars": stars, "types": types}
+        if info["ship"]:
+            (sd / f"{diff}.lnchart").write_text(serialize(c))
+            refs.append({"difficulty": diff, "level": c["level"], "lanes": lanes, "file": f"{diff}.lnchart", "noteCount": len(c["notes"]), "stars": stars})
+        else:  # not listed in song.json; kept in the work dir for inspection
+            un.mkdir(exist_ok=True)
+            (un / f"{diff}.lnchart").write_text(serialize(c))
+            if (sd / f"{diff}.lnchart").exists():
+                (sd / f"{diff}.lnchart").unlink()
+    (wd / "chart-stats.json").write_text(json.dumps(stats, indent=1))
+    if not refs:  # not even easy meets its floor: the song is left out of the pack
+        if (sd / "song.json").exists():
+            (sd / "song.json").unlink()
+        return {"id": sid, "charts": []}
     shutil.copyfile(wd / "audio.ogg", sd / "audio.ogg")
     timing = an["timing"]
-    bpms = [p["bpm"] for p in timing["bpms"]]
     meta = {
         "format": "luminote-song", "version": 1, "id": sid, "title": e["title"], "artist": e["artist"], "genre": e["genre"],
         "category": "personal", "bpm": an["bpm"],
@@ -586,7 +874,6 @@ def build_song(e: dict, work: Path, out: Path) -> dict:
         "description": e.get("description") or "Do seu arquivo pessoal: charts sincronizados pelo construtor do pacote pessoal.",
     }
     (sd / "song.json").write_text(json.dumps(clean(meta), indent=2, ensure_ascii=False) + "\n")
-    (wd / "chart-stats.json").write_text(json.dumps(stats))
     return meta
 
 

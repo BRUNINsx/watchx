@@ -217,7 +217,8 @@ export class HomeScreen extends BaseScreen {
     const ctx = this.ctx;
     const last = safe(() => ctx.records.history(1), [] as PlayResult[])[0];
     const lastSong = last ? ctx.library.byId(last.songId) : undefined;
-    if (!last || !lastSong) return null;
+    // the chart may be gone (a rebuilt personal pack ships only the difficulties that reach their floor)
+    if (!last || !lastSong || !lastSong.meta.charts.some((c) => c.difficulty === last.difficulty)) return null;
     const rec = safe(() => ctx.records.get(last.songId, last.difficulty), undefined);
     const main = h(
       "button",

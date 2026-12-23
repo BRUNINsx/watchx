@@ -35,6 +35,9 @@ const LEVEL_RANGES = { easy: [1, 6], normal: [2, 9], hard: [4, 12], expert: [6, 
 const LEVEL_TARGET = { easy: [2, 3], normal: [5, 6], hard: [8, 9], expert: [11, 12], master: [13, 14] };
 const SPEED = { easy: 0.9, normal: 1.0, hard: 1.05, expert: 1.1, master: 1.15 };
 const NPS = { easy: [1.0, 1.5], normal: [2.0, 2.8], hard: [3.5, 4.5], expert: [5.0, 6.5], master: [7.0, 9.0] };
+// personal pack: notes only on real attacks of the player's own songs, so a sparse song may sit below the
+// official floor (upper bounds unchanged; the builder still aims at the official floor when the audio allows)
+const PERSONAL_NPS_MIN = { hard: 3.0, expert: 3.8, master: 4.5 };
 const MAX_SIMUL = { easy: 1, normal: 2, hard: 2, expert: 3, master: 3 };
 const JACK_BEATS = 0.5; // no same-lane repeat faster than an 8th note
 const FIRST_MS = 1500;
@@ -243,7 +246,8 @@ function validateSong(id) {
     if (ref.stars !== undefined && Math.abs(ref.stars - stars) >= 0.05) err(`${cp}: stars ${ref.stars} ≠ calculado ${stars}`);
     const dur = (lastMs - notes[0].t) / 1000;
     const nps = notes.length / dur;
-    const [lo, hi] = NPS[c.difficulty];
+    const [lo0, hi] = NPS[c.difficulty];
+    const lo = personal ? (PERSONAL_NPS_MIN[c.difficulty] ?? lo0) : lo0;
     if (nps < lo || nps > hi) err(`${cp}: densidade ${nps.toFixed(2)} notas/s fora de ${lo}–${hi}`);
     const types = Object.fromEntries(TYPES.map((t) => [t, 0]));
     for (const x of c.notes) types[x.type]++;

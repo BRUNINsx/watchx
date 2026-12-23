@@ -150,27 +150,44 @@ cd ../android && ./build-apk.sh
 
 Etapas (`--steps transcode,analyze,chart,cover,index,verify`, padrão: todas):
 
-- **transcode**: corta silêncio digital > 1 s no início/fim, normaliza para −14 LUFS integrados (loudnorm em
-  duas passadas, true peak ≤ −1 dBTP; limitador suave só quando preciso) e grava OGG Vorbis q4 44,1 kHz.
-- **analyze**: madmom (RNN + DBN, com compassos de 3/4 e 4/4) rastreia batidas e tempos fortes; cada batida
-  é refinada num envelope de ataques de 2,9 ms; o BPM é levado para a faixa 80–190; a música é cortada em
-  trechos retos (ajuste robusto) e só vira mapa de tempo com vários pontos quando o andamento realmente
-  muda (bandas ao vivo, edições, mudanças de BPM) — senão fica um BPM único. Também extrai ataques por
-  faixa (graves/caixa/agudos), notas tonais (voz/melodia) e o nível tonal para os holds.
-- **chart**: só põe notas em ataques detectados, encaixados na grade da própria música (1/1–1/4; tercinas
-  só em compassos onde dominam). Densidade por trecho segue a energia (refrões mais cheios, intros e
-  partes calmas mais vazias), alvo de notas/s igual ao dos charts oficiais; master em 6 pistas nas
-  músicas rápidas/densas; holds onde o som tonal sustenta; `big` nos inícios de seção; `small` nas
-  semicolcheias. Regras do `validate.mjs` (jacks, simultâneas, nada nos primeiros 1,5 s) aplicadas na
-  geração; estrelas pelo mesmo cálculo do `rateChart`.
+- **transcode**: corta silêncio digital > 1 s no início/fim (corte exato na amostra: reamostra primeiro e
+  corta depois), normaliza para −14 LUFS integrados (loudnorm em duas passadas, true peak ≤ −1 dBTP;
+  limitador suave só quando preciso) e grava OGG Vorbis q4 44,1 kHz. Confere o OGG contra o original:
+  duração igual à do original menos o corte, amostra por amostra, e atraso zero no começo e perto do fim.
+- **analyze**: lista os ataques candidatos (fluxo espectral por faixa — graves, médios, agudos e banda
+  toda — com detecção de picos estrita e a latência de cada faixa calibrada nos tempos exatos das
+  músicas oficiais); madmom (RNN + DBN, compassos de 3/4 e 4/4) rastreia batidas e tempos fortes; cada
+  batida é refinada num envelope de 2,9 ms; o BPM é levado para a faixa 80–190. O mapa de tempo é um
+  ajuste contínuo às batidas e aos ataques fortes de bumbo/caixa: ganha um ponto (sempre numa linha de
+  compasso) só onde o resíduo pede, e uma edição (salto de fase) só quando o salto persiste dos dois
+  lados. Se o mapa não passar nos limites de qualidade, a música falha em vez de sair fora de sincronia
+  (`analysis-failed.json`). Também extrai notas tonais (voz/melodia) com a duração do som e o nível por
+  batida.
+- **chart**: uma nota só existe sobre um ataque candidato com tempo preciso (banda toda, agudos ou
+  médios; o bumbo usa o tempo da banda toda/agudos). Ela vai para uma posição limpa da grade (1/1, 1/2,
+  1/4, 1/3, 1/6, 1/8, 1/12, a mais simples primeiro) quando há uma a no máximo ±8 ms do ataque; senão fica
+  no próprio ataque, como batida fracionária exata (swing, bateria ao vivo, rubato). Ataques fortes a
+  8–30 ms da grade de 1/4 são contados por bloco, para achar erros no mapa; compassos em silêncio não têm
+  notas. Densidade por trecho segue a energia; o alvo é logo acima do piso oficial de notas/s; quando os
+  ataques reais acabam, entram acordes só em ataques fortes (inícios de seção, bumbo + caixa juntos) e,
+  se ainda faltar, o chart fica na densidade natural da música e é marcado DENSITY-LIMITED — nunca se
+  completa com notas sem som. Cada dificuldade tem
+  ≥ 1,15 × as notas/s da anterior. Holds duram o som da própria nota (até a próxima nota da outra mão).
+  Master em 6 pistas nas músicas rápidas/densas; `big` nos inícios de seção; `small` nas semicolcheias.
+  Regras do `validate.mjs` (jacks, simultâneas, nada nos primeiros 1,5 s) aplicadas na geração;
+  estrelas pelo mesmo cálculo do `rateChart`.
 - **cover**: cena do NoteX renderizada + título/artista com a etiqueta "PESSOAL" (`covers.mjs`, sem arte
   das músicas).
 - **index**: `song.json` (prévia de 15 s no trecho mais forte, cena e paleta) e `index.json`.
-- **verify**: grade × ataques detectados em janelas de 30 s (mediana, p95) e % de notas a ±25 ms / ±10 ms
-  de um ataque, em `<work>/pack-report.md`; `--clicks` grava `<work>/<id>/clicks-master.wav` (música +
-  clique em cada nota do master) para conferir de ouvido.
+- **verify**: relatório de consistência do próprio construtor em `<work>/pack-report.md` (alinhamento do
+  áudio, ajuste do mapa às batidas rastreadas, ataques por segundo, notas × candidatos, densidade,
+  escada de dificuldades, holds, charts DENSITY-LIMITED). Não é prova independente de sincronia: para
+  isso, `--clicks` grava `<work>/<id>/clicks-master.wav` (música + clique em cada nota do master) para
+  conferir de ouvido.
 
 `--meta` aceita um JSON por nome de arquivo para corrigir título/artista/gênero/cena
 (`{"arquivo.mp3": {"id": "...", "title": "...", "artist": "...", "genre": "pop-br", "scene": "rio-bay",
-"master6": true}}`); sem ele, usa as tags ID3 e um nome de arquivo limpo.
+"master6": true, "settings": {...}}}`); sem ele, usa as tags ID3 e um nome de arquivo limpo. `settings`
+ajusta a análise de uma música só quando há evidência medida: `"barPhase"` (qual batida do compasso é a
+1) e `"mapP95Ms"` (limite do mapa para músicas de andamento livre, rubato).
 

@@ -54,9 +54,14 @@ def silence_bounds(x: np.ndarray, sr: int = SR) -> tuple[float, float]:
     return round(start * sr) / sr, min(n / sr, round(end * sr) / sr)
 
 
+def trim_filter(start: float, end: float) -> str:
+    """Sample-exact trim in OUTPUT (44.1 kHz) samples. The resampler goes first: atrim counts the samples
+    of its own input, so trimming before resampling a 48 kHz source would cut at end*48000/44100 s."""
+    return f"aresample={SR},atrim=start_sample={round(start * SR)}:end_sample={round(end * SR)},asetpts=PTS-STARTPTS"
+
+
 def loudnorm_measure(src: Path, start: float, end: float, target: float, tp: float) -> dict:
-    af = f"atrim=start_sample={round(start * SR)}:end_sample={round(end * SR)},asetpts=PTS-STARTPTS," \
-         f"loudnorm=I={target}:TP={tp}:LRA=11:print_format=json"
+    af = f"{trim_filter(start, end)},loudnorm=I={target}:TP={tp}:LRA=11:print_format=json"
     p = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", str(src), "-ar", str(SR), "-af", af, "-f", "null", "-"],
                        capture_output=True, text=True, check=True)
     m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p.stderr, re.S)
@@ -73,7 +78,7 @@ def transcode(src: Path, dst: Path, *, target_lufs: float = -14.0, true_peak: fl
     meas = loudnorm_measure(src, start, end, target_lufs, true_peak)
     gain = target_lufs - float(meas["input_i"])
     tp_after = float(meas["input_tp"]) + gain
-    trim = f"atrim=start_sample={round(start * SR)}:end_sample={round(end * SR)},asetpts=PTS-STARTPTS"
+    trim = trim_filter(start, end)
     if tp_after <= true_peak - 0.7 and extra_headroom_db == 0:  # margin for the Vorbis encoder's inter-sample overshoot
         # plain gain: exact, no lookahead, no timing change
         af = f"{trim},volume={gain:.3f}dB"
@@ -87,22 +92,32 @@ def transcode(src: Path, dst: Path, *, target_lufs: float = -14.0, true_peak: fl
     dst.parent.mkdir(parents=True, exist_ok=True)
     run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(src), "-ar", str(SR), "-af", af, "-ac", "2",
          "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", f"{quality}", str(dst)])
-    return {"trimStartS": start, "trimEndS": end, "sourceDurationS": x.shape[1] / SR, "inputLufs": float(meas["input_i"]),
+    return {"trimStartS": start, "trimEndS": end, "sourceDurationS": x.shape[1] / SR, "expectSamples": round(end * SR) - round(start * SR), "inputLufs": float(meas["input_i"]),
             "inputTp": float(meas["input_tp"]), "gainDb": round(gain, 2), "mode": mode, "bytes": dst.stat().st_size}
 
 
-def check_alignment(src: Path, ogg: Path, start: float) -> float:
-    """Lag (ms) of the OGG against the trimmed source (should be ~0)."""
+def check_alignment(src: Path, ogg: Path, start: float, end: float) -> dict:
+    """OGG vs the trimmed source: decoded length (samples) and the lag (samples, integer cross-correlation)
+    of a 10 s excerpt near the start (30-40 s) and one ending 5 s before the end. All must be exact."""
     a = decode(src, channels=1)[0]
     b = decode(ogg, channels=1)[0]
-    s = round(start * SR)
-    seg = slice(int(30 * SR), int(40 * SR))
-    ref = a[s:][seg]
-    out = b[seg.start - 2000: seg.stop + 2000]
-    if ref.size < SR or out.size < ref.size:
-        return 0.0
-    c = np.correlate(out, ref, mode="valid")
-    return (int(np.argmax(c)) - 2000) / SR * 1000
+    s0, s1 = round(start * SR), round(end * SR)
+    ref_all = a[s0:s1]
+    out = {"expectSamples": int(s1 - s0), "oggSamples": int(b.size), "lags": []}
+    n = b.size
+    for lo, hi in ((30.0 * SR, 40.0 * SR), (n - 15.0 * SR, n - 5.0 * SR)):
+        lo, hi = int(max(2000, lo)), int(min(n - 2000, hi))
+        if hi - lo < SR:
+            lo, hi = 2000, int(min(n - 2000, 2000 + 10 * SR))
+        if hi - lo < SR // 2 or hi > ref_all.size:
+            continue
+        ref = ref_all[lo:hi]
+        seg = b[lo - 2000: hi + 2000]
+        c = np.correlate(seg, ref, mode="valid")
+        out["lags"].append(int(np.argmax(c)) - 2000)
+    out["lagMs"] = max((abs(x) for x in out["lags"]), default=0) / SR * 1000
+    out["ok"] = bool(out["oggSamples"] == out["expectSamples"] and len(out["lags"]) == 2 and all(x == 0 for x in out["lags"]))
+    return out
 
 
 def measure_loudness(path: Path) -> dict:
