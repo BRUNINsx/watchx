@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Room, Call, selKey, findStreams, fullMeta, streamVideoId, ytSelection } from './core.js';
 import { WxStore } from './lib/store.js';
 import { lean, nextVideo, pickSimilar, episodeOf } from './lib/media.js';
+import { isEpisode } from './lib/skips.js';
 import { Aurora, Icon, Toasts } from './ui.jsx';
 import Intro from './Intro.jsx';
 import Player, { unlockVideo } from './player/Player.jsx';
@@ -242,18 +243,18 @@ export default function App() {
   // Episode lists for "next episode" when playing a series from history.
   const curMedia = play?.sel?.media;
   useEffect(() => {
-    if (!curMedia || curMedia.type !== 'series' || metas[curMedia.id] || !store.profile) return;
+    if (!curMedia || !isEpisode(play.sel) || metas[curMedia.id]?.videos?.length || !store.profile) return;
     const ac = new AbortController();
     fullMeta(curMedia, store.profile, ac.signal).then((m) => m?.videos?.length && setMetas((x) => ({ ...x, [m.id]: m }))).catch(() => {});
     return () => ac.abort();
   }, [curMedia?.id]);
 
   const next = useMemo(() => {
-    if (!play || play.sel.media.type !== 'series' || (inRoom && !isHost)) return null;
+    if (!play || !isEpisode(play.sel) || (inRoom && !isHost)) return null;
     const meta = metas[play.sel.media.id];
     const v = meta && nextVideo(meta, play.sel.videoId);
     if (!v) return null;
-    const ep = `T${v.season} · E${v.episode ?? v.number}`;
+    const ep = (v.season ? `T${v.season} · ` : '') + `E${v.episode ?? v.number}`;
     return {
       label: ep + (v.title || v.name ? ' · ' + (v.title || v.name) : ''),
       go: async () => {
@@ -330,6 +331,9 @@ export default function App() {
             onChange={() => roomRef.current?.playbackChanged()}
             onEnded={() => { bump(); if (roomRef.current?.isHost && roomRef.current.queue.length) toast('Vídeo concluído. Escolha o próximo na fila.', 'info'); }}
             onError={toast}
+            onToast={toast}
+            meta={metas[play.sel.media.id]}
+            onIntro={(id, mark) => store.setIntro(id, mark)}
             onSettings={(patch) => { store.setSettings(patch); }}
             onClose={closePlayer}
             onExpand={expandPlayer}

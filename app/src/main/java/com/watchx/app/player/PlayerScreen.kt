@@ -264,7 +264,13 @@ private fun PlayerStage(
     Box(modifier.background(Color.Black)) {
         VideoSurface(
             controller, settings.resizeMode, settings.subtitleScale,
-            subtitleLift = if (visible && !pip) 0.07f else 0f, modifier = Modifier.fillMaxSize(),
+            subtitleLift = when {
+                pip -> 0f
+                visible -> 0.07f
+                ui.skipOffer?.subtle == false && !ui.following -> 0.1f // above the Pular abertura button
+                else -> 0f
+            },
+            modifier = Modifier.fillMaxSize(),
         )
         AnimatedVisibility(ui.casting != null, enter = fadeIn(tween(500)), exit = fadeOut(tween(400)), modifier = Modifier.fillMaxSize()) {
             CastingLayer(ui, showLabel = !visible || locked, fullscreen = fullscreen)
@@ -535,6 +541,29 @@ private fun PlayerStage(
                         if (next.title.isNotBlank()) Text(next.title, color = Wx.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.width(6.dp))
+                }
+            }
+
+            // Skip opening / recap / ending. Known times show on their own; the guessed one only with the controls.
+            val offer = ui.skipOffer
+            var lastOffer by remember { mutableStateOf<SkipOffer?>(null) }
+            if (offer != null) lastOffer = offer
+            val skipBottom by animateDpAsState(if (visible) (if (fullscreen) 110.dp else 70.dp) else (if (fullscreen) 36.dp else 16.dp), tween(300), label = "skip")
+            AnimatedVisibility(
+                offer != null && !ui.following && !chatOpen && !nearEnd && (!offer.subtle || visible),
+                Modifier.align(Alignment.BottomEnd).padding(end = if (fullscreen) 28.dp else 12.dp, bottom = skipBottom),
+                enter = fadeIn() + slideInHorizontally { it / 2 }, exit = fadeOut() + slideOutHorizontally { it / 2 },
+            ) {
+                val o = lastOffer
+                if (o != null) Row(
+                    Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xF2F5F5FC))
+                        .pressable({ guard { controller.takeSkip(); bump() } }, scaleDown = 0.95f)
+                        .testTag("skip-btn").padding(horizontal = 16.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(o.label, color = Color(0xFF14111B), fontWeight = FontWeight.W800, fontSize = 14.sp)
+                    Spacer(Modifier.width(8.dp))
+                    WxIcon(if (o.next) "next" else "forward", size = 16.dp, tint = Color(0xFF14111B))
                 }
             }
 

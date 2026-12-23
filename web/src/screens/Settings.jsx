@@ -105,6 +105,10 @@ export default function Settings({ ctx }) {
       <div className="eyebrow muted" style={{ margin: '26px 4px 10px' }}>Reprodução</div>
       <div className="setgroup">
         <Row icon="next" title="Próximo episódio automático" sub="Ao terminar, busca o próximo na mesma fonte."><Toggle on={s.autoNext !== false} onChange={(v) => set({ autoNext: v })} label="Próximo episódio automático" /></Row>
+        <Row icon="forward" title="Pular abertura" sub={{ auto: 'Pula sozinho quando o tempo da abertura é conhecido', off: 'Botão escondido' }[s.skipIntro] || 'Mostra o botão Pular abertura'} />
+        <Opts value={s.skipIntro || 'button'} options={[['button', 'Botão'], ['auto', 'Automático'], ['off', 'Desligado']]} onChange={(v) => set({ skipIntro: v })} />
+        {s.skipIntro !== 'off' && <p className="faint small" style={{ margin: '0 16px 6px 60px' }}>Sem tempo conhecido, o botão avança:</p>}
+        {s.skipIntro !== 'off' && <Opts value={s.introSeconds || 85} options={[[60, '1min'], [85, '1:25'], [90, '1:30'], [120, '2min']]} onChange={(v) => set({ introSeconds: v })} />}
         <Row icon="rewind" title="Pular ao tocar duas vezes" sub={(s.skip || 10) + ' segundos'} />
         <Opts value={s.skip || 10} options={[[5, '5s'], [10, '10s'], [15, '15s'], [30, '30s']]} onChange={(v) => set({ skip: v })} />
         <Row icon="cc" title="Idioma da legenda" sub="Escolhida automaticamente quando existir." />
@@ -142,7 +146,7 @@ export default function Settings({ ctx }) {
         <Row icon="download" title="Importar perfis" sub="De um backup do WatchX." onClick={importData} />
         <Row icon="bolt" title="Baixar app Android" sub="Torrents, Chromecast, TVs DLNA e mais." onClick={() => (location.href = './WatchX.apk')}><Icon name="arrow" size={18} color="var(--faint)" /></Row>
       </div>
-      <p className="faint small" style={{ textAlign: 'center', marginTop: 24 }}>WatchX Web 1.2 · salas compatíveis com o app Android</p>
+      <p className="faint small" style={{ textAlign: 'center', marginTop: 24 }}>WatchX Web 1.3 · salas compatíveis com o app Android</p>
     </div>
   );
 }

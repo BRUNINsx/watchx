@@ -491,3 +491,10 @@ button.item:hover { background: rgba(36, 29, 48, 0.9); }
 .tracks .item.on { border-color: rgba(141, 220, 196, 0.4); background: rgba(141, 220, 196, 0.07); }
 .tracks > .item { margin-top: 4px; }
 .p-stall { position: absolute; left: 50%; top: calc(var(--sat) + 70px); translate: -50% 0; z-index: 4; white-space: nowrap; animation: rise 0.4s var(--ease); }
+
+/* Skip opening / recap / ending */
+.p-skipbtn { position: absolute; right: calc(var(--sar) + 16px); bottom: calc(var(--sab) + 24px); z-index: 6; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 14px; background: rgba(245, 245, 252, 0.96); color: #14111b; font-weight: 800; font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); transition: bottom 0.3s var(--ease), transform 0.15s; animation: rise 0.35s var(--ease); }
+.p-skipbtn:active { transform: scale(0.96); }
+.player.ui .p-skipbtn { bottom: calc(var(--sab) + 112px); }
+.player.has-skip .subs { bottom: calc(10% + 48px); }
+.player.ui.has-skip .subs { bottom: calc(var(--sab) + 168px); }

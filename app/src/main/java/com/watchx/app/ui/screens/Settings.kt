@@ -203,6 +203,23 @@ fun SettingsScreen(app: AppState) {
             Section("Reprodução") {
                 SwitchRow("next", "Próximo episódio automático", "Ao terminar, busca o próximo na mesma fonte.", s.autoplayNext) { v -> set { it.copy(autoplayNext = v) } }
                 Divider()
+                Row0("forward", "Pular abertura", when (s.skipIntro) {
+                    "auto" -> "Pula sozinho quando o tempo da abertura é conhecido"
+                    "off" -> "Botão escondido"
+                    else -> "Mostra o botão Pular abertura"
+                })
+                Row(Modifier.padding(start = 66.dp, end = 16.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("button" to "Botão", "auto" to "Automático", "off" to "Desligado").forEach { (v, l) ->
+                        WxChip(l, s.skipIntro == v, { set { it.copy(skipIntro = v) } })
+                    }
+                }
+                if (s.skipIntro != "off") {
+                    Text("Sem tempo conhecido, o botão avança:", color = Wx.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 66.dp, end = 16.dp, bottom = 8.dp))
+                    Row(Modifier.padding(start = 66.dp, end = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(60, 85, 90, 120).forEach { n -> WxChip(if (n % 60 == 0) "${n / 60}min" else "${n / 60}:${"%02d".format(n % 60)}", s.introSeconds == n, { set { it.copy(introSeconds = n) } }) }
+                    }
+                }
+                Divider()
                 Row0("rewind", "Pular ao tocar duas vezes", "${s.skipSeconds} segundos") {}
                 Row(Modifier.padding(start = 66.dp, end = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(5, 10, 15, 30).forEach { n -> WxChip("${n}s", s.skipSeconds == n, { set { it.copy(skipSeconds = n) } }) }

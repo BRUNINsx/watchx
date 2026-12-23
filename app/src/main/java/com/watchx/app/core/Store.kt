@@ -133,6 +133,10 @@ class Store(private val file: File) {
     fun setRoomInfo(invite: String?, name: String?) =
         updateProfile { it.copy(lastInvite = invite ?: it.lastInvite, lastRoomName = name ?: it.lastRoomName) }
 
+    fun setIntro(seriesKey: String, mark: IntroMark?) = updateProfile { p ->
+        p.copy(intros = (if (mark == null) p.intros - seriesKey else p.intros + (seriesKey to mark)).entries.toList().takeLast(300).associate { it.key to it.value })
+    }
+
     fun setRoomDraft(draft: RoomDraft?) = updateProfile { it.copy(roomDraft = draft) }
 
     /** Same format as the web "Exportar perfis" file (WatchX-perfis.json). */

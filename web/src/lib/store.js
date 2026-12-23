@@ -1,7 +1,7 @@
 import { Store, CINEMETA, PROFILE_COLORS } from '../core.js';
 
 const KEY = 'watchx.web.v1';
-export const EXTRA_SETTINGS = { autoNext: true, skip: 10, subLang: 'por', subSize: 'M' };
+export const EXTRA_SETTINGS = { autoNext: true, skip: 10, subLang: 'por', subSize: 'M', skipIntro: 'button', introSeconds: 85 };
 
 /** The original WatchX store plus what the 1.1 app added (photo, profile management, addons). */
 export class WxStore extends Store {
@@ -25,6 +25,15 @@ export class WxStore extends Store {
   setPhoto(id, dataUrl) { return this.edit((p) => { if (dataUrl) p.photo = dataUrl; else delete p.photo; }, id); }
   setColor(color) { return this.edit((p) => (p.color = color)); }
   setSettings(patch) { return this.edit((p) => (p.settings = { ...p.settings, ...patch })); }
+  /** Where a series' opening was skipped, learned per series. */
+  setIntro(seriesId, mark) {
+    return this.edit((p) => {
+      const all = { ...(p.intros || {}) };
+      delete all[seriesId];
+      if (mark) all[seriesId] = mark;
+      p.intros = Object.fromEntries(Object.entries(all).slice(-300));
+    });
+  }
   addAddon(addon) {
     return this.edit((p) => {
       p.addons = [...p.addons.filter((a) => a.url !== addon.url), addon];

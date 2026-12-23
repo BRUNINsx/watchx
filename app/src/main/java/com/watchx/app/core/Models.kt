@@ -368,7 +368,15 @@ data class Settings(
     val resizeMode: Int = 0,
     val torrentEngine: Boolean = true,
     val skipSeconds: Int = 10,
+    /** Openings: "button" shows Pular abertura, "auto" skips the ones with known times, "off" hides it. */
+    val skipIntro: String = "button",
+    /** Jump used by Pular abertura when the opening's times are unknown. */
+    val introSeconds: Int = 85,
 )
+
+/** Where a series' opening was skipped last time, learned per series. */
+@Serializable
+data class IntroMark(val start: Long, val length: Long)
 
 @Serializable
 data class ChatMessage(
@@ -416,6 +424,8 @@ data class Profile(
     val lastRoomName: String? = null,
     /** Local file with the profile picture (stays on this device). */
     val photo: String? = null,
+    /** Openings learned per series ("type:id"). */
+    val intros: Map<String, IntroMark> = emptyMap(),
 ) {
     fun isFavorite(m: Meta) = favorites.any { it.id == m.id && it.type == m.type }
     val continueWatching get() = history.filter { !it.finished }

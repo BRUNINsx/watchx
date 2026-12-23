@@ -86,7 +86,19 @@ data class PlayerUi(
     val subsSearched: Boolean = false,
     /** Subtitle being loaded after the user picked it. */
     val subLoading: String? = null,
+    /** Known openings/endings of this episode (AniSkip). */
+    val skips: List<com.watchx.app.core.SkipSegment> = emptyList(),
+    /** What the "Pular…" button does right now, if it shows. */
+    val skipOffer: SkipOffer? = null,
 )
+
+/**
+ * The skip button. kind: "op"/"ed"/"recap" (known times), "learned" (where this series' opening was skipped
+ * before) or "guess" (no data: jumps the usual opening length, shown only with the controls).
+ */
+data class SkipOffer(val label: String, val target: Long, val kind: String, val key: String, val next: Boolean = false) {
+    val subtle get() = kind == "guess"
+}
 
 /** Bridge used when the YouTube iframe player is the active surface. */
 interface YoutubeBridge {
@@ -134,6 +146,19 @@ class PlayerController(
     var onStopped: () -> Unit = {}
     /** Short message for the user (toast). */
     var onNotice: (String) -> Unit = {}
+    /** Opening learned for this series, if any. */
+    var introMark: (Selection) -> com.watchx.app.core.IntroMark? = { null }
+    var onIntroLearned: (Selection, com.watchx.app.core.IntroMark) -> Unit = { _, _ -> }
+    /** Asked once per episode when its length is known, to look up opening times. */
+    var onNeedSkips: (Selection, Long) -> Unit = { _, _ -> }
+    var hasNextEpisode: () -> Boolean = { false }
+    var onSkipToNext: () -> Unit = {}
+    private var skipsAsked = false
+    /** A skip was used in this episode: stop offering the guessed one. */
+    private var skipTaken = false
+    private val autoSkipped = HashSet<String>()
+    /** Last skip by guess: start, where it landed, when. A seek soon after fine-tunes the learned length. */
+    private var learning: Triple<Long, Long, Long>? = null
 
     /** Resolved media of the current video (URL, headers, subtitles). */
     var lastMedia: Resolved? = null; private set
@@ -142,6 +167,9 @@ class PlayerController(
     private var remoteStart = 0L to true
     private var remoteReady = false
     private var remoteEnded = false
+    /** The TV was already playing when the app opened: nothing is loaded on the phone. */
+    private var adopted = false
+    val isAdopted get() = adopted && remote != null
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
@@ -277,6 +305,10 @@ class PlayerController(
     /** Load a selection. [following] = watch-party guest (host controls playback). */
     fun load(sel: Selection, startMs: Long, play: Boolean, settings: Settings, meta: Meta? = null, following: Boolean = false, inRoom: Boolean = false) {
         this.settings = settings
+        adopted = false
+        skipsAsked = false
+        skipTaken = false
+        learning = null
         loadJob?.cancel()
         generation++
         val gen = generation
@@ -490,8 +522,9 @@ class PlayerController(
             var n = 0
             while (isActive) {
                 delay(500)
-                positionNow()
+                val here = positionNow()
                 if (remote != null) remoteChanged()
+                updateSkip(here, durationNow())
                 n++
                 if (n % 2 == 1) continue
                 val sel = _ui.value.selection ?: continue
@@ -535,11 +568,94 @@ class PlayerController(
     fun seekTo(ms: Long) {
         val d = durationNow()
         val t = if (d > 0) ms.coerceIn(0, d) else ms.coerceAtLeast(0)
+        learning?.let { (start, landed, at) ->
+            // Adjusting right after a guessed skip: remember the real end of the opening.
+            val sel = _ui.value.selection
+            if (sel != null && SystemClock.elapsedRealtime() - at < 25_000 && kotlin.math.abs(t - landed) < 90_000 && t - start > 15_000) {
+                learning = Triple(start, t, at)
+                onIntroLearned(sel, com.watchx.app.core.IntroMark(start, t - start))
+            } else if (SystemClock.elapsedRealtime() - at >= 25_000) learning = null
+        }
         remote?.let { it.seek(t); remoteChanged(); onUserChange(); return }
         if (_ui.value.mode == PlayMode.Youtube) { youtube?.seek(t); onUserChange() } else exo?.seekTo(t)
     }
     fun seekBy(delta: Long) = seekTo(positionNow() + delta)
     fun setSpeed(s: Float) { if (remote != null) return; exo?.setPlaybackSpeed(s); _ui.update { it.copy(speed = s) } }
+
+    // ---- Skip opening / ending ----------------------------------------------------------------
+
+    fun setSkips(sel: Selection, skips: List<com.watchx.app.core.SkipSegment>) {
+        _ui.update { if (it.selection?.key == sel.key) it.copy(skips = skips) else it }
+    }
+
+    private fun isEpisode(sel: Selection) = !sel.media.isYoutube && sel.media.directUrl.isEmpty() && sel.videoId != sel.media.id
+
+    private fun updateSkip(pos: Long, dur: Long) {
+        val u = _ui.value
+        val sel = u.selection
+        val mode = settings.skipIntro
+        val live = ready || (remote != null && remoteReady)
+        if (sel == null || mode == "off" || u.following || u.mode != PlayMode.Exo || !isEpisode(sel) || !live || u.error != null) {
+            setOffer(null); return
+        }
+        if (!skipsAsked && dur > 60_000) { skipsAsked = true; onNeedSkips(sel, dur) }
+        var offer: SkipOffer? = null
+        val seg = u.skips.firstOrNull { pos >= it.start - 1000 && pos < it.end - 1500 }
+        if (seg != null) {
+            val key = "${sel.key}|${seg.type}|${seg.start}"
+            offer = when (seg.type) {
+                "ed" -> if (dur > 0 && seg.end >= dur - 20_000 && hasNextEpisode()) SkipOffer("Próximo episódio", seg.end, "ed", key, next = true)
+                    else SkipOffer("Pular encerramento", seg.end, "ed", key)
+                "recap" -> SkipOffer("Pular resumo", seg.end, "recap", key)
+                else -> SkipOffer("Pular abertura", seg.end, "op", key)
+            }
+            if (mode == "auto" && seg.type != "ed" && autoSkipped.add(key)) {
+                seekTo(seg.end)
+                onNotice(if (seg.type == "recap") "Resumo pulado." else "Abertura pulada.")
+                offer = null
+            }
+        } else if (u.skips.none { it.type == "op" } && (dur == 0L || dur > 8 * 60_000)) {
+            val mark = introMark(sel)
+            if (mark != null) {
+                val end = mark.start + mark.length
+                if (pos >= (mark.start - 30_000).coerceAtLeast(0) && pos < end - 3_000 && pos < 15 * 60_000) {
+                    offer = SkipOffer("Pular abertura", end, "learned", "${sel.key}|learned")
+                }
+            }
+            if (offer == null && !skipTaken && pos in 3_000 until 10 * 60_000) offer = SkipOffer("Pular abertura", 0, "guess", "${sel.key}|guess")
+        }
+        setOffer(offer)
+    }
+
+    private fun setOffer(o: SkipOffer?) {
+        val cur = _ui.value.skipOffer
+        if (cur?.key != o?.key || cur?.label != o?.label) _ui.update { it.copy(skipOffer = o) }
+    }
+
+    /** The "Pular…" button. */
+    fun takeSkip() {
+        val u = _ui.value
+        val o = u.skipOffer ?: return
+        val sel = u.selection ?: return
+        if (o.next) { setOffer(null); onSkipToNext(); return }
+        val pos = positionNow()
+        val mark = introMark(sel)
+        val target = if (o.kind == "guess") pos + (mark?.length ?: settings.introSeconds * 1000L) else o.target
+        learning = null
+        skipTaken = true
+        seekTo(target)
+        if (o.kind == "guess" || o.kind == "learned") {
+            val start = if (o.kind == "learned") mark?.start ?: pos else pos
+            learning = Triple(start, target, SystemClock.elapsedRealtime())
+            onIntroLearned(sel, com.watchx.app.core.IntroMark(start, target - start))
+        }
+        setOffer(null)
+    }
+
+    /** The episode list arrived after the video started. */
+    fun setMeta(sel: Selection, meta: Meta) {
+        _ui.update { if (it.selection?.key == sel.key) it.copy(meta = meta) else it }
+    }
 
     fun retry() {
         val u = _ui.value
@@ -549,6 +665,7 @@ class PlayerController(
 
     fun stop() {
         saveProgress()
+        adopted = false
         if (remote != null) onStopped()
         lastMedia = null
         loadJob?.cancel()
@@ -627,6 +744,38 @@ class PlayerController(
         _ui.update { it.copy(casting = t.name, castReady = false) }
     }
 
+    /**
+     * Picks up a video the TV kept playing after the app closed: the screen controls the TV and nothing is
+     * loaded on the phone until casting ends.
+     */
+    fun adoptRemote(t: RemoteTarget, sel: Selection, settings: Settings) {
+        this.settings = settings
+        skipsAsked = false
+        skipTaken = false
+        learning = null
+        loadJob?.cancel()
+        generation++
+        exo?.stop()
+        if (remote !== t) remote?.stop()
+        remote = t
+        adopted = true
+        lastMedia = null
+        ready = false
+        target = null
+        startAt = t.position()
+        wantPlaying = t.isPlaying()
+        remoteStart = startAt to wantPlaying
+        remoteReady = true
+        remoteEnded = false
+        _ui.value = PlayerUi(
+            selection = sel, mode = PlayMode.Exo, loading = false, casting = t.name, castReady = true,
+            isTorrent = sel.stream.isTorrent, generation = generation, playing = t.isPlaying(),
+            duration = t.duration(), addonSubs = sel.stream.subtitles.distinctBy { it.url },
+        )
+        startTicker()
+        remoteChanged()
+    }
+
     /** Where the TV should start: the guest follows the host, everyone else continues from here. */
     fun remoteStartPoint(): Pair<Long, Boolean> {
         target?.let { (pos, playing, at) -> return (pos + if (playing) SystemClock.elapsedRealtime() - at else 0) to playing }
@@ -661,6 +810,14 @@ class PlayerController(
         remote = null
         remoteReady = false
         _ui.update { it.copy(casting = null, castReady = false) }
+        if (adopted) {
+            // Nothing was loaded here yet: open the video on the phone where the TV stopped.
+            adopted = false
+            val u = _ui.value
+            val sel = u.selection ?: return
+            load(sel, pos, resume && playing, settings, u.meta)
+            return
+        }
         if (_ui.value.mode == PlayMode.Exo) {
             val p = exo ?: return
             if (pos > 0) p.seekTo(pos)

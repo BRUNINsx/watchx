@@ -115,8 +115,10 @@ export function sortedVideos(meta) {
 }
 
 export function nextVideo(meta, videoId) {
-  const vs = sortedVideos(meta).filter((v) => (v.season || 0) > 0);
-  const i = vs.findIndex((v) => v.id === videoId || videoId?.endsWith(':' + v.season + ':' + (v.episode ?? v.number)));
+  const all = sortedVideos(meta);
+  const seasons = all.filter((v) => (v.season || 0) > 0);
+  const vs = seasons.length ? seasons : all;
+  const i = vs.findIndex((v) => v.id === videoId || ((v.season || 0) > 0 && videoId?.endsWith(':' + v.season + ':' + (v.episode ?? v.number))));
   return i >= 0 ? vs[i + 1] || null : null;
 }
 

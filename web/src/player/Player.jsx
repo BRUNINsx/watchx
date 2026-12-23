@@ -4,6 +4,7 @@ import { Icon, Sheet, Btn, Spinner } from '../ui.jsx';
 import { loadSubtitle, cueAt, vttUrl } from './subs.js';
 import { airplaySupported, remoteSupported, handoffTargets, isIOS } from './cast.js';
 import { langLabel, langMatches, episodeOf, secure, findSubtitles, langFamily, familyLabel, familyOrder, prefFamily } from '../lib/media.js';
+import { skipSegments, isEpisode } from '../lib/skips.js';
 
 // One <video> for the whole app: iOS lets an element play with sound once a tap has started it.
 let shared = null;
@@ -122,6 +123,11 @@ const Player = forwardRef(function Player(props, ref) {
   const [audios, setAudios] = useState([]);
   const [audio, setAudio] = useState(0);
   const [nextIn, setNextIn] = useState(null);
+  const [skips, setSkips] = useState([]);
+  /** Last skip made without known times: a seek soon after fine-tunes the learned opening. */
+  const learning = useRef(null);
+  const skipTaken = useRef(false);
+  const autoDone = useRef(new Set());
   const [directUrl, setDirectUrl] = useState('');
   const subs = sel.source.subtitles || [];
   const allSubs = useMemo(() => {
@@ -153,6 +159,13 @@ const Player = forwardRef(function Player(props, ref) {
     yt ? ytp.current?.pauseVideo?.() : video().pause();
   };
   const seek = (ms) => {
+    const l = learning.current;
+    if (l && !following) {
+      if (Date.now() - l.at < 25000 && ms - l.start > 15000 && Math.abs(ms - l.landed) < 90000) {
+        learning.current = { ...l, landed: ms };
+        p.current.onIntro?.(sel.media.id, { start: l.start, length: Math.round(ms - l.start) });
+      } else if (Date.now() - l.at >= 25000) learning.current = null;
+    }
     target.current.pos = Math.max(0, ms);
     target.current.at = performance.now();
     if (!ready.current) return;
@@ -513,6 +526,55 @@ const Player = forwardRef(function Player(props, ref) {
     return () => clearTimeout(id);
   }, [nextIn]);
 
+  // ---------- skip opening / recap / ending ----------
+  const skipMode = settings.skipIntro || 'button';
+  const episode = !yt && isEpisode(sel);
+  const longEnough = dur > 60000;
+  useEffect(() => {
+    if (!episode || skipMode === 'off' || !longEnough) return;
+    const ac = new AbortController();
+    skipSegments(props.meta || sel.media, sel.videoId, dur, ac.signal).then((s) => !ac.signal.aborted && setSkips(s)).catch(() => {});
+    return () => ac.abort();
+  }, [longEnough, episode, skipMode]);
+  const introMark = (profile.intros || {})[sel.media.id];
+  let offer = null;
+  if (episode && skipMode !== 'off' && !following && ready.current && !error && mode !== 'mini') {
+    const seg = skips.find((s) => pos >= s.start - 1000 && pos < s.end - 1500);
+    if (seg) {
+      const key = seg.type + seg.start;
+      if (seg.type === 'ed') offer = dur && seg.end >= dur - 20000 && next ? { label: 'Próximo episódio', next: true, key } : { label: 'Pular encerramento', target: seg.end, key };
+      else offer = { label: seg.type === 'recap' ? 'Pular resumo' : 'Pular abertura', target: seg.end, key, auto: true };
+    } else if (!skips.some((s) => s.type === 'op') && (!dur || dur > 480000)) {
+      if (introMark) {
+        const end = introMark.start + introMark.length;
+        if (pos >= Math.max(0, introMark.start - 30000) && pos < end - 3000 && pos < 900000) offer = { label: 'Pular abertura', target: end, key: 'learned', learned: true };
+      }
+      if (!offer && !skipTaken.current && pos >= 3000 && pos < 600000) offer = { label: 'Pular abertura', guess: true, key: 'guess' };
+    }
+  }
+  useEffect(() => {
+    if (!offer?.auto || skipMode !== 'auto' || autoDone.current.has(offer.key)) return;
+    autoDone.current.add(offer.key);
+    seek(offer.target);
+    p.current.onToast?.(offer.label === 'Pular resumo' ? 'Resumo pulado.' : 'Abertura pulada.', 'info');
+  }, [offer?.key]);
+  const takeSkip = () => {
+    if (!offer) return;
+    if (offer.next) { next?.go(); return; }
+    const here = now();
+    const to = offer.guess ? here + (introMark?.length || (settings.introSeconds || 85) * 1000) : offer.target;
+    learning.current = null;
+    skipTaken.current = true;
+    seek(to);
+    if (offer.guess || offer.learned) {
+      const start = Math.round(offer.learned ? introMark.start : here);
+      learning.current = { start, landed: to, at: Date.now() };
+      p.current.onIntro?.(sel.media.id, { start: Math.round(start), length: Math.round(to - start) });
+    }
+    poke();
+  };
+  const showSkip = !!offer && !(offer.guess && !(ui || !playing)) && !nextIn && !locked;
+
   const ep = episodeOf(sel.videoId);
   const subtitle = [ep?.label, sel.source.ytId ? 'YouTube' : (sel.source.name || '').split('\n')[0]].filter(Boolean).join(' · ');
   const casting = remote === 'connected' || wireless;
@@ -521,7 +583,7 @@ const Player = forwardRef(function Player(props, ref) {
   const showChrome = yt || ui || !playing || !!error || blocked;
 
   return (
-    <div ref={box} className={'player' + (fill ? ' fill' : '') + (yt ? ' yt-mode' : '') + (showChrome ? ' ui' : '')} onPointerMove={(e) => e.pointerType === 'mouse' && poke()}>
+    <div ref={box} className={'player' + (fill ? ' fill' : '') + (yt ? ' yt-mode' : '') + (showChrome ? ' ui' : '') + (showSkip ? ' has-skip' : '')} onPointerMove={(e) => e.pointerType === 'mouse' && poke()}>
       {yt ? <div className="yt" ref={ytBox} /> : <div ref={mount} style={{ position: 'absolute', inset: 0 }} />}
       {casting && (
         <div className="casting-layer">
@@ -664,7 +726,7 @@ const Player = forwardRef(function Player(props, ref) {
           </div>
         )}
         {nextIn && next && (
-          <div className="p-next">
+          <div className="p-next" data-test="next-card">
             <div className="eyebrow">Próximo episódio</div>
             <b className="clamp2" style={{ display: 'block', marginTop: 4 }}>{next.label}</b>
             <div className="ring"><i style={{ animationDuration: '6s' }} /></div>
@@ -672,6 +734,12 @@ const Player = forwardRef(function Player(props, ref) {
           </div>
         )}
       </div>
+
+      {showSkip && (
+        <button key={offer.key} className="p-skipbtn" data-test="skip-btn" onPointerUp={(e) => e.stopPropagation()} onClick={takeSkip}>
+          {offer.label}<Icon name={offer.next ? 'next' : 'forward'} size={17} />
+        </button>
+      )}
 
       <Sheet open={menu === 'tracks'} onClose={() => setMenu(null)} title="Áudio e legendas">
         <div className="tracks" data-test="tracks-sheet" onPointerUp={(e) => e.stopPropagation()}>
