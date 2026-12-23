@@ -1,6 +1,6 @@
 import { fmtTime } from '../core.js';
 import { Empty, Icon, Img, Poster, Title, Btn } from '../ui.jsx';
-import { posterUrls } from '../lib/media.js';
+import { posterUrls, isFinished } from '../lib/media.js';
 import { TopBar } from './TopBar.jsx';
 import { ContinueRail } from './Home.jsx';
 
@@ -8,7 +8,7 @@ export default function Library({ ctx }) {
   const p = ctx.profile;
   const fav = p.favorites;
   const hist = p.history.slice(0, 40);
-  const finished = (h) => h.duration && h.position >= h.duration * 0.96;
+  const finished = isFinished;
   return (
     <div className="page">
       <TopBar ctx={ctx} />

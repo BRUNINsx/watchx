@@ -133,3 +133,17 @@ export function pickSimilar(streams, current, profile) {
 
 export const year = (m) => String(m?.releaseInfo || '').slice(0, 4);
 export const typeLabel = (t) => ({ series: 'Série', youtube: 'YouTube', channel: 'Canal', tv: 'TV' })[t] || 'Filme';
+
+/** Counts as watched once the credits start: 92%, the last 2.5 minutes, or marked done (same rule as the app). */
+export const isFinished = (h) => !!h && (!!h.done || (h.duration > 0 && (h.position >= h.duration * 0.92 || (h.duration >= 600000 && h.duration - h.position <= 150000))));
+
+/** "De onde você parou": one card per series (its latest episode), none once it was watched to the credits. */
+export function continueList(history = []) {
+  const seen = new Set();
+  return [...history].sort((a, b) => (b.at || 0) - (a.at || 0)).filter((h) => {
+    const k = h.selection?.media?.type + ':' + h.selection?.media?.id;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return !isFinished(h);
+  });
+}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Room, Call, selKey, findStreams, fullMeta, streamVideoId, ytSelection } from './core.js';
 import { WxStore } from './lib/store.js';
-import { lean, nextVideo, pickSimilar, episodeOf } from './lib/media.js';
+import { lean, nextVideo, pickSimilar, episodeOf, isFinished } from './lib/media.js';
 import { isEpisode } from './lib/skips.js';
 import { Aurora, Icon, Toasts } from './ui.jsx';
 import Intro from './Intro.jsx';
@@ -184,7 +184,7 @@ export default function App() {
     unlockVideo();
     if (meta?.videos?.length) setMetas((m) => ({ ...m, [meta.id]: meta }));
     const s = lean(sel);
-    const resume = start ?? store.profile.history.find((h) => h.selection.videoId === s.videoId && h.selection.media.type === s.media.type && (!h.duration || h.position < h.duration * 0.96))?.position ?? 0;
+    const resume = start ?? store.profile.history.find((h) => h.selection.videoId === s.videoId && h.selection.media.type === s.media.type && !isFinished(h))?.position ?? 0;
     const r = roomRef.current;
     if (r?.active) {
       if (r.isHost) r.choose(s, resume);
@@ -258,6 +258,12 @@ export default function App() {
     return {
       label: ep + (v.title || v.name ? ' · ' + (v.title || v.name) : ''),
       go: async () => {
+        // Moving on from the credits (or past half of it): the episode leaves "De onde você parou".
+        const pl = playerRef.current;
+        const pos = pl?.position?.() || 0, dur = pl?.duration?.() || 0;
+        if (pos > 1000) store.progress(lean(play.sel), pos, dur);
+        if (!dur || pos >= dur / 2) store.markDone(play.sel);
+        bump();
         toast('Buscando o próximo episódio…', 'info');
         try {
           const res = await findStreams(meta, v.id, store.profile);
@@ -272,10 +278,10 @@ export default function App() {
     };
   }, [play, metas, inRoom, isHost]);
 
-  const onProgress = useCallback((pos, dur, sel) => {
+  const onProgress = useCallback((pos, dur, sel, credits) => {
     if (!store.profile || !sel) return;
     if (roomRef.current?.active && !roomRef.current.isHost && dur && pos < 1000) return;
-    store.progress(lean(sel), pos, dur);
+    store.progress(lean(sel), pos, dur, undefined, !!credits);
   }, []);
 
   // ---------- render ----------

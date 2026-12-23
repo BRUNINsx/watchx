@@ -136,6 +136,42 @@ class SkipCastTest {
         rule.runOnUiThread { app.player.stop(); app.back() }
     }
 
+    /** Continuar assistindo: one card per series; an episode watched to the credits (or left with Próximo) leaves the row. */
+    @Test
+    fun continueOneCard() {
+        val store = Graph.store
+        rule.runOnUiThread { if (store.profile == null) store.create("Ana") }
+        rule.runOnUiThread {
+            store.clearHistory()
+            val e1 = Selection(series, src, "tt0903747:1:1")
+            val e2 = Selection(series, src, "tt0903747:1:2")
+            val e3 = Selection(series, src, "tt0903747:1:3")
+            store.progress(e1, 2_780_000, 2_900_000) // credits: under 2.5 min left
+            store.progress(e2, 600_000, 2_900_000)
+            var cw = store.profile!!.continueWatching
+            assertEquals(1, cw.size)
+            assertEquals("tt0903747:1:2", cw[0].parsed?.videoId)
+            store.progress(e3, 120_000, 2_900_000)
+            cw = store.profile!!.continueWatching
+            assertEquals("um card por série", 1, cw.size)
+            assertEquals("tt0903747:1:3", cw[0].parsed?.videoId)
+            // Left with Próximo at 70%: marked watched, and a later save in the credits keeps it.
+            store.progress(e3, 2_000_000, 2_900_000)
+            store.markDone(e3)
+            store.progress(e3, 2_010_000, 2_900_000)
+            assertTrue(store.profile!!.continueWatching.isEmpty())
+            assertTrue(store.profile!!.progressFor("tt0903747:1:3", "series")!!.finished)
+            // Started over from the beginning: back in the row.
+            store.progress(e3, 30_000, 2_900_000)
+            assertEquals(1, store.profile!!.continueWatching.size)
+            // A movie in between stays its own card.
+            val movie = Meta(id = "tt1375666", type = "movie", name = "A Origem")
+            store.progress(Selection(movie, src, "tt1375666"), 1_000_000, 8_880_000)
+            assertEquals(2, store.profile!!.continueWatching.size)
+            store.clearHistory()
+        }
+    }
+
     @Test
     fun skipButton() {
         val app = Graph.app

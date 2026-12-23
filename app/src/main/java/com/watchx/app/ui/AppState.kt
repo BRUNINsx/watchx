@@ -116,7 +116,7 @@ class AppState(val player: PlayerController, val call: CallManager) {
     val profile: Profile? get() = store.profile
 
     init {
-        player.onProgress = { sel, pos, dur -> store.progress(sel, pos, dur) }
+        player.onProgress = { sel, pos, dur -> store.progress(sel, pos, dur, done = player.inCredits(pos, dur)) }
         player.onUserChange = { if (room.state.value.isHost) room.playbackChanged() }
         player.onEnded = { onEnded() }
         player.onNotice = { msg -> scope.launch { toast(msg) } }
@@ -359,6 +359,11 @@ class AppState(val player: PlayerController, val call: CallManager) {
         val next = nextEpisode() ?: return
         val p = profile ?: return
         if (room.state.value.active && !room.state.value.isHost) return
+        // Moving on from the credits (or past half of it): the episode leaves Continuar assistindo.
+        player.saveProgress()
+        val pos = player.positionNow()
+        val dur = player.durationNow()
+        if (dur <= 0 || pos >= dur / 2) store.markDone(sel)
         autoNextJob?.cancel()
         autoNextJob = scope.launch {
             toast("Buscando ${next.label}…")

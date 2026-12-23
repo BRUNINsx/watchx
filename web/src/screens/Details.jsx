@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fullMeta, findStreams, streamVideoId, videoIdFor, fmtTime } from '../core.js';
 import { Btn, Empty, Field, Icon, IconBtn, Img, Sheet, Spinner } from '../ui.jsx';
-import { streamInfo, sortedVideos, year, typeLabel, posterUrls, artUrls, secure, slimSubs } from '../lib/media.js';
+import { streamInfo, sortedVideos, year, typeLabel, posterUrls, artUrls, secure, slimSubs, isFinished, nextVideo } from '../lib/media.js';
 import { handoffTargets } from '../player/cast.js';
 
 export default function Details({ ctx, meta: initial }) {
@@ -31,11 +31,15 @@ export default function Details({ ctx, meta: initial }) {
   const { videos: _v, ...lite } = meta;
   const watchMain = (together) => {
     if (isSeries && !videos.length) { ctx.toast('Escolha um episódio na lista.'); return; }
-    const vid = isSeries ? (last?.selection.videoId && videos.some((v) => v.id === last.selection.videoId) ? last.selection.videoId : videoIdFor(meta)) : meta.id;
+    const lastVid = last?.selection.videoId && videos.some((v) => v.id === last.selection.videoId) ? last.selection.videoId : null;
+    // Watched that one to the credits: go on with the next episode.
+    const vid = isSeries ? (lastVid && isFinished(last) ? nextVideo(meta, lastVid)?.id || lastVid : lastVid || videoIdFor(meta)) : meta.id;
     const ep = videos.find((v) => v.id === vid);
     ctx.setSources({ meta, videoId: vid, together, label: ep ? `T${ep.season} · E${ep.episode ?? ep.number}` : '', current: last?.selection.videoId === vid ? last.selection.source : null });
   };
-  const resumeLabel = isSeries && last ? (last.selection.videoId.match(/:(\d+):(\d+)$/) || []).slice(1).map((x, i) => (i ? 'E' : 'T') + x).join(' · ') : '';
+  const lastDone = isSeries && last && isFinished(last);
+  const upNext = lastDone ? nextVideo(meta, last.selection.videoId) : null;
+  const resumeLabel = isSeries && last && !lastDone ? (last.selection.videoId.match(/:(\d+):(\d+)$/) || []).slice(1).map((x, i) => (i ? 'E' : 'T') + x).join(' · ') : '';
 
   return (
     <div className="page">
@@ -58,7 +62,7 @@ export default function Details({ ctx, meta: initial }) {
       </div>
       <div style={{ maxWidth: 720 }} className="stagger">
         <div className="actions">
-          <Btn icon="play" onClick={() => watchMain(false)} disabled={loading && isSeries}>{resumeLabel ? 'Continuar ' + resumeLabel : last && !isSeries && last.position > 5000 ? 'Continuar de ' + fmtTime(last.position) : 'Assistir'}</Btn>
+          <Btn icon="play" onClick={() => watchMain(false)} disabled={loading && isSeries}>{upNext ? `Assistir ${upNext.season ? 'T' + upNext.season + ' · ' : ''}E${upNext.episode ?? upNext.number}` : resumeLabel ? 'Continuar ' + resumeLabel : last && !isSeries && !isFinished(last) && last.position > 5000 ? 'Continuar de ' + fmtTime(last.position) : 'Assistir'}</Btn>
           <button className={'icon-btn big' + (fav ? ' on' : '')} aria-label="Salvar" onClick={() => { ctx.store.favorite(lite); ctx.bump(); }}><Icon name={fav ? 'check' : 'plus'} /></button>
         </div>
         <Btn kind="secondary" icon="users" block style={{ marginTop: 10 }} onClick={() => watchMain(true)} disabled={loading && isSeries}>

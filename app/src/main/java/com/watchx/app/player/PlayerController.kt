@@ -632,6 +632,10 @@ class PlayerController(
         if (cur?.key != o?.key || cur?.label != o?.label) _ui.update { it.copy(skipOffer = o) }
     }
 
+    /** Inside the known ending (AniSkip) of this episode: counts as watched. */
+    fun inCredits(pos: Long, dur: Long): Boolean =
+        _ui.value.skips.any { it.type == "ed" && pos >= it.start && (dur <= 0 || it.end >= dur - 90_000) }
+
     /** The "Pular…" button. */
     fun takeSkip() {
         val u = _ui.value

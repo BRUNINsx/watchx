@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { catalog, OPEN_MOVIES, CINEMETA, fmtTime } from '../core.js';
 import { Btn, Icon, Img, Poster, PosterSkeleton, Empty } from '../ui.jsx';
 import { TopBar } from './TopBar.jsx';
-import { year, artUrls } from '../lib/media.js';
+import { year, artUrls, continueList } from '../lib/media.js';
 
 const cache = new Map();
 
@@ -102,7 +102,7 @@ export function Rail({ row, ctx }) {
 }
 
 export function ContinueRail({ ctx }) {
-  const items = ctx.profile.history.filter((h) => !h.duration || h.position < h.duration * 0.96).slice(0, 14);
+  const items = continueList(ctx.profile.history).slice(0, 14);
   if (!items.length) return null;
   return (
     <section className="section">

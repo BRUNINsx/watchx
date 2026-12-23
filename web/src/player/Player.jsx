@@ -124,6 +124,10 @@ const Player = forwardRef(function Player(props, ref) {
   const [audio, setAudio] = useState(0);
   const [nextIn, setNextIn] = useState(null);
   const [skips, setSkips] = useState([]);
+  const skipsRef = useRef([]);
+  skipsRef.current = skips;
+  /** Inside the known ending (AniSkip): counts as watched. */
+  const inCredits = () => { const t = now(), d = duration(); return skipsRef.current.some((s) => s.type === 'ed' && t >= s.start && (!d || s.end >= d - 90000)); };
   /** Last skip made without known times: a seek soon after fine-tunes the learned opening. */
   const learning = useRef(null);
   const skipTaken = useRef(false);
@@ -185,7 +189,7 @@ const Player = forwardRef(function Player(props, ref) {
   useImperativeHandle(ref, () => ({ position: now, duration, playing: isPlaying, play, pause, seek, sync }));
 
   const report = useCallback(() => {
-    p.current.onProgress?.(now(), duration(), sel);
+    p.current.onProgress?.(now(), duration(), sel, inCredits());
     if (!p.current.following || Date.now() > quietUntil.current) p.current.onChange?.();
   }, [sel]);
 
@@ -343,7 +347,7 @@ const Player = forwardRef(function Player(props, ref) {
 
   // Progress every 5 s and when the page goes away.
   useEffect(() => {
-    const save = () => ready.current && p.current.onProgress?.(now(), duration(), sel);
+    const save = () => ready.current && p.current.onProgress?.(now(), duration(), sel, inCredits());
     const id = setInterval(save, 5000);
     const vis = () => save();
     window.addEventListener('pagehide', save);

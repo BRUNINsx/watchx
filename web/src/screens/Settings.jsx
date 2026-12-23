@@ -146,7 +146,7 @@ export default function Settings({ ctx }) {
         <Row icon="download" title="Importar perfis" sub="De um backup do WatchX." onClick={importData} />
         <Row icon="bolt" title="Baixar app Android" sub="Torrents, Chromecast, TVs DLNA e mais." onClick={() => (location.href = './WatchX.apk')}><Icon name="arrow" size={18} color="var(--faint)" /></Row>
       </div>
-      <p className="faint small" style={{ textAlign: 'center', marginTop: 24 }}>WatchX Web 1.3 · salas compatíveis com o app Android</p>
+      <p className="faint small" style={{ textAlign: 'center', marginTop: 24 }}>WatchX Web 1.3.1 · salas compatíveis com o app Android</p>
     </div>
   );
 }

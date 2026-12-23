@@ -307,9 +307,14 @@ data class HistoryEntry(
     val position: Double,
     val duration: Double = 0.0,
     val at: Long = 0,
+    /** Watched to the credits, or the next episode was started from it. */
+    val done: Boolean = false,
 ) {
     val parsed: Selection? get() = Selection.fromJson(selection)
-    val finished get() = duration > 0 && position >= duration * 0.96
+    /** Counts as watched once the credits start: 92%, the last 2.5 minutes, or marked [done]. */
+    val finished get() = done || isFinished(position, duration)
+    /** "type:id" of the movie or series this belongs to. */
+    val seriesKey: String get() = parsed?.media?.key ?: selection.toString()
     val fraction get() = if (duration > 0) (position / duration).toFloat().coerceIn(0f, 1f) else 0f
 }
 
@@ -428,7 +433,8 @@ data class Profile(
     val intros: Map<String, IntroMark> = emptyMap(),
 ) {
     fun isFavorite(m: Meta) = favorites.any { it.id == m.id && it.type == m.type }
-    val continueWatching get() = history.filter { !it.finished }
+    /** One card per series (its latest episode), and none once that episode was watched to the credits. */
+    val continueWatching get() = history.sortedByDescending { it.at }.distinctBy { it.seriesKey }.filter { !it.finished }
     val finished get() = history.filter { it.finished }
     fun progressFor(videoId: String, type: String): HistoryEntry? =
         history.firstOrNull { it.parsed?.let { s -> s.videoId == videoId && s.media.type == type } == true }
@@ -467,3 +473,7 @@ fun secure(url: String): String = when {
     url.startsWith("http://", ignoreCase = true) && !url.contains("://localhost") && !url.contains("://127.") && !url.contains("://192.168.") -> "https://" + url.substring(7)
     else -> url
 }
+
+/** Same rule on the site (lib/media.js isFinished). */
+fun isFinished(position: Double, duration: Double): Boolean =
+    duration > 0 && (position >= duration * 0.92 || (duration >= 600_000 && duration - position <= 150_000))

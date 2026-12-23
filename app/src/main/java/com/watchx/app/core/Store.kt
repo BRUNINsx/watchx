@@ -83,18 +83,19 @@ class Store(private val file: File) {
     fun setColor(color: String) = updateProfile { it.copy(color = color) }
     fun settings(transform: (Settings) -> Settings) = updateProfile { it.copy(settings = transform(it.settings)) }
 
-    fun progress(sel: Selection, position: Long, duration: Long, profileId: String? = null) {
+    fun progress(sel: Selection, position: Long, duration: Long, profileId: String? = null, done: Boolean = false) {
         if (position < 1000) return
         updateProfile(profileId) { p ->
-            val rest = p.history.filter { h ->
-                val s = h.parsed
-                !(s != null && s.videoId == sel.videoId && s.media.type == sel.media.type)
-            }
+            val same = { h: HistoryEntry -> h.parsed.let { s -> s != null && s.videoId == sel.videoId && s.media.type == sel.media.type } }
+            val prev = p.history.firstOrNull(same)
+            val rest = p.history.filterNot(same)
             val entry = HistoryEntry(
                 selection = sel.toWebJson(),
                 position = position.toDouble(),
                 duration = duration.coerceAtLeast(0).toDouble(),
                 at = System.currentTimeMillis(),
+                // Still in the credits after it was marked watched: stays watched; started over: not anymore.
+                done = done || (prev?.done == true && position >= prev.position - 30_000),
             )
             p.copy(history = (listOf(entry) + rest).take(60))
         }
@@ -104,6 +105,14 @@ class Store(private val file: File) {
         val was = p.isFavorite(m)
         val rest = p.favorites.filter { !(it.id == m.id && it.type == m.type) }
         p.copy(favorites = if (was) rest else listOf(m.copy(videos = emptyList())) + rest)
+    }
+
+    /** The next episode was started from this one: it no longer shows in Continuar assistindo. */
+    fun markDone(sel: Selection) = updateProfile { p ->
+        p.copy(history = p.history.map { h ->
+            val s = h.parsed
+            if (s != null && s.videoId == sel.videoId && s.media.type == sel.media.type) h.copy(done = true) else h
+        })
     }
 
     fun removeHistory(videoId: String) = updateProfile { p ->
