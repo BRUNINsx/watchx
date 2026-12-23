@@ -138,14 +138,18 @@ check("página oculta: jogo pausado e AudioContext suspenso", hid.paused && hid.
 check("página visível de novo: contexto retomado, jogo continua pausado com menu", vis.ctx === "running" && vis.paused && vis.open, vis);
 
 // ------------------------------------------------------------------ restart from pause
-const before = await page.evaluate(() => window.__luminote.activePlay().session.score.judged);
+const before = await page.evaluate(() => {
+  // stand-in for points scored before the restart (the HUD only rewrites the score when it changes)
+  document.querySelector(".lm-hud__score-val").textContent = "123.456";
+  return window.__luminote.activePlay().session.score.judged;
+});
 await page.locator(".lm-pause .lm-btn").nth(1).click();
 await sleep(600);
 const rs = await page.evaluate(() => {
   const c = window.__luminote.activePlay();
-  return { now: c.clock.nowMs(), judged: c.session.score.judged, score: c.session.score.score, paused: c.paused, open: document.querySelector(".lm-pause")?.classList.contains("is-open") };
+  return { now: c.clock.nowMs(), judged: c.session.score.judged, score: c.session.score.score, paused: c.paused, open: document.querySelector(".lm-pause")?.classList.contains("is-open"), hud: document.querySelector(".lm-hud__score-val")?.textContent };
 });
-check("Reiniciar volta ao começo e zera o placar", rs.now < 500 && rs.judged === 0 && rs.score === 0 && !rs.paused && !rs.open, { ...rs, judgedBefore: before });
+check("Reiniciar volta ao começo e zera o placar (HUD também)", rs.now < 500 && rs.judged === 0 && rs.score === 0 && rs.hud === "0" && !rs.paused && !rs.open, { ...rs, judgedBefore: before });
 
 // ------------------------------------------------------------------ window blur pauses
 await sleep(500);

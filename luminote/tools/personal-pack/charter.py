@@ -68,6 +68,56 @@ EPS = 1e-6
 AUTHOR = "NoteX (pacote pessoal)"
 
 
+# ---------------------------------------------------------------------------- consensus confirmation
+# Final gate on every note: at least CONFIRM_MIN independent onset methods, other than the builder's own candidate,
+# must find an attack within +-CONFIRM_S of the note time. The methods are the three PUBLIC onset detectors of
+# tools/personal-pack/audit.py (O1 log-mel superflux, O2 band-energy slope, O3 madmom CNN; imported, not
+# copied, with the audit's own bias correction), run on the same decode of audio.ogg. The audit's held-out
+# detector is never used here. A note that fails is dropped (never moved); floors and the ladder then decide
+# which difficulties ship.
+CONFIRM_S = 0.012
+CONFIRM_MIN = 2
+PUBLIC = ("o1", "o2", "o3")
+PUBLIC_VERSION = 1
+
+
+def public_onsets_of(y: np.ndarray) -> dict:
+    """Bias-corrected onset times (s) of the audit's three public detectors on mono float32 audio."""
+    import audit as AU
+
+    f = {}
+    f.update(AU.o1_superflux(y))
+    f.update(AU.o2_energy_slope(y))
+    f.update(AU.o3_cnn(y))
+    return {m: np.sort(np.asarray(f[f"{m}_t"], float) - AU.BIAS[m.upper()]) for m in PUBLIC}
+
+
+def public_onsets(wd: Path) -> dict:
+    """public_onsets_of the song's audio.ogg decoded exactly as the audit decodes it, cached in the work dir by the
+    audio's SHA-1."""
+    import audit as AU
+
+    ogg = wd / "audio.ogg"
+    key = AU.sha1(ogg)[:20]
+    f = wd / f"public-onsets-{key}-v{PUBLIC_VERSION}.npz"
+    if f.exists():
+        z = np.load(f)
+        return {m: z[m] for m in PUBLIC}
+    out = public_onsets_of(AU.mono(ogg))
+    for old in wd.glob("public-onsets-*.npz"):
+        old.unlink()
+    np.savez_compressed(f, **out)
+    return out
+
+
+def confirmations(pub: dict, t) -> np.ndarray:
+    """Number of public methods with an onset within CONFIRM_S of each time t (s)."""
+    from onsets import nearest
+
+    t = np.atleast_1d(np.asarray(t, float))
+    return sum((np.abs(nearest(pub[m], t)) <= CONFIRM_S).astype(int) for m in PUBLIC)
+
+
 # ---------------------------------------------------------------------------- candidates
 
 
@@ -127,17 +177,30 @@ def _snap(times, grid_t):
     return j, grid_t[j] - times
 
 
-def attack_info(wd: Path, ev: dict) -> dict:
-    """Attack quality of the song's candidates (onsets.attack_features on the decoded audio.ogg): admitted
-    note positions, kick labels that pass the kick signature, post-attack level."""
+def attack_info(wd: Path, ev: dict, confirm: bool = True) -> dict:
+    """Attack quality of the song's candidates on the decoded audio.ogg: body-anchored times (events.npz cand_t_body,
+    else onsets.body_times), admitted note positions (onsets.admit, features at t_body), kick labels that pass the
+    kick signature, post-attack level, and the public onsets for the consensus confirmation."""
     import audio
     import onsets as O
 
     y = audio.decode(wd / "audio.ogg", channels=1)[0]
     env = O.envelopes(y)
     cand = {k: np.asarray(ev[f"cand_{k}"], float) for k in ("t", "low", "mid", "high", "all", "src")}
-    f = O.attack_features(y, env, cand["t"])
-    return {"admit": O.admit(cand, f), "low_label": O.low_label(cand, f), "post_dbfs": f["post_dbfs"]}
+    if "cand_t_body" in ev:
+        for k in ("t_body", "body", "body_db", "lead_ms"):
+            cand[k] = np.asarray(ev[f"cand_{k}"], float)
+    else:
+        cand.update(O.body_times(env, cand["t"], cand["src"]))
+    f = O.attack_features(y, env, cand["t_body"])
+    f.update(O.shape_features(env, cand, f))
+    cls = O.admit_class(cand, f)
+    pub = public_onsets(wd) if confirm else None
+    # note positions: the round-3 classes (onsets.admit_r3) at the body-anchored time, each note then confirmed by the
+    # public consensus (build_slots); the round-4 class split (onsets.admit_class) is reported, not used as a gate
+    out = {"t": cand["t_body"], "admit": O.admit_r3(cand, f), "cls": np.where(cls != "", cls, "r3only"), "low_label": O.low_label(cand, f),
+           "post_dbfs": f["post_dbfs"], "moved": cand["lead_ms"] != 0, "pub": pub}
+    return out
 
 
 def build_slots(an: dict, ev: dict, att: dict) -> tuple[list[Slot], np.ndarray, dict]:
@@ -148,7 +211,7 @@ def build_slots(an: dict, ev: dict, att: dict) -> tuple[list[Slot], np.ndarray, 
     beats16 = np.arange(0, (last + 1) * 4) / 4.0
     t16 = beat_times(timing, beats16)
 
-    ct = np.asarray(ev["cand_t"], float)
+    ct = np.asarray(att["t"], float)  # body-anchored attack times (onsets.body_times)
     raw_low = np.where(att["low_label"], np.asarray(ev["cand_low"], float), 0.0)  # kick label only with the kick signature
     lo = _norm(raw_low)
     mi, hi, al = (_norm(np.asarray(ev[f"cand_{x}"], float)) for x in ("mid", "high", "all"))
@@ -176,20 +239,30 @@ def build_slots(an: dict, ev: dict, att: dict) -> tuple[list[Slot], np.ndarray, 
     off = np.where(np.abs(o16) <= SKIP_S, -o16, np.nan)  # candidate - nearest 1/4 tick (map check)
     skipped = np.abs(off) > SNAP_S  # (no longer skipped: kept for the map check statistics)
     n_tick = 0
+    pub = att.get("pub")
+    unconfirmed: dict[float, int] = {}  # note positions the consensus confirmation drops (beat -> candidate)
+    n_unconf = 0
     for x in np.flatnonzero(precise):
         if ct[x] * 1000 < FIRST_MS + 1 or ct[x] > dur - 0.3:
             continue
-        beat, t, div = None, None, 0
-        for d in TICKS:  # the coarsest clean tick within 8 ms of the attack
+        opts = []  # note positions for this attack: the coarsest clean tick within SNAP_S, then the attack itself
+        for d in TICKS:
             tb = round(bx[x] * d) / d
             tt = float(beat_times(timing, [tb])[0])
             if abs(tt - ct[x]) <= SNAP_S:
-                beat, t, div = round(tb, 6), tt, d
+                opts.append((round(tb, 6), tt, d))
                 break
-        if beat is None:  # no tick there: the note goes on the attack itself (swing, live timing, rubato)
-            beat = round(float(bx[x]), 4)
-            t = float(beat_times(timing, [beat])[0])
-        else:
+        eb = round(float(bx[x]), 4)  # no tick there: the note goes on the attack itself (swing, live timing, rubato)
+        opts.append((eb, float(beat_times(timing, [eb])[0]), 0))
+        if pub is not None:  # consensus confirmation of the note time itself (CONFIRM_MIN public methods within CONFIRM_S)
+            ok = [o for o in opts if confirmations(pub, o[1])[0] >= CONFIRM_MIN]
+            if not ok:
+                n_unconf += 1
+                unconfirmed.setdefault(opts[0][0], x)
+                continue
+            opts = ok
+        beat, t, div = opts[0]
+        if div:
             n_tick += 1
         if t * 1000 < FIRST_MS or t > dur - 0.3:
             continue
@@ -266,6 +339,12 @@ def build_slots(an: dict, ev: dict, att: dict) -> tuple[list[Slot], np.ndarray, 
              "slotOffMs": {"p50": round(float(np.median(np.abs([s.ct - s.t for s in out]))) * 1000, 2) if out else None,
                            "max": round(float(np.max(np.abs([s.ct - s.t for s in out]))) * 1000, 2) if out else None}}
     stats["verifiedSlotsPerS"] = round(len(out) / dur, 2)
+    cls = np.asarray(att.get("cls", np.full(ct.size, "")))
+    used = precise & body
+    stats["classMix"] = {str(k): int(np.sum(used & (cls == k))) for k in sorted(set(cls[used].tolist()))}
+    stats["movedAdmitted"] = int(np.sum(used & np.asarray(att.get("moved", np.zeros(ct.size, bool)))))
+    stats["unconfirmedAttacks"] = n_unconf
+    stats["unconfirmedPerS"] = round(n_unconf / dur, 2)
     # verified slots per bar by loudness tercile of the non-silent bars (quiet / middle / loud)
     per_bar = np.zeros(nb)
     for s in out:
@@ -701,7 +780,35 @@ def loud_rho(notes: list[dict], q_bar: np.ndarray, bpb: int) -> dict:
     return out
 
 
-def build_chart(slots, q_bar, an, diff, lanes, song_id, harm=None, beat_of=None, cap_nps=None, relax_all=False):
+SECTION_BEATS = 16  # density vs loudness is judged per 16-beat section (as the audit's G5)
+RHO_MIN = -0.15  # a chart ships when its section rho >= this after the fixes (or when listed in densityInverseOk)
+
+
+def section_loudness(ev: dict, n_sec: int) -> np.ndarray:
+    """Mean power (dB) of the per-beat RMS level over each 16-beat section."""
+    dbfs = np.asarray(ev["beat_dbfs"], float)
+    out = np.full(n_sec, -120.0)
+    for i in range(n_sec):
+        seg = dbfs[i * SECTION_BEATS:(i + 1) * SECTION_BEATS]
+        if seg.size:
+            out[i] = 10 * np.log10(np.mean(10 ** (seg / 10)) + 1e-12)
+    return out
+
+
+def section_rho(beats, sec_db: np.ndarray, active: np.ndarray | None = None) -> float | None:
+    """Spearman rho of events per 16-beat section vs the section's loudness, over the sections with >= 1 event
+    (or the given active mask); None with fewer than 8 sections."""
+    from scipy.stats import spearmanr
+
+    sec = (np.asarray(beats, float) // SECTION_BEATS).astype(int)
+    cnt = np.bincount(sec[(sec >= 0) & (sec < sec_db.size)], minlength=sec_db.size).astype(float)
+    act = (cnt > 0) if active is None else active
+    if act.sum() < 8 or np.ptp(cnt[act]) == 0:
+        return None
+    return float(spearmanr(sec_db[act], cnt[act]).correlation)
+
+
+def build_chart(slots, q_bar, an, diff, lanes, song_id, harm=None, beat_of=None, cap_nps=None, relax_all=False, dens=None):
     """-> (chart, notes/s, info). Aims at the official floor + 0.1 (or cap_nps, the ladder limit from the
     difficulty above); chords up to chord_max only when the real attacks run out; below the floor the chart
     keeps its natural density and is flagged densityLimited."""
@@ -736,29 +843,50 @@ def build_chart(slots, q_bar, an, diff, lanes, song_id, harm=None, beat_of=None,
         b2 = solve(lambda sc: make(sc, rule["chord_max"]), target)
         if abs(b2[1] - target) < abs(best[1] - target):
             best, share = b2, rule["chord_max"]
-    # density follows loudness (Spearman rho of notes per bar vs the bar's loudness rank >= 0): if not, first a
-    # stronger loudness contrast of the bar quotas at the same density, then (a chart left at its densest
-    # because its verified attacks run out in the loud bars) thinning toward the personal floor
-    def rho_of(res):
-        return loud_rho(res[0]["notes"], q_bar, bpb)["rhoBar"] if res[0] else None
+    # density follows loudness (Spearman rho of notes per 16-beat section vs the section's loudness >= 0, as the
+    # audit judges it): if not, first a stronger loudness contrast of the bar quotas at the same density, then
+    # lower quotas in the quiet sections (at or above the personal floor), then thinning toward the floor
+    sec_db, raw_rho = (dens["sec_db"], dens["raw_rho"]) if dens else (None, None)
 
+    def rho_of(res):
+        if not res[0]:
+            return None
+        if sec_db is None:
+            return loud_rho(res[0]["notes"], q_bar, bpb)["rhoBar"]
+        return section_rho([n["beat"] for n in res[0]["notes"]], sec_db)
+
+    floor_p = PERSONAL_FLOOR[diff] + 0.1
     r0 = rho_of(best)
-    if r0 is not None and r0 < 0:
-        for m in (1.75, 2.5):
+    if r0 is not None and r0 < 0:  # 1) re-weight the selection toward the loud bars, same verified attacks, same density
+        for m in (1.75, 2.5, 4.0):
             q2 = np.where(q_bar > 0, np.maximum(0.1, 1 + (q_bar - 1) * m), 0.0)
             alt = solve(lambda sc: make_q(sc, share, q2), min(target, best[1]))
             ra = rho_of(alt)
-            if ra is not None and ra >= 0 and alt[1] >= best[1] - 0.02:
+            if alt[0] is not None and ra is not None and ra > r0 and alt[1] >= best[1] - 0.02:
                 best, r0 = alt, ra
+            if r0 >= 0:
                 break
-    floor_p = PERSONAL_FLOOR[diff] + 0.1
-    if r0 is not None and r0 < 0 and best[1] > floor_p:
+    if r0 is not None and r0 < RHO_MIN and sec_db is not None:
+        # 2) lower quotas in the quiet sections (below the median loudness of the sections with notes), floor kept
+        sec_bar = (np.arange(q_bar.size) * bpb) // SECTION_BEATS
+        live = sec_db[np.clip(sec_bar, 0, sec_db.size - 1)]
+        med = float(np.median(live[q_bar > 0])) if np.any(q_bar > 0) else 0.0
+        quiet = (q_bar > 0) & (live < med)
+        for f_ in (0.75, 0.55, 0.4, 0.25):
+            q2 = np.where(quiet, q_bar * f_, q_bar)
+            alt = solve(lambda sc: make_q(sc, share, q2), target)
+            ra = rho_of(alt)
+            if alt[0] is not None and ra is not None and ra > r0 and alt[1] >= PERSONAL_FLOOR[diff] - EPS:
+                best, r0 = alt, ra
+            if r0 >= RHO_MIN:
+                break
+    if r0 is not None and r0 < RHO_MIN and best[1] > floor_p:  # 3) thinning toward the personal floor
         for k in range(1, 7):
             tg = best[1] - (best[1] - floor_p) * k / 6
             cand = solve(lambda sc: make(sc, share), tg)
             if cand[0] is None or cand[1] < floor_p - 0.05:
                 break
-            if (rho_of(cand) or -1.0) >= 0:
+            if (rho_of(cand) or -1.0) >= RHO_MIN:
                 best = cand
                 break
     c, nps, pst = best
@@ -770,7 +898,11 @@ def build_chart(slots, q_bar, an, diff, lanes, song_id, harm=None, beat_of=None,
             "belowPersonalFloor": bool(nps < PERSONAL_FLOOR[diff] - EPS),
             "chordShareCap": share, "chordShare": round(pst["chordNotes"] / max(1, n), 3), "holds": pst["holds"],
             "holdTailErrMs": pst["holdTailErrMs"], "distinctTimes": len({x["beat"] for x in c["notes"]}),
-            "onTick": pst["onTick"], "exactAttack": pst["exactAttack"], "relaxed": relax_all, **loud_rho(c["notes"], q_bar, bpb)}
+            "onTick": pst["onTick"], "exactAttack": pst["exactAttack"], "relaxed": relax_all, **loud_rho(c["notes"], q_bar, bpb),
+            "rhoSection": None if sec_db is None else section_rho([n["beat"] for n in c["notes"]], sec_db), "rawRhoSection": raw_rho,
+            "slotRhoSection": dens.get("slot_rho") if dens else None}
+    if info["rhoSection"] is not None:
+        info["rhoSection"] = round(info["rhoSection"], 3)
     return c, nps, info
 
 
@@ -798,16 +930,29 @@ def solve(make, target):
     return best
 
 
-def build_song(e: dict, work: Path, out: Path) -> dict:
+def build_song(e: dict, work: Path, out: Path, confirm: bool = True) -> dict:
     wd = work / e["id"]
     an = json.loads((wd / "analysis.json").read_text())
     ev = dict(np.load(wd / "events.npz"))
-    att = attack_info(wd, ev)
+    att = attack_info(wd, ev, confirm)
     slots, q_bar, slot_stats = build_slots(an, ev, att)
+    pub = att["pub"]
+    if pub is not None:  # the same slots without the consensus confirmation: what the filter drops per chart
+        slots_raw, _, raw_stats = build_slots(an, ev, {**att, "pub": None})
+        slot_stats["slotsBeforeConfirmPerS"] = raw_stats["slotsPerS"]
     harm = (ev["harm_env"], float(ev["harm_fps"])) if "harm_env" in ev else None
     b_of = lambda t: float(beat_of(an["timing"], np.atleast_1d(t))[0])
     sid = e["id"]
     sd = out / sid
+    # density vs loudness per 16-beat section; the song's own raw candidates (all of them) per section
+    n_sec = int(math.ceil((an["lastBeat"] + 1) / SECTION_BEATS))
+    sec_db = section_loudness(ev, n_sec)
+    raw_beats = beat_of(an["timing"], np.asarray(ev["cand_t"], float))
+    raw_rho = section_rho(raw_beats[(raw_beats >= 0)], sec_db)
+    slot_rho = section_rho([sl.beat for sl in slots.values()] if isinstance(slots, dict) else [sl.beat for sl in slots], sec_db)
+    dens = {"sec_db": sec_db, "raw_rho": None if raw_rho is None else round(raw_rho, 3), "slot_rho": None if slot_rho is None else round(slot_rho, 3)}
+    slot_stats["rawCandidateRhoSection"] = dens["raw_rho"]
+    slot_stats["verifiedSlotRhoSection"] = dens["slot_rho"]
     m6 = e.get("master6")
     if m6 is None:
         m6 = candidate_rate(slots, an) >= 2.2 and an["bpm"] >= 95
@@ -816,22 +961,55 @@ def build_song(e: dict, work: Path, out: Path) -> dict:
     for diff in reversed(DIFFS):  # master first: each lower difficulty stays >= LADDER x below the shipped one above
         lanes = 6 if (diff == "master" and m6) else 4
         cap = upper / LADDER - 0.03 if upper else None
-        c, nps, info = build_chart(slots, q_bar, an, diff, lanes, sid, harm, b_of, cap)
+        c, nps, info = build_chart(slots, q_bar, an, diff, lanes, sid, harm, b_of, cap, dens=dens)
+        relax = False
         if diff == "master" and lanes == 4 and info["densityLimited"]:
-            c6, nps6, info6 = build_chart(slots, q_bar, an, diff, 6, sid, harm, b_of, cap)
+            c6, nps6, info6 = build_chart(slots, q_bar, an, diff, 6, sid, harm, b_of, cap, dens=dens)
             if nps6 > nps + 0.1:  # the 6-lane layout allows 3-note chords on the biggest accents
                 c, nps, info, lanes = c6, nps6, info6, 6
         floor = PERSONAL_FLOOR[diff]
         if nps < floor - EPS:  # below the floor: waive the salience filters in every bar (still verified attacks only)
-            r = build_chart(slots, q_bar, an, diff, lanes, sid, harm, b_of, cap, relax_all=True)
+            r = build_chart(slots, q_bar, an, diff, lanes, sid, harm, b_of, cap, relax_all=True, dens=dens)
             if r[1] > nps + EPS:
                 c, nps, info = r
-        info["ship"] = bool(nps >= floor - EPS)
-        if not info["ship"]:  # what limits it: too few verified attacks, or the spacing / chord rules
-            info["limitReason"] = "verified attacks" if slot_stats["verifiedSlotsPerS"] < floor else "spacing rules"
+                relax = True
+        # density against loudness (rho < RHO_MIN after the fixes in build_chart) ships only when the song's settings
+        # list that difficulty in densityInverseOk (a musical reason reviewed for that song); otherwise it does not ship
+        inverse = info.get("rhoSection") is not None and info["rhoSection"] < RHO_MIN
+        if inverse and diff in ((e.get("settings") or {}).get("densityInverseOk") or []):
+            info["densityInverseReason"] = "settings.densityInverseOk"
+            inverse = False
+        info["ship"] = bool(nps >= floor - EPS) and not inverse
+        if not info["ship"]:  # what limits it: too few verified attacks, the spacing / chord rules, or density vs loudness
+            info["limitReason"] = ("density vs loudness" if nps >= floor - EPS else
+                                   "verified attacks" if slot_stats["verifiedSlotsPerS"] < floor else "spacing rules")
+        if pub is not None:  # the same chart built without the confirmation: notes the filter drops
+            sh = build_chart(slots_raw, q_bar, an, diff, lanes, sid, harm, b_of, cap, relax_all=relax, dens=dens)
+            if sh[0] is not None:
+                ts = np.unique([x["t"] / 1000 for x in note_times(sh[0])])
+                info["unfilteredNotes"] = len(sh[0]["notes"])
+                info["unfilteredNps"] = round(sh[1], 3)
+                info["filterDropsTimes"] = int(np.sum(confirmations(pub, ts) < CONFIRM_MIN))
+                info["filterDropsNotes"] = int(sum(1 for x in note_times(sh[0]) if confirmations(pub, x["t"] / 1000)[0] < CONFIRM_MIN))
         built[diff] = (c, nps, info, lanes)
         if info["ship"]:
             upper = nps
+    if not built["easy"][2]["ship"]:
+        # every song ships at least easy: when its floor is not met (or its density runs against loudness), easy ships
+        # at its real density from the same verified, consensus-confirmed attacks (never filler), flagged belowFloor
+        shipped_up = [d for d in DIFFS[1:] if built[d][2]["ship"]]
+        cap = built[shipped_up[0]][1] / LADDER - 0.03 if shipped_up else None
+        best_e = built["easy"]
+        r = build_chart(slots, q_bar, an, "easy", 4, sid, harm, b_of, cap, relax_all=True, dens=dens)
+        if r[0] is not None and r[1] > best_e[1] + EPS:
+            best_e = (r[0], r[1], {**r[2], "relaxed": True}, 4)
+        c, nps, info, lanes = best_e
+        if c is not None and c["notes"]:
+            info["ship"] = True
+            info["easyFallback"] = True
+            info["belowFloor"] = bool(nps < PERSONAL_FLOOR["easy"] - EPS)
+            info.pop("limitReason", None)
+            built["easy"] = (c, nps, info, lanes)
     import shutil
 
     refs = []

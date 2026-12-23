@@ -20,17 +20,21 @@ export class RecordsScreen extends BaseScreen {
     const all = safe(() => ctx.records.all(), [] as RecordEntry[]);
     const history = safe(() => ctx.records.history(14), [] as PlayResult[]);
 
+    // charts that are gone (a rebuilt pack ships fewer difficulties, a deleted import) keep their
+    // plays in the total but leave the per-chart tiles, so the tiles match the table below
+    const charts = new Set(songs.flatMap((s) => s.meta.charts.map((c) => `${s.meta.id}|${c.difficulty}`)));
+    const live = songs.length ? all.filter((r) => charts.has(`${r.songId}|${r.difficulty}`)) : all;
     const plays = all.reduce((s, r) => s + r.plays, 0);
-    const fc = all.filter((r) => r.fullCombo).length;
-    const ap = all.filter((r) => r.allPerfect).length;
-    const stars = all.reduce((s, r) => s + r.bestStars, 0);
-    const avg = all.length ? all.reduce((s, r) => s + r.bestAccuracy, 0) / all.length : NaN;
+    const fc = live.filter((r) => r.fullCombo).length;
+    const ap = live.filter((r) => r.allPerfect).length;
+    const stars = live.reduce((s, r) => s + r.bestStars, 0);
+    const avg = live.length ? live.reduce((s, r) => s + r.bestAccuracy, 0) / live.length : NaN;
 
     const summary = h(
       "div",
       { class: "lm-recs__summary" },
       tile("history", tr("rec.plays"), fmtInt(plays)),
-      tile("check", tr("rec.cleared"), fmtInt(all.length)),
+      tile("check", tr("rec.cleared"), fmtInt(live.length)),
       tile("sparkle", tr("rec.fc"), fmtInt(fc)),
       tile("starFill", tr("rec.ap"), fmtInt(ap)),
       tile("target", tr("rec.avgAcc"), fmtAcc(avg)),

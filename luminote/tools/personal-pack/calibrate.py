@@ -240,42 +240,270 @@ def stress_pad(mix: np.ndarray, spb: float, off: float, rng) -> tuple[np.ndarray
     return _level(out, mix, [], -3.0), np.array(starts)
 
 
+# ---- round 4: high-frequency leads (truth = the body onset) and washes without attacks (truth = host only)
+
+
+def _bp_noise(rng, n: int, lo: float, hi: float) -> np.ndarray:
+    from scipy import signal as ss
+
+    sos = ss.butter(2, [lo, min(hi, O.SR / 2 - 100)], btype="bandpass", fs=O.SR, output="sos")
+    return ss.sosfilt(sos, rng.normal(0, 1, n))
+
+
+def _hp_noise(rng, n: int, lo: float) -> np.ndarray:
+    from scipy import signal as ss
+
+    sos = ss.butter(2, lo, btype="highpass", fs=O.SR, output="sos")
+    return ss.sosfilt(sos, rng.normal(0, 1, n))
+
+
+def _rms(x: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(x ** 2)) + 1e-12)
+
+
+def _kick(rng, sr: int) -> np.ndarray:
+    m = int(0.25 * sr)
+    tt = np.arange(m) / sr
+    f = 50 + 110 * np.exp(-tt / 0.03)
+    y = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.exp(-tt / 0.12)
+    y[:int(0.002 * sr)] += 0.3 * rng.normal(0, 1, int(0.002 * sr))
+    return y * np.minimum(1, tt / 0.001)
+
+
+def _vowel(rng, sr: int, d: float, att: float) -> np.ndarray:
+    from scipy import signal as ss
+
+    vow = [(800, 1150, 2900), (400, 1700, 2600), (300, 2200, 3000), (500, 900, 2500), (350, 700, 2500)]
+    f0 = 196.0 * 2 ** (int(rng.integers(0, 14)) / 12)
+    m = int(d * sr)
+    tt = np.arange(m) / sr
+    vib = np.where(tt > 0.15, 25 * np.sin(2 * np.pi * 5.5 * tt), 0)
+    ph = 2 * np.pi * np.cumsum(f0 * 2 ** (vib / 1200)) / sr
+    src = sum(np.sin(k * ph) / k for k in range(1, int(5000 / f0)))
+    y = np.zeros(m)
+    for fc, bw in zip(vow[rng.integers(len(vow))], (90, 110, 150)):
+        b, a = ss.iirpeak(fc, fc / bw, fs=sr)
+        y += ss.lfilter(b, a, src)
+    env = np.minimum(1, tt / att) * 10 ** (-3 * tt / max(d, 0.1) / 20)
+    rel = int(0.04 * sr)
+    env[-rel:] *= np.linspace(1, 0, rel)
+    return y * env
+
+
+def _pluck(rng, sr: int, d: float) -> np.ndarray:
+    f0 = (55.0 if rng.random() < 0.5 else 146.8) * 2 ** (int(rng.integers(0, 12)) / 12)
+    m = int(d * sr)
+    tt = np.arange(m) / sr
+    y = sum(np.sin(2 * np.pi * k * f0 * tt) * np.exp(-tt * k / (0.6 * d)) / k for k in range(1, int(3000 / f0)))
+    return y * np.minimum(1, tt / rng.uniform(0.002, 0.004))
+
+
+def _snare(rng, sr: int) -> np.ndarray:
+    m = int(0.2 * sr)
+    tt = np.arange(m) / sr
+    return (0.6 * _bp_noise(rng, m, 1000, 5000) / 0.3 + np.sin(2 * np.pi * 185 * tt)) * np.exp(-tt / 0.06) * np.minimum(1, tt / 0.001)
+
+
+def stress_lead(kind: str, mix: np.ndarray, spb: float, off: float, rng) -> tuple[np.ndarray, np.ndarray]:
+    """Sounds whose high-frequency part leads the body by 15-45 ms; truth = the body onset only.
+    cons: a sibilant / consonant noise burst (3-9 kHz, 15-45 ms) into a sung vowel; pick: a pick click 15-40 ms
+    before a plucked bass or guitar note; flam: a hat (or a soft clap) 25-40 ms before a kick; riser: a noise
+    riser (0.3-1 s) into a kick + snare hit. One every 2-4 beats, on beats and 8ths."""
+    sr, n = O.SR, mix.size
+    out, bodies = np.zeros(n), []
+    beat = 6.0
+    ref = _rms(mix)
+    while off + beat * spb < n / sr - 3:
+        tb = off + beat * spb
+        ib = int(tb * sr)
+        if kind == "cons":
+            L = rng.uniform(0.015, 0.045)
+            body = _vowel(rng, sr, rng.uniform(0.2, 0.6), rng.uniform(0.005, 0.012))
+            body *= ref * 10 ** (-2 / 20) / _rms(body[:int(0.1 * sr)])
+            nb = int((L + 0.01) * sr)
+            c = _bp_noise(rng, nb, 3000, 9000)
+            ce = np.minimum(1, np.arange(nb) / (0.003 * sr))
+            ce[-int(0.01 * sr):] *= np.linspace(1, 0, int(0.01 * sr))
+            c = c * ce
+            lead = c * _rms(body[:int(0.1 * sr)]) * 10 ** (rng.uniform(-6, 0) / 20) / _rms(c)
+        elif kind == "pick":
+            L = rng.uniform(0.015, 0.040)
+            body = _pluck(rng, sr, rng.uniform(0.3, 1.0))
+            body *= ref * 10 ** (-3 / 20) / _rms(body[:int(0.1 * sr)])
+            nb = int(0.012 * sr)
+            c = _hp_noise(rng, nb, 2000) * np.exp(-np.arange(nb) / (0.003 * sr))
+            lead = c * _rms(body[:int(0.1 * sr)]) * 10 ** (rng.uniform(-6, 0) / 20) / _rms(c[:int(0.004 * sr)])
+        elif kind == "flam":
+            L = rng.uniform(0.025, 0.040)
+            body = _kick(rng, sr)
+            body *= ref * 10 ** (2 / 20) / _rms(body[:int(0.1 * sr)])
+            nb = int(0.08 * sr)
+            if rng.random() < 0.7:
+                c = _hp_noise(rng, nb, 7000) * np.exp(-np.arange(nb) / (rng.uniform(0.02, 0.05) * sr))
+                lvl = rng.uniform(-8, -2)
+            else:
+                c = _bp_noise(rng, nb, 1000, 2500) * np.exp(-np.arange(nb) / (0.03 * sr))
+                lvl = rng.uniform(-14, -9)
+            lead = c * ref * 10 ** (lvl / 20) / _rms(c[:int(0.01 * sr)])
+        else:  # riser
+            L = rng.uniform(0.3, 1.0)
+            k = _kick(rng, sr)
+            k *= ref * 10 ** (2 / 20) / _rms(k[:int(0.1 * sr)])
+            sn = _snare(rng, sr)
+            body = k.copy()
+            body[:sn.size] += sn * ref / _rms(sn[:int(0.1 * sr)])
+            nb = int(L * sr)
+            c = _hp_noise(rng, nb, 2000)
+            c *= 10 ** (-40 * (1 - np.arange(nb) / nb) / 20)
+            c[-int(0.005 * sr):] *= np.linspace(1, 0, int(0.005 * sr))
+            lead = c * ref * 10 ** (rng.uniform(-6, 0) / 20) / _rms(c[-int(0.05 * sr):])
+        i0 = ib - int(L * sr)
+        if i0 > 0 and ib + body.size < n:
+            out[i0:i0 + lead.size] += lead
+            out[ib:ib + body.size] += body
+            bodies.append(tb)
+        beat += float(rng.choice([2.0, 2.5, 3.0, 3.5, 4.0]))
+    return out, np.array(bodies)
+
+
+def stress_wash(kind: str, mix: np.ndarray, spb: float, off: float, rng) -> tuple[np.ndarray, np.ndarray]:
+    """Sustained or modulated material with no attack of its own (truth = the host song only).
+    trem: hat / shaker washes (5-14 kHz noise) with 4-16 Hz sine or triangle tremolo (depth 60-95 %);
+    swell: cymbal / noise swells rising over 0.5-2 s, fading out; padswell: chords swelling in over 0.3-0.8 s
+    with a 2-4 Hz volume LFO; reverb: the host song through a 1.5-3 s diffuse reverb (-6 dB)."""
+    from scipy import signal as ss
+
+    sr, n = O.SR, mix.size
+    ref = _rms(mix)
+    out = np.zeros(n)
+    if kind == "reverb":
+        m = int(rng.uniform(1.5, 3.0) * sr)
+        tt = np.arange(m) / sr
+        ir = rng.normal(0, 1, m) * 10 ** (-60 * tt / (m / sr) / 20) * np.minimum(1, tt / 0.01)
+        ir[:int(0.02 * sr)] = 0
+        out = ss.fftconvolve(mix, ir)[:n]
+        return out * ref * 10 ** (-6 / 20) / _rms(out), np.zeros(0)
+    t = 4.0
+    while t < n / sr - 6:
+        d = rng.uniform(2.0, 6.0) if kind != "swell" else rng.uniform(0.5, 2.0)
+        m = int(d * sr)
+        tt = np.arange(m) / sr
+        i0 = int(t * sr)
+        if kind == "trem":
+            y = _bp_noise(rng, m, 5000, 14000)
+            fm, depth = rng.uniform(4, 16), rng.uniform(0.6, 0.95)
+            ph = np.mod(fm * tt + rng.uniform(0, 1), 1.0)
+            lfo = 0.5 - 0.5 * np.cos(2 * np.pi * ph) if rng.random() < 0.5 else 1 - np.abs(2 * ph - 1)
+            env = (1 - depth * lfo) * np.minimum(1, np.minimum(tt, d - tt) / 0.3)
+            y = y * env
+            y *= ref * 10 ** (rng.uniform(-12, -6) / 20) / _rms(y)
+        elif kind == "swell":
+            y = _hp_noise(rng, m, rng.uniform(2000, 6000))
+            y *= 10 ** (-40 * (1 - tt / d) / 20)
+            fade = int(rng.uniform(0.2, 1.0) * sr)
+            tail = _hp_noise(rng, fade, 3000)
+            tail *= np.linspace(1, 0, fade) * _rms(y[-int(0.05 * sr):]) / _rms(tail)
+            y = np.concatenate([y, tail])
+            y *= ref * 10 ** (rng.uniform(-6, -1) / 20) / _rms(y[m - int(0.05 * sr):m])
+        else:  # padswell
+            root = 130.8 * 2 ** (int(rng.integers(0, 12)) / 12)
+            y = np.zeros(m)
+            for iv in (0, 4 if rng.random() < 0.5 else 3, 7, 12):
+                f = root * 2 ** (iv / 12)
+                y += sum(np.sin(2 * np.pi * k * f * tt + rng.uniform(0, 6.28)) / k ** 1.2 for k in range(1, int(4000 / f)))
+            att = rng.uniform(0.3, 0.8)
+            lfo = 1 - rng.uniform(0.3, 0.6) * (0.5 - 0.5 * np.cos(2 * np.pi * rng.uniform(2, 4) * tt))
+            env = np.minimum(1, (tt / att) ** 2) * lfo * np.minimum(1, (d - tt) / 0.3)
+            y = y * env
+            y *= ref * 10 ** (-3 / 20) / _rms(y)
+        e = min(n, i0 + y.size)
+        out[i0:e] += y[:e - i0]
+        t += d + rng.uniform(0.5, 3.0)
+    return out, np.zeros(0)
+
+
 GEN = {"voice": stress_voice, "bass": stress_bass, "pad": stress_pad}
+for _k in ("cons", "pick", "flam", "riser"):
+    GEN[_k] = (lambda k: lambda mix, spb, off, rng: stress_lead(k, mix, spb, off, rng))(_k)
+for _k in ("trem", "swell", "padswell", "reverb"):
+    GEN[_k] = (lambda k: lambda mix, spb, off, rng: stress_wash(k, mix, spb, off, rng))(_k)
 
 
-def collect() -> list[dict]:
+STRESS4 = {"cons": ("prism-diva", "mare-dourada"), "pick": ("aurora-bloom", "horizon-crown"), "flam": ("hyperlane-2099", "akatsuki-drive"),
+           "riser": ("mirage-boss-rush", "yozakura-signal"), "trem": ("prism-diva", "akatsuki-drive"), "swell": ("hoshizora-orbit", "mare-dourada"),
+           "padswell": ("horizon-crown", "aurora-bloom"), "reverb": ("yozakura-signal", "hyperlane-2099")}
+LEAD_KINDS = ("cons", "pick", "flam", "riser")
+PUBLIC_CONFIRM = "--no-confirm" not in sys.argv  # also run the audit's public detectors (charter.confirmations)
+
+
+def collect_one(job: tuple[str, str]) -> dict:
+    kind, sid = job
+    meta = json.loads((SONGS / sid / "song.json").read_text())
+    y = audio.decode(SONGS / sid / meta["audio"], channels=1)[0].astype(np.float64)
+    allt, low, spb, off = song_truth(sid)
+    bodies = np.zeros(0)
+    if kind != "official":
+        layer, starts = GEN[kind](y, spb, off, np.random.default_rng(7))
+        y = y + layer
+        y /= max(1.0, float(np.abs(y).max()) / 0.98)
+        allt = np.unique(np.concatenate([allt, starts]))
+        if kind == "bass":
+            low = np.unique(np.concatenate([low, starts]))
+        if kind in LEAD_KINDS:
+            bodies = starts
+    env = O.envelopes(y.astype(np.float32))
+    c = O.candidates(env)
+    f = O.attack_features(y, env, c["t_body"])
+    f.update(O.shape_features(env, c, f))
+    d = {k: c[k] for k in ("t", "t_body", "body", "body_db", "lead_ms", "low", "mid", "high", "all", "src", "db")}
+    d.update(f)
+    d["true"] = np.abs(O.nearest(allt, c["t_body"])) <= TOL_S
+    d["true_t"] = np.abs(O.nearest(allt, c["t"])) <= TOL_S
+    d["true_low"] = np.abs(O.nearest(low, c["t_body"])) <= TOL_LOW_S
+    d["admit"] = O.admit(c, f)
+    d["admit_r3"] = O.admit_r3(c, f)
+    d["low_label"] = O.low_label(c, f)
+    dur = y.size / O.SR
+    tr = allt[(allt > 1.5) & (allt < dur - 0.3)]
+    d["n_truth"] = np.array([tr.size])  # recall: true attacks with a candidate of the kind within 10 ms
+    d["recalled"] = np.array([np.sum(np.abs(O.nearest(np.sort(c["t_body"][c["src"] <= 2]), tr)) <= TOL_S)])
+    d["recalled_admit"] = np.array([np.sum(np.abs(O.nearest(np.sort(c["t_body"][d["admit"]]), tr)) <= TOL_S)])
+    d["recalled_admit_r3"] = np.array([np.sum(np.abs(O.nearest(np.sort(c["t"][d["admit_r3"]]), tr)) <= TOL_S)])
+    d["bodies"] = bodies
+    d["truth_t"] = allt
+    if PUBLIC_CONFIRM:
+        import charter
+
+        pub = charter.public_onsets_of(y.astype(np.float32))
+        d["confirm"] = charter.confirmations(pub, c["t_body"])
+        d.update({f"pub_{m}": v for m, v in pub.items()})
+    # fine-level slope latency per band on the official songs (LAT_FINE)
+    if kind == "official":
+        chart = json.loads((SONGS / sid / meta["charts"][-1]["file"]).read_text())
+        gt = truth(sid, chart)
+        for b, cls in (("low", ["kick"]), ("mid", ["snare", "pitched"]), ("high", ["hat"])):
+            L = env[f"fine_{b}"].astype(np.float64)
+            sl = O._slope(L, O.FINE_SLOPE_MS[b])
+            from scipy import signal as ss
+
+            pk, _ = ss.find_peaks(sl, height=O.BODY_SLOPE_DB, distance=8)
+            tp = np.sort(O._parabolic(sl, pk) / O.FINE_FPS)
+            dd = [O.nearest(tp, gt[x]) for x in cls if x in gt]
+            dd = np.concatenate(dd) if dd else np.zeros(0)
+            d[f"lat_{b}"] = dd[np.abs(dd) <= 0.025]
+    print(f"  {kind:<8} {sid:<16} cands {c['t'].size:5d}  moved {int(np.sum(c['lead_ms'] != 0)):4d}", flush=True)
+    return {"kind": kind, "song": sid, "dur": dur, **d}
+
+
+def collect(jobs_n: int = 2) -> list[dict]:
     """Every candidate of every test set with its features and truth -> list of per-set dicts of arrays."""
-    sets = []
+    from concurrent.futures import ProcessPoolExecutor
+
     jobs = [("official", sid) for sid in json.loads((SONGS / "index.json").read_text())["songs"]]
     jobs += [(k, sid) for k, ids in STRESS.items() for sid in ids]
-    for kind, sid in jobs:
-        meta = json.loads((SONGS / sid / "song.json").read_text())
-        y = audio.decode(SONGS / sid / meta["audio"], channels=1)[0].astype(np.float64)
-        allt, low, spb, off = song_truth(sid)
-        if kind != "official":
-            layer, starts = GEN[kind](y, spb, off, np.random.default_rng(7))
-            y = y + layer
-            y /= max(1.0, float(np.abs(y).max()) / 0.98)
-            allt = np.unique(np.concatenate([allt, starts]))
-            if kind == "bass":
-                low = np.unique(np.concatenate([low, starts]))
-        env = O.envelopes(y.astype(np.float32))
-        c = O.candidates(env)
-        f = O.attack_features(y, env, c["t"])
-        d = {k: c[k] for k in ("t", "low", "mid", "high", "all", "src", "db")}
-        d.update(f)
-        d["true"] = np.abs(O.nearest(allt, c["t"])) <= TOL_S
-        d["true_low"] = np.abs(O.nearest(low, c["t"])) <= TOL_LOW_S
-        d["admit"] = O.admit(c, f)
-        d["low_label"] = O.low_label(c, f)
-        dur = y.size / O.SR
-        tr = allt[(allt > 1.5) & (allt < dur - 0.3)]
-        d["n_truth"] = np.array([tr.size])  # recall: true attacks with a candidate of the kind within 10 ms
-        d["recalled"] = np.array([np.sum(np.abs(O.nearest(np.sort(c["t"][c["src"] <= 2]), tr)) <= TOL_S)])
-        d["recalled_admit"] = np.array([np.sum(np.abs(O.nearest(np.sort(c["t"][d["admit"]]), tr)) <= TOL_S)])
-        sets.append({"kind": kind, "song": sid, "dur": dur, **d})
-        print(f"  {kind:<8} {sid:<16} cands {c['t'].size:5d}", flush=True)
-    return sets
+    jobs += [(k, sid) for k, ids in STRESS4.items() for sid in ids]
+    with ProcessPoolExecutor(jobs_n) as ex:
+        return list(ex.map(collect_one, jobs))
 
 
 LABEL_GROUPS = (("high peak", lambda s: s["high"] > 0), ("low+mid", lambda s: (s["high"] == 0) & (s["low"] > 0) & (s["mid"] > 0)),
@@ -335,7 +563,65 @@ def summarize(sets: list[dict]) -> dict:
         lab[name] = {"precision": round(100 * t / max(1, n), 1), "n": n}
     out["lowLabel"] = lab
     print("\nlow-band (kick) label precision (a kick or bass-note start within 15 ms): " + "; ".join(f"{k} {v['precision']} % (n {v['n']})" for k, v in lab.items()))
+    out["round4"] = summarize_r4(sets)
     return out
+
+
+R4_CLASSES = ("body", "weakbody", "hf", "weakhf", "moved")
+
+
+def summarize_r4(sets: list[dict]) -> dict:
+    """Round-4 tables: body-anchored times (t_body vs t), the admit classes of onsets.admit_class and the
+    consensus confirmation (charter.CONFIRM_*), true = t_body within TOL_S of a labelled body / attack."""
+    body = lambda s: s["t"] > 1.5
+    conf_of = lambda s: (s["confirm"] >= 2) if "confirm" in s else np.ones(s["t"].size, bool)
+    r4 = {"sets": [], "classes": {}, "latFineMs": {}}
+    print("\nround 4: per test set - body recall (lead sets: labelled bodies with a candidate within 10 ms, at t / at t_body),"
+          " moved candidates, admitted note positions (classes) without / with the consensus confirmation")
+    print(f"  {'set':<26} {'rec t':>6} {'rec tb':>6} | {'moved':>5} {'ok tb':>5} {'ok t':>5} | {'adm/s':>6} {'prec':>6} | {'conf/s':>6} {'prec':>6}")
+    for s in sets:
+        cls = O.admit_class(s, s)
+        a = (cls != "") & body(s)
+        ac = a & conf_of(s)
+        mv = s["lead_ms"] != 0
+        row = {"kind": s["kind"], "song": s["song"], "moved": int(mv.sum()), "movedTrueAtTBody": int(s["true"][mv].sum()),
+               "movedTrueAtT": int(s["true_t"][mv].sum()), "admittedPerS": round(a.sum() / s["dur"], 2),
+               "admittedPrecision": round(float(s["true"][a].mean()) * 100, 1) if a.any() else None,
+               "confirmedPerS": round(ac.sum() / s["dur"], 2), "confirmedPrecision": round(float(s["true"][ac].mean()) * 100, 1) if ac.any() else None}
+        if s["kind"] in LEAD_KINDS and "bodies" in s:
+            bod = np.sort(s["bodies"])
+            p = s["src"] <= 2
+            for key, tt in (("bodyRecallT", s["t"][p]), ("bodyRecallTBody", s["t_body"][p])):
+                row[key] = round(float(np.mean(np.abs(O.nearest(np.sort(tt), bod)) <= 0.010)) * 100, 1) if bod.size else None
+        r4["sets"].append(row)
+        print(f"  {s['kind'] + ' ' + s['song']:<26} {row.get('bodyRecallT', '-'):>6} {row.get('bodyRecallTBody', '-'):>6} | {row['moved']:5d} "
+              f"{row['movedTrueAtTBody']:5d} {row['movedTrueAtT']:5d} | {row['admittedPerS']:6.2f} {row['admittedPrecision']!s:>6} | "
+              f"{row['confirmedPerS']:6.2f} {row['confirmedPrecision']!s:>6}")
+    print("\nround 4 classes (confirmed by the public consensus): pooled precision %, n, lowest set with >= 10 (all sets / without the pick-lead sets);"
+          " the charts use the round-3 classes + confirmation, the split is reported")
+    for c in ("round3 (shipped gate)", "all") + R4_CLASSES:
+        tot = n = 0
+        per = []
+        for s in sets:
+            cls = O.admit_class(s, s)
+            sel = s["admit_r3"] if c.startswith("round3") else ((cls != "") if c == "all" else (cls == c))
+            m = sel & body(s) & conf_of(s)
+            tot += int(s["true"][m].sum())
+            n += int(m.sum())
+            if m.sum() >= 10:
+                per.append((round(float(s["true"][m].mean()) * 100, 1), s["kind"] + " " + s["song"], int(m.sum())))
+        per.sort()
+        nopick = [x for x in per if not x[1].startswith("pick")]
+        r4["classes"][c] = {"precision": round(100 * tot / max(1, n), 1), "n": n, "minSet": per[0] if per else None, "minSetNoPick": nopick[0] if nopick else None}
+        print(f"  {c:<22} {r4['classes'][c]['precision']:5.1f} % (n {n:6d})  min {per[0] if per else '-'}  without pick sets {nopick[0] if nopick else '-'}")
+    for b in ("low", "mid", "high"):
+        v = np.concatenate([s.get(f"lat_{b}", np.zeros(0)) for s in sets])
+        if v.size:
+            r4["latFineMs"][b] = {"medianMs": round(float(np.median(v)) * 1000, 2), "n": int(v.size), "usedMs": O.LAT_FINE[b] * 1000}
+    if r4["latFineMs"]:
+        print("\nfine-level slope-peak latency on the official charts (median, ms; LAT_FINE in use): " + "; ".join(
+            f"{b} {v['medianMs']} (n {v['n']}, used {v['usedMs']:.2f})" for b, v in r4["latFineMs"].items()))
+    return r4
 
 
 def precision_main() -> None:

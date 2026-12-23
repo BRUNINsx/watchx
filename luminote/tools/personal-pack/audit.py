@@ -14,6 +14,9 @@ Writes <out>/analysis.json (per song / chart / note) and <out>/analysis.md. Expe
 (onsets, beat trackers, HPSS) is cached by the audio file's SHA-1 in --cache, so re-runs only recompute
 what changed.
 
+Sign convention (one for every signed time in the report and analysis.json): grid beat or note time MINUS the time of
+the attack it is compared with; + = late (after the attack), - = early.
+
 Criteria (round-2 rules; thresholds below, see the sync-loop protocol):
   G1 same audio   Chromium decodeAudioData(audio.ogg) at 44.1 and 48 kHz vs the ffmpeg decode, and audio.ogg
                   vs the source file after the builder's recorded trim (5 excerpts + the last 10 s): |lag| <= 1 ms,
@@ -21,13 +24,16 @@ Criteria (round-2 rules; thresholds below, see the sync-loop protocol):
   G2 same clock   TS parseChart note/hold times == an independent Python implementation of the timing map ==
                   the builder's beat_times, |d| <= 0.5 ms; all charts of a song share one timing map.
   G3 beat grid    3 beat trackers (T1 madmom RNN+DBN, T2 librosa DP, T3 librosa PLP) -> consensus beats, refined to
-                  a strong onset. a) no run of >= 3 judged beats > 10 ms with one sign, isolated ones <= 2 %;
+                  a strong onset. a) no run of >= 3 judged beats > 10 ms with one sign, isolated ones <= 2 % (a run
+                  inside a G3-b window the reviewer approved as a flam / beat-parity pattern does not fail);
                   b) 10 s window signed median <= 3 ms (<= 5.4 ms if isolated, listed for inspection);
                   c) coverage: where the trackers agree with each other, >= 50 % of grid beats agree with them;
                   d) phase: no window on the off-beat (T2/T3 + kick/snare energy decide, T1 corroborates);
                   e) bars: D2 (harmony/bass) and D3 (timbre) must not agree on another bar phase (madmom D1
-                  corroborates); f) tempo map: no 1-beat glitch points without a measured real edit, no
-                  points a fixed tempo explains, one BPM when one fits.
+                  corroborates); f) tempo map: no 1-beat glitch points without a measured real edit (half-beat
+                  steps, 16th-note steps in 16th-note music, steps under 30 ms and points with too few attacks go to
+                  the reviewer, approvals "g3edits"), no points a fixed tempo explains, one BPM when one fits; rubato
+                  mode (per-point tests) from the builder's own flag, or from the point spacing without one.
   G4 notes        detectors O1 log-mel superflux (1 ms hop), O2 time-domain band-energy slope (1 ms), O3 madmom
                   CNN onsets, and a held-out one loaded from --heldout. a) every note has some detector within
                   30 ms; b) per chart >= 99/99/98/97/97 % of notes have >= 2 detectors within 15 ms; c) median
@@ -84,6 +90,22 @@ G3_ISO_FRAC = 0.02  # isolated judged beats > 10 ms allowed per song (exact offi
 G3_WIN_MIN_JUDGED = 8  # C5: a 10 s window is judged on its signed median only with >= 8 judged beats
 G3_WIN_BIG_MS = 6.0    # C5: such a window fails on |median| > 6 ms alone
 G3_WIN_SE_K = 2.0      # C5: otherwise |median| > 3 ms, > 2 x bootstrap SE of the median and >= 2 of 3 public detectors past 3 ms, same side
+G3_EDIT_HALF = (0.4, 0.6)  # M4: a map step of 0.4-0.6 beat that no test shows goes to the reviewer (half-beat steps in 8th-note grooves)
+G3_EDIT_MIN_STRONG = 10    # M4: ... as does one whose 16 after-beats hold < 10 strong onsets (the attack test cannot reach 10/16)
+G3_EDIT_STEP_TOL_MS = 10.0  # a reviewer verdict on an edit point holds only while the map's step there stays within this
+# Round-4 review, routing only (no pass criterion changes): edit steps the attack test cannot decide either way also go to the
+# reviewer: a 16th-note step (0.25 +- 0.03 beat) in a song whose strong onsets run on 16ths, and any step under 30 ms (less than
+# twice the 15 ms tolerance, so "with" and "without" hit the same onsets).
+G3_EDIT_16TH = (0.22, 0.28)
+G3_EDIT_SMALL_MS = 30.0
+# "Strong onsets run on 16ths": the share of the song's strong consensus onsets (charted span) within 15 ms of an odd 16th
+# (beat + 1/4, beat + 3/4) is at least this many times the share that onsets at random times would have there (4 x 15 ms per beat).
+G3_16TH_OVER_CHANCE = 1.5
+G3_WIN_REVIEW_TOL_MS = 2.0  # a reviewer verdict on a G3-b window holds only while the window's median stays within this
+# A G3-b window the reviewer approved as a flam / beat-parity pattern (two attacks per beat, or alternating beats, so the
+# consensus sits on the other attack, not the beat): G3-a runs that lie inside it do not fail. The approval says so with
+# "pattern": "flam" | "parity", or its reason names it (this regex).
+G3_PATTERN_RE = r"\bflams?\b|parity|alternat|\bahead of the (kick|snare|beat)"
 GLOBAL_OFFSET_MS = 2.5  # a global grid offset is called only when >= 3 of 4 detectors agree on the side beyond this
 G3_BAR_MARGIN = 0.3  # D2 and D3 must both prefer the same wrong bar phase by this z-score margin
 G4_SIGNED_MS = 3.0
@@ -727,9 +749,56 @@ def beat_sync(M: np.ndarray, fps: float, g: np.ndarray, per: np.ndarray) -> np.n
     return out
 
 
+def edit_evidence(F: dict, E: dict, c: dict, x: dict, rise_on, rise_half, chg_on, chg_half, kb) -> tuple[dict, dict]:
+    """M4: beat-parity evidence on each side of a map edit point x (the 16 beats before / after it, map as built) for the
+    reviewer, and the data for its plot. Per side: tracker beats (T1/T2/T3), strong consensus onsets (top 50 %, as the attack
+    test), kick (O2 low) and snare (O2 mid) onsets on the grid's beats vs its half-beats (trackers within beat/6, onsets within
+    15 ms), and the kick/snare rise and chord change on the beat minus on the half-beat (> 0 favours the beats). If the map is
+    right on both sides, both sides favour the beats; a wrong half-beat edit flips the after side to the half-beats."""
+    B = float(x["beat"])
+    et = E["t"] * 1000
+    stq = et[E["s"] >= np.percentile(E["s"], 50)]
+    lists = {"T1": F["t1"] * 1000, "T2": F["t2"] * 1000, "T3": F["t3"] * 1000, "strong": stq,
+             "kick": F["o2low_t"] * 1000, "snare": F["o2mid_t"] * 1000}
+    ev = {}
+    for side, kbs in (("before", np.arange(B - 16, B)), ("after", np.arange(B + 1, B + 17))):
+        kbs = kbs[kbs >= 0]
+        if kbs.size < 4:
+            continue
+        g = grid_ms(c, kbs)
+        h = grid_ms(c, kbs + 0.5)
+        per = float(np.median(np.diff(grid_ms(c, np.r_[kbs, kbs[-1] + 1]))))
+        a_, b_ = g[0] - per / 2, g[-1] + per / 2
+        row = {}
+        for name, L_ in lists.items():
+            L_ = L_[(L_ >= a_) & (L_ < b_)]
+            tol = per / 6 if name.startswith("T") else G4_TOL_MS
+            if L_.size:
+                row[name] = [int((np.abs(nearest(g, L_)[0]) <= tol).sum()), int((np.abs(nearest(h, L_)[0]) <= tol).sum()), int(L_.size)]
+        sel = np.isin(kb, kbs)
+        if sel.any():
+            row["riseOnMinusHalf"] = round(float(rise_on[sel].mean() - rise_half[sel].mean()), 2)
+            row["chromaOnMinusHalf"] = round(float(chg_on[sel].mean() - chg_half[sel].mean()), 3)
+        ev[side] = row
+    k0, k1 = B - 16, B + 17
+    gb = np.arange(max(0.0, np.ceil(k0)), np.floor(k1) + 1)
+    gm = grid_ms(c, gb)
+    step = (x.get("attackTest") or {}).get("stepMs") or 0.0
+    t0_, t1_ = float(gm[0]) - 300, float(gm[-1]) + 300
+    plot = {"t0Ms": round(t0_, 1), "t1Ms": round(t1_, 1), "pointMs": x["ms"], "stepMs": step,
+            "grid": [[float(b), round(float(m), 1)] for b, m in zip(gb, gm)],
+            "noStep": [[float(b), round(float(m - step), 1)] for b, m in zip(gb, gm) if b > B]}
+    for name, L_ in lists.items():
+        plot[name] = [round(float(v), 1) for v in L_[(L_ >= t0_) & (L_ < t1_)]]
+    return ev, plot
+
+
 def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: float, X: dict | None = None,
-            others: list[dict] | None = None, g3_reviews: list[dict] | None = None) -> dict:
+            others: list[dict] | None = None, g3_reviews: list[dict] | None = None, edit_reviews: list[dict] | None = None,
+            rubato: bool | None = None) -> dict:
     """Beat grid vs tracker consensus and onsets. Only the charted span (first..last note +- 2 beats) counts.
+    `rubato`: the builder's own flag for the song (work/<id>/analysis.json fit.rubato); None (no builder file, e.g. the official
+    songs) = decide the G3-f map mode from the point spacing.
     Round-2 rules: G3-a runs / isolated beats, G3-b window signed medians, G3-c coverage, G3-d phase (decided by the
     trackers that do not share the builder's model, T2/T3, plus kick/snare energy; T1 corroborates only), G3-e bars
     (D2 harmony/bass + D3 timbre; the madmom downbeat D1 corroborates only), G3-f tempo map (glitch points need a
@@ -837,9 +906,9 @@ def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: flo
         cw = C[cm_]
         off_ms, off_b, on_grid, R1 = None, None, 0, 0.0
         if cw.size:
-            d_, _ = nearest(g, cw)  # grid - cluster -> cluster - grid
+            d_, _ = nearest(g, cw)  # grid - tracker-consensus beat (+ = grid late)
             pb_ = np.interp(cw, g, per)
-            zc = np.mean(np.exp(2j * np.pi * (-d_ / pb_)))  # circular mean of the trackers' beat phase vs the grid
+            zc = np.mean(np.exp(2j * np.pi * (d_ / pb_)))  # circular mean of the grid's phase vs the trackers' beats (+ = grid late)
             R1 = float(np.abs(zc))
             off_b = round(float(np.angle(zc) / (2 * np.pi)), 3)
             off_ms = round(float(off_b * np.median(pb_)), 1)
@@ -865,7 +934,7 @@ def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: flo
              "medAbsErr": round(float(np.median(np.abs(err[mm]))), 2) if mm.sum() >= 4 else None,
              "medErr": round(float(np.median(err[mm])), 2) if mm.sum() >= 4 else None,
              "trackerMed": round(float(np.median(-cons[m & agreed])), 2) if (m & agreed).sum() >= 4 else None,
-             "consOffsetMs": off_ms, "consOffsetBeats": off_b, "consPhaseR": round(R1, 2), "trackerOnGrid": on_grid,
+             "gridVsTrackersMs": off_ms, "gridVsTrackersBeats": off_b, "consPhaseR": round(R1, 2), "trackerOnGrid": on_grid,
              "offBeatIndep": int((m & off_ind).sum()), "offBeatT1": int((m & t1_off).sum()),
              "riseOnVsHalf": round(float(rise_on[m].mean() - rise_half[m].mean()), 2) if m.any() else None,
              "chromaOnVsHalf": round(float(chg_on[m].mean() - chg_half[m].mean()), 3) if m.any() else None}
@@ -918,6 +987,7 @@ def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: flo
     over = np.abs(err[hi_]) > G3_BEAT_TOL_MS
     sgn = np.sign(err[hi_])
     conf = np.zeros(hi_.size, bool)
+    runs_ = []  # (first, last) positions in hi_ of each run
     q = 0
     while q < hi_.size:
         r = q
@@ -925,6 +995,7 @@ def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: flo
             r += 1
         if over[q] and r - q + 1 >= 3:
             conf[q:r + 1] = True
+            runs_.append((q, r))
         q = r + 1
     bad_beats = [{"beat": int(kb[i]), "ms": round(float(g[i]), 2), "errMs": round(float(err[i]), 2), "inRun": bool(cf)}
                  for i, ov, cf in zip(hi_, over, conf) if ov]
@@ -967,14 +1038,47 @@ def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: flo
         else:
             w["c5"] = "not significant"
             win_inspect.append(w)
-    verdicts = {float(x["t0"]): x.get("verdict") for x in (g3_reviews or [])}
+    rv_ = {float(x["t0"]): x for x in (g3_reviews or [])}
+
+    def review_of(w):  # the reviewer's entry for a window, if it still holds (median within G3_WIN_REVIEW_TOL_MS of the judged one)
+        x = rv_.get(float(w["t0"]))
+        if x is None:
+            return None, False
+        if x.get("medErr") is None:  # older entries without the median: matched on t0 alone
+            return x, False
+        if w.get("medErr") is None or abs(float(x["medErr"]) - float(w["medErr"])) > G3_WIN_REVIEW_TOL_MS:
+            return None, True
+        return x, False
     for w in win_manual:
-        w["reviewVerdict"] = verdicts.get(float(w["t0"]))
+        x, stale = review_of(w)
+        w["reviewVerdict"] = x.get("verdict") if x else None
+        w["reviewStale"] = stale
     win_pending = [w for w in win_manual if w["reviewVerdict"] is None]
     g3b = not win_fail and not any(w["reviewVerdict"] == "fail" for w in win_manual)
+    # G3-a exemption (round-4 review): a run that lies inside a window the reviewer approved as a flam / beat-parity pattern
+    pat_wins = []
+    for w in wins:
+        x, _ = review_of(w)
+        if x and x.get("verdict") == "ok" and (str(x.get("pattern", "")).lower() in ("flam", "parity")
+                                               or re.search(G3_PATTERN_RE, str(x.get("reason", "")), re.I)):
+            pat_wins.append(w["t0"])
+    runs_info = []
+    for q, r in runs_:
+        t_a, t_b = float(g[hi_[q]]), float(g[hi_[r]])
+        inside = next((t0 for t0 in pat_wins if t0 * 1000 <= t_a and t_b < (t0 + G3_WIN_S) * 1000), None)
+        runs_info.append({"fromBeat": int(kb[hi_[q]]), "toBeat": int(kb[hi_[r]]), "fromMs": round(t_a, 1), "toMs": round(t_b, 1),
+                          "beats": int(r - q + 1), "medErrMs": round(float(np.median(err[hi_[q:r + 1]])), 2), "exemptPatternWindow": inside})
+        if inside is not None:
+            conf[q:r + 1] = False
+    for b_ in bad_beats:
+        b_["exemptPattern"] = bool(b_["inRun"] and any(ri["exemptPatternWindow"] is not None and ri["fromBeat"] <= b_["beat"] <= ri["toBeat"]
+                                                      for ri in runs_info))
+    n_run_exempt = n_run - int(conf.sum())
+    n_run = int(conf.sum())
+    g3a = bool(n_run == 0)
     # ---- G3-c coverage
     cover_fail = [w for w in wins if w["coverFail"]]
-    low_judged = [{k: w[k] for k in ("t0", "beats", "agreed", "refined", "trackerClusters", "trackerOnGrid", "consOffsetMs", "consOffsetBeats", "consPhaseR", "onTickShare", "onTickChance", "onBeatShare", "onHalfShare", "beatChance", "eighthNotes", "noPulse", "coverFail", "coverSuspect")}
+    low_judged = [{k: w[k] for k in ("t0", "beats", "agreed", "refined", "trackerClusters", "trackerOnGrid", "gridVsTrackersMs", "gridVsTrackersBeats", "consPhaseR", "onTickShare", "onTickChance", "onBeatShare", "onHalfShare", "beatChance", "eighthNotes", "noPulse", "coverFail", "coverSuspect")}
                   for w in wins if w["beats"] >= 6 and w["refined"] < 0.5 * w["beats"]]
     g3c = not cover_fail
     # ---- G3-d phase: >= 50 % of a window's beats have the independent trackers on the half-beat (none on the beat), the
@@ -1080,8 +1184,12 @@ def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: flo
     # dense (rubato) maps, median point spacing <= 2 beats: the test is per point instead -- merge the two segments around a
     # point into one straight segment between its neighbours (later beats keep their times); the point is unneeded when that
     # does not raise the p90 |err| of the judged beats in the span by >= 0.5 ms
+    # Round-4 review: the mode comes from the builder's own rubato flag when there is one (a thinned rubato map is no longer
+    # dense by spacing; a non-rubato map can have a few close points); the spacing rule only when the builder has no flag.
     pb_ = np.array([p_["beat"] for p_ in pts], float)
-    dense_map = bool(len(pts) >= 8 and np.median(np.diff(pb_)) <= 2.0)
+    dense_by_spacing = bool(len(pts) >= 8 and np.median(np.diff(pb_)) <= 2.0)
+    dense_map = bool(rubato) if rubato is not None else dense_by_spacing
+    dense_source = "builder rubato flag" if rubato is not None else "point spacing"
     if dense_map:
         unneeded = []
         gh, kh, rh = g[has], kb[has].astype(float), refined[has]
@@ -1096,6 +1204,19 @@ def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: flo
             p_new = float(np.percentile(np.abs(g_new - rh[m]), 90))
             if p_new - p_old < 0.5:
                 unneeded.append({"beat": pts[i]["beat"], "bpm": pts[i]["bpm"], "mergedP90Ms": round(p_new, 2), "mapP90Ms": round(p_old, 2), "perPoint": True})
+    # strong consensus onsets on the odd 16ths (charted span) vs the share random times would have: "the song runs on 16ths"
+    st_all = et[E["s"] >= np.percentile(E["s"], 50)]
+    st_all = st_all[(st_all >= notes_first_ms) & (st_all <= notes_last_ms)]
+    six = None
+    if st_all.size >= 50:
+        q16 = ms_to_beat(c, st_all) * 4
+        r16 = np.round(q16)
+        b_ms = np.interp(st_all, g, per)
+        on16 = np.abs(q16 - r16) * b_ms / 4 <= G4_TOL_MS
+        odd_share = float(np.mean(on16 & (r16.astype(int) % 2 == 1)))
+        chance = float(np.mean(np.minimum(1.0, 2 * 2 * G4_TOL_MS / b_ms)))
+        six = {"oddSixteenthShare": round(odd_share, 3), "chanceShare": round(chance, 3),
+               "runsOnSixteenths": bool(odd_share >= G3_16TH_OVER_CHANCE * chance), "strongOnsets": int(st_all.size)}
     glitches = []
     for i in range(1, len(pts)):
         span = (pts[i + 1]["beat"] if i + 1 < len(pts) else 1e9) - pts[i]["beat"]
@@ -1116,57 +1237,97 @@ def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: flo
             at_ = None
             if i + 1 < len(pts):
                 step_ms = 60000.0 / pts[i]["bpm"] - 60000.0 / pts[i + 1]["bpm"]
+                per_a = 60000.0 / pts[i + 1]["bpm"]
                 kb_a = np.arange(pts[i]["beat"] + 1, pts[i]["beat"] + 17)
                 ga = grid_ms(c, kb_a)
                 stq = et[E["s"] >= np.percentile(E["s"], 50)]
                 h_map = int((np.abs(nearest(stq, ga)[0]) <= G4_TOL_MS).sum())
                 h_no = int((np.abs(nearest(stq, ga - step_ms)[0]) <= G4_TOL_MS).sum())
-                at_ = {"stepMs": round(step_ms, 1), "hitsWithStep": h_map, "hitsWithoutStep": h_no,
-                       "edit": bool(h_map >= 10 and h_no <= h_map / 3)}
+                n_st = int(((stq >= ga[0] - per_a / 2) & (stq < ga[-1] + per_a / 2)).sum())
+                at_ = {"stepMs": round(step_ms, 1), "stepBeats": round(step_ms / per_a, 3), "hitsWithStep": h_map, "hitsWithoutStep": h_no,
+                       "strongOnsets": n_st, "testable": bool(n_st >= G3_EDIT_MIN_STRONG), "edit": bool(h_map >= 10 and h_no <= h_map / 3),
+                       "againstStep": bool(h_no >= 10 and h_map <= h_no / 3)}  # the attacks show the map WITHOUT the step
             glitches.append({"beat": pts[i]["beat"], "ms": round(t_g, 1), "bpm": pts[i]["bpm"], "span": span, "edit": st_, "attackTest": at_})
-    glitch_bad = [x for x in glitches if not ((x["edit"] and x["edit"]["edit"]) or (x.get("attackTest") and x["attackTest"]["edit"]))]
+    # M4 (round-3 review): a point that neither test shows as a real edit fails automatically, unless its step is a half-beat
+    # (0.4-0.6 beat: in 8th-note grooves the attack test cannot tell the two phases apart) or its 16 after-beats hold too few
+    # strong onsets for the attack test; those go to the reviewer with the parity evidence and a plot, like the G3-b manual
+    # windows: approvals "g3edits": [{"song", "beat", "verdict": "ok"|"fail", "reason"}]; "fail" fails G3-f, pending does not.
+    # A point whose attack test shows the map WITHOUT the step (>= 10/16 without, at most a third of that with) is decided by
+    # the attacks: it fails automatically, half-beat or not.
+    # Round-4 review: two more kinds the hit count cannot decide go the same route: a 16th-note step (0.25 +- 0.03 beat) in a song
+    # whose strong onsets run on 16ths (both grids hit 16th-note attacks), and a step under 30 ms (both within the tolerance).
+    shown = lambda x: bool((x["edit"] and x["edit"]["edit"]) or (x.get("attackTest") and x["attackTest"]["edit"]))
+    ev = {round(float(x["beat"]), 3): x for x in (edit_reviews or [])}
+    for x in glitches:
+        at_ = x.get("attackTest")
+        x["manual"] = None
+        if not shown(x) and at_ is not None and not at_["againstStep"]:
+            if G3_EDIT_HALF[0] <= abs(at_["stepBeats"]) <= G3_EDIT_HALF[1]:
+                x["manual"] = "half-beat step"
+            elif G3_EDIT_16TH[0] <= abs(at_["stepBeats"]) <= G3_EDIT_16TH[1] and six and six["runsOnSixteenths"]:
+                x["manual"] = "16th-note step in 16th-note music"
+            elif abs(at_["stepMs"]) < G3_EDIT_SMALL_MS:
+                x["manual"] = "step under 30 ms"
+            elif not at_["testable"]:
+                x["manual"] = "too few attacks"
+        x["reviewVerdict"] = None
+        r_ = ev.get(round(float(x["beat"]), 3)) if x["manual"] else None
+        if r_ is not None:  # a verdict holds only for the step it was given on (a rebuilt map needs a new check)
+            same = r_.get("stepMs") is None or abs(float(r_["stepMs"]) - at_["stepMs"]) <= G3_EDIT_STEP_TOL_MS
+            x["reviewVerdict"] = r_.get("verdict") if same else None
+            x["reviewStale"] = not same
+    glitch_bad = [x for x in glitches if not shown(x) and not x["manual"]]
+    edit_manual = [x for x in glitches if x["manual"]]
+    for x in edit_manual:
+        x["evidence"], x["plot"] = edit_evidence(F, E, c, x, rise_on, rise_half, chg_on, chg_half, kb)
     single_fits = bool(one and one["p95AbsMs"] <= G3_BEAT_TOL_MS and (one["maxWinMedAbsMs"] or 0) <= G3_WIN_NOISE_MS)
     oversplit = bool(len(pts) > 1 and (single_fits or len(unneeded) > 0))
-    g3f = bool(not glitch_bad and not unneeded and not (len(pts) > 1 and single_fits))
+    g3f = bool(not glitch_bad and not any(x["reviewVerdict"] == "fail" for x in edit_manual) and not unneeded and not (len(pts) > 1 and single_fits))
     gspan = g[(g >= notes_first_ms - 1) & (g <= notes_last_ms + 1)]
     goff = {}
     for m in ("o1", "o2", "o3", "h"):
         if f"{m}_t" not in F:
             continue
-        dd = nearest(F[f"{m}_t"] * 1000, gspan)[0]
+        dd = -nearest(F[f"{m}_t"] * 1000, gspan)[0]  # grid - onset (+ = grid late)
         goff[m] = round(float(np.median(dd[np.abs(dd) <= 20])), 2) if np.any(np.abs(dd) <= 20) else None
     vals = [v for v in goff.values() if v is not None]
-    early = sum(1 for v in vals if v > GLOBAL_OFFSET_MS)
-    late = sum(1 for v in vals if v < -GLOBAL_OFFSET_MS)
+    late = sum(1 for v in vals if v > GLOBAL_OFFSET_MS)
+    early = sum(1 for v in vals if v < -GLOBAL_OFFSET_MS)
     goff_call = {"called": bool(early >= 3 or late >= 3), "side": "grid early" if early >= 3 else ("grid late" if late >= 3 else None),
                  "agreeEarly": early, "agreeLate": late, "detectors": len(vals)}
-    p = {"_gridOffsetHeldoutMs": goff.get("h"),
+    # C5/M6: each window's per-detector median minus that detector's song-wide offset (same sign: + = grid late locally)
+    for w in win_fail + win_manual + win_inspect:
+        w["localDetMedMs"] = {m: (round(v - goff[m], 2) if v is not None and goff.get(m) is not None else None) for m, v in w["detMedMs"].items()}
+    p = {"_gridLateHeldoutMs": goff.get("h"),
          "beats": int(kb.size), "agreed": int(agreed.sum()), "refined": int(has.sum()), "ambiguous": int(ambiguous.sum()), "beatsPerBar": bpb,
          "trackerLevels": {n: round(trk[n]["level"], 3) for n in names}, "independentPhaseTrackers": indep,
          "medAbsErrMs": round(float(np.median(np.abs(err[has]))), 2) if has.any() else None,
          "medErrMs": round(float(np.median(err[has])), 2) if has.any() else None,
-         # systematic offset of the grid seen by each detector separately (median of onset - grid over the grid beats with an
-         # onset of that detector within 20 ms; + = grid early). The spread between detectors = how well the absolute attack
-         # time is known on this recording (detector definitions of "the attack" differ on real instruments).
-         "gridOffsetByDetectorMs": {m: v for m, v in goff.items() if m != "h"},
+         # systematic offset of the grid seen by each detector separately (median of grid - onset over the grid beats with an
+         # onset of that detector within 20 ms; + = grid late, as every signed time here). The spread between detectors = how
+         # well the absolute attack time is known on this recording (detector definitions of "the attack" differ on real
+         # instruments). (Before round 4 this was "gridOffsetByDetectorMs" = onset - grid, the opposite sign.)
+         "gridLateByDetectorMs": {m: v for m, v in goff.items() if m != "h"},
          # held-out detector: its sign only (the value stays in the private file)
-         "gridOffsetHeldoutSign": (None if goff.get("h") is None else int(np.sign(goff["h"]))),
+         "gridLateHeldoutSign": (None if goff.get("h") is None else int(np.sign(goff["h"]))),
          # a global grid offset is called only when >= 3 of the 4 detectors agree on the side beyond GLOBAL_OFFSET_MS
          "globalOffset": goff_call,
          "p95AbsErrMs": round(float(np.percentile(np.abs(err[has]), 95)), 2) if has.any() else None,
          # G3-a
          "beatsOver10ms": len(bad_beats), "beatsInRuns": n_run, "isolatedOver10ms": n_iso, "isolatedFrac": round(iso_frac, 4),
+         # runs of >= 3 beats (each with the approved flam/parity window it lies in, if any; those do not fail G3-a)
+         "runs": runs_info, "beatsInRunsExemptPattern": n_run_exempt, "patternWindows": pat_wins,
          # G3-b
-         "windowsFail": [{k: w.get(k) for k in ("t0", "refined", "medErr", "medAbsErr", "seMs", "detMedMs", "detSameSide", "nearGridShare", "twoPeaked", "c5")} for w in win_fail],
+         "windowsFail": [{k: w.get(k) for k in ("t0", "refined", "medErr", "medAbsErr", "seMs", "detMedMs", "localDetMedMs", "detSameSide", "nearGridShare", "twoPeaked", "c5")} for w in win_fail],
          # manual check: per judged beat [grid ms, grid - onset ms, grid - O1, grid - O2, grid - O3] (public detectors) for the plot
-         "windowsManual": [dict({k: w.get(k) for k in ("t0", "refined", "medErr", "medAbsErr", "seMs", "detMedMs", "detSameSide", "nearGridShare", "twoPeaked",
-                                                    "c5", "reviewVerdict")}, beats=w["_beats"]) for w in win_manual],
+         "windowsManual": [dict({k: w.get(k) for k in ("t0", "refined", "medErr", "medAbsErr", "seMs", "detMedMs", "localDetMedMs", "detSameSide", "nearGridShare", "twoPeaked",
+                                                    "c5", "reviewVerdict", "reviewStale")}, beats=w["_beats"]) for w in win_manual],
          "windowsManualPending": len(win_pending),
-         "windowsToInspect": [{k: w.get(k) for k in ("t0", "refined", "medErr", "medAbsErr", "seMs", "detMedMs", "detSameSide", "c5")} for w in win_inspect],
+         "windowsToInspect": [{k: w.get(k) for k in ("t0", "refined", "medErr", "medAbsErr", "seMs", "detMedMs", "localDetMedMs", "detSameSide", "c5")} for w in win_inspect],
          # G3-c
-         "coverFailWindows": [{k: w[k] for k in ("t0", "beats", "agreed", "refined", "trackerClusters", "trackerOnGrid", "consOffsetMs", "consOffsetBeats", "consPhaseR",
+         "coverFailWindows": [{k: w[k] for k in ("t0", "beats", "agreed", "refined", "trackerClusters", "trackerOnGrid", "gridVsTrackersMs", "gridVsTrackersBeats", "consPhaseR",
                                                  "onTickShare", "onTickChance", "onBeatShare", "onHalfShare", "beatChance", "eighthNotes")} for w in cover_fail],
-         "coverSuspectWindows": [{k: w[k] for k in ("t0", "beats", "trackerClusters", "trackerOnGrid", "consOffsetMs", "consOffsetBeats", "consPhaseR",
+         "coverSuspectWindows": [{k: w[k] for k in ("t0", "beats", "trackerClusters", "trackerOnGrid", "gridVsTrackersMs", "gridVsTrackersBeats", "consPhaseR",
                                                     "onTickShare", "onTickChance", "onBeatShare", "onHalfShare", "beatChance", "riseOnVsHalf", "chromaOnVsHalf", "noPulse")} for w in wins if w["coverSuspect"]],
          # C6: windows without a pulse (information only; their notes are still judged by G4)
          "noPulseWindows": [{k: w[k] for k in ("t0", "beats", "consPhaseR", "onTickShare", "onTickChance", "onBeatShare", "onHalfShare", "beatChance", "eighthNotes")} for w in wins if w.get("noPulse")],
@@ -1178,7 +1339,9 @@ def g3_grid(F: dict, E: dict, c: dict, notes_first_ms: float, notes_last_ms: flo
          "barBlocks": len(blocks), "barFail": bar_fail, "barSuspect": bar_suspect, "barD3": s3 is not None,
          "barModePhase": {"d1": mode_phase("d1Phase"), "d2": mode_phase("d2Phase"), "d3": mode_phase("d3Phase")}, "blocks": blocks,
          # G3-f
-         "tempoPoints": len(pts), "denseMap": dense_map, "glitchPoints": glitches, "glitchNoEdit": len(glitch_bad), "unneededPoints": unneeded, "singleTempoFits": single_fits,
+         "tempoPoints": len(pts), "denseMap": dense_map, "denseMapSource": dense_source, "denseBySpacing": dense_by_spacing, "sixteenths": six, "glitchPoints": [{k: v for k, v in x.items() if k not in ("evidence", "plot")} for x in glitches],
+         "glitchNoEdit": len(glitch_bad), "editsManual": [x for x in glitches if x["manual"]],
+         "editsManualPending": sum(1 for x in glitches if x["manual"] and x["reviewVerdict"] is None), "unneededPoints": unneeded, "singleTempoFits": single_fits,
          "oneLine": one, "overSplit": oversplit,
          "rules": {"a": g3a, "b": g3b, "c": g3c, "d": g3d, "e": g3e, "f": g3f},
          "windows": wins, "badBeats": bad_beats[:400]}
@@ -1820,6 +1983,7 @@ def audit(a) -> dict:
     BL = json.loads(baseline_path.read_text())
     baseline = {s: {d: {"count": BL["counts"].get(s, {}).get(d), "nps": BL.get("nps", {}).get(s, {}).get(d)} for d in DIFFS} for s in BL["counts"]}
     R = {"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "packHash": pack_hash(pack), "heldout": bool(a.heldout and Path(a.heldout).exists()),
+         "signConvention": SIGN_CONVENTION,
          "thresholds": {"G1": G1_TOL_MS, "G2": G2_TOL_MS, "G3beat": G3_BEAT_TOL_MS, "G3win": G3_WIN_MED_MS, "G4tol": G4_TOL_MS, "G4med": G4_MED_MS,
                         "G4miss": G4_MISS_MS, "G4tick": G4_TICK_MS, "G5tail": G5_TAIL_MS, "G5drop": G5_DROP},
          "bias": BIAS, "songs": {}}
@@ -1872,10 +2036,13 @@ def audit(a) -> dict:
             S["refSameAudio"] = ref_same_audio
         if listed:  # the grid is judged with the densest listed chart (all charts share the song's timing map)
             top = charts[listed[-1]]
-            S["G3"] = g3_grid(F, E, top, min(allt), max(allt), X, others=[charts[d] for d in listed[:-1]], g3_reviews=APPR["g3"].get(sid))
+            bd = builder_diag(work / sid if work else None)
+            rub = bd.get("rubato") if bd and isinstance(bd.get("rubato"), bool) else None
+            S["G3"] = g3_grid(F, E, top, min(allt), max(allt), X, others=[charts[d] for d in listed[:-1]], g3_reviews=APPR["g3"].get(sid),
+                             edit_reviews=APPR["g3edits"].get(sid), rubato=rub)
             S["G3"]["chart"] = listed[-1]
-            S["G3"]["builder"] = builder_diag(work / sid if work else None)
-            private.setdefault(sid, {})["gridOffsetHeldoutMs"] = S["G3"].get("_gridOffsetHeldoutMs")
+            S["G3"]["builder"] = bd
+            private.setdefault(sid, {})["gridLateHeldoutMs"] = S["G3"].get("_gridLateHeldoutMs")
         S["G4"], S["G5"] = {}, {}
         S["G4ref"] = {}
         for d in listed:
@@ -1941,6 +2108,16 @@ def audit(a) -> dict:
 # ============================================================================ report
 
 
+SIGN_CONVENTION = ("every signed time = time of the grid beat or note MINUS time of the attack it is compared with (detector onset, consensus "
+                   "onset, or the trackers' beat): + = the grid/note is LATE (after the attack), - = EARLY (before it). Not early/late values: "
+                   "G3-f map steps (+ = the beats after the point move later) and the tracker phase step (after-side phase - before-side phase).")
+SIGN_CONVENTION_MD = ("**Sign convention (the only one used in this report and in analysis.json):** every signed time = time of the grid beat or note "
+                      "**minus** time of the attack it is compared with (detector onset, consensus onset, or the trackers' beat). "
+                      "**+ = the grid/note is LATE (after the attack); − = EARLY (before it).** Example: a G3-b window at −7 ms has its grid beats "
+                      "7 ms *before* the music's attacks (grid early); a note at +20 ms sounds 20 ms after its attack (note late). Not early/late "
+                      "values: G3-f map steps (+ = the beats after the point move later) and the tracker phase step (after-side − before-side phase).")
+
+
 def yn(v) -> str:
     return "—" if v is None else ("PASS" if v else "FAIL")
 
@@ -1951,6 +2128,7 @@ def report_md(R: dict, NJ: dict) -> str:
          f"Generated {R['generated']} by `tools/personal-pack/audit.py` (pack hash `{R['packHash'][:12]}`, {R['seconds']} s). "
          f"Times = game parseChart times (TS) in ms of audio.ogg. Held-out detector: {'on' if R['heldout'] else 'OFF (G4 uses 2 of the 3 public detectors)'}. "
          "Criteria = round-3 rules (review C1–C9; see the module docstring); older columns are kept as information.", "",
+         SIGN_CONVENTION_MD, "",
          "## Pass/fail per criterion", "",
          "Only the charts each song.json lists are judged; missing difficulties are reported, not failed (user decision: a song ships "
          "only the difficulties whose density floor is met with verified attacks). "
@@ -1975,7 +2153,9 @@ def report_md(R: dict, NJ: dict) -> str:
         ab = lambda d: d[0].upper() if d != "master" else "M"
         lab = "".join(ab(d) for d in lst) + (f" (−{''.join(ab(d) for d in S.get('missingCharts', []))})" if S.get("missingCharts") else "")
         pend = G3.get("windowsManualPending", 0)
-        g3s = ('PASS' if g3 else 'FAIL ' + g3f) + (f" ({pend} b-window{'s' if pend > 1 else ''} to check)" if pend else "")
+        pe = G3.get("editsManualPending", 0)
+        todo = ([f"{pend} b-window{'s' if pend > 1 else ''}"] if pend else []) + ([f"{pe} f-edit{'s' if pe > 1 else ''}"] if pe else [])
+        g3s = ('PASS' if g3 else 'FAIL ' + g3f) + (f" ({', '.join(todo)} to check)" if todo else "")
         L.append(f"| {sid} | {lab} | {yn(g1)} | {yn(S['G2']['pass'])} | {g3s} | {'/'.join(ab(d) + pf(S['G4'][d]['pass']) for d in lst if d in S['G4'])} | {g4f or '—'} | "
                  f"{'/'.join(ab(d) + pf(S['G5'][d]['pass']) for d in lst if d in S['G5'])} | {', '.join(g5f) or '—'} |")
         cnt["G1"] += bool(g1); cnt["G2"] += bool(S["G2"]["pass"]); cnt["G3"] += bool(g3); cnt["G4"] += all(g4); cnt["G5"] += all(g5)
@@ -2044,8 +2224,9 @@ def report_md(R: dict, NJ: dict) -> str:
           "and not two-peaked fails automatically, the other C5 failures (3–6 ms band, detectors disagreeing, two-peaked) go to the reviewer as manual checks); c = coverage failures (windows without a pulse are information, C6); "
           "d = phase windows (C7: both T2 and T3 on the half-beats + energy or chord evidence, map change near; one tracker = suspect); "
           "e = bar fails by D2+D3 / suspects, and the most frequent bar phase per estimator D1/D2/D3; "
-          "f = glitch points without a measured edit, unneeded points, one BPM fits. Builder = its own fit median / p95 ms and number of points.", "",
-          "| Song | pts | lvl t1/t2/t3 | agreed/judged/beats | med\\|err\\| / median ms | a runs / iso % | b fail / manual (pending) / n.s. | c cover fail / suspect | d phase (T1) | e bars fail/susp · mode d1/d2/d3 | f glitch / unneeded / 1-BPM fits | builder med/p95/pts | grid offset by O1/O2/O3 ms (+ = grid early), H sign | global offset (≥ 3 of 4 beyond 2.5 ms) | result |",
+          "a = beats in failing runs (runs inside a reviewer-approved flam/parity window do not fail; listed below) / isolated %. "
+          "f = glitch points: auto-failing (no test shows an edit, not routed) / manual (M4: half-beat step, 16th-note step in 16th-note music, step under 30 ms, or too few attacks; pending) / all, unneeded points, one BPM fits. Builder = its own fit median / p95 ms and number of points.", "",
+          "| Song | pts | lvl t1/t2/t3 | agreed/judged/beats | med\\|err\\| / median ms | a runs / iso % | b fail / manual (pending) / n.s. | c cover fail / suspect | d phase (T1) | e bars fail/susp · mode d1/d2/d3 | f glitch fail / manual (pending) / all · unneeded · 1-BPM fits | builder med/p95/pts | song-wide grid − onset by O1/O2/O3 ms (+ = grid late), H sign | global offset (≥ 3 of 4 beyond 2.5 ms) | result |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for sid, S in R["songs"].items():
         g = S.get("G3")
@@ -2057,42 +2238,85 @@ def report_md(R: dict, NJ: dict) -> str:
         L.append(f"| {sid} | {g['tempoPoints']} | {lv} | {g['agreed']}/{g['refined']}/{g['beats']} | {g['medAbsErrMs']} / {g['medErrMs']} | "
                  f"{g['beatsInRuns']} / {g['isolatedFrac'] * 100:.1f} | {len(g['windowsFail'])} / {len(g.get('windowsManual', []))} ({g.get('windowsManualPending', 0)} pending) / {len(g['windowsToInspect'])} | {len(g['coverFailWindows'])} / {len(g['coverSuspectWindows'])} | "
                  f"{len(g['phaseErrorWindows'])} ({len(g['phaseSuspectWindows'])} susp.) | {len(g['barFail'])}/{len(g['barSuspect'])} · {mp['d1']}/{mp['d2']}/{mp['d3']} | "
-                 f"{g['glitchNoEdit']}/{len(g['glitchPoints'])} · {len(g['unneededPoints'])} · {'yes' if g['singleTempoFits'] else 'no'} | "
+                 f"{g['glitchNoEdit']} / {len(g.get('editsManual', []))} ({g.get('editsManualPending', 0)}) / {len(g['glitchPoints'])} · {len(g['unneededPoints'])} · {'yes' if g['singleTempoFits'] else 'no'} | "
                  f"{b.get('medianMs', '—')}/{b.get('p95Ms', '—')}/{b.get('points', '—')} | "
-                 + "/".join(f"{v:+.1f}" if v is not None else "—" for v in (g.get("gridOffsetByDetectorMs") or {}).values())
-                 + f", H {({1: '+', -1: '−', 0: '0'}).get(g.get('gridOffsetHeldoutSign'), '—')} | "
+                 + "/".join(f"{v:+.1f}" if v is not None else "—" for v in (g.get("gridLateByDetectorMs") or {}).values())
+                 + f", H {({1: '+', -1: '−', 0: '0'}).get(g.get('gridLateHeldoutSign'), '—')} | "
                  + (f"**{g['globalOffset']['side']}**" if (g.get("globalOffset") or {}).get("called") else "no")
                  + f" | {'PASS' if g['pass'] else 'FAIL ' + ''.join(k for k, v in g['rules'].items() if not v)} |")
-    L += ["", "### G3-c coverage and windows with < 50 % judged beats (consensus offset = trackers − grid)", ""]
+    L += ["", "### G3-c coverage and windows with < 50 % judged beats (phase of the grid vs the trackers' consensus beats, grid − trackers, + = grid late)", ""]
     for sid, S in R["songs"].items():
         g = S.get("G3")
         if not g or not g["lowJudgedWindows"]:
             continue
         L.append(f"- **{sid}**: " + ", ".join(
-            (f"{int(w['t0'])} s {w['refined']}/{w['beats']} judged, {w['trackerOnGrid']}/{w['trackerClusters']} tracker beats on the grid, phase {w['consOffsetBeats']:+.3f} beat ≈ {w['consOffsetMs']} ms (R {w['consPhaseR']}), onsets on ticks {w['onTickShare']} (chance {w['onTickChance']})"
-             if w['consOffsetBeats'] is not None else f"{int(w['t0'])} s {w['refined']}/{w['beats']} judged, no tracker consensus")
+            (f"{int(w['t0'])} s {w['refined']}/{w['beats']} judged, {w['trackerOnGrid']}/{w['trackerClusters']} tracker beats on the grid, grid − trackers {w['gridVsTrackersBeats']:+.3f} beat ≈ {w['gridVsTrackersMs']:+.1f} ms (R {w['consPhaseR']}), onsets on ticks {w['onTickShare']} (chance {w['onTickChance']})"
+             if w['gridVsTrackersBeats'] is not None else f"{int(w['t0'])} s {w['refined']}/{w['beats']} judged, no tracker consensus")
             + (f", on beat/half {w['onBeatShare']}/{w['onHalfShare']} (chance {w['beatChance']}), beat/8th notes {w['eighthNotes']}" if w.get("onBeatShare") is not None else "")
             + (" **COVER FAIL**" if w["coverFail"] else (" suspect" if w["coverSuspect"] else "")) + (" no pulse (C6, info)" if w.get("noPulse") else "")
             for w in g["lowJudgedWindows"]))
     L += ["", "### G3-b windows (automatic fails, manual checks with the reason and the reviewer's verdict, and > 3 ms windows that are not significant: "
-          "median ms ± bootstrap SE, O1/O2/O3 window medians, + = grid late; per-beat data of manual windows in analysis.json → windowsManual)", ""]
+          "grid − onset median ms ± bootstrap SE (+ = grid late), [O1/O2/O3 window medians], local = the same minus each detector's song-wide "
+          "grid − onset (the G3 table's column); per-beat data of manual windows in analysis.json → windowsManual)", ""]
     fw = lambda w: (f"{int(w['t0'])} s {w['medErr']:+.1f}±{w['seMs'] if w.get('seMs') is not None else '—'} ms [" +
-                    "/".join(f"{v:+.1f}" if v is not None else "—" for v in (w.get("detMedMs") or {}).values()) + "]")
+                    "/".join(f"{v:+.1f}" if v is not None else "—" for v in (w.get("detMedMs") or {}).values()) + "] local [" +
+                    "/".join(f"{v:+.1f}" if v is not None else "—" for v in (w.get("localDetMedMs") or {}).values()) + "]")
     for sid, S in R["songs"].items():
         g = S.get("G3")
         if g and (g["windowsFail"] or g["windowsToInspect"] or g.get("windowsManual")):
             L.append(f"- **{sid}**: fail " + (", ".join(fw(w) for w in g["windowsFail"]) or "none")
-                     + " · manual " + (", ".join(fw(w) + f" ({w['c5'][8:]}; {w.get('reviewVerdict') or 'pending'})" for w in g.get("windowsManual", [])) or "none")
+                     + " · manual " + (", ".join(fw(w) + f" ({w['c5'][8:]}; {w.get('reviewVerdict') or 'pending'}"
+                                                 + (", old verdict for another median" if w.get("reviewStale") else "") + ")" for w in g.get("windowsManual", [])) or "none")
                      + " · not significant " + (", ".join(fw(w) for w in g["windowsToInspect"]) or "none"))
-    L += ["", "### G3-f glitch points (1-beat segments, > 2 % jump) with the real-edit test", ""]
+    L += ["", "### G3-a runs (>= 3 consecutive judged beats beyond 10 ms, same side; grid − onset median, + = grid late)", ""]
+    for sid, S in R["songs"].items():
+        g = S.get("G3")
+        if g and g.get("runs"):
+            L.append(f"- **{sid}**: " + ", ".join(
+                f"b{r_['fromBeat']}–{r_['toBeat']} ({r_['fromMs'] / 1000:.1f}–{r_['toMs'] / 1000:.1f} s, {r_['beats']} beats, {r_['medErrMs']:+.1f} ms)"
+                + (f" exempt: inside the approved flam/parity window {r_['exemptPatternWindow']:g} s" if r_.get("exemptPatternWindow") is not None else "")
+                for r_ in g["runs"]))
+    L += ["", "### G3-f glitch points (1-beat segments, > 2 % jump; rubato maps: one-beat spikes > 8 %) with the real-edit test", "",
+          "Map mode per song: rubato from the builder's own flag when the work dir has one, else from the point spacing (median <= 2 beats). "
+          "16th = share of strong onsets on the odd 16ths vs the share random times would have (\"on 16ths\" at >= 1.5 x).", ""]
+    for sid, S in R["songs"].items():
+        g = S.get("G3")
+        if g and (g["glitchPoints"] or g.get("denseMap") or g.get("denseBySpacing")):
+            six = g.get("sixteenths") or {}
+            L.append(f"- {sid}: mode **{'rubato' if g.get('denseMap') else 'straight'}** ({g.get('denseMapSource', 'point spacing')}"
+                     + (f"; spacing alone would say {'rubato' if g.get('denseBySpacing') else 'straight'}" if g.get("denseBySpacing") is not None and g.get("denseBySpacing") != g.get("denseMap") else "")
+                     + ")" + (f"; 16th {six['oddSixteenthShare']} vs chance {six['chanceShare']}{' (on 16ths)' if six.get('runsOnSixteenths') else ''}" if six else ""))
+    L.append("")
     for sid, S in R["songs"].items():
         g = S.get("G3")
         if g and g["glitchPoints"]:
             L.append(f"- **{sid}**: " + ", ".join(
                 f"beat {x['beat']} ({x['ms'] / 1000:.1f} s, {x['bpm']} BPM): " + (f"tracker step {x['edit']['stepBeats']:+.3f} beat, {'EDIT' if x['edit']['edit'] else 'no edit'}" if x["edit"] else "tracker step untestable")
-                + (f"; attack test step {x['attackTest']['stepMs']:+.0f} ms, hits {x['attackTest']['hitsWithStep']}/16 with vs {x['attackTest']['hitsWithoutStep']}/16 without → "
-                   f"{'EDIT' if x['attackTest']['edit'] else 'not shown'}" if x.get("attackTest") else "")
+                + (f"; attack test step {x['attackTest']['stepMs']:+.0f} ms ({x['attackTest'].get('stepBeats', 0):+.2f} beat), hits {x['attackTest']['hitsWithStep']}/16 with vs "
+                   f"{x['attackTest']['hitsWithoutStep']}/16 without → {'EDIT' if x['attackTest']['edit'] else ('the attacks favour NO step' if x['attackTest'].get('againstStep') else 'not shown')}" if x.get("attackTest") else "")
+                + (f" → **manual** ({x['manual']}; {x.get('reviewVerdict') or 'pending'})" if x.get("manual") else "")
                 for x in g["glitchPoints"]))
+    L += ["", "### G3-f edit points for the reviewer (M4: half-beat steps, 16th-note steps in 16th-note music, steps under 30 ms, or too few attacks; approvals key g3edits)", "",
+          "Parity evidence per side of the point (16 beats, map as built): on the grid's beats / on its half-beats / all in the span, for the trackers "
+          "(within beat/6) and for strong consensus onsets, kick (O2 low) and snare (O2 mid) onsets (within 15 ms); rise and chord = on-beat minus "
+          "half-beat kick/snare rise and chord change (> 0 favours the beats). A right map favours the beats on both sides; a wrong half-beat edit "
+          "flips the after side. Plots: `edits/<song>-b<beat>.png` next to this file (grid as built, grid without the step, onsets, trackers, band levels).", "",
+          "| Song | beat (s) | step ms (beat) | why manual | hits with / without step (strong onsets) | side | T1 | T2 | T3 | strong | kick | snare | rise | chord | verdict |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    if not any((S.get("G3") or {}).get("editsManual") for S in R["songs"].values()):
+        L.append("| none | | | | | | | | | | | | | | |")
+    for sid, S in R["songs"].items():
+        g = S.get("G3")
+        for x in (g or {}).get("editsManual", []):
+            at_ = x["attackTest"]
+            for k_, side in enumerate(("before", "after")):
+                e_ = (x.get("evidence") or {}).get(side, {})
+                cell = lambda n_: "/".join(str(v) for v in e_[n_]) if n_ in e_ else "—"
+                head = (f"| {sid} | {x['beat']:g} ({x['ms'] / 1000:.1f}) | {at_['stepMs']:+.0f} ({at_['stepBeats']:+.2f}) | {x['manual']} | "
+                        f"{at_['hitsWithStep']}/16 vs {at_['hitsWithoutStep']}/16 ({at_['strongOnsets']}) | ") if k_ == 0 else "| | | | | | "
+                L.append(head + f"{side} | {cell('T1')} | {cell('T2')} | {cell('T3')} | {cell('strong')} | {cell('kick')} | {cell('snare')} | "
+                         f"{e_.get('riseOnMinusHalf', '—')} | {e_.get('chromaOnMinusHalf', '—')} | "
+                         + ((x.get("reviewVerdict") or "pending") + (" (old verdict for another step)" if x.get("reviewStale") else "") if k_ == 0 else "") + " |")
     L += ["", "### G3-e bar fails (D2 and D3 agree on another phase)", ""]
     for sid, S in R["songs"].items():
         g = S.get("G3")
@@ -2226,18 +2450,28 @@ def selftest_md(st: dict) -> list[str]:
     for k, v in st.get("trackers_official", {}).items():
         L.append(f"| official songs, beat tracker | {k} | — | — | {v['biasMs']} | {v['madMs']} | {v['p95AbsMs']} |")
     ck = st.get("clicks_dense")
-    if ck:
+    if ck and not all("two15Null" in r for r in ck.get("rows", [])):
+        L += ["", "Extended click test: **omitted** — the selftest.json in use predates the round-4 fix (its mixes were stale cache files "
+              "of other hosts, so its labels did not match the audio and its recall was at chance level). Re-run `--selftest-dense`."]
+    elif ck:
+        bad = [r for r in ck["rows"] if r["two15"] <= r["two15Null"] + 10]
         L += ["", "Extended click test: known-time hits (kick, snare, hat, tonal, soft tonal) mixed into dense pack songs at 0 / −6 / −12 dB "
-              "relative to the host's drums; recall of each G4 rule with a 95 % Wilson interval. 'Reachable' = the 2-of-N recall at −6 dB is "
-              "≥ the G4-b threshold + 0.5 pt. Hits at −6 dB under the host's drums are harder than chart notes on the song's own attacks, "
-              "so this is a pessimistic bound; the thresholds themselves come from the official charts.", "",
-              "| host | level dB | clicks | ensemble ≤15 % | 2-of-N ≤15 % [CI] | any ≤15 % | any ≤30 % | 2-of-N by kind |", "|---|---|---|---|---|---|---|---|"]
+              "relative to the host's drums; recall of each G4 rule with a 95 % Wilson interval; null = the 2-of-N rule with the labels moved "
+              "±40 ms (chance level in that host; a recall near it means the labels do not match the audio). 'Reachable' = the 2-of-N recall "
+              "at −6 dB is ≥ the G4-b threshold + 0.5 pt. Hits at −6 dB under the host's drums are harder than chart notes on the song's own "
+              "attacks, so this is a pessimistic bound; the thresholds themselves come from the official charts.", "",
+              "| host | level dB | clicks | ensemble ≤15 % | 2-of-N ≤15 % [CI] | null % | any ≤15 % | any ≤30 % | 2-of-N by kind |", "|---|---|---|---|---|---|---|---|---|"]
         for r in ck["rows"]:
-            L.append(f"| {r['host']} | {r['levelDb']} | {r['n']} | {r['ens15']} | {r['two15']} [{r['two15Ci'][0]}–{r['two15Ci'][1]}] | {r['any15']} | {r['any30']} | "
+            L.append(f"| {r['host']} | {r['levelDb']} | {r['n']} | {r['ens15']} | {r['two15']} [{r['two15Ci'][0]}–{r['two15Ci'][1]}] | {r['two15Null']} | {r['any15']} | {r['any30']} | "
                      + ", ".join(f"{k} {v}" for k, v in r["two15ByKind"].items()) + " |")
         L.append("")
-        L.append(f"Pooled at −6 dB: 2-of-N {ck['pooled'].get('-6', {}).get('two15')} % [{ck['pooled'].get('-6', {}).get('two15Ci')}] → "
-                 + ", ".join(f"{d} {'reachable' if v else 'NOT reachable'}" for d, v in ck.get("reachable", {}).items()))
+        if bad:
+            L.append("**Labels do not match the audio** (recall within 10 pt of the null) for " + ", ".join(f"{r['host']} {r['levelDb']} dB" for r in bad)
+                     + ": the test is invalid; no reachability is claimed.")
+        else:
+            L.append(f"Pooled at −6 dB: 2-of-N {ck['pooled'].get('-6', {}).get('two15')} % [{ck['pooled'].get('-6', {}).get('two15Ci')}] "
+                     f"(null {ck['pooled'].get('-6', {}).get('two15Null')} %) → "
+                     + ", ".join(f"{d} {'reachable' if v else 'NOT reachable'}" for d, v in ck.get("reachable", {}).items()))
     ho = st.get("holds_official")
     if ho:
         L += ["", f"Hold tails on the official charts: {ho['ok']}/{ho['holds']} real tails pass; tails moved ±1/2 beat caught {ho['shiftedCaught']} ({ho['shifted']} moved)."]
@@ -2388,6 +2622,9 @@ def click_rules(F: dict, E: dict, truth_s: np.ndarray) -> dict:
     return {"ens15": ens <= G4_TOL_MS, "two15": (A_ <= G4_TOL_MS).sum(0) >= 2, "any15": (A_ <= G4_TOL_MS).any(0), "any30": (A_ <= G4_MISS_MS).any(0)}
 
 
+DENSE_VERSION = 2  # 2: mixes cached by host content + hit times (round 4)
+
+
 def dense_click_test(a, cache: Path) -> dict:
     """Known-time hits (kick, snare, hat, tonal, soft tonal) mixed into the densest pack songs at 0 / -6 / -12 dB relative to
     the host's drums (peak level at its strongest low/mid attacks), >= 400 hits per host, irregular spacing >= 250 ms."""
@@ -2427,12 +2664,18 @@ def dense_click_test(a, cache: Path) -> dict:
             yk = synth_hits(t[sel], ["tonal" if k == "softtonal" else k] * int(sel.sum()), y.size, seed=hi_ + 11, soft=(k == "softtonal")).astype(np.float64)
             pkk = np.max(np.abs(yk)) if np.any(yk) else 1.0
             unit += yk / pkk
+        # the cached mix is keyed by the host's audio content, the hit times and the level: a mix written for another host or
+        # another hit list must never be reused (round-3 bug: names keyed only on host index + level reused mixes of an older
+        # pack's hosts, so the labels did not match the audio and the recall was at chance level, ~35 %, at every level)
+        mkey = hashlib.sha1(sha1(ogg).encode() + np.round(t * SR).astype(np.int64).tobytes() + str(DENSE_VERSION).encode()).hexdigest()[:16]
         for db in (0, -6, -12):
             mix = y + unit * drum * 10 ** (db / 20)
             mix *= min(1.0, 0.98 / np.max(np.abs(mix)))
-            wav = cache / f"dense-{hi_}-{-db}.wav"
+            wav = cache / f"dense-{mkey}-{-db}.wav"
             if not wav.exists():
-                sf.write(wav, mix.astype(np.float32), SR, subtype="FLOAT")
+                tmp = wav.with_suffix(".tmp.wav")
+                sf.write(tmp, mix.astype(np.float32), SR, subtype="FLOAT")
+                os.replace(tmp, wav)
             jobs.append((str(wav), str(cache), a.heldout))
             meta.append((sid, db, t, kinds))
     with ProcessPoolExecutor(max_workers=a.jobs) as ex:
@@ -2447,15 +2690,19 @@ def dense_click_test(a, cache: Path) -> dict:
         row = {"host": sid, "levelDb": db, "n": int(t.size), "detectors": 4 if "h_t" in F else 3}
         for k, v in r.items():
             row[k] = round(float(v.mean() * 100), 2)
+        # alignment guard: the same rule with the labels shifted by +-40 ms (chance level in this host); recall near it means
+        # the labels do not match the audio
+        row["two15Null"] = round(float(np.mean([click_rules(F, E, t + sh)["two15"].mean() for sh in (-0.04, 0.04)]) * 100), 2)
         row["two15Ci"] = wilson(int(r["two15"].sum()), int(t.size))
         row["ens15Ci"] = wilson(int(r["ens15"].sum()), int(t.size))
         row["two15ByKind"] = {k: round(float(r["two15"][kinds == k].mean() * 100), 1) for k in kinds_all}
         rows.append(row)
-        P = pooled.setdefault(str(db), {"n": 0, "two": 0, "ens": 0, "any15": 0, "any30": 0})
-        P["n"] += int(t.size); P["two"] += int(r["two15"].sum()); P["ens"] += int(r["ens15"].sum())
+        P = pooled.setdefault(str(db), {"n": 0, "two": 0, "ens": 0, "any15": 0, "any30": 0, "null": 0.0})
+        P["n"] += int(t.size); P["two"] += int(r["two15"].sum()); P["ens"] += int(r["ens15"].sum()); P["null"] += row["two15Null"] * t.size / 100
         P["any15"] += int(r["any15"].sum()); P["any30"] += int(r["any30"].sum())
     pooled = {db: {"n": P["n"], "two15": round(100 * P["two"] / P["n"], 2), "two15Ci": wilson(P["two"], P["n"]),
-                   "ens15": round(100 * P["ens"] / P["n"], 2), "any15": round(100 * P["any15"] / P["n"], 2), "any30": round(100 * P["any30"] / P["n"], 2)}
+                   "ens15": round(100 * P["ens"] / P["n"], 2), "any15": round(100 * P["any15"] / P["n"], 2), "any30": round(100 * P["any30"] / P["n"], 2),
+                   "two15Null": round(100 * P["null"] / P["n"], 2)}
               for db, P in pooled.items()}
     m6 = pooled.get("-6", {}).get("two15", 0)
     reach = {d: bool(m6 >= G4B_MIN[d] + 0.5) for d in DIFFS}
@@ -2533,9 +2780,14 @@ def load_approvals(path: str | None) -> dict:
     """Individual approvals written by the analyzer after a manual check (kept outside the repository):
     {"g4a": [{"song", "diff", "ms", "lane" (or -1 for any lane), "reason", "check"}],
      "floors": [{"song", "diff", "nps", "reason"}], "densityInverse": [{"song", "diff", "reason"}],
-     "g3windows": [{"song", "t0", "verdict": "ok"|"fail", "reason"}]  (reviewer's verdict on a G3-b manual-check window)}.
+     "g3windows": [{"song", "t0", "verdict": "ok"|"fail", "reason", "medErr" (optional), "pattern": "flam"|"parity" (optional)}]
+     (reviewer's verdict on a G3-b manual-check window; with medErr it holds only while the window's median stays within
+     G3_WIN_REVIEW_TOL_MS; an "ok" with a flam/parity pattern, or a reason matching G3_PATTERN_RE, also exempts the G3-a runs
+     inside the window),
+     "g3edits": [{"song", "beat", "verdict": "ok"|"fail", "reason", "stepMs" (optional)}]  (reviewer's verdict on a G3-f edit point
+     routed to manual review; with stepMs it holds only while the map's step there stays within G3_EDIT_STEP_TOL_MS)}.
     A G4-a approval matches a note at the same rounded ms and lane, so a moved note needs a new check."""
-    out = {"g4a": {}, "song": {}, "g3": {}, "count": 0}
+    out = {"g4a": {}, "song": {}, "g3": {}, "g3edits": {}, "count": 0}
     if not path or not Path(path).exists():
         return out
     d = json.loads(Path(path).read_text())
@@ -2544,6 +2796,9 @@ def load_approvals(path: str | None) -> dict:
         out["count"] += 1
     for x in d.get("g3windows", []):
         out["g3"].setdefault(x["song"], []).append(x)
+        out["count"] += 1
+    for x in d.get("g3edits", []) + d.get("g3glitches", []):  # "g3glitches" = the reviewer's name for the same list (round-3 review M4)
+        out["g3edits"].setdefault(x["song"], []).append(x)
         out["count"] += 1
     for key in ("floors", "densityInverse"):
         for x in d.get(key, []):
@@ -2643,7 +2898,7 @@ def selftest(a) -> dict:
         g3 = g3_grid(F3, E3, top, min(allt), max(allt), X3, others=[song["charts"][d] for d in diffs[:-1]])
         r0 = song_r0(OFFICIAL / sid / meta["audio"], cache, a.heldout)
         row = {"R0": r0, "G3": {k: g3[k] for k in ("pass", "rules", "medAbsErrMs", "p95AbsErrMs", "beatsInRuns", "isolatedFrac", "agreed", "beats", "refined", "overSplit",
-                                         "windowsFail", "windowsManualPending", "windowsToInspect", "barModePhase", "noPulseWindows", "gridOffsetByDetectorMs", "gridOffsetHeldoutSign", "globalOffset")},
+                                         "windowsFail", "windowsManualPending", "windowsToInspect", "barModePhase", "noPulseWindows", "gridLateByDetectorMs", "gridLateHeldoutSign", "globalOffset")},
                "G3phase": len(g3["phaseErrorWindows"]), "G3bar": [len(g3["barFail"]), len(g3["barSuspect"])], "G4": {}, "G5": {}}
         row["G3"]["failing"] = "".join(k for k, v in g3["rules"].items() if not v)
         bars_off[sid] = {"fail": len(g3["barFail"]), "d2": g3["barModePhase"]["d2"], "d3": g3["barModePhase"]["d3"], "d1": g3["barModePhase"]["d1"]}
@@ -2693,7 +2948,21 @@ def main(argv=None) -> int:
     ap.add_argument("--approvals", help="JSON file of individual approvals after manual checks (G4-a notes, floors, density)")
     ap.add_argument("--ref-pack", help="reference pack (e.g. the previous round): G4 column per chart and kept/added note classes")
     ap.add_argument("--selftest-json", help="selftest.json to summarise in the report (default <out>/selftest.json)")
+    ap.add_argument("--selftest-dense", action="store_true",
+                    help="run only the extended click test (dense hosts, --hosts) and write <out>/selftest.json = --selftest-json with clicks_dense replaced")
     a = ap.parse_args(argv)
+    if a.selftest_dense:
+        cache = Path(a.cache) / "selftest"
+        cache.mkdir(parents=True, exist_ok=True)
+        out = Path(a.out)
+        out.mkdir(parents=True, exist_ok=True)
+        base = json.loads(Path(a.selftest_json).read_text()) if a.selftest_json else {}
+        base["clicks_dense"] = strip(dense_click_test(a, cache))
+        (out / "selftest.json").write_text(json.dumps(strip(base), indent=1))
+        for r in base["clicks_dense"]["rows"]:
+            print(f"{r['host']:<28} {r['levelDb']:>4} dB  n {r['n']}  2-of-N {r['two15']} % {r['two15Ci']}  null {r['two15Null']} %  ens {r['ens15']}  by kind {r['two15ByKind']}")
+        print(json.dumps(base["clicks_dense"]["pooled"]), json.dumps(base["clicks_dense"]["reachable"]))
+        return 0
     if a.selftest:
         r = selftest(a)
         print(json.dumps(strip({k: r[k] for k in ("clicks_silence", "clicks_in_song", "official_agg", "trackers_official", "holds_official", "bars_official")}), indent=1))

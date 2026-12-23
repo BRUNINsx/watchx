@@ -541,6 +541,11 @@ export class PlayScreen extends BaseScreen<PlayParams> {
     this.stats = new HitErrorStats();
     this.dispScore = 0;
     this.lastScoreInt = this.lastAcc = this.lastCombo = this.lastProgress = -1;
+    // the score roll only writes when the target moves: put the HUD back to 0 now
+    const [dim, val] = scoreParts(0);
+    setText(this.scoreDim, dim);
+    setText(this.scoreVal, val);
+    this.lastScoreInt = 0;
     this.introHidden = false;
     this.finished = false;
     this.bxFever = false;

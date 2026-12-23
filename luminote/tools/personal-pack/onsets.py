@@ -81,7 +81,42 @@ def envelopes(y: np.ndarray, harmonic: np.ndarray | None = None) -> dict[str, np
     # loudness per frame (dB) for sections
     rms = np.sqrt(np.mean(mag ** 2, axis=0) + 1e-12)
     env["db"] = 20 * np.log10(rms + 1e-9)
+    for b, v in fine_levels(y).items():
+        env[f"fine_{b}"] = v
     return env
+
+
+# ---------------------------------------------------------------------------- fine (1 ms) band levels
+# Body-anchored attack times (t_body): the full-band flux above is ~70-77 % made of the bins above 5 kHz, so its peak
+# follows the first high-frequency energy of a sound. In real recordings that often leads the body of the sound
+# (the part listeners and onset detectors hear as the attack) by 10-45 ms: consonants and sibilants before a sung
+# vowel, pick or breath noise, a clap or hat flamming ahead of a kick, a noise riser. The fine band levels below
+# (zero-phase band-pass, 2 ms smoothing, 1 ms hop) locate the low- and mid-band rise next to each candidate.
+FINE_HOP = 44  # samples (~1 ms)
+FINE_FPS = SR / FINE_HOP
+FINE_BANDS = {"low": (30.0, 160.0), "mid": (160.0, 2600.0), "high": (5000.0, 16000.0)}
+FINE_SLOPE_MS = {"low": 4, "mid": 2, "high": 2}  # half-span of the level slope (ms)
+
+
+def fine_levels(y: np.ndarray) -> dict[str, np.ndarray]:
+    """Band level (dB) per ~1 ms (frame k centred at k * FINE_HOP / SR) for the low / mid / high bands:
+    zero-phase 2nd-order Butterworth band-pass, Hilbert envelope (no ripple at twice the signal frequency),
+    power smoothed over 4 ms (2 ms in the high band; partials beating in the low and mid bands)."""
+    from scipy.fft import next_fast_len
+
+    x = np.asarray(y, np.float64)
+    n = x.size
+    nf = next_fast_len(n)
+    out = {}
+    for b, (lo, hi) in FINE_BANDS.items():
+        sos = sps.butter(2, [lo, hi], btype="bandpass", fs=SR, output="sos")
+        z = sps.sosfiltfilt(sos, x)
+        e = np.abs(sps.hilbert(z, N=nf)[:n]) ** 2
+        sm = int((0.002 if b == "high" else 0.004) * SR) | 1
+        w = np.hanning(sm)
+        e = sps.fftconvolve(e, w / w.sum(), mode="same")[::FINE_HOP]
+        out[b] = (10 * np.log10(e + 1e-12)).astype(np.float32)
+    return out
 
 
 def frame_time(k, band: str = "all") -> np.ndarray:
@@ -132,6 +167,101 @@ def strict_peaks(env: np.ndarray, db: np.ndarray, loud_db: float) -> tuple[np.nd
     return pk, (env[pk] - med[pk])
 
 
+# body-anchored time (see fine_levels): rises of the low / mid band level next to a candidate. Thresholds chosen
+# on ground truth (calibrate.py --precision: official songs, whose bands start together, must not move; stress
+# mixes with consonant-, pick- and flam-led sounds labelled at the body must move onto the body).
+LAT_FINE = {"low": -0.0009, "mid": 0.0002, "high": -0.0005}  # slope peak - true attack (s), official songs
+BODY_SPAN_S = 0.045  # a body rise this far from the candidate may carry it
+BODY_NEAR_S = 0.008  # a rise this close to the candidate belongs to the candidate itself
+BODY_MIN_DB = 6.0  # body rise: the band's level rises >= this above its typical pre-attack level
+BODY_SLOPE_DB = 1.5  # level slope peak (dB over 2 x FINE_SLOPE_MS) that starts a rise
+BODY_MOVE = {"mid": (5.0, 5.0), "low": (10.0, 12.0)}  # (rise dB, slope dB) of a body rise a candidate moves to
+BODY_MOVE_LOW_FWD = False  # the low band never carries a forward move (kick low bands swell 10-30 ms after the hit)
+BODY_OVER_DB = 2.0  # ... and it must rise this much more than anything at the candidate itself
+RISE_PRE_MS = (4, 34)  # pre-attack window [k - 34, k - 4] ms of the slope peak
+RISE_POST_MS = 30  # level after the attack: [k, k + 30] ms
+HF_DECAY_DB, HF_DECAY_MS = 6.0, 60  # a high-band event that decays this much within this long is a transient
+
+
+def _slope(L: np.ndarray, h: int) -> np.ndarray:
+    s = np.zeros(L.size)
+    s[h:-h] = L[2 * h:] - L[:-2 * h]
+    return s
+
+
+def _rises(L: np.ndarray, s: np.ndarray, k0: int, k1: int) -> tuple[np.ndarray, np.ndarray]:
+    """Rises of one band level inside frames [k0, k1]: (frame of the slope peak, rise dB)."""
+    k0, k1 = max(k0, RISE_PRE_MS[1] + 1), min(k1, L.size - RISE_POST_MS - 2)
+    if k1 <= k0:
+        return np.zeros(0, int), np.zeros(0)
+    seg = s[k0 - 1:k1 + 2]
+    pk = np.flatnonzero((seg[1:-1] >= seg[:-2]) & (seg[1:-1] > seg[2:]) & (seg[1:-1] >= BODY_SLOPE_DB)) + k0
+    if pk.size == 0:
+        return pk, np.zeros(0)
+    # rise = typical level after the attack (median over RISE_POST_MS) - typical level before it (median of the
+    # pre-attack window): dips and peaks of a beating or modulated band do not count as rises
+    r = np.array([np.median(L[k:k + RISE_POST_MS + 1]) - np.median(L[k - RISE_PRE_MS[1]:k - RISE_PRE_MS[0] + 1]) for k in pk])
+    return pk, r
+
+
+def body_times(env: dict[str, np.ndarray], t: np.ndarray, src: np.ndarray) -> dict[str, np.ndarray]:
+    """Body-anchored attack time of each candidate -> dict: t_body (s), body (band of a body rise at t_body:
+    0 none, 1 low, 2 mid), body_db (that rise, dB), lead_ms (t_body - t, ms; 0 = not moved).
+
+    Only candidates timed on the full or high band (src 0 / 1) move. Forward (high-frequency lead: a consonant,
+    pick or breath noise, a flam, a riser): the largest mid-band rise (BODY_MOVE) starting 8..45 ms after t that
+    rises BODY_OVER_DB more than anything within BODY_NEAR_S of t, when the high-band event at t is a short
+    transient (it decays by HF_DECAY_DB within HF_DECAY_MS). Backward (a later high-frequency event
+    merged with an earlier body): the largest mid- or low-band rise 8..45 ms before t, same margin, and only
+    when the high-band event at t is not a transient of its own (it does not decay by HF_DECAY_DB within
+    HF_DECAY_MS). Otherwise t_body = t. Without fine levels in env (older callers) t_body = t."""
+    t = np.asarray(t, float)
+    src = np.asarray(src).astype(int)
+    out = {"t_body": t.copy(), "body": np.zeros(t.size), "body_db": np.zeros(t.size), "lead_ms": np.zeros(t.size)}
+    if "fine_low" not in env or t.size == 0:
+        return out
+    Ls = {b: env[f"fine_{b}"].astype(np.float64) for b in ("low", "mid", "high")}
+    Ss = {b: _slope(Ls[b], FINE_SLOPE_MS[b]) for b in Ls}
+    span, near = BODY_SPAN_S * 1000, BODY_NEAR_S * 1000
+    nfr = int(np.ceil(span * FINE_FPS / 1000)) + 2
+    H = Ls["high"]
+    fdec = int(HF_DECAY_MS * FINE_FPS / 1000)
+    for i, ti in enumerate(t):
+        k = int(round(ti * FINE_FPS))
+        rises = []  # (rise dB, signed ms from t, band, exact time s, slope dB)
+        for bi, b in ((1, "low"), (2, "mid")):
+            pk, r = _rises(Ls[b], Ss[b], k - nfr, k + nfr)
+            for kk, rr in zip(pk, r):
+                tb = float(_parabolic(Ss[b], np.array([kk]))[0]) / FINE_FPS - LAT_FINE[b]
+                d = (tb - ti) * 1000
+                if abs(d) <= span:
+                    rises.append((float(rr), d, bi, tb, float(Ss[b][kk])))
+        nr = [x for x in rises if abs(x[1]) < near]
+        n_db = max((x[0] for x in nr), default=0.0)
+        nb = [x for x in nr if x[0] >= BODY_MIN_DB and x[4] >= 3.0]
+        if nb:
+            x = max(nb)
+            out["body"][i], out["body_db"][i] = x[2], x[0]
+        if src[i] > 1:
+            continue  # mid / low-band times stay
+        mv = lambda x: x[0] >= BODY_MOVE["mid" if x[2] == 2 else "low"][0] and x[4] >= BODY_MOVE["mid" if x[2] == 2 else "low"][1] \
+            and x[0] >= n_db + BODY_OVER_DB
+        a = min(H.size - 1, k + 15)
+        pk_k = k + int(np.argmax(H[k:a + 1])) if a > k else k
+        seg = H[pk_k:min(H.size, pk_k + fdec + 1)]
+        hf_transient = bool(seg.size and seg.min() <= H[pk_k] - HF_DECAY_DB)
+        fwd = [x for x in rises if x[1] >= near and (x[2] == 2 or BODY_MOVE_LOW_FWD) and mv(x)]
+        # forward: the high-frequency event at t is a short lead (it decays) - a slow-attack sound whose level
+        # keeps rising (pad, swell) stays on its start
+        best = max(fwd) if (fwd and hf_transient) else None
+        if best is None and not hf_transient:
+            bwd = [x for x in rises if x[1] <= -near and mv(x)]
+            best = max(bwd) if bwd else None
+        if best is not None:
+            out["t_body"][i], out["body"][i], out["body_db"][i], out["lead_ms"][i] = best[3], best[2], best[0], best[1]
+    return out
+
+
 def candidates(env: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     """Merged attack candidates of a song -> dict of arrays: t (s), low/mid/high/all (prominence per band,
     0 when that band has no peak there), src (band that gave the time: 0 all, 1 high, 2 mid, 3 low),
@@ -139,7 +269,11 @@ def candidates(env: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
 
     Times come from the full, high or mid band (in that order of preference): the low band's 43 Hz bins
     blur a kick over +-10..40 ms, so a low-band peak only labels the nearest attack as a kick (within 30 ms);
-    a low peak with no other attack near it becomes a candidate at the full-band flux maximum next to it."""
+    a low peak with no other attack near it becomes a candidate at the full-band flux maximum next to it.
+
+    Body-anchored time (body_times): t_body (s, the time notes and map anchors use; t is kept unchanged),
+    body (band of the body rise at t_body: 0 none, 1 low, 2 mid), body_db, lead_ms (t_body - t). Chained
+    candidates (< MIN_GAP_S apart by t_body) keep the one with a body rise. Both t and t_body are sorted."""
     per = {}
     for band in ("low", "mid", "high", "all"):
         db = env[f"db_{band}"]
@@ -192,15 +326,18 @@ def candidates(env: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     out["t"] = np.array([c[0] for c in cand], float)
     out["src"] = np.array([c[2] for c in cand], float)  # band that gave the time: 0 all, 1 high, 2 mid, 3 low
     out["db"] = db_all[np.clip(time_frame(out["t"]).astype(int), 0, db_all.size - 1)] if cand else np.zeros(0)
+    out.update(body_times(env, out["t"], out["src"]))
     res = out
-    # candidates closer than the minimum gap (chained peaks): keep the stronger one
+    # candidates closer than the minimum gap (chained peaks; distance between body-anchored times): keep the one
+    # with a body rise (low / mid) at its t_body, else the stronger one
     if res["t"].size > 1:
         tot = res["low"] + res["mid"] + 0.5 * res["high"] + res["all"]
+        key = (res["body"] > 0).astype(float) * 1e6 + tot
         keep = np.ones(res["t"].size, bool)
         last = 0
         for i in range(1, res["t"].size):
-            if res["t"][i] - res["t"][last] < MIN_GAP_S:
-                if tot[i] > tot[last]:
+            if abs(res["t_body"][i] - res["t_body"][last]) < MIN_GAP_S:
+                if key[i] > key[last]:
                     keep[last] = False
                     last = i
                 else:
@@ -208,6 +345,13 @@ def candidates(env: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
             else:
                 last = i
         res = {k: v[keep] for k, v in res.items()}
+        # t is sorted; keep t_body sorted too (a candidate moved past its neighbour: drop the weaker one)
+        while res["t_body"].size > 1 and np.any(np.diff(res["t_body"]) < MIN_GAP_S):
+            i = int(np.flatnonzero(np.diff(res["t_body"]) < MIN_GAP_S)[0])
+            kk = res["body"] > 0
+            sc = kk.astype(float) * 1e6 + res["low"] + res["mid"] + 0.5 * res["high"] + res["all"]
+            drop = i if sc[i] < sc[i + 1] else i + 1
+            res = {k: np.delete(v, drop) for k, v in res.items()}
     return res
 
 
@@ -285,14 +429,118 @@ ADMIT_FULL_LOWMID_DB = 6.0  # full-band time, low + mid peaks, no high peak (>= 
 LOW_LABEL_S, LOW_LABEL_DB = 0.010, 6.0  # kick label: low-band peak within 10 ms rising >= 6 dB (50 ms window)
 
 
-def admit(cand: dict[str, np.ndarray], feat: dict[str, np.ndarray]) -> np.ndarray:
-    """Candidates that may become note positions (see ADMIT_*)."""
+def admit_r3(cand: dict[str, np.ndarray], feat: dict[str, np.ndarray]) -> np.ndarray:
+    """Round-3 note-position classes (see ADMIT_*), kept for comparison in calibrate.py."""
     src = np.asarray(cand["src"]).astype(int)
     hi, mi, lo = cand["high"] > 0, cand["mid"] > 0, cand["low"] > 0
     full_high = (src == 0) & hi & (feat["rise_all_30"] >= ADMIT_FULL_HIGH_DB)
     high = (src == 1) & (feat["rise_high_30"] >= ADMIT_HIGH_DB)
     full_lowmid = (src == 0) & ~hi & lo & mi & (feat["rise_all_30"] >= ADMIT_FULL_LOWMID_DB)
     return full_high | high | full_lowmid
+
+
+# ---------------------------------------------------------------------------- round-4 classes (B2)
+# Real mixes fooled the classes above where the stress sets had nothing alike: modulated hat / shaker washes,
+# cymbal and noise swells, pad swells, reverb tails (a dip in a wash reads as a rise), and weak broadband
+# flux that is only the local texture. shape_features measures, at the body-anchored time t_body:
+#   body15     largest low / mid-band rise (dB) whose slope peak lies within +-15 ms (a body at the note);
+#   hf_pre     range (dB) of the high-band level over [-25, -4] ms (a steady level before the attack, not a dip);
+#   hf_jump    high-band level just after t (max over [-2, +15] ms) - its median over [-25, -4] ms;
+#   hf_decay   drop (dB) of the high-band level from that maximum within the next 60 ms (a transient decays);
+#   weak       full-band strength < 0.3 x the song's 90th percentile (the audit's "weak" split);
+#   sal_rise   rise_all_30 minus the median rise_all_30 of the other candidates within +-1 s (local salience);
+#   near_<b>   largest low / mid rise (dB, slope >= 3 dB) within BODY_NEAR_S; next_<b> the same 8..45 ms later
+#              (a body that follows: the candidate is a high-frequency lead of it).
+BODY_NOTE_MS = 15
+
+
+def shape_features(env: dict[str, np.ndarray], cand: dict[str, np.ndarray], feat: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    t = np.asarray(cand.get("t_body", cand["t"]), float)
+    n = t.size
+    out = {k: np.zeros(n) for k in ("body15", "hf_pre", "hf_jump", "hf_decay", "sal_rise")}
+    al = np.asarray(cand["all"], float)
+    nz = al[al > 0]
+    ref = float(np.percentile(nz, 90)) if nz.size >= 10 else 1.0
+    out["weak"] = (al / max(ref, 1e-9) < 0.3).astype(float)
+    o = np.argsort(t, kind="stable")
+    ts, r = t[o], np.asarray(feat["rise_all_30"], float)[o]
+    lo_i, hi_i = np.searchsorted(ts, ts - 1.0), np.searchsorted(ts, ts + 1.0)
+    out["sal_rise"][o] = [r[i] - np.median(np.r_[r[a:i], r[i + 1:b]]) if b - a > 1 else 0.0 for i, (a, b) in enumerate(zip(lo_i, hi_i))]
+    if "fine_low" not in env or n == 0:
+        return out
+    Ls = {b: env[f"fine_{b}"].astype(np.float64) for b in ("low", "mid", "high")}
+    Ss = {b: _slope(Ls[b], FINE_SLOPE_MS[b]) for b in ("low", "mid")}
+    H = Ls["high"]
+    w = BODY_NOTE_MS
+    for k_ in ("near_low", "near_mid", "next_low", "next_mid"):
+        out[k_] = np.zeros(n)
+    nfr = int(np.ceil(BODY_SPAN_S * FINE_FPS)) + 2
+    for i, ti in enumerate(t):
+        k = int(round(ti * FINE_FPS))
+        best = 0.0
+        for b in ("low", "mid"):
+            pk, rr = _rises(Ls[b], Ss[b], k - nfr, k + nfr)
+            for kk, x in zip(pk, rr):
+                d = (kk / FINE_FPS - LAT_FINE[b] - ti) * 1000
+                if abs(d) <= w:
+                    best = max(best, float(x))
+                if Ss[b][kk] >= 3.0:
+                    if abs(d) < BODY_NEAR_S * 1000:
+                        out[f"near_{b}"][i] = max(out[f"near_{b}"][i], float(x))
+                    elif BODY_NEAR_S * 1000 <= d <= BODY_SPAN_S * 1000:
+                        out[f"next_{b}"][i] = max(out[f"next_{b}"][i], float(x))
+        out["body15"][i] = best
+        if k - 26 < 0 or k + 80 >= H.size:
+            continue
+        pre = H[k - 25:k - 3]
+        out["hf_pre"][i] = float(pre.max() - pre.min())
+        j = k - 2 + int(np.argmax(H[k - 2:k + 16]))
+        out["hf_jump"][i] = float(H[j] - np.median(pre))
+        out["hf_decay"][i] = float(H[j] - H[j:j + 61].min())
+    return out
+
+
+# Classes of round 4 (precision on the labelled sets of calibrate.py; the note is still dropped later when the
+# public-detector consensus does not confirm it, charter.CONFIRM_*):
+#   moved     candidate retimed onto a body (body_times) with a body rise >= MOVED_MIN_DB, not weak;
+#   body      round-3 class, a low / mid body at the note (body15 >= BODY_MIN_DB);
+#   weakbody  the same for a weak candidate;
+#   hf        round-3 class, high-frequency only (no body), not weak, not a lead (a high-frequency event with no body
+#             of its own, followed 8..45 ms later by a mid rise >= LEAD_MID_DB above any near it, or a low rise
+#             >= LEAD_LOW_DB with none near it: a consonant, pick or breath before the note's body);
+#   weakhf    weak and high-frequency only: only a clean transient (a jump of WEAK_HF_JUMP_DB from a steady level
+#             that decays), never a wash, swell or reverb tail. The other weak high-frequency-only candidates stay
+#             out: confirmed or not, and also placed on the public consensus onset, they are < 95 % on the wash,
+#             reverb and hat-heavy test sets (mostly 10..13 ms late on a real hit, or a wash peak between hits).
+MOVED_MIN_DB = 6.0
+WEAK_SAL_DB = -99.0  # (no salience margin needed once the note is confirmed: weak body + confirmation >= 95 % on every set)
+WEAK_HF_JUMP_DB, WEAK_HF_PRE_DB, WEAK_HF_DECAY_DB = 12.0, 4.0, 6.0
+LEAD_MID_DB, LEAD_LOW_DB, LEAD_OVER_DB, LEAD_LOW_NEAR_DB = 2.0, 10.0, 2.0, 3.0
+
+
+def admit_class(cand: dict[str, np.ndarray], feat: dict[str, np.ndarray]) -> np.ndarray:
+    """Class name of each candidate that may become a note position ("" = not admitted); see above."""
+    base = admit_r3(cand, feat)
+    moved = np.asarray(cand.get("lead_ms", np.zeros(base.size))) != 0
+    weak = np.asarray(feat["weak"]) > 0
+    lead = (feat["next_mid"] >= np.maximum(LEAD_MID_DB, feat["near_mid"] + LEAD_OVER_DB)) | (
+        (feat["next_low"] >= np.maximum(LEAD_LOW_DB, feat["near_low"] + LEAD_OVER_DB)) & (feat["near_low"] < LEAD_LOW_NEAR_DB))
+    body = feat["body15"] >= BODY_MIN_DB
+    lead &= ~body  # a lead has no body of its own at the note
+    keep = base & ~moved & ~lead
+    out = np.full(base.size, "", dtype=object)
+    out[keep & ~weak & ~body] = "hf"
+    out[keep & weak & ~body & (feat["hf_jump"] >= WEAK_HF_JUMP_DB) & (feat["hf_pre"] <= WEAK_HF_PRE_DB)
+        & (feat["hf_decay"] >= WEAK_HF_DECAY_DB)] = "weakhf"
+    out[keep & ~weak & body] = "body"
+    out[keep & weak & body & (feat["sal_rise"] >= WEAK_SAL_DB)] = "weakbody"
+    out[moved & ~weak & (np.asarray(cand.get("body_db", np.zeros(base.size))) >= MOVED_MIN_DB)] = "moved"
+    return out.astype(str)
+
+
+def admit(cand: dict[str, np.ndarray], feat: dict[str, np.ndarray]) -> np.ndarray:
+    """Candidates that may become note positions (admit_class != "")."""
+    return admit_class(cand, feat) != ""
 
 
 def low_label(cand: dict[str, np.ndarray], feat: dict[str, np.ndarray]) -> np.ndarray:

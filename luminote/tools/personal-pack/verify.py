@@ -6,7 +6,8 @@ difficulties ship, ladder, density vs loudness, holds). They are consistency che
 evidence that the charts are in sync: judge that by ear (clicks-<difficulty>.wav) or with an independent
 audit. "Notes on a candidate" is 100 % by construction (every note is made from one) and says nothing about
 sync. The precision of the note-position classes on ground truth comes from calibrate.py --precision
-(--json <work>/precision.json), shown when that file exists.
+(--json <work>/precision.json), shown when that file exists. The public-detector checks use the same three
+public detectors of audit.py that the charter's consensus confirmation uses, so they are not independent either.
 """
 from __future__ import annotations
 
@@ -41,18 +42,43 @@ def render_clicks(song_dir: Path, chart: dict, out: Path) -> None:
     sf.write(out, np.clip(mix, -1, 1).T, sr, subtype="PCM_16")
 
 
-def note_checks(chart: dict, ev: dict, an: dict, gated_bars: list[int]) -> dict:
-    """Notes vs the candidates they were made from (by construction) and vs silent bars."""
+def public_checks(t: np.ndarray, pub: dict) -> dict:
+    """Notes (s) vs the public onset detectors (charter.public_onsets; sign = note - onset, as the audit): share
+    confirmed by >= CONFIRM_MIN of them within CONFIRM_S (100 % by construction), per-detector signed median of the
+    errors within 15 ms, and median |error| to the consensus onset (>= 2 detectors within 10 ms, median time)."""
+    from charter import CONFIRM_MIN, PUBLIC, confirmations
+
+    out = {"confirmedShare": round(float(np.mean(confirmations(pub, t) >= CONFIRM_MIN)) * 100, 2) if t.size else None, "signedMedianMs": {}}
+    near = {m: -O.nearest(pub[m], t) for m in PUBLIC}
+    for m in PUBLIC:
+        e = near[m][np.abs(near[m]) <= 0.015]
+        out["signedMedianMs"][m] = round(float(np.median(e)) * 1000, 2) if e.size else None
+    E = np.stack([near[m] for m in PUBLIC])
+    ok = np.abs(E) <= 0.010
+    cons = np.array([np.median(E[ok[:, i], i]) if ok[:, i].sum() >= 2 else np.nan for i in range(t.size)])
+    v = np.abs(cons[np.isfinite(cons)])
+    out["consensusMedianAbsMs"] = round(float(np.median(v)) * 1000, 2) if v.size else None
+    return out
+
+
+def note_checks(chart: dict, ev: dict, an: dict, gated_bars: list[int], pub: dict | None = None) -> dict:
+    """Notes vs the candidates they were made from (by construction), vs silent bars and vs the public detectors."""
     from charter import note_times
 
     ns = note_times(chart)
     t = np.array([x["t"] for x in ns]) / 1000
     prec = ev["cand_src"] <= 2
     d = np.abs(O.nearest(ev["cand_t"][prec], t)) * 1000 if prec.any() else np.full(t.size, np.inf)
+    if "cand_t_body" in ev:
+        db = np.abs(O.nearest(np.sort(ev["cand_t_body"][prec]), t)) * 1000 if prec.any() else d
+        d = np.minimum(d, db)
     bpb = an["beatsPerBar"]
     bars = np.array([int(n["beat"] // bpb) for n in chart["notes"]])
-    return {"onCandidateByConstruction": round(float(np.mean(d <= SNAP_MS + 0.5)) * 100, 2), "candidateDistMsP95": round(float(np.percentile(d, 95)), 2),
-            "notesInSilentBars": int(np.isin(bars, gated_bars).sum())}
+    out = {"onCandidateByConstruction": round(float(np.mean(d <= SNAP_MS + 0.5)) * 100, 2), "candidateDistMsP95": round(float(np.percentile(d, 95)), 2),
+           "notesInSilentBars": int(np.isin(bars, gated_bars).sum())}
+    if pub is not None:
+        out["public"] = public_checks(np.unique(t), pub)
+    return out
 
 
 def report(entries: list[dict], work: Path, out: Path, clicks: list[str] | None = None) -> None:
@@ -71,6 +97,9 @@ def report(entries: list[dict], work: Path, out: Path, clicks: list[str] | None 
         meta = json.loads((sd / "song.json").read_text()) if (sd / "song.json").exists() else {"charts": [], "title": e.get("title", sid), "artist": e.get("artist", ""),
                                                                                                    "bpm": an["bpm"], "durationMs": an["durationMs"], "offsetMs": an["timing"]["offsetMs"]}
         listed = {c["difficulty"]: c for c in meta["charts"]}
+        from charter import public_onsets
+
+        pub = public_onsets(work / sid) if listed else None
         fit = an["fit"]
         blocks = fit.get("blocks", [])
         cs = []
@@ -80,10 +109,14 @@ def report(entries: list[dict], work: Path, out: Path, clicks: list[str] | None 
             row = {"d": d, "ship": d in listed, "lanes": info["lanes"], "nps": info["nps"], "floor": PERSONAL_FLOOR[d], "stars": info["stars"],
                    "limitReason": None if d in listed else info.get("limitReason"), "relaxed": info.get("relaxed", False),
                    "rhoBar": info.get("rhoBar"), "rho8": info.get("rho8"), "chordShare": info["chordShare"], "holds": info["holds"],
-                   "onTick": info["onTick"], "exactAttack": info["exactAttack"], "ladder": None}
+                   "onTick": info["onTick"], "exactAttack": info["exactAttack"], "ladder": None,
+                   "rhoSection": info.get("rhoSection"), "rawRhoSection": info.get("rawRhoSection"),
+                   "filterDropsNotes": info.get("filterDropsNotes"), "unfilteredNotes": info.get("unfilteredNotes"),
+                   "easyFallback": info.get("easyFallback", False), "belowFloor": info.get("belowFloor", False),
+                   "densityInverseReason": info.get("densityInverseReason")}
             if d in listed:
                 chart = json.loads((sd / listed[d]["file"]).read_text())
-                row.update(note_checks(chart, ev, an, st["slots"]["gatedBars"]))
+                row.update(note_checks(chart, ev, an, st["slots"]["gatedBars"], pub))
                 row["ladder"] = None if prev is None else round(info["nps"] / prev, 3)
                 prev = info["nps"]
             cs.append(row)
@@ -99,7 +132,9 @@ def report(entries: list[dict], work: Path, out: Path, clicks: list[str] | None 
                     "blocks": len(blocks), "blocksOver3Ms": sum(1 for b in blocks if abs(b[1]) > 3.0),
                     "maxBlockMs": fit.get("maxBlockMs"), "unanchoredLoose": len(fit.get("unanchoredLoose", []))},
             "candidates": {k: sl.get(k) for k in ("candidatesPerS", "preciseCandidatesPerS", "admittedPerS", "verifiedPerS", "verifiedSlotsPerS",
-                                                  "gatedQuietAttacks", "strongOff8to30Share", "tickedSlots", "verifiedPerBarByLoudness")},
+                                                  "gatedQuietAttacks", "strongOff8to30Share", "tickedSlots", "verifiedPerBarByLoudness",
+                                                  "classMix", "movedAdmitted", "unconfirmedAttacks", "unconfirmedPerS", "slotsBeforeConfirmPerS",
+                                                  "rawCandidateRhoSection")},
             "offsetBlocks": sl["offsetBlocks"], "silentBars": len(sl["gatedBars"]),
             "charts": cs,
         })
@@ -108,24 +143,36 @@ def report(entries: list[dict], work: Path, out: Path, clicks: list[str] | None 
             render_clicks(sd, json.loads((sd / listed[top]["file"]).read_text()), work / sid / f"clicks-{top}.wav")
     (work / "report.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False))
     md = ["# NoteX personal pack — builder report", "",
-          "Builder-side consistency checks, not independent sync evidence. Every note is a verified attack: a candidate of a class with",
-          ">= 95 % precision on every ground-truth test set (onsets.admit; table below), loud enough after the attack (per-note gate).",
+          "Builder-side consistency checks, not independent sync evidence. Every note is a verified attack: a candidate of the round-3",
+          "classes (onsets.admit_r3) at its body-anchored time (onsets.body_times), loud enough after the attack (per-note gate), and",
+          "confirmed by >= 2 of the 3 public onset detectors of audit.py within 12 ms of the note time (charter.CONFIRM_*; a note that",
+          "fails is dropped, never moved). The round-4 class split (onsets.admit_class) is reported per chart and in the precision tables.",
           "A difficulty ships (is listed in song.json) only when its density meets the personal-pack floor of validate.mjs",
           f"({', '.join(f'{d} {PERSONAL_FLOOR[d]}' for d in DIFFS)} notes/s) with verified attacks; the ladder (>= 1.15 x) holds among the shipped ones.",
           "Limit of a chart that does not ship: 'verified attacks' (fewer verified positions per second than the floor) or 'spacing rules'.",
           "R = built with the below-floor fallback (salience filters waived; one grid step finer in beats: easy 1/2, normal and hard 1/4; the ms gaps stay).",
-          "rho = Spearman of notes per bar vs the bar's loudness rank (density follows loudness when >= 0).", "",
-          "| Song | BPM | Map p95 / anchored ms | Precise/s | Verified/s | Verified per bar quiet/mid/loud | Ships | nps e/n/h/x/m (* = ships, R = relaxed) | Limits | rho (shipped) | Master lanes |",
-          "|---|---|---|---|---|---|---|---|---|---|---|"]
+          "< = easy below its floor, shipped at its real density so that every song stays playable;",
+          "I = density against loudness (rho < charter.RHO_MIN) listed in settings.densityInverseOk.",
+          "rho = Spearman of notes per 16-beat section vs the section's loudness, as the audit's G5 (density follows loudness when >= 0);",
+          "raw rho = the same for all the song's attack candidates. Dropped = notes of the same chart built without the confirmation",
+          "that it would drop. Public = signed median (note - onset, ms) of O1/O2/O3 and median |error| to their consensus.", "",
+          "| Song | BPM | Map p95 / anchored ms | Verified/s (before confirmation) | Classes body/weakbody/hf/weakhf/moved | Ships | nps e/n/h/x/m (* = ships, R = relaxed) | Limits | rho (shipped) / raw | Dropped by confirmation (shipped) | Public signed O1/O2/O3, consensus |e| (top shipped) | Master lanes |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         c = {x["d"]: x for x in r["charts"]}
-        nps = "/".join(f"{c[d]['nps']:.2f}{'*' if c[d]['ship'] else ''}{'R' if c[d]['relaxed'] else ''}" for d in DIFFS)
+        nps = "/".join(f"{c[d]['nps']:.2f}{'*' if c[d]['ship'] else ''}{'R' if c[d]['relaxed'] else ''}"
+                       f"{'<' if c[d]['belowFloor'] else ''}{'I' if c[d]['densityInverseReason'] else ''}" for d in DIFFS)
         lim = ", ".join(f"{d}: {c[d]['limitReason']}" for d in DIFFS if not c[d]["ship"]) or "-"
-        rho = ", ".join(f"{d[:2]} {c[d]['rhoBar']}" for d in DIFFS if c[d]["ship"]) or "-"
-        vb = r["candidates"]["verifiedPerBarByLoudness"]
+        rho = ", ".join(f"{d[:2]} {c[d]['rhoSection']}" for d in DIFFS if c[d]["ship"]) or "-"
+        cm = r["candidates"].get("classMix") or {}
+        cls = "/".join(str(cm.get(k, 0)) for k in ("body", "weakbody", "hf", "weakhf", "moved"))
+        drops = ", ".join(f"{d[:2]} {c[d]['filterDropsNotes']}/{c[d]['unfilteredNotes']}" for d in DIFFS if c[d]["ship"] and c[d].get("unfilteredNotes")) or "-"
+        top = [d for d in DIFFS if c[d]["ship"]]
+        pb = c[top[-1]].get("public") if top else None
+        pubs = (f"{'/'.join(str(v) for v in pb['signedMedianMs'].values())}, {pb['consensusMedianAbsMs']}" if pb else "-")
         md.append(f"| {r['title']} | {r['bpmDisplay'] or r['bpm']} | {r['map']['trackedBeatP95Ms']} / {r['map']['anchoredP95Ms']} | "
-                  f"{r['candidates']['preciseCandidatesPerS']} | {r['candidates']['verifiedPerS']} | {'/'.join(str(x) for x in vb) if vb else '-'} | "
-                  f"{','.join(d[0] for d in r['shipped']) or 'NONE'} | {nps} | {lim} | {rho} | {c['master']['lanes']}K |")
+                  f"{r['candidates']['verifiedSlotsPerS']} ({r['candidates'].get('slotsBeforeConfirmPerS')}) | {cls} | "
+                  f"{','.join(d[0] for d in r['shipped']) or 'NONE'} | {nps} | {lim} | {rho} / {r['candidates'].get('rawCandidateRhoSection')} | {drops} | {pubs} | {c['master']['lanes']}K |")
     pj = work / "precision.json"
     if pj.exists():
         pr = json.loads(pj.read_text())
@@ -134,6 +181,17 @@ def report(entries: list[dict], work: Path, out: Path, clicks: list[str] | None 
         for x in pr["sets"]:
             md.append(f"| {x['kind']} {x['song']} | {x['precisePerS']} | {x['precisePrecision']} | {x['preciseRecall']} | {x['admittedPerS']} | {x['admittedPrecision']} | {x['admittedRecall']} |")
         md += ["", "Low-band (kick) label: " + "; ".join(f"{k} {v['precision']} %" for k, v in pr["lowLabel"].items()) + " (labels steer lanes and salience only)."]
+        r4 = pr.get("round4")
+        if r4:
+            md += ["", "### Round-4 classes, confirmed by the public consensus (precision %, n, lowest test set with >= 10)", "",
+                   "| Class | Precision % | n | Lowest set | Lowest set without the pick-lead sets |", "|---|---|---|---|---|"]
+            for k, v in r4["classes"].items():
+                md.append(f"| {k} | {v['precision']} | {v['n']} | {v['minSet']} | {v['minSetNoPick']} |")
+            md += ["", "| Test set | Body recall at t / t_body % | Moved (true at t_body / at t) | Admitted/s | Precision % | Confirmed/s | Precision % |",
+                   "|---|---|---|---|---|---|---|"]
+            for x in r4["sets"]:
+                md.append(f"| {x['kind']} {x['song']} | {x.get('bodyRecallT', '-')} / {x.get('bodyRecallTBody', '-')} | {x['moved']} ({x['movedTrueAtTBody']} / {x['movedTrueAtT']}) | "
+                          f"{x['admittedPerS']} | {x['admittedPrecision']} | {x['confirmedPerS']} | {x['confirmedPrecision']} |")
     md += ["", "## Map check: 16-beat blocks where >= 50 % of the strong candidates sit 8..30 ms off their tick on one side", ""]
     for r in rows:
         if r["offsetBlocks"]:
