@@ -16,7 +16,7 @@ mot = lambda d, f0, f1: (lambda t: norm(lp(no(d), 140) * 6 + np.tanh(2 * np.sin(
 put('sfx', mot(3.1, 58, 46) * env(3.1, 2.2, .15), 2.75, .24); put('sfx', wet(bump(110, 48, .5, 9), ROOM, .4), 5.80, .40); put('sfx', wet(ding(), ROOM, .35), 5.86, .22)
 # ---------- 2 · porta e descida
 put('sfx', wet(slide(1.05), ROOM, .25), 6.02, .34); put('sfx', wet(bump(150, 70, .3, 14), ROOM, .3), 7.05, .32)
-for t, h in ((7.27, 0), (7.72, 1), (8.10, 1), (8.80, 1), (9.18, 1)): put('sfx', wet(step(1, 1 - .3 * h, 1 + .8 * h), ROOM if not h else CAB, .3), t, .42)
+for t, h in ((7.35, 0), (7.71, 1), (8.05, 1), (8.37, 1), (8.91, 1), (9.17, 1), (9.37, 1)): put('sfx', wet(step(1, 1 - .3 * h, 1 + .8 * h), ROOM if not h else CAB, .3), t, .42)
 put('sfx', wet(slide(.92), ROOM, .25), 8.80, .36); put('sfx', wet(bump(120, 46, .5, 8, 3), ROOM, .35), 9.70, .62); put('sfx', norm(bp(no(.1), 400, 3000) * dec(.1, 40)), 9.70, .26)
 FT = [10.10, 10.40, 10.68, 10.95, 11.22, 11.50, 11.80, 12.12, 12.50]
 put('amb', np.stack([mot(2.75, 66, 47)] * 2, 1) * env(2.75, .15, .12)[:, None], 9.86, .30); put('amb', low[:int(3.1 * SR)] * env(3.1, .05, .05)[:, None], 9.9, .35)
@@ -116,7 +116,7 @@ put('sfx', norm(bp(no(.06), 500, 3500) * dec(.06, 60) + bump(180, 70, .06, 20)),
 put('sfx', wet(ding(1174, 1.0, 3.6, .004), HALL, .75), 49.0, .20)
 # ---------- mix
 G = dict(amb=.95, sfx=.92, voz=.80, mus=.72, susto=.84); X = hp(sum(M[k] * G[k] for k in M), 28); X *= (1 - seg(31.0, 31.9995, .001, .0004))[:, None]
-g = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0; X = X * g; k = .72; X = np.where(np.abs(X) > k, np.sign(X) * (k + (1 - k) * np.tanh((np.abs(X) - k) / (1 - k))), X) * .76 * np.clip((DUR - T) / .15, 0, 1)[:, None]
+g = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0; X = X * g; k = .72; X = np.where(np.abs(X) > k, np.sign(X) * (k + (1 - k) * np.tanh((np.abs(X) - k) / (1 - k))), X) * .742 * np.clip((DUR - T) / .15, 0, 1)[:, None]
 wavfile.write(sys.argv[1], SR, (np.clip(X, -1, 1) * 32767).astype(np.int16)); print('pico', round(20 * np.log10(np.abs(X).max()), 2))
 def rms(a, b): x = X[int(a * SR):int(b * SR)]; return 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
 print(' '.join(f'{n}:{rms(a, b):.1f}' for n, a, b in (('corredor', 0, 5.8), ('entrada', 6, 9.8), ('descida', 9.9, 12.9), ('espelho', 13, 14.6), ('figura', 14.95, 16.2), ('imovel', 18, 21), ('garagem', 21, 26), ('vulto', 26.4, 27.8), ('corrida', 28, 30.9), ('SILENCIO', 31.01, 31.99), ('SUSTO', 32, 33), ('corte', 33.2, 34), ('fuga', 34, 35), ('escada', 35, 37.3), ('grade', 37.3, 39), ('corrimao', 39.1, 42), ('saguao', 42, 44.4), ('alivio', 44.4, 47), ('sinal', 47.1, 48.8), ('fim', 48.8, 49.7))))
