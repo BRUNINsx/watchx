@@ -136,7 +136,7 @@ shots.push({n:'garagem',t0:24.6,t1:28,init(){this.T=GAR();this.T.env()},enter(){
 /* 5a · corrida entre os carros */
 const RV=4.7;
 shots.push({n:'corrida',t0:28,t1:30.9,init(){this.T=GAR();this.T.env()},enter(){GAR_IN(this.T)},
- frame(t){const T=this.T,l=t-28,E=T.E,r=pulse(t-.1);T.red(r,[.4,1,1]);T.cold.intensity=2.8*sm(1.55,2.3,l);T.h.intensity=1.25;s1(T,.42);E.light(l>1.45?.0:l>1.3?.3:1);E.open(1);E.panel(8,l>1.45?0:1);T.gl.intensity=0;G.uFill.value.set(.10+.12*r,.09,.10);C.group.visible=false;
+ frame(t){const T=this.T,l=t-28,E=T.E,r=pulse(t-.1);T.red(r,[.4,1,1]);T.cold.intensity=2.8*sm(1.55,2.3,l);T.h.intensity=1.25;s1(T,.42);E.light(l>1.45?.0:l>1.3?.3:1);E.open(1);E.panel(8,l>1.45?0:1);E.cab.visible=l<=1.45;T.gl.intensity=0;G.uFill.value.set(.10+.12*r,.09,.10);C.group.visible=false;
   const d=l*RV+1.9,z0=3.6,z=z0+d,lb=sm(1.0,1.28,l)*(1-sm(1.72,2.0,l)),br=Math.sin(l*13);gait(L,{run:1,d,o:[.0+.05*Math.sin(l*3),0,z0],lean:3,neck:[0,26*lb,0],head:[4*lb,44*lb,8*lb]});L.fingers('L',.8);L.fingers('R',.8);L.face.draw({lx:.8*lb,open:1.4,pupil:.45,brow:.9,tilt:-.8,mouth:.38+.12*br,mw:.9,frown:.4,sweat:.9,shade:.2});
   const c=l/2.9,q=sm(.2,2.7,l);look([lerp(.95,-.80,q),lerp(.62,1.12,q),z+lerp(3.1,2.35,q)],[lerp(-.05,.10,q),lerp(.98,1.12,q),z-.4],lerp(4,-4,q),lerp(54,50,q));hand(t,1.6,2.2,81);cam.position.y+=.012*Math.sin(l*RV/1.12*Math.PI);F.expo.value=1.25;F.zoom.value=.018;P.dof.f=2.6;P.dof.k=.4;return{s:T.s,fx:T.fx,wet:[T.floor]}},wind:t=>V3(0,.3,-9)});
 /* 5b · um segundo de silêncio total... e o susto (T0) */
