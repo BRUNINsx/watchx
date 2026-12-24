@@ -39,7 +39,7 @@ Fluxo combinado: ele manda clipes e música, **você faz todas as perguntas, e s
 S(b(3), 317.92, .53, speed=(1.2,.8,1.6), grade='quente', cut='cutout')   # inicio, tempo na fonte, centro x (0-1)
 ```
 
-- `cut`: `hard flash zoomout zoomin lens spin whipL/R/U/D cutout luma mix burn blot streak flip vortex dolly pushL/R/U/D`. `vortex` e `dolly` continuam o giro/zoom de um take no outro; `push` traz o próximo take empurrando o atual; `cutout` aceita `from='Z'` (vem da câmera). O motor acelera o take que sai na
+- `cut`: `hard flash zoomout zoomin lens spin whipL/R/U/D cutout luma mix burn blot streak flip vortex dolly pushL/R/U/D`. `vortex` e `dolly` continuam o giro/zoom de um take no outro; `push` traz o próximo take empurrando o atual; `cutout` aceita `from='Z'` (vem da câmera). Cena escura: `clareia=True` ajuda o recorte; se o motor avisar que não achou a personagem, troque o `t` ou use `push`. O motor acelera o take que sai na
   mesma direção do que entra: isso é o que faz parecer uma câmera só.
 - `speed=(entrada, meio, saída)`: velocity. Rápido no corte, lento no meio; quadros intermediários por fluxo óptico.
 - `pulses` (soco de zoom), `shake` (px), `split` (RGB), `flash`, `strobe`, `cards` (photo dump), `behind` (texto atrás da pessoa),

@@ -32,7 +32,7 @@ shots = [
   S(h(16), 18.35, .44, speed=(1.6, 1.4, 3), grade='noite', drift=.30, cut='blot', float=.8, pulses=[2 * B, 3 * B], fx=[BR, ('flare', dict(cor=(50, 130, 255), amt=.7)), ('chroma', dict(base=0, amt=.02))]),
   # drop
   S(b(0), 40.2, .56, speed=(6, 2.4, 6), grade='anime', cut='flash', flash=.8, shake=20, split=18, pulses=[B], fx=[('impact', dict(dur=.10)), ('lightning', dict(cor=VERDE, n=5)), ('shockwave', dict()), VE]),
-  S(b(2), 112.5, .55, speed=(5, 4, 6), grade='anime', cut='dolly', fx=[('speedlines', dict(amt=.8)), ('chroma', dict())]),
+  S(b(2), 112.5, .55, speed=(5, 4, 6), grade='anime', cut='cutout', lead=.2, lock=True, clareia=True, **{'from': 'D'}, fx=[('speedlines', dict(amt=.8)), ('chroma', dict())]),
   S(b(3), 268.6, .66, speed=(6, 4, 7), grade='noite', cut='dolly', fx=[('zoomblur', dict(amt=.08)), ('flare', dict(cor=AZUL))]),
   S(b(4), 220.0, .60, speed=(5, 2, 5), grade='anime', cut='vortex', shake=8, pulses=[B], fx=[('speedlines', dict(amt=.6, tau=.35)), ('chroma', dict(amt=.02)), VE]),
   S(b(6), 236.4, .60, speed=(6, 4, 6), grade='noite', cut='pushL', fx=[('aura', dict(cor=AZUL)), ('rastro', dict())]),
@@ -43,19 +43,19 @@ shots = [
   # rajada 1
   S(b(12), 37.2, .60, speed=(5, 4, 5), grade='anime', cut='flash', flash=.6, split=10, fx=[('lightning', dict(cor=VERDE, n=4))]),
   S(b(12.5), 46.2, .63, speed=(4, 3, 4), grade='noite', cut='hard', fx=[('duotone', dict(dur=.1, pares=(NOITE,)))]),
-  S(b(13), 199.6, .55, speed=(4, 3, 4), grade='noite', cut='hard', fx=[('manga', dict())]),
+  S(b(13), 205.0, .60, speed=(4, 3, 4), grade='noite', cut='hard', fx=[('manga', dict())]),
   S(b(13.5), 261.0, .62, speed=(5, 5, 5), grade='noite', cut='hard', fx=[('glitch', dict(dur=.12))]),
-  S(b(14), 204.3, .62, speed=(6, 4, 6), grade='noite', cut='cutout', lead=.24, lock=True, shake=8, pulses=[B], fx=[('clones', dict(cores=CORES, dist=.36)), ('speedlines', dict(amt=.5))], **R_),
+  S(b(14), 199.2, .56, clareia=True, speed=(5, 3, 5), grade='noite', cut='cutout', lead=.24, lock=True, shake=8, pulses=[B], fx=[('clones', dict(cores=CORES, dist=.36)), ('speedlines', dict(amt=.5))], **R_),
   S(b(16), 78.4, .70, speed=(5, 4, 6), grade='noite', cut='vortex', fx=[('zoomblur', dict(amt=.12)), ('flare', dict(cor=FOGO))]),
   S(b(17), 190.6, .60, speed=(6, 4, 6), grade='noite', cut='vortex', fx=[('aura', dict(cor=(255, 190, 70), amt=.8))]),
   # respiro
   S(b(18), 143.0, .50, speed=(1.8, 1.4, 1.8), grade='branco', cut='streak', drift=.12, pulses=[B, 2 * B, 3 * B], fx=[('ink', dict(dur=.36)), CI],
-    cards=[still(16.2, .62), still(24.2, .50), still(159.8, .5), still(172.6, .55), still(206.6, .60)], card_times=[B * i for i in (1.5, 2, 2.5, 3, 3.33)], card_pos=(.80, .60)),
+    cards=[still(16.2, .62), still(24.2, .50), still(159.8, .5), still(172.6, .55), still(206.6, .60)], card_times=[B * i for i in (1.5, 2, 2.5, 3, 3.33)], card_pos=(.82, .77)),
   # segunda subida
-  S(b(22), 225.8, .64, speed=(6, 3, 6), grade='noite', cut='cutout', lead=.24, lock=True, shake=14, split=14, pulses=[B], fx=[('impact', dict(dur=.084)), ('lightning', dict(cor=VERDE, n=3)), ('shockwave', dict(em=(0, B)))], **{'from': 'D'}),
+  S(b(22), 225.8, .64, speed=(6, 3, 6), grade='noite', cut='vortex', shake=14, split=14, pulses=[B], fx=[('impact', dict(dur=.084)), ('lightning', dict(cor=VERDE, n=3)), ('shockwave', dict(em=(0, B)))]),
   S(b(24), 100.6, .62, speed=(7, 5, 8), grade='noite', cut='dolly', fx=[('rays', dict(amt=.5, thr=200, cx=.8, cy=.4))]),
   S(b(25), 118.4, .50, speed=(6, 4, 7), grade='anime', cut='dolly', fx=[('speedlines', dict(amt=.7)), ('chroma', dict(amt=.02))]),
-  S(b(26), 255.5, .62, speed=(8, 5, 8), grade='noite', cut='pushL', shake=10, pulses=[B], fx=[('aura', dict(cor=VERDE, amt=.7)), ('chroma', dict()), VE]),
+  S(b(26), 274.0, .75, zoom=1.35, cy=.45, speed=(5, 2, 5), grade='noite', cut='pushL', shake=10, pulses=[B], fx=[('aura', dict(cor=VERDE, amt=.7)), ('chroma', dict()), VE]),
   S(b(28), 30.6, .58, speed=(4, 3, 5), grade='anime', cut='cutout', lead=.24, lock=True, fx=[('clones', dict(cores=((120, 220, 40), (255, 90, 170)), dist=.30)), ('contorno', dict(cor=VERDE))], **Z),
   S(b(29), 251.0, .58, speed=(4, 3, 5), grade='noite', cut='vortex', fx=[('duotone', dict(dur=.14, pares=(LUZ, None))), ('chroma', dict())]),
   # rajada 2
@@ -64,7 +64,7 @@ shots = [
   S(b(31), 206.6, .62, grade='noite', cut='hard', speed=(4, 4, 4), fx=[('manga', dict())]),
   S(b(31.5), 272.4, .66, grade='noite', cut='hard', speed=(5, 5, 5), fx=[('glitch', dict(dur=.12, forca=1.2))]),
   S(b(32), 278.3, .50, speed=(6, 4, 6), grade='noite', cut='flash', shake=26, split=22, pulses=[B], fx=[('impact', dict(dur=.125, cy=.4)), ('rays', dict(amt=.6, thr=200, cy=.4)), ('shockwave', dict(em=(0, B), cy=.42, amt=1.3)), ('chroma', dict(amt=.02))]),
-  S(b(34), 283.0, .80, speed=(6, 3, 5), grade='noite', cut='dolly', shake=8, fx=[('speedlines', dict(amt=.7, cx=.6)), ('chroma', dict(amt=.02))]),
+  S(b(34), 283.0, .70, speed=(6, 3, 5), grade='noite', cut='dolly', shake=8, fx=[('speedlines', dict(amt=.7, cx=.6)), ('chroma', dict(amt=.02))]),
   # calma
   S(b(35), 127.0, .60, speed=(7, 3, 4), grade='branco', cut='burn', pulses=[B], vaga=(.20, .24, 92), fx=[('contorno', dict(cor=VERDE, tau=.2, base=0)), CI, ('leak', dict(amt=.3))]),
   S(b(38), 298.0, .62, speed=(2.5, 1.2, 1.8), grade='branco', cut='mix', lead=.12, drift=.10, vaga=(.145, .28, 78), fx=[('paralaxe', dict(amt=.04, borra=0)), CI]),
@@ -85,7 +85,7 @@ def abertura(im, t):
         linhas = [FRASE[:2], FRASE[2:6], FRASE[6:]]; ys = (.40, .50, .615)
         for li, y in zip(linhas, ys):
             gr = li[0][0] == 'hero.'; z = 128 if gr else tam; ims = [E.text_img(w, SER, z, (150, 255, 190) if gr else (238, 238, 238), glow=14 if gr else 3, stretch=1.25) for w, _ in li]
-            pad = 24 + (14 if gr else 3) * 3; lar = [m.shape[1] - 2 * pad for m, _ in ims]; x = W / 2 - (sum(lar) + 24 * (len(li) - 1)) / 2
+            pad = 24 + (14 if gr else 3) * 3; lar = [m.shape[1] - 2 * pad for m, _ in ims]; x = W / 2 - (sum((l + 24) * (1 - math.exp(-max(0, t - h(n)) / .06)) for l, (_, n) in zip(lar, li)) - 24) / 2      # a linha se recentra a cada palavra
             for (w, n), (m, col), l in zip(li, ims, lar):
                 a = t - h(n)
                 if a >= 0:
@@ -97,8 +97,8 @@ def abertura(im, t):
             c = dict(t=t - h(9), T=t, s=dict(pulses=[B]), m=None, E=E); o = E.FX['lightning'](o, c, n=3, cor=VERDE, amt=.55, tau=.22, base=0)
         c = dict(t=t, T=t, s=dict(pulses=[]), m=None, E=E); return E.FX['particulas'](o, c, n=45, cor=(120, 130, 120), sobe=.08, seed=5, tam=.7, amt=.5)
     D = [(0, 0), (.44, .20), (.62, .34), (.82, .52), (1., .70)]; k = min(3, int((t - h(12)) / (2 * B))); a = (t - h(12)) - k * 2 * B; e = math.exp(-a / .06)
-    w, z = (D[k + 1][i] * (1 - e) + D[k][i] * e for i in (0, 1)); mw, mh = int(W * w / 2), int(H * z / 2); o = np.zeros_like(im); fy = max(mh, int(H * .38)) if k < 2 else H // 2      # a janela mostra os olhos
-    o[H // 2 - mh:H // 2 + mh, W // 2 - mw:W // 2 + mw] = im[fy - mh:fy + mh, W // 2 - mw:W // 2 + mw]; return o
+    w, z = (D[k + 1][i] * (1 - e) + D[k][i] * e for i in (0, 1)); mw, mh = int(W * w / 2), int(H * z / 2); o = np.zeros_like(im); fy = max(mh, int(H * .38)) if k < 2 else H // 2; fx = int(W * (.41, .45, .5, .5)[k]); fx = max(mw, min(W - mw, fx))      # a janela mostra os olhos
+    o[H // 2 - mh:H // 2 + mh, W // 2 - mw:W // 2 + mw] = im[fy - mh:fy + mh, fx - mw:fx + mw]; return o
 
 def trilha(aud):
     """musica abafada na abertura, batida de coracao, subida e um buraco seco antes do drop"""

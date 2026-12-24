@@ -9,8 +9,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fx import FX, MATTE, ruido
 
 cv2.setNumThreads(1)
-OUT_FADE = .19          # s: aceleracao da camera antes do corte
-IN_TAU = .088           # s: assentamento da camera depois do corte
+OUT_FADE = .17          # s: aceleracao da camera antes do corte
+IN_TAU = .076           # s: assentamento da camera depois do corte
 P = None                # projeto atual (herdado pelos workers via fork)
 
 
@@ -68,7 +68,7 @@ def src_frame(s, tl, matte=False):
     f = np.clip((s['pre'] + src_time(s, tl)) * P['sfps'], 0, len(F) - 1.001)
     i = int(f); a = float(f - i)
     fl = s['flows'][i] if i < len(s['flows']) else None
-    if a < .04 or fl is None:
+    if a < .08 or a > .92 or fl is None:
         return F[int(round(f))]
     h, w = F[i].shape[:2]; fl = cv2.resize(fl, (w, h)) * 2.; gx, gy = grid(w, h)      # fluxo ida e volta (menos fantasma)
     A = cv2.remap(F[i], gx + fl[..., 2] * a, gy + fl[..., 3] * a, 1, borderMode=cv2.BORDER_REPLICATE)
@@ -98,7 +98,7 @@ def cam(s, tl):
     elif ci == 'lens': z *= 1 - .22 * amt * e; k += .55 * e
     elif ci == 'spin': rot += 24 * amt * e; z *= 1 + .3 * e
     elif ci == 'vortex': rot -= 85 * amt * e; z *= 1 - .42 * e                       # giro e zoom continuam do take que saiu
-    elif ci == 'dolly': z *= 1 - .52 * amt * e; k += .25 * e                          # a camera atravessa um take e chega no outro
+    elif ci == 'dolly': z *= 1 - .36 * amt * e; k += .25 * e                          # a camera atravessa um take e chega no outro
     elif ci[:4] == 'whip': v = DIRS[ci[4]]; dx -= v[0] * S * .95 * e; dy -= v[1] * S * .95 * e
     elif ci == 'streak': dx += S * .8 * e
     elif ci in ('flash', 'hard', 'mix', 'luma', 'blot'): z *= 1 + .16 * amt * e
@@ -107,7 +107,7 @@ def cam(s, tl):
     elif co == 'lens': z *= 1 + .35 * o; k += .5 * o
     elif co == 'spin': rot -= 20 * o; z *= 1 + .3 * o
     elif co == 'vortex': rot += 80 * o; z *= 1 + .8 * o
-    elif co == 'dolly': z *= 1 + 1.35 * o; k += .3 * o
+    elif co == 'dolly': z *= 1 + 1.15 * o; k += .3 * o
     elif co[:4] == 'whip': v = DIRS[co[4]]; dx += v[0] * S * .75 * o; dy += v[1] * S * .75 * o
     elif co == 'streak': dx -= S * .6 * o
     elif co in ('flash', 'luma', 'burn', 'blot'): z *= 1 + .14 * o
@@ -334,15 +334,15 @@ def frame(n):
             q = max(1, int(L * (f(min(1, x + .11)) - o) * .9)); tira = np.concatenate(par, ax)
             tira = cv2.blur(tira, (q, 1) if ax else (1, q)); im = np.ascontiguousarray(tira[:, k:k + L] if ax else tira[k:k + L])
         if b['cut'] == 'flip' and left < .13: im = flip(im, 84 * (1 - left / .13) ** 2)
-        if b['cut'] == 'burn' and left < .12: im = mul(im, 1 + 5 * (1 - left / .12) ** 2)
+        if b['cut'] == 'burn' and left < .12: im = mul(im, 1 + 1.6 * (1 - left / .12) ** 3)
     if s['cut'] == 'cutout' and i and tl < .2 and s.get('mattes') is not None:      # o fundo novo abre em circulo por tras da personagem
         x = tl / .2; a = S[i - 1]; velho = mul(cv2.GaussianBlur(shot_img(a, min(a['dur'] - 1e-3, a['dur'] - .02)), (0, 0), 8), .75); gx, gy = grid(W, H)
         r = np.hypot(gx - W * .5, gy - H * .5) / W; c = np.clip((r - x ** 1.3 * .85) / .06, 0, 1); m = bulge(warp(src_frame(s, tl, True), s, tl, border=cv2.BORDER_CONSTANT), cam(s, tl)[4]).astype(np.float32) / 255
         im = over(im, velho, c * (1 - m))
     if s['cut'] == 'blot' and tl < .2: im = blot(im, .5 * (1 - tl / .2) ** 1.2, t)
-    if s['cut'] == 'streak' and tl < .08: im = streak(im, (1 - tl / .08) ** 1.6, t)
+    if s['cut'] == 'streak' and tl < .08: im = streak(im, .6 * (1 - tl / .08) ** 1.3, t)
     if s['cut'] == 'flip' and tl < .3: im = flip(im, -84 * math.exp(-tl / .055))
-    if s['cut'] == 'burn' and tl < .2: im = mul(im, 1 + 5 * math.exp(-tl / .035))
+    if s['cut'] == 'burn' and tl < .2: im = mul(im, 1 + 1.6 * math.exp(-tl / .03))
     if s['cut'] == 'flash' or s.get('flash'):
         a = max(0, 1 - tl / .2) ** 1.6 * s.get('flash', .95); im = cv2.addWeighted(im, 1 - a, np.full_like(im, 246), a, 0) if a > .01 else im
     if s.get('strobe') and tl < s['strobe']:            # pisca inversao/cor a cada 2 quadros de 30
@@ -409,15 +409,19 @@ def prepare(proj):
         s['precisa'] = bool(s.get('behind')) or any(f in MATTE for f, _ in s['fx'])
         if s['cut'] == 'cutout' or s['precisa']:
             n = len(s['frames']) if s['precisa'] else int((s['pre'] + src_time(s, min(.22, s['dur']))) * P['sfps']) + 3      # cutout so precisa do trecho antes do corte
-            s['mk'] = f"{P['cache']}/matte_{s['t']:.2f}_{s['xm']:.0f}_{n}_{P['sfps']}.npy"; s['mn'] = n
+            s['mk'] = f"{P['cache']}/matte_{s['t']:.2f}_{s['xm']:.0f}_{n}_{P['sfps']}{'_c' if s.get('clareia') else ''}.npy"; s['mn'] = n
     falta = [s for s in S if s.get('mk') and not os.path.exists(s['mk'])]
     if falta:                                            # recorte: ~1 s por quadro, dividido entre 4 processos
-        jobs = [(P['model'], s['frames'][i:min(i + 6, s['mn'])]) for s in falta for i in range(0, s['mn'], 6)]
+        claro = lambda s, f: ((f / 255.) ** .45 * 255).astype(np.uint8) if s.get('clareia') else f      # cena escura: a rede acha a personagem na copia clareada
+        jobs = [(P['model'], claro(s, s['frames'][i:min(i + 6, s['mn'])])) for s in falta for i in range(0, s['mn'], 6)]
         with Pool(4) as po: res = po.map(_matte, jobs, chunksize=1)
         for s in falta: k = -(-s['mn'] // 6); np.save(s['mk'], np.stack(sum(res[:k], []))); res = res[k:]
     for s in S:
         if s.get('mk'):
-            m = np.load(s['mk']); wh = s['frames'].shape[2:0:-1]
+            m = np.load(s['mk']); q = m.reshape(len(m), -1).mean(1); bons = np.flatnonzero(q >= .7 * np.median(q))
+            if np.median(q) < 13: print(f"AVISO: o recorte quase nao achou personagem no take {s['t']}: use clareia=True, outro t ou outro corte")
+            m = m[[bons[np.abs(bons - i).argmin()] for i in range(len(m))]]      # quadro com recorte falho usa o vizinho bom
+            wh = s['frames'].shape[2:0:-1]
             s['mattes'] = m if m.shape[2:0:-1] == wh else np.stack([cv2.resize(x, wh, interpolation=cv2.INTER_CUBIC) for x in m])
     return P
 

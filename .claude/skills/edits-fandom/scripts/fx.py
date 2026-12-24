@@ -75,7 +75,7 @@ def clones(im, c, cores=((255, 120, 30), (30, 140, 255)), dist=.34, tau=.16):
     E = c['E']; H, W = im.shape[:2]; o = im; g = cv2.cvtColor(im, 6).astype(np.float32) / 255; ab = 1 - env(c['t'], 0, tau); fim = np.clip((c['s']['dur'] - c['t']) / .12, 0, 1)
     for i, cor in enumerate(cores):
         for j in (2, 1):
-            d = (-1, 1)[i % 2] * dist * W * ab * j / 2; M = np.float32([[1, 0, d], [0, 1, 0]]); mm = cv2.warpAffine(c['m'], M, (W, H)); gg = cv2.warpAffine(g, M, (W, H))
+            d = (-1, 1)[i % 2] * dist * W * ab * j / 2; M = np.float32([[1, 0, d], [0, 1, 0]]); mm = cv2.warpAffine(c['m'], M, (W, H), borderMode=1); gg = cv2.warpAffine(g, M, (W, H), borderMode=1)      # repete a borda: o corpo cortado pelo quadro nao vira bloco reto
             o = E.over(o, (gg[..., None] ** .8 * 1.5 * np.array(cor, np.float32)).clip(0, 255), mm * (.42 if j == 2 else .7) * float(fim))
     return E.over(o, im, c['m'])
 
