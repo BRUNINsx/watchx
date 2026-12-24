@@ -363,6 +363,7 @@ def prepare(proj):
         s['frames'] = decode(s['src'], s['t'] - s['pre'], s['pre'] + src_time(s, s['dur']) + .1, (s['x0'], cw), P['sfps'])
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(4) as ex: list(ex.map(load, S))
+    for s in S: s['xm'] = s['x0']                        # chave do recorte: a previa sem ampliar serve para o final
     if P.get('amplia'):                                  # clipe pequeno: amplia com rede propria para anime (cache no disco)
         import upscale; key = lambda s: f"{P['cache']}/up_{s['t'] - s['pre']:.3f}_{s['x0']}_{len(s['frames'])}_{P['sfps']}.npy"; jobs = []; dono = []
         for s in S:
@@ -390,7 +391,7 @@ def prepare(proj):
         s['precisa'] = bool(s.get('behind')) or any(f in MATTE for f, _ in s['fx'])
         if s['cut'] == 'cutout' or s['precisa']:
             n = len(s['frames']) if s['precisa'] else int(s['pre'] * P['sfps']) + 3      # cutout so precisa do trecho antes do corte
-            s['mk'] = f"{P['cache']}/matte_{s['t']:.2f}_{s['x0']:.0f}_{n}_{P['sfps']}.npy"; s['mn'] = n
+            s['mk'] = f"{P['cache']}/matte_{s['t']:.2f}_{s['xm']:.0f}_{n}_{P['sfps']}.npy"; s['mn'] = n
     falta = [s for s in S if s.get('mk') and not os.path.exists(s['mk'])]
     if falta:                                            # recorte: ~1 s por quadro, dividido entre 4 processos
         jobs = [(P['model'], s['frames'][i:min(i + 6, s['mn'])]) for s in falta for i in range(0, s['mn'], 6)]
@@ -398,7 +399,8 @@ def prepare(proj):
         for s in falta: k = -(-s['mn'] // 6); np.save(s['mk'], np.stack(sum(res[:k], []))); res = res[k:]
     for s in S:
         if s.get('mk'):
-            s['mattes'] = np.load(s['mk'])
+            m = np.load(s['mk']); wh = s['frames'].shape[2:0:-1]
+            s['mattes'] = m if m.shape[2:0:-1] == wh else np.stack([cv2.resize(x, wh, interpolation=cv2.INTER_CUBIC) for x in m])
     return P
 
 

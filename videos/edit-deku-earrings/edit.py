@@ -1,5 +1,4 @@
-"""RASCUNHO, nao aprovado: serviu para validar os efeitos novos; estilo e trecho ainda dependem do usuario.
-Edit do Deku com "Earrings" (estilo Overdrive Flow). Uso:
+"""Edit do Deku com "Earrings": estilo Confession Burst, emocional, efeito equilibrado, sem legenda. Uso:
   python edit.py <clip.mp4> <musica.mp3> <workdir> render saida.mp4 [--rapido]
   python edit.py <clip.mp4> <musica.mp3> <workdir> sheet a b passo saida.jpg [--rapido]
 --rapido pula a ampliacao do clipe. Clipe e musica nao vao para o git."""
@@ -23,44 +22,44 @@ E.GRADES['triste'] = (1.12, .05, .62, (14, 6, 0), (6, 0, -8), .12, .40)
 E.GRADES['branco'] = (1.12, .02, 1.12, (6, 0, 4), (-12, -4, 0), .02, .10)
 PO = ('particulas', dict(n=60, cor=(200, 200, 190), sobe=.10, seed=5, tam=.8, amt=.6)); BR = ('particulas', dict(n=90, cor=FOGO, seed=2))
 VE = ('particulas', dict(n=80, cor=VERDE, sobe=.6, seed=4, tam=.9)); CI = ('particulas', dict(n=70, cor=(60, 50, 45), sobe=-.3, seed=8))
-def nome(x, y, size=104, **k): return [dict(txt='brunx', font=SER, size=size, x=x, y=y, stretch=3.1, t=.05, glow=5, **k)]
+CORES = ((255, 130, 40), (40, 190, 255)); LUZ = ((255, 120, 60), (255, 235, 200)); OURO = ((30, 40, 120), (130, 225, 255))
 shots = [
-  # intro, trecho vazio da musica: perda, chama, decisao
-  S(0, 151.0, .66, speed=(1.2, 1, 1.5), grade='triste', drift=.10, amt=0, float=.6, fx=[('paralaxe', dict(amt=.10)), PO]),
-  S(b(-12), 158.5, .52, speed=(1.8, 1.5, 2.2), grade='noite', drift=.12, cut='blot', float=.6, fx=[BR, ('flare', dict(cor=(60, 120, 255), amt=.7))]),
-  S(b(-8), 175.8, .64, speed=(2, 2.4, 2), grade='triste', drift=.12, cut='mix', lead=.3, amt=0, float=.6, fx=[('subjectlock', dict(amt=.35, base=.8)), PO]),
-  S(b(-4), 18.35, .44, speed=(1.2, 1, 2), grade='noite', drift=.22, cut='blot', float=.6, pulses=[2 * B, 3 * B], fx=[BR, ('chroma', dict(base=0)), ('flare', dict(cor=(50, 130, 255)))]),
-  # drop
-  S(b(0), 37.0, .60, speed=(6, 2.4, 5), grade='anime', cut='flash', flash=.8, shake=20, split=16, pulses=[B], fx=[('impact', dict(dur=.10)), ('lightning', dict(cor=VERDE, n=5)), ('shockwave', dict()), VE]),
-  S(b(2), 219.9, .60, speed=(5, 2.2, 5), grade='anime', cut='lens', fx=[('subjectlock', dict(radial=True, base=.5)), ('speedlines', dict(amt=.7, tau=.3)), ('chroma', dict()), ('flare', dict(cor=AZUL))]),
-  S(b(4), 63.9, .56, speed=(6, 3, 6), grade='noite', cut='whipL', shake=12, pulses=[B], fx=[('rays', dict(amt=.8, thr=190, cx=.38, cy=.62)), ('shockwave', dict(em=(0, B), cx=.4, cy=.62)), ('flare', dict(cor=VERDE)), ('smear', dict())]),
-  S(b(6), 46.0, .63, speed=(4, 1.5, 4), grade='noite', cut='flash', flash=.5, split=10, fx=[('aura', dict(cor=ROXO)), ('duotone', dict(dur=.2, pares=(((60, 0, 30), (255, 150, 230)), None))), ('chroma', dict())]),
-  S(b(7), 112.6, .56, speed=(4, 5, 5), grade='anime', cut='zoomout', fx=[('subjectlock', dict(radial=True, base=.7)), ('speedlines', dict(amt=.9))]),
-  S(b(8), 108.3, .60, speed=(4, 1.6, 4), grade='noite', cut='cutout', lead=.24, pulses=[B], behind=nome(.20, .40), fx=[('contorno', dict(cor=VERDE)), VE, ('flare', dict(cor=AZUL, amt=.8))], **{'from': 'R'}),
-  S(b(10), 189.0, .60, speed=(6, 3, 6), grade='noite', cut='streak', fx=[('aura', dict(cor=(255, 190, 70), amt=.8)), ('lightning', dict(cor=(255, 230, 120), n=3)), ('zoomblur', dict(amt=.12))]),
-  S(b(12), 204.2, .62, speed=(6, 4, 6), grade='noite', cut='flip', shake=8, pulses=[B], fx=[('clones', dict(cores=((120, 220, 40), (255, 90, 170)), dist=.36)), ('speedlines', dict(amt=.5))]),
-  S(b(14), 212.6, .54, speed=(5, 3, 5), grade='anime', cut='spin', fx=[('rastro', dict()), ('chroma', dict())]),
-  S(b(15), 84.0, .64, speed=(6, 3, 6), grade='noite', cut='hard', fx=[('impact', dict(dur=.085, cor=(210, 255, 200))), ('flare', dict(cor=VERDE)), VE]),
-  # respiro: desenho no papel que ganha cor, fotos empilhando
-  S(b(16), 143.0, .50, speed=(1.6, 1.4, 1.6), grade='branco', cut='streak', drift=.09, pulses=[2 * B], fx=[('ink', dict(dur=.75)), CI],
-    cards=[still(16.0, .62), still(159.6, .5), still(47.5, .48), still(172.6, .55), still(206.5, .58)], card_times=[B * i for i in (1.5, 2, 2.5, 3, 3.33)], card_pos=(.80, .62)),
-  # segunda subida
-  S(b(20), 226.0, .60, speed=(6, 3, 6), grade='noite', cut='blot', shake=12, pulses=[B], fx=[('lightning', dict(cor=VERDE, n=5)), ('rays', dict(amt=.7, thr=200, cx=.35, cy=.7)), ('shockwave', dict(em=(B,)))]),
-  S(b(22), 100.5, .62, speed=(7, 4, 7), grade='noite', cut='whipR', fx=[('rays', dict(amt=.9, thr=180, cx=.8, cy=.4)), ('flare', dict(cor=AZUL))]),
-  S(b(23), 118.0, .50, speed=(6, 4, 6), grade='anime', cut='lens', split=10, fx=[('impact', dict(dur=.085)), ('chroma', dict(amt=.02))]),
-  S(b(24), 255.5, .62, speed=(8, 5, 8), grade='noite', cut='luma', pulses=[B], fx=[('aura', dict(cor=VERDE, amt=.7)), ('flare', dict(cor=VERDE)), ('smear', dict(dirc='L')), VE]),
-  # rajada de quarto de batida
-  S(b(26), 41.2, .56, speed=(5, 4, 5), grade='anime', cut='flash', flash=.5, fx=[('chroma', dict(amt=.03))]),
-  S(b(26.5), 251.0, .58, speed=(4, 3, 4), grade='noite', cut='hard', fx=[('duotone', dict(dur=.2, pares=(((20, 30, 0), (170, 255, 120)), ((50, 0, 30), (255, 170, 230)))))]),
-  S(b(27), 77.6, .72, speed=(4, 3, 4), grade='noite', cut='hard', fx=[('manga', dict())]),
-  S(b(27.5), 243.2, .54, speed=(5, 5, 5), grade='anime', cut='hard', fx=[('glitch', dict(dur=.2)), ('smear', dict(dur=.1))]),
-  # choque final
-  S(b(28), 278.3, .50, speed=(6, 5, 6), grade='noite', cut='flash', shake=26, split=22, pulses=[B], fx=[('impact', dict(dur=.13, cx=.5, cy=.4)), ('rays', dict(amt=.9, thr=190, cy=.4)), ('shockwave', dict(em=(0, B), cy=.42, amt=1.4)), ('chroma', dict(amt=.02))]),
-  S(b(30), 127.0, .60, speed=(7, 4, 5), grade='branco', cut='burn', pulses=[B], fx=[('contorno', dict(cor=VERDE, tau=.2, base=.1)), CI, ('manga', dict(de=B, ate=B + .13))]),
-  S(b(32), 298.0, .64, speed=(3, 1.3, 2), grade='branco', cut='mix', lead=.10, drift=.10, behind=nome(.17, .30, 92, cor=(28, 26, 30)), fx=[('paralaxe', dict(amt=.04, borra=0)), CI, ('leak', dict(amt=.35))]),
-  S(b(36), 289.6, .56, speed=(2.4, 1.2, 1), grade='branco', cut='blot', shrink=4.6 * B, drift=.08, fx=[CI, ('leak', dict(amt=.4))]),
+  # confissao: trecho vazio da musica, rosto e silencio
+  S(0, 150.55, .66, speed=(1.2, 1, 1.4), grade='triste', drift=.12, amt=0, float=.6, fx=[('paralaxe', dict(amt=.10)), PO]),
+  S(b(-12), 22.15, .52, speed=(1.4, 1.1, 1.6), grade='triste', drift=.10, cut='mix', lead=.35, lock=True, amt=0, float=.6, fx=[PO]),
+  S(b(-8), 158.4, .52, speed=(1.8, 1.8, 2.2), grade='noite', drift=.12, cut='mix', lead=.35, lock=True, amt=0, float=.6, fx=[BR, ('flare', dict(cor=(60, 120, 255), amt=.6))]),
+  S(b(-4), 176.6, .60, speed=(1.5, 2.6, 2.6), grade='triste', drift=.14, cut='mix', lead=.3, lock=True, amt=0, float=.6, fx=[PO, ('smear', dict(dur=.10))],
+    cards=[still(16.2, .62), still(24.2, .50), still(159.8, .5), still(172.6, .55), still(145.0, .50)], card_times=[B * i for i in (1.5, 2, 2.5, 3, 3.33)], card_pos=(.23, .46)),
+  # explosao
+  S(b(0), 47.5, .52, speed=(4, 1.8, 4), grade='anime', cut='flash', shake=12, split=14, pulses=[B], fx=[('clones', dict(cores=CORES, dist=.34)), VE]),
+  S(b(2), 18.35, .44, speed=(2.5, 1.2, 3), grade='noite', cut='zoomout', drift=.12, fx=[('flare', dict(cor=(50, 130, 255), amt=.7)), BR]),
+  S(b(4), 204.2, .62, speed=(6, 3.5, 6), grade='noite', cut='blot', pulses=[B], fx=[('subjectlock', dict(ang=30, base=.4)), ('chroma', dict())]),
+  S(b(6), 46.0, .63, speed=(3, 1.5, 3), grade='noite', cut='flash', flash=.5, fx=[('duotone', dict(dur=.2, pares=(((60, 0, 30), (255, 150, 230)), None)))]),
+  S(b(7), 77.4, .74, speed=(4, 3, 5), grade='noite', cut='zoomin', fx=[('smear', dict(dur=.10)), ('chroma', dict())]),
+  S(b(8), 108.4, .60, speed=(3, 1.4, 3), grade='noite', cut='flash', flash=.8, pulses=[B], vaga=(.17, .40, 100), fx=[('contorno', dict(cor=VERDE))]),
+  S(b(10), 274.2, .72, speed=(4, 2.4, 4), grade='anime', cut='cutout', lock=True, split=8, fx=[('duotone', dict(dur=.2, t0=B, pares=(OURO, None))), CI], **{'from': 'R'}),
+  # respiro: a memoria limpa, desenho que ganha cor
+  S(b(12), 143.0, .50, speed=(1.6, 1.3, 1.6), grade='branco', cut='streak', drift=.10, pulses=[2 * B], fx=[('ink', dict(dur=.8)), CI]),
+  S(b(16), 219.95, .60, speed=(5, 2, 5), grade='anime', cut='flash', shake=10, fx=[('zoomblur', dict(amt=.12)), ('speedlines', dict(amt=.6, tau=.35)), ('chroma', dict())]),
+  S(b(18), 41.0, .56, speed=(4, 3, 4), grade='anime', cut='lens', fx=[('lightning', dict(cor=VERDE, n=4))]),
+  S(b(19), 251.0, .58, speed=(3, 2, 3), grade='noite', cut='flash', flash=.5, fx=[('duotone', dict(dur=.2, pares=(LUZ, None)))]),
+  S(b(20), 63.95, .56, speed=(6, 3, 6), grade='noite', cut='whipL', shake=10, pulses=[B], fx=[('shockwave', dict(em=(B,), cx=.4, cy=.62)), ('flare', dict(cor=VERDE, amt=.7)), ('smear', dict())]),
+  # lembrancas piscando
+  S(b(22), 151.9, .66, grade='triste', cut='flash', flash=.6, speed=(2, 2, 2)),
+  S(b(22.5), 51.6, .60, grade='noite', cut='hard', speed=(3, 3, 3), fx=[('duotone', dict(dur=.2, pares=(OURO,)))]),
+  S(b(23), 160.2, .52, grade='noite', cut='hard', speed=(3, 3, 3)),
+  S(b(23.5), 206.6, .62, grade='noite', cut='hard', speed=(4, 4, 4), fx=[('manga', dict())]),
+  S(b(24), 278.3, .50, speed=(6, 4, 6), grade='noite', cut='flash', shake=22, split=20, pulses=[B], fx=[('impact', dict(dur=.125, cy=.4)), ('shockwave', dict(em=(0, B), cy=.42, amt=1.2)), ('chroma', dict(amt=.02))]),
+  # calma
+  S(b(26), 127.0, .60, speed=(6, 3, 4), grade='branco', cut='burn', pulses=[B], vaga=(.20, .24, 92), fx=[CI, ('leak', dict(amt=.3))]),
+  S(b(28), 298.0, .62, speed=(2.5, 1.2, 1.8), grade='branco', cut='mix', lead=.12, drift=.10, vaga=(.155, .28, 88), fx=[('paralaxe', dict(amt=.04, borra=0)), CI]),
+  S(b(32), 289.6, .56, speed=(2, 1.1, 1), grade='branco', cut='mix', lead=.3, lock=True, shrink=4.4 * B, drift=.08, fx=[CI, ('leak', dict(amt=.35))]),
 ]
-END = b(42)
+END = b(38)
+# marca: 2 takes sorteados entre os que tem espaco vazio ao lado dele
+import random
+for s in random.Random(23).sample([s for s in shots if 'vaga' in s], 2):
+    x, y, z = s['vaga']; s['behind'] = [dict(txt='brunx', font=SER, size=z, x=x, y=y, stretch=3.1, t=.05, glow=5, atras=s['grade'] != 'branco' or s['t'] != 127.0, cor=(28, 26, 30) if s['grade'] == 'branco' else (255, 255, 255))]
 def grao(im, t): return E.FX['grao'](im, dict(T=t), amt=.018)
 if __name__ == '__main__':
     aud = WK + '/deku.wav'
