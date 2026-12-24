@@ -49,13 +49,13 @@ shots.push({n:'passagem',t0:3.8,t1:7.4,init(){this.T=Tunnel({nl:6,sh:3});this.h=
 shots.push({n:'corrida',t0:7.4,t1:10.0,init(){this.T=Tunnel({nl:4,sh:0,amb:.42});this.low=spot(this.T.s,0xffe2b8,9,[-1.5,.4,0],[1.7,1.2,0],.95,.35,2048,.5);this.low.shadow.radius=1.6},
  enter(){this.T.s.add(L.group,C.group);bag(true);ghost(true);C.group.visible=true;L.group.traverse(o=>{if(o.isMesh)o.receiveShadow=false});G.uRimCol.value.set(0xa8d8e0);G.uRimDir.value.set(-.2,.8,-.6);G.uRimPow.value=.8},
  frame(t){const l=t-this.t0,T=this.T,v=4.7,d=-2.2+v*l;const br=Math.sin(l*2*Math.PI*2.6);const lb=sm(.75,1.05,l)*(1-sm(1.45,1.72,l));
-  gait(L,{d:d,run:1,o:[.62,0,0],yaw:0,br,neck:[0,-22*lb,0],head:[-4*lb,-50*lb,-4*lb]});L.add('chest',0,-12*lb,0);L.upd();L.fingers('L',[.2,.14,.16,.18,.22],.4);L.fingers('R',.45);
+  gait(L,{d:d,run:1,o:[.62,0,0],yaw:0,br,neck:[5*lb,-24*lb,6*lb],head:[11*lb,-42*lb,10*lb]});L.add('chest',0,-12*lb,0);L.upd();L.fingers('L',[.5,.62,.66,.70,.72],.1);L.fingers('R',[.5,.62,.66,.70,.72],.1);
   L.face.draw({lx:-.7*lb,open:1.32,pupil:.55,brow:.7,tilt:-.9,mouth:.42+.22*br,mw:.85,frown:.7,sweat:(l*.8)%1*.9+.1,shade:.45});
   // criatura invisível (só sombra) correndo atrás, entre a luz e a parede
   const ds=d-lerp(1.05,.62,ss(0,2.4,l));const ph=l*2*Math.PI*1.45;C.reset();C.group.position.set(.62,-.10+.04*Math.cos(ph*2),ds);C.group.rotation.set(0,0,0);C.rot('hips',10,-10*Math.cos(ph),0).rot('spine',16,6*Math.cos(ph),0).rot('chest',18,8*Math.cos(ph),4*Math.sin(ph)).rot('neck',6).rot('neck2',-6).rot('head',-32+4*Math.sin(ph*2),0,8*Math.sin(ph));C.jaw(.9);C.upd();
   armFK(C,'L',88+20*Math.sin(ph),6,18+14*Math.cos(ph),8);armFK(C,'R',74-24*Math.sin(ph),6,22-14*Math.cos(ph),8);for(const S of['L','R']){C.bones[S+'hand'].rotation.set(0,0,0);C.fingers(S,.30+.16*Math.sin(ph+(S==='L'?0:2)),1)}
-  T.lm.forEach((a,i)=>a.on=i%5===2?flick(t*1.2,i)*.8:.9);T.setL(d+1.2,4.6);this.low.position.set(-1.62,.95,d-.75);this.low.target.position.set(1.7,1.35,d-.25);this.low.target.updateMatrixWorld();for(const n of['head','handL','handR'])L.parts[n].material.color.setRGB(.60,.60,.64);L.parts.shoeL.material.color.setScalar(.62);L.parts.shoeR.material.color.setScalar(.62);this.low.intensity=8.5*(.93+.07*vnoise(t*9,2));
-  look([-1.60,1.16+.05*Math.sin(l*2),d+lerp(.85,.45,sm(0,2.4,l))],[1.55,1.24,d-.20],-3+1.5*Math.sin(l*2.2),56);hand(t,1.5,2.6,9);
+  T.lm.forEach((a,i)=>a.on=i%5===2?flick(t*1.2,i)*.8:.9);T.setL(d+1.2,4.6);this.low.position.set(-1.62,.95,d-.75);this.low.target.position.set(1.7,1.35,d-.25);this.low.target.updateMatrixWorld();for(const n of['head','handL','handR'])L.parts[n].material.color.setRGB(.60,.60,.64);L.parts.shoeL.material.color.setScalar(.62);L.parts.shoeR.material.color.setScalar(.62);L.parts.hoodie.material.color.setRGB(.62,.62,.80);this.low.intensity=8.5*(.93+.07*vnoise(t*9,2));
+  look([-1.62,1.02+.04*Math.sin(l*2),d+lerp(1.05,.45,sm(0,2.4,l))],[1.55,1.10,d-.20],-3+1.5*Math.sin(l*2.2),57);hand(t,1.5,2.6,9);
   F.expo.value=1.2;F.tint.value.setRGB(1.0,1.0,.95);F.chroma.value=2.2;return{s:T.s,fx:T.fx,wet:[T.floor]}}});
 /* ============ 4a · a mão agarra a alça ============ */
 shots.push({n:'alca',t0:10.0,t1:11.35,init(){this.T=Tunnel({nl:4,sh:2,amb:.8});this.k=spot(this.T.s,0xffe0b8,3.2,[.9,1.5,3],[0,1.3,0],.8,.6,1024,.6)},
@@ -183,7 +183,7 @@ shots.push({n:'ponto',t0:2.35,t1:3.8,init(){this.T=stop_()},enter(){this.T.s.add
   const c=sm(0,1.45,l);look([lerp(.55,.30,c),lerp(1.12,1.18,c),lerp(2.35,1.95,c)],[lerp(.10,.04,c),lerp(1.10,1.14,c),-.1],lerp(2,-1.5,c),lerp(44,40,c));hand(t,1.0,1.3,81);shake(l,0,1.6,7);F.expo.value=1.2;F.tint.value.setRGB(.98,1,1.03);return{s:T.s,fx:T.fx,wet:[T.floor]}}});
 shots.sort((a,b)=>a.t0-b.t0);
 /* CLI */
-let cur=null,lastF=-1;function enter(s){if(!s.ok){s.init();s.ok=1}fx0();ghost(false);L.group.traverse(o=>{if(o.isMesh)o.receiveShadow=true});for(const n of['head','handL','handR','shoeL','shoeR'])L.parts[n].material.color.setRGB(1,1,1);L.parts.hoodie.material.color.setRGB(1,1,1);L.hair.m.material.color.set(0x15151c);C.group.visible=true;L.group.visible=true;hideHead(L,false);L.su.uGap.value=0;L.su.uPull.value.set(0,0,0);s.enter&&s.enter();if(cur!==s){L.hairReset();C.hairReset()}cur=s}
+let cur=null,lastF=-1;function enter(s){if(!s.ok){s.init();s.ok=1}fx0();ghost(false);L.group.traverse(o=>{if(o.isMesh)o.receiveShadow=true});for(const n of['head','handL','handR','shoeL','shoeR','hoodie'])L.parts[n].material.color.setRGB(1,1,1);L.parts.hoodie.material.color.setRGB(1,1,1);L.hair.m.material.color.set(0x15151c);C.group.visible=true;L.group.visible=true;hideHead(L,false);L.su.uGap.value=0;L.su.uPull.value.set(0,0,0);s.enter&&s.enter();if(cur!==s){L.hairReset();C.hairReset()}cur=s}
 const shotAt=t=>shots.find(s=>t>=s.t0-1e-6&&t<s.t1-1e-6);
 function stepFrame(f,draw){const t=f/FPS,s=shotAt(t);if(!s){if(draw){fx0();F.black.value=1;P.fin.uniforms.time.value=t;P.pass(P.fin,null)}lastF=f;return}
  if(s!==cur)enter(s);fx0();G.uTime.value=t;const r=s.frame(t);const wd=s.wind?s.wind(t):null;L.group.visible!==false&&L.group.parent===r.s&&L.hairStep(1/FPS,wd);C.group.parent===r.s&&C.hairStep(1/FPS,s.cwind?s.cwind(t):null);lastF=f;

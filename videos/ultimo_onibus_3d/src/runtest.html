@@ -1,0 +1,12 @@
+<style>body{margin:0;background:#000}</style><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';import {Pipe,toon,mesh,V3} from './engine.js';import {makeLucas} from './lucas.js';import {gait} from './world.js';
+const W=+(new URLSearchParams(location.search).get('w')||360);const P=new Pipe(W,W*1.25);P.bg=0x5a6670;const s=new THREE.Scene();
+const l=new THREE.DirectionalLight(0xffffff,2.6);l.position.set(-3,4,2);l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-1.4,right:1.4,top:2,bottom:-.5});l.shadow.normalBias=.01;s.add(l,l.target,new THREE.HemisphereLight(0xbfd0e0,0x445060,1.6));
+const fl=mesh(new THREE.PlaneGeometry(60,60),toon({color:0x66727c}),null,[-Math.PI/2,0,0]);s.add(fl);for(let i=-20;i<60;i++)s.add(mesh(new THREE.BoxGeometry(8,.004,.03),toon({color:0x39434b}),[0,0,i*.5]));
+const L=await makeLucas();s.add(L.group);const c=new THREE.PerspectiveCamera(30,.8,.02,50);let last=null;window.L=L;window.V3=V3;
+window.draw=(t,az=-90,v=4.6,d=3.9)=>{const z=v*t;gait(L,{d:z,run:1});L.fingers('L',[.5,.62,.66,.70,.72],.1);L.fingers('R',[.5,.62,.66,.70,.72],.1);L.face.draw({open:1.3,pupil:.6,brow:.7,tilt:-.9,mouth:.5,frown:.7,mw:.85});if(last!==null&&t>last)L.hairStep(1/60);else L.hairReset();last=t;L.hair.apply();
+ l.position.set(-3,4,2+z);l.target.position.set(0,0,z);l.target.updateMatrixWorld();const a=az*Math.PI/180;c.position.set(Math.sin(a)*d,1.0,z+Math.cos(a)*d);c.lookAt(0,.84,z);P.F.vig.value=0;P.F.grain.value=0;P.render(s,c,null,0);return P.r.domElement.toDataURL('image/jpeg',.9)};
+window.num=(N=120,v=4.6)=>{const o=[];for(let i=0;i<=N;i++){const z=i/N*2.24;gait(L,{d:z,run:1});const g=n=>{const w=L.wp(n);return[+w.x.toFixed(4),+w.y.toFixed(4),+(w.z-z).toFixed(4)]};const hp=L.wp('thighL'),an=L.wp('footL');o.push({c:i/N,hip:g('hips'),kn:g('shinL'),an:g('footL'),toe:g('toeL'),ext:hp.distanceTo(an)/(L.lenL[0]+L.lenL[1]),hd:g('Lhand'),rh:g('Rhand'),head:g('head')})}return o};
+window.ready=1;
+</script>

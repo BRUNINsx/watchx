@@ -32,7 +32,32 @@ export function burst(P,n,o){const g=new THREE.IcosahedronGeometry(1,o.d??0);con
 export const bloodMat=(id=61)=>toon({color:0x7c060d,id,soft:.12,spec:1.6,rim:.9});
 /* ============ passada com pés plantados ============ */
 const D2=Math.PI/180,_e=new THREE.Euler();
-export function gait(R,o){const run=o.run||0,step=o.step??lerp(.60,1.12,run),sf=lerp(.62,.36,run),yaw=o.yaw||0,p=o.d/(2*step),Q=(x,y=0,z=0)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x*D2,y*D2,z*D2,'YXZ'));const yq=new THREE.Quaternion().setFromAxisAngle(V3(0,1,0),yaw);
+/* ============ corrida: curvas de quadril/joelho de corrida real, pé travado no apoio ============ */
+const cyc=(k,H=5)=>{const N=240,s=[];const g=x=>{x-=Math.floor(x);let a=k[k.length-1],b=[k[0][0]+1,k[0][1]];if(x<k[0][0]){b=k[0];a=[a[0]-1,a[1]]}else for(let i=0;i<k.length-1;i++)if(x>=k[i][0]&&x<k[i+1][0]){a=k[i];b=k[i+1];break}const u=(x-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*u*u*(3-2*u)*.35+(b[1]-a[1])*u*.65};
+ for(let i=0;i<N;i++)s.push(g(i/N));const A=[];for(let h=0;h<=H;h++){let c=0,d=0;for(let i=0;i<N;i++){c+=s[i]*Math.cos(2*Math.PI*h*i/N);d+=s[i]*Math.sin(2*Math.PI*h*i/N)}A.push([c*(h?2:1)/N,d*2/N])}return x=>{let v=A[0][0];for(let h=1;h<=H;h++)v+=A[h][0]*Math.cos(2*Math.PI*h*x)+A[h][1]*Math.sin(2*Math.PI*h*x);return v}};
+let TH=null,KN=null;const SWING=[[.34,-25,30],[.41,-13,72],[.48,9,106],[.55,32,121],[.62,52,112],[.69,64,92],[.76,66,68],[.83,57,50],[.90,43,34],[.96,30,25]];
+export const RUN={step:1.12,sf:.27};
+function runGait(R,o){const step=RUN.step,sf=RUN.sf,yaw=o.yaw||0,p=o.d/(2*step),A=o.amp??1,cs=x=>Math.cos(2*Math.PI*x),b=R.bones,Q=(x,y=0,z=0)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x*D2,y*D2,z*D2,'YXZ')),yq=new THREE.Quaternion().setFromAxisAngle(V3(0,1,0),yaw);
+ const f=V3(Math.sin(yaw),0,Math.cos(yaw)),s=V3(Math.cos(yaw),0,-Math.sin(yaw)),O=V3(...(o.o||[0,0,0])),n=o.neck||[0,0,0],h=o.head||[0,0,0],ln=o.lean||0;R.reset();R.group.position.copy(O).addScaledVector(f,o.d);R.group.rotation.set(0,yaw,0);
+ const mid=sf*.5,bob=x=>-.040*cs(2*(x-mid)-.02)*A,hy=R.rest.hips.y-.066-(o.crouch||0),hz=.0;
+ b.hips.position.set(.014*cs(p-mid)*A,hy+bob(p),hz);const tw=cs(p-.80)*A,bo=cs(2*(p-sf-.04))*A; // bo = 1 na impulsão
+ R.rot('hips',11+2.5*bo+ln*.4,-13*tw,4*cs(p-mid)*A);R.rot('spine',8+1.5*bo+ln*.3,11*tw,-3*cs(p-mid)*A);R.rot('chest',7+ln*.3+(o.br||0)*-1.5,19*tw,-3*cs(p-mid)*A);
+ R.rot('neck',-9-1.5*bo+n[0],n[1]-7*tw,n[2]);R.rot('head',-10-2*bo+h[0],h[1]-9*tw,h[2]+1.5*cs(p-mid)*A);R.rot('hood',5*cs(2*(p-mid)-.30)*A,0,3*cs(p-mid-.12)*A);
+ for(const S of['L','R']){const sd=S==='L'?1:-1;b['clav'+S].rotation.set(0,-sd*sd*9*cs((S==='L'?p:p+.5)-.34)*A*D2*sd,3*sd*bo*D2)}R.upd();
+ const l1=R.lenL[0],l2=R.lenL[1],hip=R.rest.hips.y-R.rest.thighL.y,X0=.165,pl=c=>X0-2*step*c; // chão sob o tornozelo, relativo ao quadril
+ const roll=c=>{const q=c/sf;return -7*(1-ss(0,.30,q))+52*ss(.42,1.04,q)**1.25},st=c=>{const a=roll(c)*D2,v=a>0?.105:-.055;return[pl(c)+v-v*Math.cos(a)+.092*Math.sin(a),v*Math.sin(a)+.092*Math.cos(a)]};
+ if(!TH){const kt=[],kk=[];for(let i=0;i<=6;i++){const c=sf*i/6,[x,y]=st(c),H=hy+-.040*cs(2*(c-mid)-.02)-hip-y,l=Math.min(Math.hypot(x,H),(l1+l2)*.997),kn=Math.PI-Math.acos((l1*l1+l2*l2-l*l)/(2*l1*l2)),th=Math.atan2(x,H)+Math.acos((l1*l1+l*l-l2*l2)/(2*l1*l));kt.push([c,th/D2]);kk.push([c,kn/D2])}for(const[c,a,k]of SWING){kt.push([c,a]);kk.push([c,k])}TH=cyc(kt,7);KN=cyc(kk,7);window.RK=[kt,kk]}
+ const fk=(c,x)=>{const a=TH(c)*D2,k=(TH(c)-KN(c))*D2;return[l1*Math.sin(a)+l2*Math.sin(k),hy+bob(x)-hip-l1*Math.cos(a)-l2*Math.cos(k)]};
+ for(const S of['L','R']){const sd=S==='L'?1:-1,ph=p+(S==='L'?0:.5),k=Math.floor(ph),c=ph-k,off=ph-p;let P,pi,sw=0;
+  if(c<sf){P=st(c);pi=roll(c)}else{const e=.004,u=(c-sf)/(1-sf),D=1-sf,at=x=>x-off+k;P=fk(c,at(c));sw=1;
+   // encaixe suave (posição e velocidade) entre a curva da perna e o apoio travado
+   for(let j=0;j<2;j++){const a0=st(sf)[j]-fk(sf,at(sf))[j],v0=((st(sf)[j]-st(sf-e)[j])-(fk(sf+e,at(sf+e))[j]-fk(sf,at(sf))[j]))/e*D,a1=st(0)[j]-fk(1,at(1))[j],v1=((st(e)[j]-st(0)[j])-(fk(1,at(1))[j]-fk(1-e,at(1-e))[j]))/e*D;const B=.34,ua=clamp(u/B),ub=clamp((u-1+B)/B);const a2=ua*ua,a3=a2*ua,b2=ub*ub,b3=b2*ub;P[j]+=a0*(2*a3-3*a2+1)+v0*B*(a3-2*a2+ua)+a1*(3*b2-2*b3)+v1*B*(b3-b2)}
+   const sh=KN(c)-TH(c)+lerp(16,-4,ss(.15,.80,u)),w0=1-ss(0,.22,u),w1=ss(.74,1,u);pi=sh*(1-w0)*(1-w1)+(roll(sf)+u*70)*w0+roll(0)*w1}
+  const ank=O.clone().addScaledVector(f,o.d+P[0]).addScaledVector(s,sd*lerp(.052,.066,sw*Math.sin(Math.PI*clamp((c-sf)/(1-sf))))).add(V3(0,P[1],0));
+  R.leg(S,ank,f.clone().addScaledVector(s,sd*.10));const fb=b['foot'+S];fb.quaternion.copy(fb.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(yq.clone().multiply(Q(pi,sd*5,0))));b['toe'+S].rotation.x=-D2*(c<sf?Math.max(0,pi)*.9:52*.9*(1-ss(0,.16,(c-sf)/(1-sf)))-10*ss(.8,1,(c-sf)/(1-sf)));fb.updateMatrixWorld(true);
+  const q=cs(c-.345),q2=cs(c-.40);if(!(o.noArm||'').includes(S))armFK(R,S,-2+43*q*A*(o.armA??1),lerp(15,8,q*.5+.5),lerp(84,120,q2*.5+.5)-10*(1-q*q),lerp(2,26,q*.5+.5))}
+ return{p,strikeL:p,strikeR:p+.5}}
+export function gait(R,o){if(o.run===1)return runGait(R,o);const run=o.run||0,step=o.step??lerp(.60,1.12,run),sf=lerp(.62,.36,run),yaw=o.yaw||0,p=o.d/(2*step),Q=(x,y=0,z=0)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x*D2,y*D2,z*D2,'YXZ'));const yq=new THREE.Quaternion().setFromAxisAngle(V3(0,1,0),yaw);
  const f=V3(Math.sin(yaw),0,Math.cos(yaw)),s=V3(Math.cos(yaw),0,-Math.sin(yaw)),O=V3(...(o.o||[0,0,0]));R.reset();R.group.position.copy(O).addScaledVector(f,o.d);R.group.rotation.set(0,yaw,0);const A=o.amp??1,w=2*Math.PI*p,m=2*Math.PI*(p-sf/2),b=R.bones;
  b.hips.position.set(lerp(.022,.012,run)*Math.cos(m)*A,R.rest.hips.y-lerp(.022,.085,run)+(run>.5?-.045:.014)*Math.cos(2*m)*A-(o.crouch||0),0);
  R.rot('hips',lerp(2,9,run)+(o.lean||0)*.4,-lerp(6,11,run)*Math.cos(w)*A,lerp(2.2,2.5,run)*Math.cos(m)*A);R.rot('spine',lerp(1,4,run)+(o.lean||0)*.3,lerp(5,10,run)*Math.cos(w)*A,-lerp(1.6,1.8,run)*Math.cos(m)*A);R.rot('chest',lerp(1,3,run)+(o.lean||0)*.3+(o.br||0)*-2,lerp(5,11,run)*Math.cos(w)*A,-.8*Math.cos(m)*A);
