@@ -71,3 +71,13 @@ Termos que o público usa e a pesquisa confirmou: *velocity edit* (velocidade va
 - **Tremida**: sobe em 3 quadros, some em 5, imagem a 105–110 % para esconder a borda (aejuice.com). S_Shake: horizontal 2x a vertical, borda espelhada.
 - **Brilho**: vem depois da cor; raio maior no azul que no vermelho (S_Glow: 1 / 1,2 / 1,4), borisfx.com.
 - **Impact frame**: monocromático, contorno duro, fração de segundo (blog.sakugabooru.com/glossary). Usamos 2–3 quadros de 24, alternando com o negativo.
+
+## Revisão contra as 6 referências (o que a V1 do Deku errou)
+- **Movimento não pode inverter no corte**: se o take sai com zoom para dentro, o próximo entra no mesmo sentido (`dolly`, `vortex`).
+- **Primeiro quadro do take já nasce desfocado** e limpa em 8 a 10 quadros de 60. Um quadro nítido solto no corte parece defeito.
+- **O próximo personagem aparece antes do corte** (0,2 a 0,25 s) em 3 a 5 cortes da edit. Fundo escuro no take novo; recorte ruim vira véu: use `push`.
+- **Nada de borda esticada** (`smear` na saída) emendada em corte: parece falha. Use `push`.
+- **A batida mostra imagem**, nunca preto ou papel vazio: a mancha fecha antes da batida.
+- **Um eixo de cor** (azul e verde escuros) com o laranja como acento em 2 ou 3 takes. Metade dos fundos perto do preto.
+- **Um efeito principal por take**. Mais energia vem de mais cortes, não de camadas.
+- **Abertura**: frase palavra por palavra no preto, última palavra maior; depois o quadro abre em degraus na batida até o drop. Exemplo: `videos/edit-deku-earrings/edit_v2.py`.

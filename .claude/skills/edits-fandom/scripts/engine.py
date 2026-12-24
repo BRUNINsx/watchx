@@ -87,7 +87,7 @@ DIRS = dict(L=(-1, 0), R=(1, 0), U=(0, -1), D=(0, 1))
 def cam(s, tl):
     """zoom, dx, dy (px de saida), rot (graus), bulge."""
     D, S = s['dur'], P['size'][0]
-    e = math.exp(-max(tl, 0) / IN_TAU) if tl >= 0 else 1.
+    e = math.exp(-max(tl, -.03) / IN_TAU)                   # passa um pouco de zero para o 1o quadro ja nascer com desfoque de movimento
     o = np.clip((tl - (D - OUT_FADE)) / OUT_FADE, 0, 1) ** 3
     z = s['zoom'] + s['drift'] * tl / D; dx = dy = rot = k = 0.
     ci, co = s['cut'], s['cut_out']; amt = s['amt']
@@ -97,6 +97,8 @@ def cam(s, tl):
     elif ci == 'zoomin': z *= 1 - .30 * amt * e
     elif ci == 'lens': z *= 1 - .22 * amt * e; k += .55 * e
     elif ci == 'spin': rot += 24 * amt * e; z *= 1 + .3 * e
+    elif ci == 'vortex': rot -= 85 * amt * e; z *= 1 - .42 * e                       # giro e zoom continuam do take que saiu
+    elif ci == 'dolly': z *= 1 - .52 * amt * e; k += .25 * e                          # a camera atravessa um take e chega no outro
     elif ci[:4] == 'whip': v = DIRS[ci[4]]; dx -= v[0] * S * .95 * e; dy -= v[1] * S * .95 * e
     elif ci == 'streak': dx += S * .8 * e
     elif ci in ('flash', 'hard', 'mix', 'luma', 'blot'): z *= 1 + .16 * amt * e
@@ -104,6 +106,8 @@ def cam(s, tl):
     elif co == 'zoomin': z *= 1 + .55 * o
     elif co == 'lens': z *= 1 + .35 * o; k += .5 * o
     elif co == 'spin': rot -= 20 * o; z *= 1 + .3 * o
+    elif co == 'vortex': rot += 80 * o; z *= 1 + .8 * o
+    elif co == 'dolly': z *= 1 + 1.35 * o; k += .3 * o
     elif co[:4] == 'whip': v = DIRS[co[4]]; dx += v[0] * S * .75 * o; dy += v[1] * S * .75 * o
     elif co == 'streak': dx -= S * .6 * o
     elif co in ('flash', 'luma', 'burn', 'blot'): z *= 1 + .14 * o
@@ -306,10 +310,15 @@ def frame(n):
     if i + 1 < len(S):                                  # transicoes que comecam antes do corte
         b = S[i + 1]; left = b['start'] - t
         if b['cut'] == 'cutout' and left < b['lead']:   # personagem do proximo take entra recortado
-            x = 1 - left / b['lead']; off = (1 - x) ** 2.2; v = DIRS[b.get('from', 'D')]
+            x = 1 - left / b['lead']; v = DIRS.get(b.get('from', 'D'), (0, 0))
             ex = lambda q: (v[0] * W * 1.05 * (1 - np.clip(1 + q / b['lead'], 0, 1)) ** 2.2, v[1] * H * 1.05 * (1 - np.clip(1 + q / b['lead'], 0, 1)) ** 2.2)
             bg = grade(bulge(warp(src_frame(b, -left), b, -left, ex, border=cv2.BORDER_REPLICATE), 0), b['grade'])
             m = warp(src_frame(b, -left, True), b, -left, ex, border=cv2.BORDER_CONSTANT).astype(np.float32) / 255
+            if b.get('from') == 'Z':                    # vem da camera: grande, girando e desfocado, e assenta
+                q = (1 - x) ** 1.8; zz = 1 + 1.9 * q; R = cv2.getRotationMatrix2D((W / 2, H / 2), 28 * q, zz); R[1, 2] += H * .5 * q
+                bg, m = (cv2.warpAffine(a, R, (W, H), borderMode=e) for a, e in ((bg, cv2.BORDER_REPLICATE), (m, cv2.BORDER_CONSTANT)))
+                if q > .03: bg, m = (cv2.GaussianBlur(a, (0, 0), 12 * q) for a in (bg, m))
+            if x < .3 and m.mean() < .35: bg = cv2.addWeighted(bg, .25, np.full_like(bg, 250), .75, 0)       # entra como silhueta clara
             im = over(mul(cv2.GaussianBlur(im, (0, 0), 1 + 7 * x), 1 - .25 * x), bg, m)
         if b['cut'] == 'luma' and left < b['lead']:     # o proximo take vaza pelas sombras do atual
             x = 1 - left / b['lead']; g = cv2.GaussianBlur(cv2.cvtColor(im, 6), (0, 0), 14).astype(np.float32) / 255
@@ -317,12 +326,21 @@ def frame(n):
             im = over(im, shot_img(b, -left), m)
         if b['cut'] == 'mix' and left < b['lead']:
             x = 1 - left / b['lead']; im = cv2.addWeighted(im, 1 - x, shot_img(b, -left), x, 0)
-        if b['cut'] == 'blot' and left < .17: im = blot(im, (1 - left / .17) ** 1.3, t)
+        if b['cut'] == 'blot' and left < .26: im = blot(im, min(1, (1 - left / .26) * 1.7) ** 1.3 if left > .06 else 1 - (1 - left / .06) * .25, t)      # fecha antes: na batida a imagem ja aparece
         if b['cut'] == 'streak' and left < .07: im = streak(im, (1 - left / .07) ** .8, t)
+        if b['cut'][:4] == 'push' and left < .15:       # o proximo take empurra o atual, com desfoque na direcao
+            x = 1 - left / .15; v = DIRS[b['cut'][4]]; f = lambda x: (x * x * (3 - 2 * x)) ** 1.3; o, ax = f(x), 1 if v[0] else 0; L = (W if ax else H); d = int(L * o)
+            nb = shot_img(b, 0.); par = [im, nb] if v[0] + v[1] < 0 else [nb, im]; k = d if v[0] + v[1] < 0 else L - d
+            q = max(1, int(L * (f(min(1, x + .11)) - o) * .9)); tira = np.concatenate(par, ax)
+            tira = cv2.blur(tira, (q, 1) if ax else (1, q)); im = np.ascontiguousarray(tira[:, k:k + L] if ax else tira[k:k + L])
         if b['cut'] == 'flip' and left < .13: im = flip(im, 84 * (1 - left / .13) ** 2)
         if b['cut'] == 'burn' and left < .12: im = mul(im, 1 + 5 * (1 - left / .12) ** 2)
-    if s['cut'] == 'blot' and tl < .3: im = blot(im, (1 - tl / .3) ** 1.6, t)
-    if s['cut'] == 'streak' and tl < .12: im = streak(im, (1 - tl / .12) ** 1.2, t)
+    if s['cut'] == 'cutout' and i and tl < .2 and s.get('mattes') is not None:      # o fundo novo abre em circulo por tras da personagem
+        x = tl / .2; a = S[i - 1]; velho = mul(cv2.GaussianBlur(shot_img(a, min(a['dur'] - 1e-3, a['dur'] - .02)), (0, 0), 8), .75); gx, gy = grid(W, H)
+        r = np.hypot(gx - W * .5, gy - H * .5) / W; c = np.clip((r - x ** 1.3 * .85) / .06, 0, 1); m = bulge(warp(src_frame(s, tl, True), s, tl, border=cv2.BORDER_CONSTANT), cam(s, tl)[4]).astype(np.float32) / 255
+        im = over(im, velho, c * (1 - m))
+    if s['cut'] == 'blot' and tl < .2: im = blot(im, .5 * (1 - tl / .2) ** 1.2, t)
+    if s['cut'] == 'streak' and tl < .08: im = streak(im, (1 - tl / .08) ** 1.6, t)
     if s['cut'] == 'flip' and tl < .3: im = flip(im, -84 * math.exp(-tl / .055))
     if s['cut'] == 'burn' and tl < .2: im = mul(im, 1 + 5 * math.exp(-tl / .035))
     if s['cut'] == 'flash' or s.get('flash'):
@@ -390,7 +408,7 @@ def prepare(proj):
     for s in S:
         s['precisa'] = bool(s.get('behind')) or any(f in MATTE for f, _ in s['fx'])
         if s['cut'] == 'cutout' or s['precisa']:
-            n = len(s['frames']) if s['precisa'] else int(s['pre'] * P['sfps']) + 3      # cutout so precisa do trecho antes do corte
+            n = len(s['frames']) if s['precisa'] else int((s['pre'] + src_time(s, min(.22, s['dur']))) * P['sfps']) + 3      # cutout so precisa do trecho antes do corte
             s['mk'] = f"{P['cache']}/matte_{s['t']:.2f}_{s['xm']:.0f}_{n}_{P['sfps']}.npy"; s['mn'] = n
     falta = [s for s in S if s.get('mk') and not os.path.exists(s['mk'])]
     if falta:                                            # recorte: ~1 s por quadro, dividido entre 4 processos
