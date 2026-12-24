@@ -20,3 +20,11 @@ export async function makeCreature(){const hands=[],eyes=[];const M=await loadMo
   return toon({id,vc:1,soft:.35,key:'cskin',spec:.3,frag:VEIN})});
  const hair=strands(toon({color:0x0d0d12,id:47,soft:.1,spec:.35,rim:.10,side:THREE.DoubleSide}));const hg=new THREE.Group();hg.position.set(-M.rest.head.x,-M.rest.head.y,-M.rest.head.z);hg.add(hair.m);M.bones.head.add(hg);M.hair=hair;M.eyes=eyes;M.hands=Object.fromEntries(hands);
  const R=new Rig(M);R.jaw=o=>{const b=R.bones.jaw;b.rotation.set(o*33*D2,0,0);b.position.copy(R.rest.jaw).sub(R.rest.head).add(V3(0,-.052*o,.004*o))};R.look=(x,y)=>{for(const e of['eyeL','eyeR'])R.bones[e].rotation.set(-y*D2,x*D2,0)};return R}
+
+/* monstro de "O Elevador": máscara lisa, sem traços */
+const HIDE=`{float g=fb3(vRest*vec3(26.,9.,26.));diffuseColor.rgb*=.74+.42*g;float vv=abs(n3(vRest*vec3(40.,14.,40.))-.5);diffuseColor.rgb*=1.-.35*(1.-smoothstep(.02,.08,vv));}`;
+export async function makeMonster(){const hands=[];const M=await loadModel('monstro',p=>{const id=40,k=p.mat.kind;
+  if(k==='mask')return toon({id,vc:1,soft:.62,key:'mask',spec:.55,rim:.8,u:{uGlow:{value:.05}},pars:'uniform float uGlow;',frag:`{float c=fb3(vRest*vec3(60.,40.,60.));diffuseColor.rgb*=.90+.14*c;float ck=abs(fb3(vRest*vec3(17.,11.,17.)+3.)-.5);float cm=smoothstep(.54,.64,n3(vRest*9.+5.));diffuseColor.rgb*=1.-.55*(1.-smoothstep(.001,.006,ck))*cm;float gr=smoothstep(.50,.72,fb3(vRest*vec3(30.,12.,30.)+9.));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.58,.52),gr*.45);emi+=diffuseColor.rgb*uGlow;}`});
+  if(k==='hand'){const u={uHR:{value:new THREE.Matrix3().set(...p.mat.handR)},uHO:{value:V3(...p.mat.handO)},uTS:{value:p.mat.side}};hands.push([p.name,u]);return toon({id,vc:1,soft:.35,key:'mhand',spec:.35,frag:HIDE})}
+  return toon({id,vc:1,soft:.35,key:'mskin',spec:.35,rim:1.2,frag:HIDE})});
+ M.hands=Object.fromEntries(hands);M.hair={cl:[],m:new THREE.Group(),apply(){}};const R=new Rig(M);R.glow=g=>{R.parts.mask.material.userData.u.uGlow.value=g};return R}

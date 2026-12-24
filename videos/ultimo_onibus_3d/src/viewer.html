@@ -4,7 +4,7 @@ import * as THREE from 'three';import {Pipe,toon,mesh,loadModel,V3,G} from './en
 const P=window.P=new Pipe(720,1280);P.bg=0x4a5560;const s=new THREE.Scene();
 const l=window.key=new THREE.DirectionalLight(0xffffff,2.6);l.position.set(2,4,4);l.castShadow=true;l.shadow.mapSize.set(2048,2048);Object.assign(l.shadow.camera,{left:-1.2,right:1.2,top:2,bottom:-.5});l.shadow.normalBias=.01;s.add(l,new THREE.HemisphereLight(0xbfd0e0,0x445060,1.6));
 s.add(mesh(new THREE.PlaneGeometry(12,12),toon({color:0x66727c}),null,[-Math.PI/2,0,0]));
-const name=new URLSearchParams(location.search).get('m')||'lucas';let R;if(name==='lucas')R=await makeLucas();else if(name==='dama'){const {makeCreature}=await import('./creature.js');R=await makeCreature()}s.add(R.group);window.R=R;window.V3=V3;window.THREE=THREE;
+const name=new URLSearchParams(location.search).get('m')||'lucas';let R;if(name==='lucas')R=await makeLucas();else if(name==='dama'){const {makeCreature}=await import('./creature.js');R=await makeCreature()}else if(name==='monstro'){const {makeMonster}=await import('./creature.js');R=await makeMonster()}else{R=await loadModel(name,p=>toon({vc:1,color:p.mat.kind==='paint'?0x7f1f24:0xffffff,id:p.mat.kind==='paint'?50:51,spec:.5}))}s.add(R.group);window.R=R;window.V3=V3;window.THREE=THREE;
 const c=window.cam=new THREE.PerspectiveCamera(30,9/16,.02,50);
 window.shot=(az,el,d,ty,tx=0,tz=0)=>{R.hair&&R.hair.apply&&R.hair.apply();const a=az*Math.PI/180,e=el*Math.PI/180;c.position.set(tx+Math.sin(a)*Math.cos(e)*d,ty+Math.sin(e)*d,tz+Math.cos(a)*Math.cos(e)*d);c.lookAt(tx,ty,tz);P.F.vig.value=0;P.F.grain.value=0;P.render(s,c,null,0);return P.r.domElement.toDataURL('image/jpeg',.92)};
 window.ready=1;
