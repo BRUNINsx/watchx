@@ -9,15 +9,16 @@ Regra do usuário: **aprender o estilo, não copiar**. Use a gramática das refe
 com ordem, texto e combinação próprios. Não coloque logo do TikTok nem @.
 
 Padrões do usuário (valem sem perguntar):
-- **Marca d'água `brunx`** em toda edit: minúsculas, sem parênteses, discreta, embaixo no centro (`marca='brunx'` já é o padrão do motor).
+- **Marca `brunx`** (minúsculas, sem parênteses): não fica o vídeo todo. São **exatamente 2 aparições por edit**, em takes sorteados, grande e ao lado da
+  personagem (`behind=`, atrás do cabelo). O motor avisa se não forem 2. Escolha takes com espaço vazio de um lado; em fundo branco use `cor` escura.
 - **Legenda não entra em toda edit**: só se o estilo ou o pedido precisar. Quando entrar, em **inglês**; português só se ele pedir.
 - Quer bastante efeito e movimento fluido. Gostou das transições do primeiro teste. Vai pedir filme e também anime.
 
 ## 1. Pergunte antes (toda edit nova, e de novo ao entregar uma)
 
-O usuário pediu isto explicitamente. Use AskUserQuestion se existir. O que já veio na mensagem não se pergunta.
+Fluxo combinado: ele manda clipes e música, **você faz todas as perguntas, e só monta depois das respostas**. Clipe e música chegarem não é licença para começar. Use AskUserQuestion se existir. O que já veio na mensagem não se pergunta.
 
-1. **Estilo**: colagem/mangá, história em câmera, intro lenta + drop, limpo, diálogo + explosão, diálogo + drop seco, ou mistura.
+1. **Estilo**, pelo nome: Paper Doll Collage, One-Breath Flow, Slowburn Drop, Silk Cut, Confession Burst, Cold Open Kill, Overdrive Flow, ou mistura.
 2. **Clips**: quais arquivos, de quem é a edit (personagem, casal, obra), cenas obrigatórias. Peça sem marca d'água, 1080p, sem legenda queimada.
 3. **Música**: arquivo de áudio e qual trecho/drop. Sem arquivo: entregar mudo com a grade de um BPM combinado, ou trilha sintetizada.
 4. **Texto**: letra, diálogo legendado, nome ou nenhum (inglês por padrão).
@@ -38,15 +39,19 @@ O usuário pediu isto explicitamente. Use AskUserQuestion se existir. O que já 
 S(b(3), 317.92, .53, speed=(1.2,.8,1.6), grade='quente', cut='cutout')   # inicio, tempo na fonte, centro x (0-1)
 ```
 
-- `cut`: `hard flash zoomout zoomin lens spin whipL/R/U/D cutout luma mix burn`. O motor acelera o take que sai na
+- `cut`: `hard flash zoomout zoomin lens spin whipL/R/U/D cutout luma mix burn blot streak flip`. O motor acelera o take que sai na
   mesma direção do que entra: isso é o que faz parecer uma câmera só.
 - `speed=(entrada, meio, saída)`: velocity. Rápido no corte, lento no meio; quadros intermediários por fluxo óptico.
 - `pulses` (soco de zoom), `shake` (px), `split` (RGB), `flash`, `strobe`, `cards` (photo dump), `behind` (texto atrás da pessoa),
   `shrink` (quadro encolhe), `lock` (não usar quadros antes de `t`).
 - `fx=[(nome, opções)]` (`scripts/fx.py`), na ordem dada. Com recorte da personagem: `contorno` (neon), `paralaxe` (fundo 2.5D),
   `clones` (cópias coloridas abrindo), `rastro` (eco). No quadro todo: `rays` (raios de luz), `zoomblur`, `leak` (luz de filme),
-  `particulas` (brasa, neve, poeira), `manga` (vira página), `glitch`, `negativo`, `tiras`, `grao`. Dois ou três por take; cor do efeito igual à do take.
+  `particulas` (brasa, neve, poeira), `manga` (vira página), `glitch`, `negativo`, `tiras`, `grao`. Dois a quatro por take; cor do efeito igual à do take.
+  Segunda leva, com recorte: `lightning` (raios no contorno), `aura` (chama), `subjectlock` (fundo corre, personagem nítida), `speedlines`.
+  No quadro todo: `ink` (traço no papel que ganha cor), `impact`, `smear` (pixels esticam), `duotone` (pisca de cor), `flare`, `shockwave`, `chroma`.
 - `float` (0-1): câmera flutuando sem parar, igual em todos os takes; `shutter` 1.5: desfoque de movimento. É o que deixa fluido.
+- Clipe com menos de 1080 px de altura: `amplia='<...>/animevideov3.pth'` no `prepare` (só anime, ~5 s por quadro por núcleo; faça a prévia sem).
+- Scenepack em câmera lenta: `sfps=12` e `speed` de 2 a 8. Tempo na fonte continua em segundos do arquivo.
 - Anime: arte quase parada pede `paralaxe`, `contorno` e `particulas`; use o modelo `isnet-anime.onnx` (`model=` no `prepare`).
 - `grade`: `neutro dialogo quente frio papel escuro`. Ajuste em `GRADES`; fonte já saturada pede menos.
 - Legendas: `captions=[dict(words, times, end, font, size)]`, uma palavra por tempo.
@@ -74,5 +79,6 @@ Princípios que valem para todos os estilos:
 `git clone --depth 1 https://github.com/wolframs/claude-audio-listening-skill ~/.claude/skills/audio-listening` (sem licença: não copiar para este repositório).
 
 `pip install opencv-python-headless numpy scipy librosa pillow onnxruntime`. Recorte: `isnet-general-use.onnx`
-(github danielgatis/rembg, release v0.0.0) em `<trabalho>/models/isnet-general.onnx`. Fontes: raw.githubusercontent.com/google/fonts
+(github danielgatis/rembg, release v0.0.0) em `<trabalho>/models/isnet-general.onnx`. Ampliação: torch de download.pytorch.org/whl/cpu
+e `realesr-animevideov3.pth` (github xinntao/Real-ESRGAN, release v0.2.5.0). Fontes: raw.githubusercontent.com/google/fonts
 (BarlowCondensed, PlayfairDisplay, Rajdhani) em `<trabalho>/fonts/`. Clips livres para teste: download.blender.org (CC BY, dar crédito).

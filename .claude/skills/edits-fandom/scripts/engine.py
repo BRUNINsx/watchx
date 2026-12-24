@@ -6,7 +6,7 @@ from multiprocessing import Pool
 from PIL import Image, ImageDraw, ImageFont
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fx import FX, MATTE
+from fx import FX, MATTE, ruido
 
 cv2.setNumThreads(1)
 OUT_FADE = .19          # s: aceleracao da camera antes do corte
@@ -65,7 +65,7 @@ def src_time(s, tl):
 
 def src_frame(s, tl, matte=False):
     F = s['mattes'] if matte else s['frames']
-    f = np.clip(s['pre'] * 24 + src_time(s, tl) * 24, 0, len(F) - 1.001)
+    f = np.clip((s['pre'] + src_time(s, tl)) * P['sfps'], 0, len(F) - 1.001)
     i = int(f); a = float(f - i)
     fl = s['flows'][i] if i < len(s['flows']) else None
     if a < .04 or fl is None:
@@ -98,13 +98,15 @@ def cam(s, tl):
     elif ci == 'lens': z *= 1 - .22 * amt * e; k += .55 * e
     elif ci == 'spin': rot += 24 * amt * e; z *= 1 + .3 * e
     elif ci[:4] == 'whip': v = DIRS[ci[4]]; dx -= v[0] * S * .95 * e; dy -= v[1] * S * .95 * e
-    elif ci in ('flash', 'hard', 'mix', 'luma'): z *= 1 + .16 * amt * e
+    elif ci == 'streak': dx += S * .8 * e
+    elif ci in ('flash', 'hard', 'mix', 'luma', 'blot'): z *= 1 + .16 * amt * e
     if co == 'zoomout': z *= 1 - .22 * o
     elif co == 'zoomin': z *= 1 + .55 * o
     elif co == 'lens': z *= 1 + .35 * o; k += .5 * o
     elif co == 'spin': rot -= 20 * o; z *= 1 + .3 * o
     elif co[:4] == 'whip': v = DIRS[co[4]]; dx += v[0] * S * .75 * o; dy += v[1] * S * .75 * o
-    elif co in ('flash', 'luma', 'burn'): z *= 1 + .14 * o
+    elif co == 'streak': dx -= S * .6 * o
+    elif co in ('flash', 'luma', 'burn', 'blot'): z *= 1 + .14 * o
     for b in s['pulses']:
         if tl >= b: z *= 1 + .09 * math.exp(-(tl - b) / .075)
     if s['shake']:
@@ -168,7 +170,7 @@ def grade(img, g):
     img = cv2.addWeighted(img, 1.38, cv2.GaussianBlur(img, (0, 0), 2.2), -.38, 0)
     if gl:
         sm = cv2.resize(img, None, fx=.2, fy=.2, interpolation=cv2.INTER_AREA)
-        sm = cv2.GaussianBlur(cv2.subtract(sm, (90, 90, 90, 0)), (0, 0), 9)
+        gl *= float(np.clip(1.5 - sm.mean() / 115, .1, 1)); sm = cv2.subtract(sm, (90, 90, 90, 0)); sm = cv2.merge([cv2.GaussianBlur(sm[..., i], (0, 0), q) for i, q in enumerate((12, 10, 8))])      # azul espalha mais que vermelho
         img = cv2.add(img, cv2.convertScaleAbs(cv2.resize(sm, img.shape[1::-1]), alpha=gl * 1.9))
     return mul(img, vign(img.shape[1], img.shape[0], vg))
 
@@ -260,7 +262,7 @@ def shot_img(s, tl, extra=(0, 0)):
         if f in MATTE: im = FX[f](im, ctx, **o)                # os que mexem na personagem vem antes do texto
     for b in s.get('behind', []) if tl >= 0 else []:
         if tl >= b.get('t', 0):
-            a = tl - b.get('t', 0); m, col = text_img(b['txt'], b['font'], b['size'], stretch=b.get('stretch', 1), glow=b.get('glow', 0), track=b.get('track', 0))
+            a = tl - b.get('t', 0); m, col = text_img(b['txt'], b['font'], b['size'], stretch=b.get('stretch', 1), glow=b.get('glow', 0), track=b.get('track', 0), color=b.get('cor', (255, 255, 255)))
             im = paste(im, m, col, P['size'][0] * b['x'] - 26 * min(1, a / s['dur']), P['size'][1] * b['y'] + 90 * math.exp(-a / .08), min(1, a / .1), cover if b.get('atras', True) else None)
     for f, o in s['fx']:
         if f not in MATTE: im = FX[f](im, ctx, **o)
@@ -272,6 +274,28 @@ def shot_img(s, tl, extra=(0, 0)):
             m = cv2.resize(cv2.GaussianBlur(cv2.warpAffine(np.full((H // 4, W // 4), 255, np.uint8), np.float32([[q * .94, 0, W / 8 * (1 - q * .94)], [0, q * .94, H / 8 * (1 - q * .94)]]), (W // 4, H // 4)), (0, 0), 7), (W, H)).astype(np.float32) / 255
             im = mul(rgbsplit(cv2.warpAffine(im, M, (W, H)), 9 * x), m * (1 - max(0, (x - .72) / .28)))
     return im
+
+
+def blot(im, x, T, seed=11):
+    """manchas pretas organicas; x: 0 = nada, 1 = tudo preto"""
+    H, W = im.shape[:2]; h, w = H // 4, W // 4; N = ruido(w, h, 34, seed, 1.7); N = np.roll(N, int(T * 90), 0)
+    m = np.clip((x * 1.15 - N) / .10, 0, 1); return mul(im, 1 - cv2.resize(cv2.GaussianBlur(m, (0, 0), 1.2), (W, H)))
+
+
+def streak(im, x, T, papel=(222, 236, 238)):
+    """quase tudo papel, com riscos horizontais correndo"""
+    H, W = im.shape[:2]; R = np.random.default_rng(int(T * 60)); b = cv2.blur(im, (401, 1)); a = np.full_like(im, 1) * np.array(papel, np.uint8)
+    m = np.zeros((H, W), np.float32)
+    for _ in range(26): y = int(R.integers(H)); q = int(R.integers(W)); m[y:y + int(R.integers(2, 12)), q:q + int(R.integers(120, 700))] = R.random() * .8
+    a = over(a, b, cv2.blur(m, (81, 3))); return cv2.addWeighted(im, 1 - x, a, x, 0)
+
+
+def flip(im, a):
+    """carta girando no eixo vertical; a em graus"""
+    H, W = im.shape[:2]; c, d = math.cos(math.radians(a)), math.sin(math.radians(a)); f = 2.2; P0 = np.float32([[0, 0], [W, 0], [W, H], [0, H]]); q = []
+    for x, y in P0: u, v = x - W / 2, y - H / 2; z = 1 + u * d / (W * f); q.append([W / 2 + u * c / z, H / 2 + v / z])
+    M = cv2.getPerspectiveTransform(P0, np.float32(q)); bg = mul(cv2.resize(cv2.GaussianBlur(cv2.resize(im, None, fx=.125, fy=.125), (0, 0), 6), (W, H)), .35)
+    return over(bg, cv2.warpPerspective(im, M, (W, H)), cv2.warpPerspective(np.ones((H, W), np.float32), M, (W, H)))
 
 
 def frame(n):
@@ -293,7 +317,13 @@ def frame(n):
             im = over(im, shot_img(b, -left), m)
         if b['cut'] == 'mix' and left < b['lead']:
             x = 1 - left / b['lead']; im = cv2.addWeighted(im, 1 - x, shot_img(b, -left), x, 0)
+        if b['cut'] == 'blot' and left < .17: im = blot(im, (1 - left / .17) ** 1.3, t)
+        if b['cut'] == 'streak' and left < .07: im = streak(im, (1 - left / .07) ** .8, t)
+        if b['cut'] == 'flip' and left < .13: im = flip(im, 84 * (1 - left / .13) ** 2)
         if b['cut'] == 'burn' and left < .12: im = mul(im, 1 + 5 * (1 - left / .12) ** 2)
+    if s['cut'] == 'blot' and tl < .3: im = blot(im, (1 - tl / .3) ** 1.6, t)
+    if s['cut'] == 'streak' and tl < .12: im = streak(im, (1 - tl / .12) ** 1.2, t)
+    if s['cut'] == 'flip' and tl < .3: im = flip(im, -84 * math.exp(-tl / .055))
     if s['cut'] == 'burn' and tl < .2: im = mul(im, 1 + 5 * math.exp(-tl / .035))
     if s['cut'] == 'flash' or s.get('flash'):
         a = max(0, 1 - tl / .2) ** 1.6 * s.get('flash', .95); im = cv2.addWeighted(im, 1 - a, np.full_like(im, 246), a, 0) if a > .01 else im
@@ -307,7 +337,7 @@ def frame(n):
     for c in P.get('captions', []):
         if c['times'][0] <= t < c['end']: im = caption(im, c, t)
     for f in P.get('layers', []): im = f(im, t)
-    if P['marca'] and not s.get('behind'):                 # marca d'agua discreta; some quando o nome grande aparece
+    if P.get('marca_fixa') and not s.get('behind'):                 # so se pedirem marca o video todo; o padrao sao 2 aparicoes com behind=
         m, col = text_img(P['marca'], P['marca_fonte'], 58, stretch=1.35, glow=3, track=3); x = W * P.get('marca_x', .5)
         sb = np.clip(cv2.GaussianBlur(cv2.copyMakeBorder(m, 24, 24, 24, 24, cv2.BORDER_CONSTANT), (0, 0), 7) * 2.2, 0, 1)      # halo escuro: le-se tambem no claro
         im = paste(paste(im.copy(), sb, np.zeros(3, np.float32), x, H * .945, .62), m, col, x, H * .945, .85)
@@ -319,7 +349,7 @@ def _bytes(n): return frame(n).tobytes()
 
 # ---------- preparo + render ----------
 def prepare(proj):
-    global P; P = proj; P.setdefault('fps', 60); P.setdefault('size', (1080, 1080)); P.setdefault('shutter', 1.5); P.setdefault('marca', 'brunx')
+    global P; P = proj; P.setdefault('fps', 60); P.setdefault('size', (1080, 1080)); P.setdefault('shutter', 1.5); P.setdefault('sfps', 24); P.setdefault('marca', 'brunx')
     S = P['shots']
     for i, s in enumerate(S):
         for k, v in dict(cx=.5, cy=.5, zoom=1., drift=.05, pan=0., speed=(1, 1, 1), cut='hard', float=1., fx=[], grade='neutro', shake=0, amt=1., fit=False, pulses=[], lead=0.).items(): s.setdefault(k, v)
@@ -330,24 +360,37 @@ def prepare(proj):
         w = int(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width', '-of', 'csv=p=0', s['src']]).decode().strip().strip(','))
         cw = min(w, s.get('cropw', 1500)) // 2 * 2; s['srcw'] = w; s['x0'] = int(np.clip((s['cx'] + s['pan'] / 2) * w - cw / 2, 0, w - cw)) // 2 * 2
         s['pre'] = min(s['lead'] * s['speed'][0] + .05, s['t']) if s['lead'] and not s.get('lock') else 0      # lock: congela o 1o quadro na entrada
-        s['frames'] = decode(s['src'], s['t'] - s['pre'], s['pre'] + src_time(s, s['dur']) + .1, (s['x0'], cw))
+        s['frames'] = decode(s['src'], s['t'] - s['pre'], s['pre'] + src_time(s, s['dur']) + .1, (s['x0'], cw), P['sfps'])
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(4) as ex: list(ex.map(load, S))
+    if P.get('amplia'):                                  # clipe pequeno: amplia com rede propria para anime (cache no disco)
+        import upscale; key = lambda s: f"{P['cache']}/up_{s['t'] - s['pre']:.3f}_{s['x0']}_{len(s['frames'])}_{P['sfps']}.npy"; jobs = []; dono = []
+        for s in S:
+            if not os.path.exists(key(s)):
+                for i in range(0, len(s['frames']), 5): jobs.append((P['amplia'], s['frames'][i:i + 5], P['size'][1])); dono.append(id(s))
+        if jobs:
+            with Pool(4) as po: res = po.map(upscale.lote, jobs, chunksize=1)
+            for s in S:
+                r = sum([x for x, d in zip(res, dono) if d == id(s)], [])
+                if r: np.save(key(s), np.stack(r))
+        for s in S: q = P['size'][1] / s['frames'].shape[1]; s['frames'] = np.load(key(s), mmap_mode='r'); s['srcw'] *= q; s['x0'] = s['x0'] * q
     with Pool(4) as po:
         for s in S:                                      # fluxo e recorte ficam em cache no disco
-            key = f"{P['cache']}/flow2_{s['t'] - s['pre']:.3f}_{s['x0']}_{len(s['frames'])}.npy"
+            key = f"{P['cache']}/flow2_{s['t'] - s['pre']:.3f}_{s['x0']:.0f}_{len(s['frames'])}_{P['sfps']}.npy"
             if not os.path.exists(key):
                 fl = po.map(_flow, zip(s['frames'][:-1], s['frames'][1:]))
                 np.save(key, np.array([np.full_like(next(x for x in fl if x is not None), np.nan) if f is None else f for f in fl], np.float16))
             s['flows'] = [None if np.isnan(f[0, 0, 0]) else f.astype(np.float32) for f in np.load(key)]
-            used = int((s['pre'] + src_time(s, s['dur'])) * 24)
+            used = int((s['pre'] + src_time(s, s['dur'])) * P['sfps'])
             for i, f in enumerate(s['flows'][:used]):
-                if f is None: print(f"AVISO: corte dentro do take que comeca em {s['t']} (fonte {s['t'] - s['pre'] + (i + 1) / 24:.2f}s): mude t ou use lock=True")
+                if f is None: print(f"AVISO: corte dentro do take que comeca em {s['t']} (fonte {s['t'] - s['pre'] + (i + 1) / P['sfps']:.2f}s): mude t ou use lock=True")
+    n = sum(any(b['txt'] == P['marca'] for b in s.get('behind', [])) for s in S)
+    if P['marca'] and n != 2: print(f"AVISO: a marca {P['marca']} aparece em {n} takes; o combinado sao 2")
     for s in S:
         s['precisa'] = bool(s.get('behind')) or any(f in MATTE for f, _ in s['fx'])
         if s['cut'] == 'cutout' or s['precisa']:
-            n = len(s['frames']) if s['precisa'] else int(s['pre'] * 24) + 3      # cutout so precisa do trecho antes do corte
-            s['mk'] = f"{P['cache']}/matte_{s['t']:.2f}_{s['x0']}_{n}.npy"; s['mn'] = n
+            n = len(s['frames']) if s['precisa'] else int(s['pre'] * P['sfps']) + 3      # cutout so precisa do trecho antes do corte
+            s['mk'] = f"{P['cache']}/matte_{s['t']:.2f}_{s['x0']:.0f}_{n}_{P['sfps']}.npy"; s['mn'] = n
     falta = [s for s in S if s.get('mk') and not os.path.exists(s['mk'])]
     if falta:                                            # recorte: ~1 s por quadro, dividido entre 4 processos
         jobs = [(P['model'], s['frames'][i:min(i + 6, s['mn'])]) for s in falta for i in range(0, s['mn'], 6)]

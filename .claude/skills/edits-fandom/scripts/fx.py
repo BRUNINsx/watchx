@@ -4,12 +4,13 @@ import math, functools, numpy as np, cv2
 
 def _small(im, q): return cv2.resize(im, None, fx=q, fy=q, interpolation=cv2.INTER_AREA)
 def _up(a, im): return cv2.resize(a, im.shape[1::-1], interpolation=cv2.INTER_LINEAR)
+def folga(im): return float(np.clip(1.45 - im[::16, ::16].mean() / 125, .15, 1))      # cena ja clara recebe menos luz
 def screen(im, a): return cv2.subtract(np.full_like(im, 255), cv2.multiply(255 - im, 255 - a, scale=1 / 255))
 def env(t, t0=0., tau=.18): return math.exp(-(t - t0) / tau) if t >= t0 else 0.
 
 def rays(im, c, amt=.8, cx=.5, cy=.45, tau=.25, base=.25, thr=150):
     """raios de luz saindo das partes claras, com pico na batida"""
-    k = amt * (base + (1 - base) * max(env(c['t'], b, tau) for b in [0] + c['s']['pulses'] if c['t'] >= b))
+    k = amt * (base + (1 - base) * max(env(c['t'], b, tau) for b in [0] + c['s']['pulses'] if c['t'] >= b)) * folga(im)
     if k < .03: return im
     a = cv2.subtract(_small(im, .25), (thr,) * 3 + (0,)); h, w = a.shape[:2]; acc = np.zeros((h, w, 3), np.float32)
     for i in range(14):
@@ -126,5 +127,132 @@ def tiras(im, c, n=3, atraso=.07, lead=.16):
 def grao(im, c, amt=.05):
     R = np.random.default_rng(int(c['T'] * 24) % 8); n = cv2.resize(R.normal(0, 255 * amt, (540, 540)).astype(np.float32), im.shape[1::-1]); return (im + n[..., None]).clip(0, 255).astype(np.uint8)
 
-FX = {k: v for k, v in globals().items() if callable(v) and k in 'rays zoomblur leak particulas contorno paralaxe clones rastro manga glitch negativo tiras grao'.split()}
-MATTE = {'contorno', 'paralaxe', 'clones', 'rastro'}
+# ---------- segunda leva: tirados das referencias e da pesquisa ----------
+@functools.lru_cache(64)
+def ruido(w, h, cel, seed, esticar=1.):
+    """manchas suaves 0-1; esticar>1 = manchas altas"""
+    a = np.random.default_rng(seed).random((max(2, int(h / cel / esticar)) + 2, max(2, int(w / cel)) + 2)).astype(np.float32)
+    a = cv2.resize(np.tile(a, (3, 1)), (w, h * 3), interpolation=cv2.INTER_CUBIC)[h:2 * h]      # repete na vertical sem emenda
+    return np.clip((a - a.min()) / (a.max() - a.min()), 0, 1)
+def _pico(c, tau, base=0.):
+    return base + (1 - base) * max(env(c['t'], b, tau) for b in [0] + c['s']['pulses'] if c['t'] >= b)
+def _risco(g):
+    """traco preto do desenho, 1 = papel"""
+    q = cv2.GaussianBlur(g, (0, 0), 1.3) - .97 * cv2.GaussianBlur(g, (0, 0), 3.4); return np.clip(1 + np.tanh(q * 26), 0, 1)
+def _radial(E, W, H, cx, cy, seed, n=170, pot=2.5):
+    gx, gy = E.grid(W, H); an = np.arctan2(gy - H * cy, gx - W * cx); r = np.hypot(gx - W * cx, gy - H * cy) / W
+    return (np.random.default_rng(seed).random(n + 1) ** pot)[((an + math.pi) / (2 * math.pi) * (n - .01)).astype(int)], r
+
+def ink(im, c, dur=.55, papel=(214, 232, 238), seed=3):
+    """Ink Reveal: nasce em traco no papel e a cor escorre para dentro"""
+    x = c['t'] / dur
+    if x >= 1: return im
+    H, W = im.shape[:2]; g = cv2.cvtColor(im, 6).astype(np.float32) / 255; li = _risco(g) * np.where(g < .16, .25, 1)
+    p = li[..., None] * np.array(papel, np.float32) + (1 - li[..., None]) * np.array((40, 30, 34), np.float32)
+    m = np.clip((x * 1.5 - .15 - ruido(W, H, 150, seed)) / .25, 0, 1); return c['E'].over(p, im, m)
+
+def impact(im, c, dur=.1, em=(0.,), cx=.5, cy=.45, cor=(255, 255, 255), fps=24):
+    """Impact Frame: 2 a 3 quadros so de preto e branco, invertendo"""
+    for t0 in em:
+        a = c['t'] - t0
+        if 0 <= a < dur:
+            H, W = im.shape[:2]; k = int(a * fps); g = cv2.GaussianBlur(cv2.cvtColor(im, 6), (0, 0), 1.6).astype(np.float32) / 255
+            b = (g > np.clip(cv2.GaussianBlur(g, (0, 0), 60), .22, .7)).astype(np.float32); L, r = _radial(c['E'], W, H, cx, cy, int(c['T'] * 24)); f = (L > .5) & (r > .62 - .34 * L)
+            if c['m'] is not None: f &= c['m'] < .5
+            b = np.where(f, 0. if k % 2 else 1., b); b = 1 - b if k % 2 == 0 else b; b = cv2.GaussianBlur(b, (0, 0), .9)
+            return (b[..., None] * np.array(cor, np.float32)).astype(np.uint8)
+    return im
+
+def speedlines(im, c, cx=.5, cy=.45, amt=.8, cor=(255, 255, 255), raio=.5, tau=None):
+    """Speed Lines: riscos radiais atras da personagem"""
+    k = amt * (_pico(c, tau) if tau else 1.)
+    if k < .04: return im
+    H, W = im.shape[:2]; L, r = _radial(c['E'], W, H, cx, cy, int(c['T'] * 20), 220, 3); f = np.clip((L - .35) * 3, 0, 1) * np.clip((r - raio + .22 * L) / .16, 0, 1) * k
+    if c['m'] is not None: f = f * (1 - c['m'])
+    return c['E'].over(im, np.full_like(im, 1) * np.array(cor, np.uint8), cv2.GaussianBlur(f.astype(np.float32), (0, 0), .8))
+
+def _raio(R, a, b, rug=.22, niv=5):
+    p = np.array([a, b], np.float32)
+    for i in range(niv):
+        d = p[1:] - p[:-1]; n = np.stack([-d[:, 1], d[:, 0]], -1); q = (p[1:] + p[:-1]) / 2 + n * R.normal(0, rug, (len(d), 1)); o = np.empty((len(p) + len(q), 2), np.float32); o[::2] = p; o[1::2] = q; p = o
+    return p
+def lightning(im, c, n=4, cor=(190, 255, 90), amt=1., tau=.3, base=.35, larg=2, fps=20):
+    """Arc Lightning: raios que correm pelo contorno da personagem"""
+    k = amt * _pico(c, tau, base); H, W = im.shape[:2]; R = np.random.default_rng(int(c['T'] * fps) * 7 + 1); a = np.zeros((540, 540, 3), np.uint8)
+    pts = None
+    if c['m'] is not None:
+        cs, _ = cv2.findContours((cv2.resize(c['m'], (540, 540)) > .5).astype(np.uint8), 0, 1)
+        if cs: pts = max(cs, key=len)[:, 0].astype(np.float32); pts = pts[(pts > 8).all(1) & (pts < 532).all(1)]
+    for _ in range(n):
+        if pts is not None and len(pts) > 60: i = int(R.integers(len(pts))); p, q = pts[i], pts[(i + int(R.integers(40, 40 + len(pts) // 5))) % len(pts)]
+        else: p, q = R.random(2) * 540, R.random(2) * 540
+        z = _raio(R, p, q, .25); cv2.polylines(a, [(z * 16).astype(np.int32)], False, cor, larg, cv2.LINE_AA, 4)
+        if R.random() < .7: j = int(R.integers(len(z))); w = _raio(R, z[j], z[j] + R.normal(0, 70, 2), .25, 4); cv2.polylines(a, [(w * 16).astype(np.int32)], False, cor, 1, cv2.LINE_AA, 4)
+    b = cv2.GaussianBlur(a, (0, 0), 5); d = cv2.GaussianBlur(a, (0, 0), 16); nuc = cv2.convertScaleAbs(cv2.cvtColor(cv2.cvtColor(a, 6), 8), alpha=.8)
+    a = cv2.add(cv2.add(a, nuc), cv2.add(cv2.convertScaleAbs(b, alpha=2.), cv2.convertScaleAbs(d, alpha=1.8))); return screen(im, _up(cv2.convertScaleAbs(a, alpha=min(1, k)), im))
+
+def aura(im, c, cor=(150, 255, 60), alt=1., amt=.9, tau=.4, base=.55):
+    """Aura Flame: chama subindo por tras da personagem"""
+    if c['m'] is None: return im
+    H, W = im.shape[:2]; w = h = 270; m = cv2.resize(c['m'], (w, h), interpolation=cv2.INTER_AREA); gx, gy = c['E'].grid(w, h); T = c['T']; k = amt * _pico(c, tau, base); a = np.zeros((h, w), np.float32)
+    o = int(T * 420) % h; nz = np.roll(ruido(w, h, 26, 5, 2.), -o, 0)
+    for i in range(1, 15):
+        u = i / 14; sx = (nz - .5) * 46 * u + 5 * math.sin(T * 9 + i * .5) * u; a = np.maximum(a, cv2.remap(m, gx + sx, gy + i * 6.2 * alt * (.45 + nz), 1, borderMode=cv2.BORDER_REPLICATE) * (1 - u) ** 1.1)
+    a = cv2.GaussianBlur(np.maximum(a, cv2.GaussianBlur(m, (0, 0), 9) * .8), (0, 0), 1.8) * (.55 + .75 * nz)
+    ch = (np.clip(a * 1.25, 0, 1)[..., None] * np.array(cor, np.float32) + np.clip(a - .62, 0, 1)[..., None] * 300) * k
+    return c['E'].over(screen(im, _up(ch.clip(0, 255).astype(np.uint8), im)), im, c['m'])
+
+def subjectlock(im, c, amt=1., ang=0., tau=.16, base=.25, radial=False):
+    """Subject Lock: o fundo corre borrado e a personagem fica nitida"""
+    if c['m'] is None: return im
+    k = amt * _pico(c, tau, base); H, W = im.shape[:2]; f, d = _fundo(im, c['m']); bg = _small(c['E'].over(im, f, d), .5); h, w = bg.shape[:2]
+    if radial:
+        ac = np.zeros(bg.shape, np.float32)
+        for i in range(12): z = 1 + .34 * k * i / 11; cv2.accumulate(cv2.warpAffine(bg, np.float32([[z, 0, w / 2 * (1 - z)], [0, z, h * .45 * (1 - z)]]), (w, h)), ac)
+        bg = (ac / 12).astype(np.uint8)
+    else:
+        n = max(3, int(120 * k)) | 1; q = np.zeros((n, n), np.float32); a = math.radians(ang); r = (n - 1) / 2; cv2.line(q, (int(round(r - r * math.cos(a))), int(round(r - r * math.sin(a)))), (int(round(r + r * math.cos(a))), int(round(r + r * math.sin(a)))), 1.); bg = cv2.filter2D(bg, -1, q / q.sum(), borderType=cv2.BORDER_REFLECT_101)
+    return c['E'].over(_up(bg, im), im, c['m'])
+
+def smear(im, c, dur=.13, fim=True, dirc='U'):
+    """Pixel Smear: a imagem estica em riscos na saida (ou na entrada)"""
+    a = (c['t'] - (c['s']['dur'] - dur)) / dur if fim else 1 - c['t'] / dur
+    if a <= 0: return im
+    if dirc in 'LR': im = im.transpose(1, 0, 2)
+    H = im.shape[0]; y0 = int((H - 1) * (1 - min(1, a) ** 1.4)); o = im.copy(); n = H - y0
+    if n > 2: b = cv2.GaussianBlur(im[max(0, y0 - 3):y0 + 1].mean(0)[None].astype(np.float32), (0, 0), 1.2); o[y0:] = (b * np.linspace(1.12, .8, n, dtype=np.float32)[:, None, None]).clip(0, 255).astype(np.uint8)
+    return np.ascontiguousarray(o.transpose(1, 0, 2) if dirc in 'LR' else o)
+
+def duotone(im, c, dur=.3, t0=0., fps=15, pares=(((60, 10, 20), (90, 220, 255)), ((40, 20, 0), (230, 255, 120)), None)):
+    """Duotone Flicker: pisca entre pares de cor"""
+    a = c['t'] - t0
+    if not 0 <= a < dur: return im
+    p = pares[int(a * fps) % len(pares)]
+    if p is None: return im
+    x = np.linspace(0, 1, 256)[:, None] ** .9; return cv2.LUT(cv2.cvtColor(cv2.cvtColor(im, 6), 8), (np.array(p[0]) * (1 - x) + np.array(p[1]) * x).clip(0, 255).astype(np.uint8)[None])
+
+def flare(im, c, amt=1., cor=(255, 190, 90), thr=205, tau=.3, base=.25):
+    """Anamorphic Flare: risco horizontal de luz saindo dos brilhos"""
+    k = amt * _pico(c, tau, base) * folga(im)
+    if k < .04: return im
+    a = cv2.subtract(cv2.cvtColor(_small(im, .25), 6), thr).astype(np.float32); b = cv2.blur(cv2.blur(a, (91, 1)), (61, 1)) * 5 + cv2.GaussianBlur(a, (0, 0), 7) * .9; b = cv2.GaussianBlur(b, (0, 0), .8)
+    return screen(im, _up((np.minimum(b, 70)[..., None] / 45 * k * np.array(cor, np.float32) * .55).clip(0, 255).astype(np.uint8), im))
+
+def shockwave(im, c, em=(0.,), cx=.5, cy=.5, amt=1., vel=2.2):
+    """Shockwave: anel que entorta a imagem a partir do impacto"""
+    H, W = im.shape[:2]; gx, gy = c['E'].grid(W, H); dx = gx - W * cx; dy = gy - H * cy; r = np.hypot(dx, dy) + 1; mx = my = 0; on = False; br = 0
+    for t0 in em:
+        a = c['t'] - t0
+        if 0 <= a < .45: q = np.exp(-((r - a * vel * W) / (W * .07)) ** 2) * (1 - a / .45); mx = mx - dx / r * q * 60 * amt; my = my - dy / r * q * 60 * amt; br = br + q; on = True
+    if not on: return im
+    o = cv2.remap(im, (gx + mx).astype(np.float32), (gy + my).astype(np.float32), 1, borderMode=cv2.BORDER_REFLECT_101); return c['E'].mul(o, (1 + .5 * br * amt).astype(np.float32))
+
+def chroma(im, c, amt=.012, tau=.2, base=.3):
+    """Lens Chroma: cores separando nas bordas da lente"""
+    k = amt * _pico(c, tau, base); H, W = im.shape[:2]; o = im.copy()
+    for ch, z in ((0, 1 - k), (2, 1 + k)): o[..., ch] = cv2.warpAffine(im[..., ch], np.float32([[z, 0, W / 2 * (1 - z)], [0, z, H / 2 * (1 - z)]]), (W, H), borderMode=1)
+    return o
+
+FX = {k: v for k, v in globals().items() if callable(v) and k in ('rays zoomblur leak particulas contorno paralaxe clones rastro manga glitch negativo tiras grao '
+      'ink impact speedlines lightning aura subjectlock smear duotone flare shockwave chroma').split()}
+MATTE = {'contorno', 'paralaxe', 'clones', 'rastro', 'aura', 'subjectlock', 'lightning', 'speedlines'}
