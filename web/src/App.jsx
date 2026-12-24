@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Room, Call, selKey, findStreams, fullMeta, streamVideoId, ytSelection } from './core.js';
 import { WxStore } from './lib/store.js';
-import { lean, nextVideo, pickSimilar, episodeOf } from './lib/media.js';
+import { lean, nextVideo, pickSimilar, episodeOf, isFinished } from './lib/media.js';
+import { isEpisode } from './lib/skips.js';
 import { Aurora, Icon, Toasts } from './ui.jsx';
 import Intro from './Intro.jsx';
 import Player, { unlockVideo } from './player/Player.jsx';
@@ -183,7 +184,7 @@ export default function App() {
     unlockVideo();
     if (meta?.videos?.length) setMetas((m) => ({ ...m, [meta.id]: meta }));
     const s = lean(sel);
-    const resume = start ?? store.profile.history.find((h) => h.selection.videoId === s.videoId && h.selection.media.type === s.media.type && (!h.duration || h.position < h.duration * 0.96))?.position ?? 0;
+    const resume = start ?? store.profile.history.find((h) => h.selection.videoId === s.videoId && h.selection.media.type === s.media.type && !isFinished(h))?.position ?? 0;
     const r = roomRef.current;
     if (r?.active) {
       if (r.isHost) r.choose(s, resume);
@@ -194,6 +195,20 @@ export default function App() {
     if (mode !== 'full') pushLayer(() => { setMode(null); setPlay(null); bump(); });
     setMode('full');
   }, [mode, pushLayer, toast]);
+
+  // Another source for what is playing: same video, same point.
+  const switchSource = useCallback((sel, meta) => {
+    const r = roomRef.current;
+    if (r?.active && !r.isHost) { toast('Só o anfitrião troca a fonte da sala.'); return; }
+    const cur = playRef.current?.sel;
+    let pos;
+    if (cur && cur.videoId === sel.videoId && playerRef.current) {
+      const p = playerRef.current.position();
+      if (p > 1000) pos = p;
+    }
+    toast('Trocando de fonte…', 'info');
+    startPlay(sel, pos, meta);
+  }, [startPlay, toast]);
 
   const playTogether = useCallback(async (sel, meta) => {
     if (meta?.videos?.length) setMetas((m) => ({ ...m, [meta.id]: meta }));
@@ -228,21 +243,27 @@ export default function App() {
   // Episode lists for "next episode" when playing a series from history.
   const curMedia = play?.sel?.media;
   useEffect(() => {
-    if (!curMedia || curMedia.type !== 'series' || metas[curMedia.id] || !store.profile) return;
+    if (!curMedia || !isEpisode(play.sel) || metas[curMedia.id]?.videos?.length || !store.profile) return;
     const ac = new AbortController();
     fullMeta(curMedia, store.profile, ac.signal).then((m) => m?.videos?.length && setMetas((x) => ({ ...x, [m.id]: m }))).catch(() => {});
     return () => ac.abort();
   }, [curMedia?.id]);
 
   const next = useMemo(() => {
-    if (!play || play.sel.media.type !== 'series' || (inRoom && !isHost)) return null;
+    if (!play || !isEpisode(play.sel) || (inRoom && !isHost)) return null;
     const meta = metas[play.sel.media.id];
     const v = meta && nextVideo(meta, play.sel.videoId);
     if (!v) return null;
-    const ep = `T${v.season} · E${v.episode ?? v.number}`;
+    const ep = (v.season ? `T${v.season} · ` : '') + `E${v.episode ?? v.number}`;
     return {
       label: ep + (v.title || v.name ? ' · ' + (v.title || v.name) : ''),
       go: async () => {
+        // Moving on from the credits (or past half of it): the episode leaves "De onde você parou".
+        const pl = playerRef.current;
+        const pos = pl?.position?.() || 0, dur = pl?.duration?.() || 0;
+        if (pos > 1000) store.progress(lean(play.sel), pos, dur);
+        if (!dur || pos >= dur / 2) store.markDone(play.sel);
+        bump();
         toast('Buscando o próximo episódio…', 'info');
         try {
           const res = await findStreams(meta, v.id, store.profile);
@@ -257,17 +278,22 @@ export default function App() {
     };
   }, [play, metas, inRoom, isHost]);
 
-  const onProgress = useCallback((pos, dur, sel) => {
+  const onProgress = useCallback((pos, dur, sel, credits) => {
     if (!store.profile || !sel) return;
     if (roomRef.current?.active && !roomRef.current.isHost && dur && pos < 1000) return;
-    store.progress(lean(sel), pos, dur);
+    store.progress(lean(sel), pos, dur, undefined, !!credits);
   }, []);
 
   // ---------- render ----------
   const ctx = {
-    store, profile, bump, toast, open, openDetails, goTab, goBack, tab, startPlay, playTogether, setSources,
+    store, profile, bump, toast, open, openDetails, goTab, goBack, tab, startPlay, playTogether, setSources, switchSource,
     room, roomState, call: callRef.current, joinRoom, createRoom, leaveRoom, joinCode, setJoinCode, play, mode, expandPlayer, inviteLink,
   };
+
+  // While switching inside the full player the sheet lives in the player, so it also shows in fullscreen.
+  const sheetHome = useRef('root');
+  if (sources) sheetHome.current = sources.replace && play && mode === 'full' ? 'dock' : 'root';
+  const sourcesSheet = <SourcesSheet ctx={ctx} req={sources} onClose={() => setSources(null)} />;
 
   const top = stack[stack.length - 1];
   let page;
@@ -311,14 +337,19 @@ export default function App() {
             onChange={() => roomRef.current?.playbackChanged()}
             onEnded={() => { bump(); if (roomRef.current?.isHost && roomRef.current.queue.length) toast('Vídeo concluído. Escolha o próximo na fila.', 'info'); }}
             onError={toast}
+            onToast={toast}
+            meta={metas[play.sel.media.id]}
+            onIntro={(id, mark) => store.setIntro(id, mark)}
+            onSettings={(patch) => { store.setSettings(patch); }}
             onClose={closePlayer}
             onExpand={expandPlayer}
             onCollapse={collapsePlayer}
-            onSources={play.sel.source.ytId ? null : () => {
+            onSources={play.sel.source.ytId || play.sel.media.directUrl || following ? null : (filter) => {
               const meta = metas[play.sel.media.id] || play.sel.media;
-              setSources({ meta, videoId: play.sel.videoId, label: episodeOf(play.sel.videoId)?.label, replace: true });
+              setSources({ meta, videoId: play.sel.videoId, label: episodeOf(play.sel.videoId)?.label, replace: true, current: play.sel.source, filter });
             }}
           />
+          {sheetHome.current === 'dock' && sourcesSheet}
         </div>
       )}
 
@@ -346,7 +377,7 @@ export default function App() {
         </div>
       )}
 
-      <SourcesSheet ctx={ctx} req={sources} onClose={() => setSources(null)} />
+      {sheetHome.current !== 'dock' && sourcesSheet}
       <Toasts items={toasts} />
       {intro && <Intro onDone={() => { sessionStorage.setItem('wx.intro', '1'); setIntro(false); }} />}
     </div>

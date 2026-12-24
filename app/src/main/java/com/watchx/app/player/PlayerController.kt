@@ -49,7 +49,12 @@ import kotlin.math.abs
 
 enum class PlayMode { None, Exo, Youtube }
 
-data class TrackOption(val key: String, val label: String, val detail: String, val selected: Boolean, val type: Int, val groupIndex: Int, val trackIndex: Int)
+data class TrackOption(
+    val key: String, val label: String, val detail: String, val selected: Boolean, val type: Int, val groupIndex: Int, val trackIndex: Int,
+    val lang: String? = null,
+    /** Format id: "addon:<subtitle id>" for subtitles that came from an addon. */
+    val fid: String? = null,
+)
 
 data class PlayerUi(
     val selection: Selection? = null,
@@ -75,7 +80,25 @@ data class PlayerUi(
     /** Name of the TV/Chromecast playing this video, if any. */
     val casting: String? = null,
     val castReady: Boolean = false,
+    /** Every subtitle the addons offer for this video (only the chosen ones are loaded into the player). */
+    val addonSubs: List<SubtitleInfo> = emptyList(),
+    val subsSearching: Boolean = false,
+    val subsSearched: Boolean = false,
+    /** Subtitle being loaded after the user picked it. */
+    val subLoading: String? = null,
+    /** Known openings/endings of this episode (AniSkip). */
+    val skips: List<com.watchx.app.core.SkipSegment> = emptyList(),
+    /** What the "Pular…" button does right now, if it shows. */
+    val skipOffer: SkipOffer? = null,
 )
+
+/**
+ * The skip button. kind: "op"/"ed"/"recap" (known times), "learned" (where this series' opening was skipped
+ * before) or "guess" (no data: jumps the usual opening length, shown only with the controls).
+ */
+data class SkipOffer(val label: String, val target: Long, val kind: String, val key: String, val next: Boolean = false) {
+    val subtle get() = kind == "guess"
+}
 
 /** Bridge used when the YouTube iframe player is the active surface. */
 interface YoutubeBridge {
@@ -109,6 +132,10 @@ class PlayerController(
     private var target: Triple<Long, Boolean, Long>? = null
     private var settings = Settings()
     private var torrentUsed = false
+    /** Addon subtitles currently loaded into the media item. */
+    private var attachedSubs = listOf<SubtitleInfo>()
+    /** Format id of the subtitle to select once the reloaded media reports its tracks. */
+    private var pendingSub: String? = null
 
     /** Called when the host changes playback (play/pause/seek). */
     var onUserChange: () -> Unit = {}
@@ -117,6 +144,21 @@ class PlayerController(
     /** A new video was resolved (the cast manager re-sends it to the TV). */
     var onMediaResolved: () -> Unit = {}
     var onStopped: () -> Unit = {}
+    /** Short message for the user (toast). */
+    var onNotice: (String) -> Unit = {}
+    /** Opening learned for this series, if any. */
+    var introMark: (Selection) -> com.watchx.app.core.IntroMark? = { null }
+    var onIntroLearned: (Selection, com.watchx.app.core.IntroMark) -> Unit = { _, _ -> }
+    /** Asked once per episode when its length is known, to look up opening times. */
+    var onNeedSkips: (Selection, Long) -> Unit = { _, _ -> }
+    var hasNextEpisode: () -> Boolean = { false }
+    var onSkipToNext: () -> Unit = {}
+    private var skipsAsked = false
+    /** A skip was used in this episode: stop offering the guessed one. */
+    private var skipTaken = false
+    private val autoSkipped = HashSet<String>()
+    /** Last skip by guess: start, where it landed, when. A seek soon after fine-tunes the learned length. */
+    private var learning: Triple<Long, Long, Long>? = null
 
     /** Resolved media of the current video (URL, headers, subtitles). */
     var lastMedia: Resolved? = null; private set
@@ -125,6 +167,9 @@ class PlayerController(
     private var remoteStart = 0L to true
     private var remoteReady = false
     private var remoteEnded = false
+    /** The TV was already playing when the app opened: nothing is loaded on the phone. */
+    private var adopted = false
+    val isAdopted get() = adopted && remote != null
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
@@ -170,6 +215,19 @@ class PlayerController(
 
         override fun onPlayerError(error: PlaybackException) {
             if (remote != null) return // the TV may well play what this phone cannot decode
+            val bad = pendingSub
+            val media = lastMedia
+            if (bad != null && media != null) {
+                // The subtitle just picked broke loading: drop it and carry on without it.
+                val p = exo ?: return
+                pendingSub = null
+                attachedSubs = attachedSubs.filter { "addon:" + it.id != bad }
+                p.setMediaSource(mediaSource(media, attachedSubs), p.currentPosition)
+                p.prepare()
+                _ui.update { it.copy(subLoading = null) }
+                onNotice("Essa legenda não abriu. Escolha outra.")
+                return
+            }
             _ui.update { it.copy(error = describe(error), loading = false, buffering = false) }
         }
 
@@ -247,6 +305,10 @@ class PlayerController(
     /** Load a selection. [following] = watch-party guest (host controls playback). */
     fun load(sel: Selection, startMs: Long, play: Boolean, settings: Settings, meta: Meta? = null, following: Boolean = false, inRoom: Boolean = false) {
         this.settings = settings
+        adopted = false
+        skipsAsked = false
+        skipTaken = false
+        learning = null
         loadJob?.cancel()
         generation++
         val gen = generation
@@ -265,7 +327,10 @@ class PlayerController(
             mode = if (yt != null) PlayMode.Youtube else PlayMode.Exo, loading = true,
             following = following, isTorrent = sel.stream.isTorrent, resumedFrom = if (startMs > 5_000 && !following) startMs else 0,
             generation = gen,
+            addonSubs = sel.stream.subtitles.distinctBy { it.url },
         )
+        attachedSubs = emptyList()
+        pendingSub = null
         if (yt != null) {
             exo?.stop()
             if (remote != null) onMediaResolved()
@@ -294,13 +359,8 @@ class PlayerController(
                 if (gen != generation) return@launch
                 lastMedia = media
                 if (remote != null) onMediaResolved()
-                val item = MediaItem.Builder()
-                    .setUri(media.uri)
-                    .apply { media.mime?.let { setMimeType(it) } }
-                    .setSubtitleConfigurations(media.subtitles.mapNotNull { s -> subtitleConfig(s) })
-                    .build()
-                val factory = DefaultMediaSourceFactory(dataSources(media.headers, media.uri.scheme == "torrent"))
-                p.setMediaSource(factory.createMediaSource(item), if (startMs > 150 && !following) startMs else 0)
+                attachedSubs = initialSubs(media.subtitles, settings.subtitleLang)
+                p.setMediaSource(mediaSource(media, attachedSubs), if (startMs > 150 && !following) startMs else 0)
                 p.prepare()
                 p.playWhenReady = if (following || remote != null) false else play
                 _ui.update { it.copy(phase = "Carregando…") }
@@ -363,6 +423,75 @@ class PlayerController(
         }
     }
 
+    /**
+     * Only subtitles in the preferred language are loaded up front (ExoPlayer downloads every sidecar file when it
+     * prepares); the rest are listed in the player and loaded when picked.
+     */
+    private fun initialSubs(all: List<SubtitleInfo>, pref: String): List<SubtitleInfo> {
+        if (pref.isBlank()) return emptyList()
+        val fam = SubtitleInfo.langFamily(pref)
+        val mine = all.filter { it.family == fam }
+        // Brazilian Portuguese first for "por".
+        return (if (fam == "pt") mine.sortedBy { if (it.lang.lowercase() in setOf("pob", "pt-br", "ptbr", "pb")) 0 else 1 } else mine).take(3)
+    }
+
+    private fun mediaSource(media: Resolved, subs: List<SubtitleInfo>) =
+        DefaultMediaSourceFactory(dataSources(media.headers, media.uri.scheme == "torrent")).createMediaSource(
+            MediaItem.Builder()
+                .setUri(media.uri)
+                .apply { media.mime?.let { setMimeType(it) } }
+                .setSubtitleConfigurations(subs.mapNotNull { s -> subtitleConfig(s) })
+                .build()
+        )
+
+    /** Turns on an addon subtitle; loads it into the player first if needed (keeps position and play state). */
+    fun useSubtitle(s: SubtitleInfo) {
+        val p = exo ?: return
+        val fid = "addon:" + s.id
+        textOption(p.currentTracks, fid)?.let { selectTrack(it); return }
+        val media = lastMedia ?: return
+        attachedSubs = (attachedSubs.filter { it.id != s.id } + s).takeLast(6)
+        pendingSub = fid
+        val pos = p.currentPosition
+        val play = p.playWhenReady
+        suppressUntil = SystemClock.elapsedRealtime() + 2500
+        p.setMediaSource(mediaSource(media, attachedSubs), pos)
+        p.prepare()
+        p.playWhenReady = play
+        _ui.update { it.copy(subLoading = s.id) }
+        val gen = generation
+        scope.launch {
+            delay(20_000)
+            if (gen == generation && pendingSub == fid) {
+                pendingSub = null
+                _ui.update { it.copy(subLoading = null) }
+                onNotice("A legenda demorou para carregar. Tente outra.")
+            }
+        }
+    }
+
+    fun addSubtitleOptions(list: List<SubtitleInfo>) = _ui.update {
+        it.copy(addonSubs = (it.addonSubs + list).distinctBy { s -> s.url }, subsSearching = false, subsSearched = true)
+    }
+
+    fun setSubsSearching() = _ui.update { it.copy(subsSearching = true) }
+
+    private fun textOption(tracks: Tracks, fid: String): TrackOption? {
+        tracks.groups.forEachIndexed { gi, g ->
+            if (g.type != C.TRACK_TYPE_TEXT) return@forEachIndexed
+            for (ti in 0 until g.length) {
+                val f = g.getTrackFormat(ti)
+                if (f.id?.contains(fid) == true) return TrackOption("t$gi:$ti", "", "", g.isTrackSelected(ti), g.type, gi, ti, f.language, f.id)
+            }
+        }
+        return null
+    }
+
+    private fun exoLang(code: String): String = when (code.lowercase()) {
+        "pob", "pt-br", "ptbr", "pb" -> "pt-BR"
+        else -> SubtitleInfo.langFamily(code).ifEmpty { "und" }
+    }
+
     private fun subtitleConfig(s: SubtitleInfo): MediaItem.SubtitleConfiguration? {
         val path = Uri.parse(s.url).path?.lowercase() ?: ""
         val mime = when {
@@ -373,7 +502,7 @@ class PlayerController(
         }
         return MediaItem.SubtitleConfiguration.Builder(Uri.parse(s.url))
             .setMimeType(mime)
-            .setLanguage(s.lang)
+            .setLanguage(exoLang(s.lang))
             .setLabel(s.label + " · complemento")
             .setId("addon:" + s.id)
             .build()
@@ -393,8 +522,9 @@ class PlayerController(
             var n = 0
             while (isActive) {
                 delay(500)
-                positionNow()
+                val here = positionNow()
                 if (remote != null) remoteChanged()
+                updateSkip(here, durationNow())
                 n++
                 if (n % 2 == 1) continue
                 val sel = _ui.value.selection ?: continue
@@ -438,11 +568,98 @@ class PlayerController(
     fun seekTo(ms: Long) {
         val d = durationNow()
         val t = if (d > 0) ms.coerceIn(0, d) else ms.coerceAtLeast(0)
+        learning?.let { (start, landed, at) ->
+            // Adjusting right after a guessed skip: remember the real end of the opening.
+            val sel = _ui.value.selection
+            if (sel != null && SystemClock.elapsedRealtime() - at < 25_000 && kotlin.math.abs(t - landed) < 90_000 && t - start > 15_000) {
+                learning = Triple(start, t, at)
+                onIntroLearned(sel, com.watchx.app.core.IntroMark(start, t - start))
+            } else if (SystemClock.elapsedRealtime() - at >= 25_000) learning = null
+        }
         remote?.let { it.seek(t); remoteChanged(); onUserChange(); return }
         if (_ui.value.mode == PlayMode.Youtube) { youtube?.seek(t); onUserChange() } else exo?.seekTo(t)
     }
     fun seekBy(delta: Long) = seekTo(positionNow() + delta)
     fun setSpeed(s: Float) { if (remote != null) return; exo?.setPlaybackSpeed(s); _ui.update { it.copy(speed = s) } }
+
+    // ---- Skip opening / ending ----------------------------------------------------------------
+
+    fun setSkips(sel: Selection, skips: List<com.watchx.app.core.SkipSegment>) {
+        _ui.update { if (it.selection?.key == sel.key) it.copy(skips = skips) else it }
+    }
+
+    private fun isEpisode(sel: Selection) = !sel.media.isYoutube && sel.media.directUrl.isEmpty() && sel.videoId != sel.media.id
+
+    private fun updateSkip(pos: Long, dur: Long) {
+        val u = _ui.value
+        val sel = u.selection
+        val mode = settings.skipIntro
+        val live = ready || (remote != null && remoteReady)
+        if (sel == null || mode == "off" || u.following || u.mode != PlayMode.Exo || !isEpisode(sel) || !live || u.error != null) {
+            setOffer(null); return
+        }
+        if (!skipsAsked && dur > 60_000) { skipsAsked = true; onNeedSkips(sel, dur) }
+        var offer: SkipOffer? = null
+        val seg = u.skips.firstOrNull { pos >= it.start - 1000 && pos < it.end - 1500 }
+        if (seg != null) {
+            val key = "${sel.key}|${seg.type}|${seg.start}"
+            offer = when (seg.type) {
+                "ed" -> if (dur > 0 && seg.end >= dur - 20_000 && hasNextEpisode()) SkipOffer("Próximo episódio", seg.end, "ed", key, next = true)
+                    else SkipOffer("Pular encerramento", seg.end, "ed", key)
+                "recap" -> SkipOffer("Pular resumo", seg.end, "recap", key)
+                else -> SkipOffer("Pular abertura", seg.end, "op", key)
+            }
+            if (mode == "auto" && seg.type != "ed" && autoSkipped.add(key)) {
+                seekTo(seg.end)
+                onNotice(if (seg.type == "recap") "Resumo pulado." else "Abertura pulada.")
+                offer = null
+            }
+        } else if (u.skips.none { it.type == "op" } && (dur == 0L || dur > 8 * 60_000)) {
+            val mark = introMark(sel)
+            if (mark != null) {
+                val end = mark.start + mark.length
+                if (pos >= (mark.start - 30_000).coerceAtLeast(0) && pos < end - 3_000 && pos < 15 * 60_000) {
+                    offer = SkipOffer("Pular abertura", end, "learned", "${sel.key}|learned")
+                }
+            }
+            if (offer == null && !skipTaken && pos in 3_000 until 10 * 60_000) offer = SkipOffer("Pular abertura", 0, "guess", "${sel.key}|guess")
+        }
+        setOffer(offer)
+    }
+
+    private fun setOffer(o: SkipOffer?) {
+        val cur = _ui.value.skipOffer
+        if (cur?.key != o?.key || cur?.label != o?.label) _ui.update { it.copy(skipOffer = o) }
+    }
+
+    /** Inside the known ending (AniSkip) of this episode: counts as watched. */
+    fun inCredits(pos: Long, dur: Long): Boolean =
+        _ui.value.skips.any { it.type == "ed" && pos >= it.start && (dur <= 0 || it.end >= dur - 90_000) }
+
+    /** The "Pular…" button. */
+    fun takeSkip() {
+        val u = _ui.value
+        val o = u.skipOffer ?: return
+        val sel = u.selection ?: return
+        if (o.next) { setOffer(null); onSkipToNext(); return }
+        val pos = positionNow()
+        val mark = introMark(sel)
+        val target = if (o.kind == "guess") pos + (mark?.length ?: settings.introSeconds * 1000L) else o.target
+        learning = null
+        skipTaken = true
+        seekTo(target)
+        if (o.kind == "guess" || o.kind == "learned") {
+            val start = if (o.kind == "learned") mark?.start ?: pos else pos
+            learning = Triple(start, target, SystemClock.elapsedRealtime())
+            onIntroLearned(sel, com.watchx.app.core.IntroMark(start, target - start))
+        }
+        setOffer(null)
+    }
+
+    /** The episode list arrived after the video started. */
+    fun setMeta(sel: Selection, meta: Meta) {
+        _ui.update { if (it.selection?.key == sel.key) it.copy(meta = meta) else it }
+    }
 
     fun retry() {
         val u = _ui.value
@@ -452,6 +669,7 @@ class PlayerController(
 
     fun stop() {
         saveProgress()
+        adopted = false
         if (remote != null) onStopped()
         lastMedia = null
         loadJob?.cancel()
@@ -530,6 +748,38 @@ class PlayerController(
         _ui.update { it.copy(casting = t.name, castReady = false) }
     }
 
+    /**
+     * Picks up a video the TV kept playing after the app closed: the screen controls the TV and nothing is
+     * loaded on the phone until casting ends.
+     */
+    fun adoptRemote(t: RemoteTarget, sel: Selection, settings: Settings) {
+        this.settings = settings
+        skipsAsked = false
+        skipTaken = false
+        learning = null
+        loadJob?.cancel()
+        generation++
+        exo?.stop()
+        if (remote !== t) remote?.stop()
+        remote = t
+        adopted = true
+        lastMedia = null
+        ready = false
+        target = null
+        startAt = t.position()
+        wantPlaying = t.isPlaying()
+        remoteStart = startAt to wantPlaying
+        remoteReady = true
+        remoteEnded = false
+        _ui.value = PlayerUi(
+            selection = sel, mode = PlayMode.Exo, loading = false, casting = t.name, castReady = true,
+            isTorrent = sel.stream.isTorrent, generation = generation, playing = t.isPlaying(),
+            duration = t.duration(), addonSubs = sel.stream.subtitles.distinctBy { it.url },
+        )
+        startTicker()
+        remoteChanged()
+    }
+
     /** Where the TV should start: the guest follows the host, everyone else continues from here. */
     fun remoteStartPoint(): Pair<Long, Boolean> {
         target?.let { (pos, playing, at) -> return (pos + if (playing) SystemClock.elapsedRealtime() - at else 0) to playing }
@@ -564,6 +814,14 @@ class PlayerController(
         remote = null
         remoteReady = false
         _ui.update { it.copy(casting = null, castReady = false) }
+        if (adopted) {
+            // Nothing was loaded here yet: open the video on the phone where the TV stopped.
+            adopted = false
+            val u = _ui.value
+            val sel = u.selection ?: return
+            load(sel, pos, resume && playing, settings, u.meta)
+            return
+        }
         if (_ui.value.mode == PlayMode.Exo) {
             val p = exo ?: return
             if (pos > 0) p.seekTo(pos)
@@ -590,14 +848,21 @@ class PlayerController(
                 val f = g.getTrackFormat(ti)
                 val sel = g.isTrackSelected(ti)
                 when (g.type) {
-                    C.TRACK_TYPE_AUDIO -> audio += TrackOption("a$gi:$ti", langName(f.language, f.label, "Áudio ${audio.size + 1}"), audioDetail(f), sel, g.type, gi, ti)
-                    C.TRACK_TYPE_TEXT -> subs += TrackOption("t$gi:$ti", langName(f.language, f.label?.substringBefore(" · "), "Legenda ${subs.size + 1}"), if (f.id?.startsWith("addon:") == true || f.label?.contains("complemento") == true) "Complemento" else "Embutida", sel, g.type, gi, ti)
+                    C.TRACK_TYPE_AUDIO -> audio += TrackOption("a$gi:$ti", langName(f.language, f.label, "Áudio ${audio.size + 1}"), audioDetail(f), sel, g.type, gi, ti, f.language, f.id)
+                    C.TRACK_TYPE_TEXT -> subs += TrackOption("t$gi:$ti", langName(f.language, f.label?.substringBefore(" · "), "Legenda ${subs.size + 1}"), if (f.id?.contains("addon:") == true || f.label?.contains("complemento") == true) "Complemento" else "Embutida", sel, g.type, gi, ti, f.language, f.id)
                     C.TRACK_TYPE_VIDEO -> if (f.height > 0) video += TrackOption("v$gi:$ti", "${f.height}p", if (f.bitrate > 0) "%.1f Mbps".format(f.bitrate / 1e6) else "", sel, g.type, gi, ti)
                 }
             }
         }
         val anySub = subs.any { it.selected }
         _ui.update { it.copy(audio = audio, subs = subs, video = video.distinctBy { v -> v.label }.sortedByDescending { v -> v.label.removeSuffix("p").toIntOrNull() ?: 0 }, subsOff = !anySub) }
+        pendingSub?.let { fid ->
+            subs.firstOrNull { it.fid?.contains(fid) == true }?.let { opt ->
+                pendingSub = null
+                _ui.update { it.copy(subLoading = null) }
+                if (!opt.selected) selectTrack(opt)
+            }
+        }
     }
 
     private fun audioDetail(f: Format): String {

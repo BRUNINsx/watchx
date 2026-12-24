@@ -39,7 +39,8 @@ class CastOptionsProvider : OptionsProvider {
                     .build()
             )
             .setStopReceiverApplicationWhenEndingSession(true)
-            .setResumeSavedSession(false)
+            // Pick the TV back up when the app is opened again while it still plays.
+            .setResumeSavedSession(true)
             .build()
     }
 
@@ -92,6 +93,7 @@ class ChromecastTarget(private val session: CastSession, override val name: Stri
             fontGenericFamily = TextTrackStyle.FONT_FAMILY_SANS_SERIF
         }
         val info = MediaInfo.Builder(media.url)
+            .apply { media.tag?.let { setCustomData(org.json.JSONObject().put("watchx", it)) } }
             .setStreamType(if (media.live) MediaInfo.STREAM_TYPE_LIVE else MediaInfo.STREAM_TYPE_BUFFERED)
             .setContentType(media.mime)
             .setMetadata(meta)
@@ -108,6 +110,18 @@ class ChromecastTarget(private val session: CastSession, override val name: Stri
         val r = c.load(req).await()
         if (!r.status.isSuccess) throw IllegalStateException("O Chromecast não conseguiu abrir este vídeo (formato não suportado?).")
         refresh()
+    }
+
+    /** Reads the TV state now (used when picking up a session that was already running). */
+    fun sync() = refresh()
+    fun hasStatus() = client?.mediaStatus != null
+
+    override fun nowPlayingTag(): String? = runCatching { client?.mediaInfo?.customData?.optString("watchx")?.takeIf { it.isNotBlank() } }.getOrNull()
+
+    override fun hasMedia(): Boolean {
+        val st = client?.mediaStatus ?: return false
+        return st.playerState == MediaStatus.PLAYER_STATE_PLAYING || st.playerState == MediaStatus.PLAYER_STATE_PAUSED ||
+            st.playerState == MediaStatus.PLAYER_STATE_BUFFERING || st.playerState == MediaStatus.PLAYER_STATE_LOADING
     }
 
     override fun play() { client?.play(); snap(position(), true) }

@@ -100,7 +100,7 @@ class CastManager(
             if (current?.kind == CastKind.Chromecast) detach(resume = true)
         }
         override fun onSessionResuming(session: CastSession, sessionId: String) {}
-        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {}
+        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) { adoptCast(session) }
         override fun onSessionResumeFailed(session: CastSession, error: Int) {}
         override fun onSessionSuspended(session: CastSession, reason: Int) {}
     }
@@ -116,6 +116,76 @@ class CastManager(
         val list = castRoutes() + dlna.values.sortedBy { it.name }.map { CastDevice("dlna:" + it.location, it.name, CastKind.Dlna, it.model.ifBlank { "Smart TV" }) }
         _devices.value = list.distinctBy { it.id }
     }
+
+    // ---- Picking the TV back up ----------------------------------------------------------------
+
+    /** A TV that was already playing was found again. [tag] says which WatchX video it plays, if known. */
+    var onAdopt: (RemoteTarget, String?) -> Unit = { t, _ -> player.beginRemote(t) }
+    private val prefs by lazy { context.getSharedPreferences("cast", Context.MODE_PRIVATE) }
+
+    /**
+     * Call at app start: starts the Cast framework so a Chromecast session that outlived the app is resumed,
+     * and checks whether the last Smart TV is still playing what WatchX sent it.
+     */
+    fun warmUp() {
+        val cc = castContext ?: run { restoreDlna(); return }
+        cc.sessionManager.currentCastSession?.takeIf { it.isConnected }?.let { adoptCast(it) }
+        // Let the framework see the Chromecast for a while so it can resume the session.
+        if (!_scanning.value) runCatching { router?.addCallback(selector, routerCallback, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY) }
+        scope.launch { delay(20_000); if (!_scanning.value) runCatching { router?.removeCallback(routerCallback) } }
+        restoreDlna()
+    }
+
+    private var adopting = false
+
+    private fun adoptCast(session: CastSession) {
+        if (current != null || adopting) return
+        adopting = true
+        scope.launch {
+            val name = session.castDevice?.friendlyName ?: "Chromecast"
+            val t = ChromecastTarget(session, name) { player.remoteChanged() }
+            // Right after resuming, the TV's status may not have arrived yet.
+            runCatching { session.remoteMediaClient?.requestStatus() }
+            for (i in 0 until 24) { if (t.hasStatus()) break; delay(250) }
+            t.sync()
+            adopting = false
+            if (current != null || !session.isConnected) return@launch
+            adopt(t, CastDevice("cast", name, CastKind.Chromecast, "Chromecast"), if (t.hasMedia()) t.nowPlayingTag() else null)
+        }
+    }
+
+    private fun adopt(t: RemoteTarget, dev: CastDevice, tag: String?) {
+        current = t
+        _conn.value = CastConn(dev, connecting = false)
+        if (t.kind == CastKind.Dlna) CastService.start(context)
+        onAdopt(t, tag)
+    }
+
+    private fun restoreDlna() {
+        val loc = prefs.getString("dlna_location", null) ?: return
+        val url = prefs.getString("dlna_url", null) ?: return
+        val tag = prefs.getString("dlna_tag", null)
+        if (System.currentTimeMillis() - prefs.getLong("dlna_at", 0) > 8 * 3_600_000L) { clearDlna(); return }
+        scope.launch {
+            val dev = runCatching { Dlna.describe(http, loc) }.getOrNull() ?: return@launch
+            val t = DlnaTarget(dev, http, scope) { player.remoteChanged() }
+            val (state, uri) = runCatching { t.probe() }.getOrNull() ?: return@launch
+            if (uri != url || state !in setOf("PLAYING", "PAUSED_PLAYBACK", "TRANSITIONING")) { clearDlna(); return@launch }
+            if (current != null) return@launch
+            t.tag = tag
+            t.resumeWatching(state)
+            adopt(t, CastDevice("dlna:" + dev.location, dev.name, CastKind.Dlna, dev.model.ifBlank { "Smart TV" }), tag)
+        }
+    }
+
+    private fun saveDlna(t: DlnaTarget, media: RemoteMedia) {
+        // Links served by this phone stop working once the app closes: nothing to pick up later.
+        if (server.owns(media.url)) { clearDlna(); return }
+        prefs.edit().putString("dlna_location", t.device.location).putString("dlna_url", media.url)
+            .putString("dlna_tag", media.tag).putLong("dlna_at", System.currentTimeMillis()).apply()
+    }
+
+    private fun clearDlna() = prefs.edit().clear().apply()
 
     // ---- Scanning ---------------------------------------------------------------------------
 
@@ -200,6 +270,7 @@ class CastManager(
                 val (pos, playing) = player.remoteStartPoint()
                 t.load(media, pos, playing)
                 if (current !== t) return@launch
+                if (t is DlnaTarget) { t.tag = media.tag; saveDlna(t, media) }
                 _conn.update { it.copy(connecting = false) }
                 player.remoteLoaded()
             } catch (e: Exception) {
@@ -219,6 +290,7 @@ class CastManager(
         pushJob?.cancel()
         _conn.value = CastConn()
         if (t == null) return
+        clearDlna()
         t.stop()
         if (t.kind == CastKind.Chromecast) runCatching { castContext?.sessionManager?.endCurrentSession(true) }
         player.endRemote(resume)
@@ -258,6 +330,7 @@ class CastManager(
             poster = meta.poster.ifBlank { meta.art }.ifBlank { null },
             subs = subs,
             live = sel.media.type == "tv",
+            tag = org.json.JSONObject().put("k", sel.key).put("v", sel.videoId).put("m", sel.media.key).toString(),
         )
     }
 

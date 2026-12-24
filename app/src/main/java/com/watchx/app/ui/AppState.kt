@@ -20,6 +20,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 sealed interface Route {
@@ -85,6 +87,7 @@ class AppState(val player: PlayerController, val call: CallManager) {
     val stremio = Graph.stremio
     val room = Graph.room
     private val scope = Graph.scope
+    private val aniSkip = com.watchx.app.core.AniSkip(Graph.http)
 
     var stack by mutableStateOf(listOf<Route>(Route.Main)); private set
     var tab by mutableStateOf(Tab.Home)
@@ -105,13 +108,28 @@ class AppState(val player: PlayerController, val call: CallManager) {
     val explore by lazy { com.watchx.app.ui.screens.ExploreModel(this) }
     val youtube by lazy { com.watchx.app.ui.screens.YoutubeModel(this) }
 
+    /** Test hook: when set, source sheets show this instead of asking the addons. */
+    @androidx.annotation.VisibleForTesting
+    var debugStreams: com.watchx.app.core.StreamResult? = null
+
     val route get() = stack.last()
     val profile: Profile? get() = store.profile
 
     init {
-        player.onProgress = { sel, pos, dur -> store.progress(sel, pos, dur) }
+        player.onProgress = { sel, pos, dur -> store.progress(sel, pos, dur, done = player.inCredits(pos, dur)) }
         player.onUserChange = { if (room.state.value.isHost) room.playbackChanged() }
         player.onEnded = { onEnded() }
+        player.onNotice = { msg -> scope.launch { toast(msg) } }
+        player.introMark = { sel -> profile?.intros?.get(sel.media.key) }
+        player.onIntroLearned = { sel, mark -> store.setIntro(sel.media.key, mark) }
+        player.hasNextEpisode = { nextEpisode() != null }
+        player.onSkipToNext = { playNextEpisode() }
+        player.onNeedSkips = { sel, dur ->
+            scope.launch {
+                val segs = runCatching { aniSkip.segments(player.ui.value.meta ?: sel.media, sel.videoId, dur) }.getOrDefault(emptyList())
+                if (segs.isNotEmpty()) player.setSkips(sel, segs)
+            }
+        }
         room.localPlayback = { sel ->
             val cur = player.ui.value.selection
             if (sel != null && cur != null && sel.key == cur.key) player.positionNow() to player.isPlayingNow() else null
@@ -128,6 +146,13 @@ class AppState(val player: PlayerController, val call: CallManager) {
                     if (route != Route.Player) navigate(Route.Player)
                 } else if (following) player.syncTo(pos, playing)
             }
+        }
+        // Whatever started the player (Continuar assistindo, a room, the TV), fetch the episode list so
+        // "Próximo episódio" and the openings work.
+        scope.launch {
+            player.ui.map { u -> Triple(u.selection?.media?.key, u.selection?.videoId, u.meta?.videos?.isNotEmpty() == true) }
+                .distinctUntilChanged()
+                .collect { ensureEpisodes() }
         }
         room.onSignal = { from, data -> call.onSignal(from, data) }
         room.onPeerLeft = { call.onPeerLeft(it) }
@@ -191,8 +216,15 @@ class AppState(val player: PlayerController, val call: CallManager) {
 
     /** Start (solo), choose (host) or suggest (guest). */
     fun play(sel: Selection, start: Long? = null, meta: Meta? = null) {
-        val pos = start ?: resumeFor(sel)
         val rs = room.state.value
+        val cur = player.ui.value
+        // Already on the TV (e.g. picked back up after the app was closed): just open the controls.
+        if (!rs.active && player.remote != null && cur.castReady && cur.selection?.key == sel.key && start == null) {
+            if (meta != null && meta.videos.isNotEmpty()) player.setMeta(sel, meta)
+            navigate(Route.Player)
+            return
+        }
+        val pos = start ?: resumeFor(sel)
         if (rs.active) {
             if (rs.isHost) {
                 room.choose(sel, pos)
@@ -206,6 +238,60 @@ class AppState(val player: PlayerController, val call: CallManager) {
         val s = profile?.settings ?: com.watchx.app.core.Settings()
         player.load(sel, pos, true, s, meta = meta)
         navigate(Route.Player)
+    }
+
+    /**
+     * Swap the source of what is playing and continue from the same point. In a room only the host can, and the
+     * new source goes to everyone.
+     */
+    fun switchSource(sel: Selection, meta: Meta?) {
+        val rs = room.state.value
+        if (rs.active && !rs.isHost) { toast("Só o anfitrião troca a fonte da sala."); return }
+        val cur = player.ui.value
+        val here = player.positionNow()
+        val pos = if (here > 1000 && cur.selection?.videoId == sel.videoId) here else resumeFor(sel)
+        if (rs.active) {
+            room.choose(sel, pos)
+            toast("Fonte trocada para toda a sala.", ToastKind.Success)
+            return
+        }
+        val s = profile?.settings ?: com.watchx.app.core.Settings()
+        player.load(sel, pos, true, s, meta = meta ?: cur.meta)
+        if (route != Route.Player) navigate(Route.Player)
+        toast("Trocando de fonte…")
+    }
+
+    /** A TV that kept playing after the app closed was found again. */
+    fun adoptCast(t: com.watchx.app.cast.RemoteTarget, tag: String?) {
+        val sel = tag?.let { findTagged(it) }
+        if (sel != null && !room.state.value.active && player.ui.value.selection == null) {
+            player.adoptRemote(t, sel, profile?.settings ?: com.watchx.app.core.Settings())
+            toast("Conectado à ${t.name}: ${sel.media.name}", ToastKind.Success)
+            return
+        }
+        player.beginRemote(t)
+        if (player.ui.value.selection != null) Graph.cast.push()
+        toast("Conectado à ${t.name}.", ToastKind.Success)
+    }
+
+    private fun findTagged(tag: String): Selection? {
+        val o = runCatching { org.json.JSONObject(tag) }.getOrNull() ?: return null
+        val hist = profile?.history ?: return null
+        return hist.firstNotNullOfOrNull { h -> h.parsed?.takeIf { it.key == o.optString("k") } }
+            ?: hist.firstNotNullOfOrNull { h -> h.parsed?.takeIf { it.videoId == o.optString("v") && it.media.key == o.optString("m") } }
+    }
+
+    /** Ask the subtitle addons (and OpenSubtitles) for more subtitles for what is playing. */
+    fun findSubtitles() {
+        val ui = player.ui.value
+        val sel = ui.selection ?: return
+        val p = profile ?: return
+        if (ui.subsSearching || sel.media.isYoutube) return
+        player.setSubsSearching()
+        scope.launch {
+            val found = runCatching { stremio.subtitles(ui.meta ?: sel.media, sel.videoId, p.addons) }.getOrDefault(emptyList())
+            if (player.ui.value.selection?.key == sel.key) player.addSubtitleOptions(found.mapNotNull { com.watchx.app.core.SubtitleInfo.from(it) })
+        }
     }
 
     /** Open a room (if needed) with this selection already on screen. */
@@ -230,13 +316,37 @@ class AppState(val player: PlayerController, val call: CallManager) {
 
     // ---- next episode ------------------------------------------------------------------
 
+    private val metaCache = HashMap<String, Meta>()
+    private val metaLoading = HashSet<String>()
+
+    /** Full meta (with the episode list) for what is playing, when it came without one. */
+    private fun ensureEpisodes() {
+        val u = player.ui.value
+        val sel = u.selection ?: return
+        val m = sel.media
+        if (u.meta?.videos?.isNotEmpty() == true || m.isYoutube || m.directUrl.isNotEmpty()) return
+        if (!(m.isSeries || m.type == "anime" || sel.videoId != m.id)) return
+        metaCache[m.key]?.let { player.setMeta(sel, it); return }
+        val p = profile ?: return
+        if (!metaLoading.add(m.key)) return
+        scope.launch {
+            val full = runCatching { stremio.meta(u.meta ?: m, p.addons) }.getOrNull()
+            metaLoading.remove(m.key)
+            if (full != null && full.videos.isNotEmpty()) {
+                metaCache[m.key] = full
+                player.setMeta(sel, full)
+            }
+        }
+    }
+
     fun nextEpisode(): Video? {
         val ui = player.ui.value
         val sel = ui.selection ?: return null
         val meta = ui.meta ?: return null
-        if (!meta.isSeries) return null
-        val eps = meta.videos.filter { it.season > 0 }.sortedWith(compareBy({ it.season }, { it.episode }))
-        val i = eps.indexOfFirst { it.id == sel.videoId || sel.videoId.endsWith(":${it.season}:${it.episode}") }
+        if (meta.videos.size < 2) return null
+        val numbered = meta.videos.filter { it.season > 0 }.ifEmpty { meta.videos }
+        val eps = numbered.sortedWith(compareBy({ it.season }, { it.episode }))
+        val i = eps.indexOfFirst { it.id == sel.videoId || (it.season > 0 && sel.videoId.endsWith(":${it.season}:${it.episode}")) }
         return if (i >= 0) eps.getOrNull(i + 1) else null
     }
 
@@ -249,6 +359,11 @@ class AppState(val player: PlayerController, val call: CallManager) {
         val next = nextEpisode() ?: return
         val p = profile ?: return
         if (room.state.value.active && !room.state.value.isHost) return
+        // Moving on from the credits (or past half of it): the episode leaves Continuar assistindo.
+        player.saveProgress()
+        val pos = player.positionNow()
+        val dur = player.durationNow()
+        if (dur <= 0 || pos >= dur / 2) store.markDone(sel)
         autoNextJob?.cancel()
         autoNextJob = scope.launch {
             toast("Buscando ${next.label}…")

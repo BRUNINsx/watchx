@@ -118,6 +118,9 @@ import com.watchx.app.ui.WxIcon
 import com.watchx.app.ui.WxSheet
 import com.watchx.app.ui.pressable
 import com.watchx.app.ui.screens.RoomPanel
+import com.watchx.app.ui.screens.SourceFilter
+import com.watchx.app.ui.screens.SourceRequest
+import com.watchx.app.ui.screens.SourcesSheet
 import com.watchx.app.ui.screens.colorFor
 import com.watchx.app.ui.screens.episodeLabel
 import com.watchx.app.ui.screens.fmtTime
@@ -195,7 +198,7 @@ fun PlayerScreen(app: AppState) {
     }
 }
 
-private enum class Sheet { Tracks, More, Cast }
+private enum class Sheet { Tracks, More, Cast, Sources }
 
 @Composable
 private fun PlayerStage(
@@ -221,6 +224,9 @@ private fun PlayerStage(
     var indicator by remember { mutableStateOf<Pair<String, Float>?>(null) }
     var boost by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
+    var srcFilter by remember { mutableStateOf(SourceFilter.All) }
+    val canSwitch = ui.selection?.media?.let { !it.isYoutube && it.directUrl.isEmpty() } == true && !ui.following
+    val openSources: (SourceFilter) -> Unit = { f -> srcFilter = f; sheet = Sheet.Sources }
     var chatOpen by remember { mutableStateOf(false) }
     var showRemaining by remember { mutableStateOf(false) }
     var resumeChip by remember(ui.generation) { mutableStateOf(ui.resumedFrom > 0) }
@@ -258,7 +264,13 @@ private fun PlayerStage(
     Box(modifier.background(Color.Black)) {
         VideoSurface(
             controller, settings.resizeMode, settings.subtitleScale,
-            subtitleLift = if (visible && !pip) 0.07f else 0f, modifier = Modifier.fillMaxSize(),
+            subtitleLift = when {
+                pip -> 0f
+                visible -> 0.07f
+                ui.skipOffer?.subtle == false && !ui.following -> 0.1f // above the Pular abertura button
+                else -> 0f
+            },
+            modifier = Modifier.fillMaxSize(),
         )
         AnimatedVisibility(ui.casting != null, enter = fadeIn(tween(500)), exit = fadeOut(tween(400)), modifier = Modifier.fillMaxSize()) {
             CastingLayer(ui, showLabel = !visible || locked, fullscreen = fullscreen)
@@ -362,7 +374,7 @@ private fun PlayerStage(
                             Spacer(Modifier.width(6.dp))
                         }
                         IconBtn("cast", { sheet = Sheet.Cast }, Modifier.testTag("cast-btn"), size = 40.dp, iconSize = 19.dp, bg = if (ui.casting != null) Wx.lavender else Color.Transparent, border = Color.Transparent, tint = if (ui.casting != null) Wx.onPrimary else Color.White)
-                        if (ui.mode == PlayMode.Exo && ui.casting == null) IconBtn("cc", { sheet = Sheet.Tracks }, size = 40.dp, iconSize = 19.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
+                        if (ui.mode == PlayMode.Exo && ui.casting == null) IconBtn("cc", { sheet = Sheet.Tracks }, Modifier.testTag("cc-btn"), size = 40.dp, iconSize = 19.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
                         if (ui.casting == null) IconBtn("pip", { (activity as? MainActivity)?.enterPip() }, size = 40.dp, iconSize = 19.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
                         IconBtn("more", { sheet = Sheet.More }, size = 40.dp, iconSize = 19.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
                     }
@@ -412,6 +424,15 @@ private fun PlayerStage(
                                 app.store.settings { it.copy(resizeMode = next) }
                                 app.toast(listOf("Ajustar à tela", "Preencher (zoom)", "Esticar")[next])
                             }, size = small, iconSize = 17.dp, bg = Color.Transparent, border = Color.Transparent, tint = Color.White)
+                            if (canSwitch && ui.casting == null) {
+                                Row(
+                                    Modifier.height(small).clip(RoundedCornerShape(19.dp)).pressable({ openSources(SourceFilter.All) }).padding(horizontal = 10.dp).testTag("sources-btn"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    WxIcon("layers", size = 17.dp, tint = Color.White)
+                                    if (fullscreen) { Spacer(Modifier.width(6.dp)); Text("Fontes", color = Color.White, fontWeight = FontWeight.W700, fontSize = 13.sp) }
+                                }
+                            }
                             Spacer(Modifier.weight(1f))
                             if (app.nextEpisode() != null && !ui.following) {
                                 Row(
@@ -510,7 +531,7 @@ private fun PlayerStage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.width(92.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp))) {
-                        Img(next.thumbnail.ifEmpty { ui.meta?.art }, Modifier.fillMaxSize())
+                        Img(listOf(next.thumbnail) + (ui.meta?.artUrls ?: emptyList()), Modifier.fillMaxSize())
                         Box(Modifier.fillMaxSize().background(Color(0x55000000)), contentAlignment = Alignment.Center) { WxIcon("play", size = 18.dp, tint = Color.White) }
                     }
                     Spacer(Modifier.width(12.dp))
@@ -520,6 +541,29 @@ private fun PlayerStage(
                         if (next.title.isNotBlank()) Text(next.title, color = Wx.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.width(6.dp))
+                }
+            }
+
+            // Skip opening / recap / ending. Known times show on their own; the guessed one only with the controls.
+            val offer = ui.skipOffer
+            var lastOffer by remember { mutableStateOf<SkipOffer?>(null) }
+            if (offer != null) lastOffer = offer
+            val skipBottom by animateDpAsState(if (visible) (if (fullscreen) 110.dp else 70.dp) else (if (fullscreen) 36.dp else 16.dp), tween(300), label = "skip")
+            AnimatedVisibility(
+                offer != null && !ui.following && !chatOpen && !nearEnd && (!offer.subtle || visible),
+                Modifier.align(Alignment.BottomEnd).padding(end = if (fullscreen) 28.dp else 12.dp, bottom = skipBottom),
+                enter = fadeIn() + slideInHorizontally { it / 2 }, exit = fadeOut() + slideOutHorizontally { it / 2 },
+            ) {
+                val o = lastOffer
+                if (o != null) Row(
+                    Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xF2F5F5FC))
+                        .pressable({ guard { controller.takeSkip(); bump() } }, scaleDown = 0.95f)
+                        .testTag("skip-btn").padding(horizontal = 16.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(o.label, color = Color(0xFF14111B), fontWeight = FontWeight.W800, fontSize = 14.sp)
+                    Spacer(Modifier.width(8.dp))
+                    WxIcon(if (o.next) "next" else "forward", size = 16.dp, tint = Color(0xFF14111B))
                 }
             }
 
@@ -545,7 +589,7 @@ private fun PlayerStage(
         }
 
         // Loading / buffering / error overlays (also in PiP).
-        LoadingLayer(app, ui, pip)
+        LoadingLayer(app, ui, pip, if (canSwitch) ({ openSources(SourceFilter.All) }) else null)
 
         // Side room panel in landscape.
         if (!pip) AnimatedVisibility(
@@ -564,9 +608,13 @@ private fun PlayerStage(
     }
 
     when (sheet) {
-        Sheet.Tracks -> TracksSheet(app, ui) { sheet = null }
-        Sheet.More -> MoreSheet(app, ui, settings, room) { sheet = null }
+        Sheet.Tracks -> TracksSheet(app, ui, settings, if (canSwitch) openSources else null) { sheet = null }
+        Sheet.More -> MoreSheet(app, ui, settings, room, if (canSwitch) ({ openSources(SourceFilter.All) }) else null) { sheet = null }
         Sheet.Cast -> CastSheet(app, ui) { sheet = null }
+        Sheet.Sources -> ui.selection?.let { sel ->
+            val req = remember(sel.key, srcFilter) { SourceRequest(sel.videoId, episodeLabel(sel.videoId) ?: "", together = false, switching = true, filter = srcFilter) }
+            SourcesSheet(app, ui.meta ?: sel.media, req) { sheet = null }
+        }
         null -> Unit
     }
     @Suppress("UNUSED_EXPRESSION") density
@@ -628,8 +676,13 @@ private fun SeekBar(position: Long, duration: Long, buffered: Long, drag: Float?
 }
 
 @Composable
-private fun LoadingLayer(app: AppState, ui: PlayerUi, pip: Boolean) {
+private fun LoadingLayer(app: AppState, ui: PlayerUi, pip: Boolean, onSources: (() -> Unit)?) {
     val stats by (if (ui.isTorrent) Graph.torrent.stats else remember { kotlinx.coroutines.flow.MutableStateFlow(com.watchx.app.torrent.TorrentStats()) }).collectAsState()
+    // Slow start or long stall: offer another source instead of waiting forever.
+    var slowStart by remember(ui.generation) { mutableStateOf(false) }
+    LaunchedEffect(ui.generation, ui.loading) { slowStart = false; if (ui.loading) { delay(15_000); slowStart = true } }
+    var stalled by remember(ui.generation) { mutableStateOf(false) }
+    LaunchedEffect(ui.generation, ui.buffering, ui.loading) { stalled = false; if (ui.buffering && !ui.loading) { delay(7_000); stalled = true } }
     AnimatedContent(
         targetState = when { ui.error != null -> 2; ui.loading -> 1; ui.buffering -> 3; else -> 0 },
         transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
@@ -637,7 +690,7 @@ private fun LoadingLayer(app: AppState, ui: PlayerUi, pip: Boolean) {
     ) { state ->
         when (state) {
             1 -> Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-                Img(ui.meta?.art ?: ui.selection?.media?.art, Modifier.fillMaxSize().graphicsLayer { alpha = 0.28f })
+                Img((ui.meta ?: ui.selection?.media)?.artUrls ?: emptyList(), Modifier.fillMaxSize().graphicsLayer { alpha = 0.28f })
                 Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x660D0C10), Color(0xF20D0C10)))))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                     Spinner(if (pip) 30.dp else 52.dp)
@@ -653,7 +706,18 @@ private fun LoadingLayer(app: AppState, ui: PlayerUi, pip: Boolean) {
                             }
                         }
                         Spacer(Modifier.height(18.dp))
-                        WxButton("Cancelar", { app.back() }, style = BtnStyle.Glass, small = true)
+                        AnimatedVisibility(slowStart && onSources != null) {
+                            Text(
+                                if (ui.isTorrent && stats.peers < 3) "Poucos pares nesse torrent. Uma fonte com mais seeds ou direta abre mais rápido."
+                                else "Está demorando. Você pode esperar ou trocar de fonte.",
+                                color = Wx.muted, fontSize = 12.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.widthIn(max = 320.dp).padding(bottom = 12.dp),
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            WxButton("Cancelar", { app.back() }, style = BtnStyle.Glass, small = true)
+                            if (slowStart && onSources != null) WxButton("Trocar fonte", onSources, style = BtnStyle.Secondary, small = true, icon = "layers")
+                        }
                     }
                 }
             }
@@ -671,16 +735,33 @@ private fun LoadingLayer(app: AppState, ui: PlayerUi, pip: Boolean) {
                         Spacer(Modifier.height(16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             WxButton("Tentar de novo", { app.player.retry() }, icon = "refresh", small = true)
-                            val meta = ui.meta ?: ui.selection?.media
-                            if (meta != null && !meta.isYoutube && meta.directUrl.isEmpty()) WxButton("Outras fontes", {
-                                app.back()
-                                if (app.route !is Route.Details) app.navigate(Route.Details(meta))
-                            }, style = BtnStyle.Secondary, small = true, icon = "layers")
+                            if (onSources != null) WxButton("Outras fontes", onSources, style = BtnStyle.Secondary, small = true, icon = "layers")
+                        }
+                        if (ui.following) {
+                            Spacer(Modifier.height(10.dp))
+                            Text("Peça ao anfitrião para trocar a fonte da sala.", color = Wx.faint, fontSize = 12.sp)
                         }
                     }
                 }
             }
-            3 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Spinner(if (pip) 26.dp else 46.dp) }
+            3 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spinner(if (pip) 26.dp else 46.dp)
+                    if (!pip && stalled && onSources != null) {
+                        Spacer(Modifier.height(16.dp))
+                        Row(
+                            Modifier.clip(RoundedCornerShape(50)).background(Color(0xE61B1724)).border(1.dp, Wx.line, RoundedCornerShape(50))
+                                .pressable(onSources).padding(horizontal = 16.dp, vertical = 10.dp).testTag("stall-chip"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            WxIcon("layers", size = 16.dp, tint = Wx.lavender)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Travando? ", color = Wx.text, fontSize = 13.sp, fontWeight = FontWeight.W600)
+                            Text("Trocar fonte", color = Wx.lavender, fontSize = 13.sp, fontWeight = FontWeight.W800)
+                        }
+                    }
+                }
+            }
             else -> Box(Modifier.fillMaxSize())
         }
     }
@@ -708,28 +789,77 @@ fun Spinner(size: androidx.compose.ui.unit.Dp) {
 }
 
 @Composable
-private fun TracksSheet(app: AppState, ui: PlayerUi, onDismiss: () -> Unit) {
-    WxSheet("Legendas e áudio", onDismiss) {
-        LazyColumn(Modifier.fillMaxWidth().heightIn560(), contentPadding = PaddingValues(bottom = 8.dp)) {
+private fun TracksSheet(app: AppState, ui: PlayerUi, settings: Settings, onSources: ((SourceFilter) -> Unit)?, onDismiss: () -> Unit) {
+    LaunchedEffect(ui.selection?.key) { if (!ui.subsSearched && !ui.subsSearching) app.findSubtitles() }
+    val embedded = ui.subs.filter { it.detail == "Embutida" }
+    val selectedFid = ui.subs.firstOrNull { it.selected }?.fid
+    val families = remember(embedded, ui.addonSubs) {
+        (embedded.map { com.watchx.app.core.SubtitleInfo.langFamily(it.lang) } + ui.addonSubs.map { it.family })
+            .filter { it.isNotEmpty() }.distinct()
+            .sortedWith(compareBy({ com.watchx.app.core.SubtitleInfo.familyOrder(it) }, { it }))
+    }
+    val pref = com.watchx.app.core.SubtitleInfo.langFamily(settings.subtitleLang)
+    var lang by remember { mutableStateOf<String?>(null) }
+    val shownLang = lang ?: if (pref in families) pref else "*"
+    fun inLang(code: String?) = shownLang == "*" || com.watchx.app.core.SubtitleInfo.langFamily(code) == shownLang
+
+    WxSheet("Áudio e legendas", onDismiss) {
+        LazyColumn(Modifier.fillMaxWidth().heightIn560().testTag("tracks-sheet"), contentPadding = PaddingValues(bottom = 8.dp)) {
+            item { SheetLabel("IDIOMA DO ÁUDIO") }
+            item {
+                if (ui.audio.isEmpty()) Text("Carregando faixas…", color = Wx.muted, fontSize = 13.sp)
+                else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ui.audio.forEach { t -> WxChip(t.label + if (t.detail.isNotEmpty()) " · ${t.detail}" else "", t.selected || ui.audio.size == 1, { if (ui.audio.size > 1) app.player.selectTrack(t) }) }
+                }
+                if (ui.audio.size == 1) Text("Esse arquivo tem um só idioma de áudio.", color = Wx.faint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+            if (onSources != null) item {
+                Spacer(Modifier.height(12.dp))
+                OptionRow("globe", "Quer outro idioma?", "Procurar versões dubladas (PT-BR) em outras fontes", false, Modifier.testTag("dub-sources")) {
+                    onSources(SourceFilter.Dub)
+                }
+            }
             item { SheetLabel("LEGENDAS") }
             item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WxChip("Desligada", ui.subsOff, { app.player.selectTrack(null) })
-                    ui.subs.forEach { t -> WxChip(t.label + if (t.detail.isNotEmpty()) " · ${t.detail}" else "", t.selected, { app.player.selectTrack(t) }) }
-                }
-                if (ui.subs.isEmpty()) Text("Nenhuma legenda nesse arquivo. Instale o OpenSubtitles nos complementos.", color = Wx.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-            }
-            if (ui.audio.size > 1) {
-                item { SheetLabel("ÁUDIO") }
-                item {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ui.audio.forEach { t -> WxChip(t.label + if (t.detail.isNotEmpty()) " · ${t.detail}" else "", t.selected, { app.player.selectTrack(t) }) }
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item { WxChip("Todas", shownLang == "*", { lang = "*" }) }
+                    items(families.size) { i ->
+                        val f = families[i]
+                        WxChip(com.watchx.app.core.SubtitleInfo.langLabel(f), shownLang == f, { lang = f })
                     }
                 }
+                Spacer(Modifier.height(10.dp))
+            }
+            item { OptionRow("close", "Desligada", null, ui.subsOff) { app.player.selectTrack(null) } }
+            val emb = embedded.filter { inLang(it.lang) }
+            items(emb.size) { i ->
+                val t = emb[i]
+                OptionRow("cc", t.label, "Embutida no vídeo", t.selected) { app.player.selectTrack(t) }
+            }
+            val add = ui.addonSubs.filter { inLang(it.lang) }
+            items(add.size) { i ->
+                val s = add[i]
+                val on = selectedFid?.contains("addon:" + s.id) == true
+                OptionRow(
+                    "cc", s.label, s.name.ifBlank { "Complemento" }, on,
+                    loading = ui.subLoading == s.id,
+                ) { app.player.useSubtitle(s) }
+            }
+            if (ui.subsSearching) item {
+                Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spinner(20.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Buscando legendas no OpenSubtitles e nos complementos…", color = Wx.muted, fontSize = 13.sp)
+                }
+            } else if (emb.isEmpty() && add.isEmpty()) item {
+                Text(
+                    if (shownLang == "*") "Nenhuma legenda encontrada para esse vídeo." else "Nenhuma legenda em ${com.watchx.app.core.SubtitleInfo.langLabel(shownLang)}. Veja em Todas.",
+                    color = Wx.muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp),
+                )
             }
             item { SheetLabel("TAMANHO DA LEGENDA") }
             item {
-                val scale = app.profile?.settings?.subtitleScale ?: 1f
+                val scale = settings.subtitleScale
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0.8f to "P", 1f to "M", 1.25f to "G", 1.5f to "GG").forEach { (v, l) ->
                         WxChip(l, abs(scale - v) < 0.01f, { app.store.settings { it.copy(subtitleScale = v) } })
@@ -741,7 +871,30 @@ private fun TracksSheet(app: AppState, ui: PlayerUi, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun MoreSheet(app: AppState, ui: PlayerUi, settings: Settings, room: RoomState, onDismiss: () -> Unit) {
+private fun OptionRow(icon: String, title: String, detail: String?, selected: Boolean, modifier: Modifier = Modifier, loading: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape)
+            .background(if (selected) Wx.lavender.copy(alpha = 0.13f) else Wx.surface)
+            .border(1.dp, if (selected) Wx.lavender.copy(alpha = 0.5f) else Wx.lineSoft, shape)
+            .pressable(onClick, scaleDown = 0.98f).padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WxIcon(icon, size = 17.dp, tint = if (selected) Wx.lavender else Wx.muted)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Wx.text, fontWeight = FontWeight.W700, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!detail.isNullOrBlank()) Text(detail, color = Wx.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        when {
+            loading -> Spinner(18.dp)
+            selected -> WxIcon("check", size = 16.dp, tint = Wx.lavender)
+        }
+    }
+}
+
+@Composable
+private fun MoreSheet(app: AppState, ui: PlayerUi, settings: Settings, room: RoomState, onSources: (() -> Unit)?, onDismiss: () -> Unit) {
     WxSheet("Ajustes do player", onDismiss) {
         LazyColumn(Modifier.fillMaxWidth().heightIn560(), contentPadding = PaddingValues(bottom = 8.dp)) {
             if (ui.mode == PlayMode.Exo && ui.video.size > 1) {
@@ -779,15 +932,9 @@ private fun MoreSheet(app: AppState, ui: PlayerUi, settings: Settings, room: Roo
                     WxButton("Criar sala com esse vídeo", { onDismiss(); app.createRoom("", true) }, icon = "users", small = true)
                 }
             }
-            if (ui.selection?.media?.let { !it.isYoutube && it.directUrl.isEmpty() } == true && !ui.following) {
+            if (onSources != null) {
                 item { Spacer(Modifier.height(12.dp)) }
-                item {
-                    WxButton("Trocar de fonte", {
-                        onDismiss()
-                        val m = ui.meta ?: ui.selection?.media
-                        if (m != null) app.navigate(Route.Details(m))
-                    }, style = BtnStyle.Ghost, icon = "layers", small = true)
-                }
+                item { WxButton("Trocar de fonte", onSources, style = BtnStyle.Ghost, icon = "layers", small = true) }
             }
         }
     }
@@ -834,7 +981,7 @@ private fun CastingLayer(ui: PlayerUi, showLabel: Boolean, fullscreen: Boolean) 
     val t = rememberInfiniteTransition(label = "castRings")
     val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), label = "p")
     Box(Modifier.fillMaxSize().background(Color(0xFF0B0A0F)), contentAlignment = Alignment.Center) {
-        Img(ui.meta?.art ?: ui.selection?.media?.art, Modifier.fillMaxSize().graphicsLayer { alpha = 0.22f })
+        Img((ui.meta ?: ui.selection?.media)?.artUrls ?: emptyList(), Modifier.fillMaxSize().graphicsLayer { alpha = 0.22f })
         Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x5515121C), Color(0xF00B0A0F)))))
         // Waves leaving the "TV", like a signal.
         Canvas(Modifier.fillMaxSize()) {
