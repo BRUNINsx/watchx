@@ -4,10 +4,13 @@ import os, math, subprocess, functools
 import numpy as np, cv2
 from multiprocessing import Pool
 from PIL import Image, ImageDraw, ImageFont
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fx import FX, MATTE
 
 cv2.setNumThreads(1)
-OUT_FADE = .13          # s: aceleracao da camera antes do corte
-IN_TAU = .070           # s: assentamento da camera depois do corte
+OUT_FADE = .19          # s: aceleracao da camera antes do corte
+IN_TAU = .088           # s: assentamento da camera depois do corte
 P = None                # projeto atual (herdado pelos workers via fork)
 
 
@@ -29,17 +32,17 @@ def decode(src, t0, dur, crop=None, fps=24):
 
 def _flow(ab):
     a, b = ab
-    g = [cv2.cvtColor(cv2.resize(x, None, fx=.4, fy=.4, interpolation=cv2.INTER_AREA), 6) for x in (a, b)]
+    g = [cv2.cvtColor(cv2.resize(x, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), 6) for x in (a, b)]
     if cv2.absdiff(*g).mean() > 38:      # corte dentro do take: nao interpola
         return None
-    d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST)
-    return cv2.GaussianBlur(d.calc(g[0], g[1], None), (0, 0), 1.5)
+    d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    return np.concatenate([cv2.resize(cv2.GaussianBlur(d.calc(a, b, None), (0, 0), 1.2), None, fx=.5, fy=.5) for a, b in (g, g[::-1])], -1)
 
 
 def _matte(args):
     model, imgs = args
     import onnxruntime as ort
-    so = ort.SessionOptions(); so.intra_op_num_threads = 4
+    so = ort.SessionOptions(); so.intra_op_num_threads = 1
     s = ort.InferenceSession(model, so)
     r = []
     for im in imgs:
@@ -67,10 +70,8 @@ def src_frame(s, tl, matte=False):
     fl = s['flows'][i] if i < len(s['flows']) else None
     if a < .04 or fl is None:
         return F[int(round(f))]
-    h, w = F[i].shape[:2]
-    fl = cv2.resize(fl, (w, h)) * 2.5
-    gx, gy = grid(w, h)
-    A = cv2.remap(F[i], gx - fl[..., 0] * a, gy - fl[..., 1] * a, 1, borderMode=cv2.BORDER_REPLICATE)
+    h, w = F[i].shape[:2]; fl = cv2.resize(fl, (w, h)) * 2.; gx, gy = grid(w, h)      # fluxo ida e volta (menos fantasma)
+    A = cv2.remap(F[i], gx + fl[..., 2] * a, gy + fl[..., 3] * a, 1, borderMode=cv2.BORDER_REPLICATE)
     B = cv2.remap(F[i + 1], gx + fl[..., 0] * (1 - a), gy + fl[..., 1] * (1 - a), 1, borderMode=cv2.BORDER_REPLICATE)
     return cv2.addWeighted(A, 1 - a, B, a, 0)
 
@@ -90,6 +91,8 @@ def cam(s, tl):
     o = np.clip((tl - (D - OUT_FADE)) / OUT_FADE, 0, 1) ** 3
     z = s['zoom'] + s['drift'] * tl / D; dx = dy = rot = k = 0.
     ci, co = s['cut'], s['cut_out']; amt = s['amt']
+    q = s['float']; g = s['start'] + tl                     # flutuacao continua, igual em todos os takes
+    dx += q * 13 * math.sin(g * 2.3); dy += q * 9 * math.sin(g * 3.1 + 1); rot += q * .55 * math.sin(g * 1.9 + .5); z *= 1 + .02 * q
     if ci == 'zoomout': z *= 1 + .42 * amt * e
     elif ci == 'zoomin': z *= 1 - .30 * amt * e
     elif ci == 'lens': z *= 1 - .22 * amt * e; k += .55 * e
@@ -162,7 +165,7 @@ def grade(img, g):
     img = cv2.LUT(img, _lut(g))
     if sat != 1:
         gray = cv2.cvtColor(cv2.cvtColor(img, 6), 8); img = cv2.addWeighted(img, sat, gray, 1 - sat, 0)
-    img = cv2.addWeighted(img, 1.45, cv2.GaussianBlur(img, (0, 0), 2.2), -.45, 0)
+    img = cv2.addWeighted(img, 1.38, cv2.GaussianBlur(img, (0, 0), 2.2), -.38, 0)
     if gl:
         sm = cv2.resize(img, None, fx=.2, fy=.2, interpolation=cv2.INTER_AREA)
         sm = cv2.GaussianBlur(cv2.subtract(sm, (90, 90, 90, 0)), (0, 0), 9)
@@ -249,12 +252,18 @@ def cards(img, s, tl):
 # ---------- quadro ----------
 def shot_img(s, tl, extra=(0, 0)):
     im = bulge(warp(src_frame(s, tl), s, tl, extra), cam(s, tl)[4]); im = grade(im, s['grade'])
-    if s.get('behind') and tl >= 0:
-        cover = warp(src_frame(s, tl, True), s, tl, extra, border=cv2.BORDER_CONSTANT).astype(np.float32) / 255
-        for b in s['behind']:
-            if tl >= b.get('t', 0):
-                a = tl - b.get('t', 0); m, col = text_img(b['txt'], b['font'], b['size'], stretch=b.get('stretch', 1), glow=b.get('glow', 0), track=b.get('track', 0))
-                im = paste(im, m, col, P['size'][0] * b['x'], P['size'][1] * b['y'] + 60 * math.exp(-a / .07), min(1, a / .1), cover)
+    cover = None
+    if s.get('mattes') is not None and s['precisa'] and tl >= -1e-6:
+        cover = bulge(warp(src_frame(s, tl, True), s, tl, extra, border=cv2.BORDER_CONSTANT), cam(s, tl)[4]).astype(np.float32) / 255
+    ctx = dict(t=max(tl, 0.), T=s['start'] + tl, s=s, m=cover, E=sys.modules[__name__])
+    for f, o in s['fx']:
+        if f in MATTE: im = FX[f](im, ctx, **o)                # os que mexem na personagem vem antes do texto
+    for b in s.get('behind', []) if tl >= 0 else []:
+        if tl >= b.get('t', 0):
+            a = tl - b.get('t', 0); m, col = text_img(b['txt'], b['font'], b['size'], stretch=b.get('stretch', 1), glow=b.get('glow', 0), track=b.get('track', 0))
+            im = paste(im, m, col, P['size'][0] * b['x'] - 26 * min(1, a / s['dur']), P['size'][1] * b['y'] + 90 * math.exp(-a / .08), min(1, a / .1), cover if b.get('atras', True) else None)
+    for f, o in s['fx']:
+        if f not in MATTE: im = FX[f](im, ctx, **o)
     if s.get('cards'): im = cards(im, s, tl)
     if s.get('shrink'):       # o quadro encolhe no preto com borda macia e RGB split
         x = np.clip((tl - s['shrink']) / (s['dur'] - s['shrink']), 0, 1); q = 1 - .62 * (1 - (1 - x) ** 3)
@@ -298,6 +307,10 @@ def frame(n):
     for c in P.get('captions', []):
         if c['times'][0] <= t < c['end']: im = caption(im, c, t)
     for f in P.get('layers', []): im = f(im, t)
+    if P['marca'] and not s.get('behind'):                 # marca d'agua discreta; some quando o nome grande aparece
+        m, col = text_img(P['marca'], P['marca_fonte'], 58, stretch=1.35, glow=3, track=3); x = W * P.get('marca_x', .5)
+        sb = np.clip(cv2.GaussianBlur(cv2.copyMakeBorder(m, 24, 24, 24, 24, cv2.BORDER_CONSTANT), (0, 0), 7) * 2.2, 0, 1)      # halo escuro: le-se tambem no claro
+        im = paste(paste(im.copy(), sb, np.zeros(3, np.float32), x, H * .945, .62), m, col, x, H * .945, .85)
     return im.astype(np.uint8)
 
 
@@ -306,10 +319,10 @@ def _bytes(n): return frame(n).tobytes()
 
 # ---------- preparo + render ----------
 def prepare(proj):
-    global P; P = proj; P.setdefault('fps', 60); P.setdefault('size', (1080, 1080)); P.setdefault('shutter', 1.1)
+    global P; P = proj; P.setdefault('fps', 60); P.setdefault('size', (1080, 1080)); P.setdefault('shutter', 1.5); P.setdefault('marca', 'brunx')
     S = P['shots']
     for i, s in enumerate(S):
-        for k, v in dict(cx=.5, cy=.5, zoom=1., drift=.05, pan=0., speed=(1, 1, 1), cut='hard', grade='neutro', shake=0, amt=1., fit=False, pulses=[], lead=0.).items(): s.setdefault(k, v)
+        for k, v in dict(cx=.5, cy=.5, zoom=1., drift=.05, pan=0., speed=(1, 1, 1), cut='hard', float=1., fx=[], grade='neutro', shake=0, amt=1., fit=False, pulses=[], lead=0.).items(): s.setdefault(k, v)
         s['dur'] = (S[i + 1]['start'] if i + 1 < len(S) else P['end']) - s['start']
         if s['cut'] in ('cutout', 'luma', 'mix') and not s['lead']: s['lead'] = dict(cutout=.24, luma=.22, mix=.12)[s['cut']]
         s['cut_out'] = S[i + 1]['cut'] if i + 1 < len(S) else 'hard'
@@ -322,7 +335,7 @@ def prepare(proj):
     with ThreadPoolExecutor(4) as ex: list(ex.map(load, S))
     with Pool(4) as po:
         for s in S:                                      # fluxo e recorte ficam em cache no disco
-            key = f"{P['cache']}/flow_{s['t'] - s['pre']:.3f}_{s['x0']}_{len(s['frames'])}.npy"
+            key = f"{P['cache']}/flow2_{s['t'] - s['pre']:.3f}_{s['x0']}_{len(s['frames'])}.npy"
             if not os.path.exists(key):
                 fl = po.map(_flow, zip(s['frames'][:-1], s['frames'][1:]))
                 np.save(key, np.array([np.full_like(next(x for x in fl if x is not None), np.nan) if f is None else f for f in fl], np.float16))
@@ -331,11 +344,18 @@ def prepare(proj):
             for i, f in enumerate(s['flows'][:used]):
                 if f is None: print(f"AVISO: corte dentro do take que comeca em {s['t']} (fonte {s['t'] - s['pre'] + (i + 1) / 24:.2f}s): mude t ou use lock=True")
     for s in S:
-        if s['cut'] == 'cutout' or s.get('behind'):
-            n = len(s['frames']) if s.get('behind') else int(s['pre'] * 24) + 3      # cutout so precisa do trecho antes do corte
-            key = f"{P['cache']}/matte_{s['t']:.2f}_{s['x0']}_{n}.npy"
-            if not os.path.exists(key): np.save(key, np.stack(_matte((P['model'], s['frames'][:n]))))
-            s['mattes'] = np.load(key)
+        s['precisa'] = bool(s.get('behind')) or any(f in MATTE for f, _ in s['fx'])
+        if s['cut'] == 'cutout' or s['precisa']:
+            n = len(s['frames']) if s['precisa'] else int(s['pre'] * 24) + 3      # cutout so precisa do trecho antes do corte
+            s['mk'] = f"{P['cache']}/matte_{s['t']:.2f}_{s['x0']}_{n}.npy"; s['mn'] = n
+    falta = [s for s in S if s.get('mk') and not os.path.exists(s['mk'])]
+    if falta:                                            # recorte: ~1 s por quadro, dividido entre 4 processos
+        jobs = [(P['model'], s['frames'][i:min(i + 6, s['mn'])]) for s in falta for i in range(0, s['mn'], 6)]
+        with Pool(4) as po: res = po.map(_matte, jobs, chunksize=1)
+        for s in falta: k = -(-s['mn'] // 6); np.save(s['mk'], np.stack(sum(res[:k], []))); res = res[k:]
+    for s in S:
+        if s.get('mk'):
+            s['mattes'] = np.load(s['mk'])
     return P
 
 

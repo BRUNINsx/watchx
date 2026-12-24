@@ -6,7 +6,12 @@ description: Faz edits estilo TikTok/AMV (anime, filme, série, jogo) com corte 
 # Edits de fandom
 
 Regra do usuário: **aprender o estilo, não copiar**. Use a gramática das referências (`references/estilos.md`)
-com ordem, texto e combinação próprios. Não coloque logo do TikTok, @ nem assinatura, a menos que peçam.
+com ordem, texto e combinação próprios. Não coloque logo do TikTok nem @.
+
+Padrões do usuário (valem sem perguntar):
+- **Marca d'água `brunx`** em toda edit: minúsculas, sem parênteses, discreta, embaixo no centro (`marca='brunx'` já é o padrão do motor).
+- **Legenda não entra em toda edit**: só se o estilo ou o pedido precisar. Quando entrar, em **inglês**; português só se ele pedir.
+- Quer bastante efeito e movimento fluido. Gostou das transições do primeiro teste. Vai pedir filme e também anime.
 
 ## 1. Pergunte antes (toda edit nova, e de novo ao entregar uma)
 
@@ -15,7 +20,7 @@ O usuário pediu isto explicitamente. Use AskUserQuestion se existir. O que já 
 1. **Estilo**: colagem/mangá, história em câmera, intro lenta + drop, limpo, diálogo + explosão, diálogo + drop seco, ou mistura.
 2. **Clips**: quais arquivos, de quem é a edit (personagem, casal, obra), cenas obrigatórias. Peça sem marca d'água, 1080p, sem legenda queimada.
 3. **Música**: arquivo de áudio e qual trecho/drop. Sem arquivo: entregar mudo com a grade de um BPM combinado, ou trilha sintetizada.
-4. **Texto**: letra, diálogo legendado, nome, nenhum. Idioma.
+4. **Texto**: letra, diálogo legendado, nome ou nenhum (inglês por padrão).
 5. **Formato e duração**: 1:1, 9:16 ou 16:9; segundos; clima (triste, hype, romântico, sombrio).
 
 ## 2. Ouça e olhe o material
@@ -38,6 +43,11 @@ S(b(3), 317.92, .53, speed=(1.2,.8,1.6), grade='quente', cut='cutout')   # inici
 - `speed=(entrada, meio, saída)`: velocity. Rápido no corte, lento no meio; quadros intermediários por fluxo óptico.
 - `pulses` (soco de zoom), `shake` (px), `split` (RGB), `flash`, `strobe`, `cards` (photo dump), `behind` (texto atrás da pessoa),
   `shrink` (quadro encolhe), `lock` (não usar quadros antes de `t`).
+- `fx=[(nome, opções)]` (`scripts/fx.py`), na ordem dada. Com recorte da personagem: `contorno` (neon), `paralaxe` (fundo 2.5D),
+  `clones` (cópias coloridas abrindo), `rastro` (eco). No quadro todo: `rays` (raios de luz), `zoomblur`, `leak` (luz de filme),
+  `particulas` (brasa, neve, poeira), `manga` (vira página), `glitch`, `negativo`, `tiras`, `grao`. Dois ou três por take; cor do efeito igual à do take.
+- `float` (0-1): câmera flutuando sem parar, igual em todos os takes; `shutter` 1.5: desfoque de movimento. É o que deixa fluido.
+- Anime: arte quase parada pede `paralaxe`, `contorno` e `particulas`; use o modelo `isnet-anime.onnx` (`model=` no `prepare`).
 - `grade`: `neutro dialogo quente frio papel escuro`. Ajuste em `GRADES`; fonte já saturada pede menos.
 - Legendas: `captions=[dict(words, times, end, font, size)]`, uma palavra por tempo.
 
@@ -53,10 +63,15 @@ Princípios que valem para todos os estilos:
 - `edit.py ... sheet a b passo saida.jpg` para olhar; depois do render, olhe folhas de 20 quadros/s em todas as transições.
 - O motor imprime `AVISO: corte dentro do take`: corrija sempre, é um corte fora da batida.
 - Confira texto legível e dentro do quadro, primeiro quadro que não seja preto, áudio e vídeo com a mesma duração.
+- Som: skill `audio-listening` (espectrograma, forma de onda, LUFS sem chave; descrição por modelo de áudio só com chave do OpenRouter).
+  Sem a chave, diga que o som foi visto e medido, não ouvido.
+- Grão pesa: comprima a entrega (`-crf 23 -maxrate 14M -bufsize 20M`, ~20 MB em 17 s).
 - Render de 17 s em 1080×1080 a 60 fps: ~80 s com 4 núcleos. Vídeo de TikTok/filme/música comercial não vai para o git (repositório público).
 - Entregue e pergunte: o que mudar neste, e os 5 itens da seção 1 para a próxima.
 
 ## Ambiente
+
+`git clone --depth 1 https://github.com/wolframs/claude-audio-listening-skill ~/.claude/skills/audio-listening` (sem licença: não copiar para este repositório).
 
 `pip install opencv-python-headless numpy scipy librosa pillow onnxruntime`. Recorte: `isnet-general-use.onnx`
 (github danielgatis/rembg, release v0.0.0) em `<trabalho>/models/isnet-general.onnx`. Fontes: raw.githubusercontent.com/google/fonts

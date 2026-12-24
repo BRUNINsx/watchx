@@ -29,7 +29,9 @@ def reverb(x, d=2.2, m=.2):
     t = T(d); ir = np.stack([flt(R.standard_normal(len(t)), [250, 6500], 'band') * np.exp(-t / (d * .22)) for _ in 'LR']); ir /= np.sqrt((ir ** 2).sum(1, keepdims=True))
     return x + m * np.stack([fftconvolve(x[c], ir[c])[:x.shape[1]] for c in (0, 1)])
 
-def trilha(bt, t0, beats, end, cortes=(), fala=None):
+def stutter(d=.18): t = T(d); return np.sign(np.sin(2 * np.pi * 27 * t)) * flt(R.standard_normal(len(t)), [1200, 5200], 'band') * np.exp(-t / .12)
+
+def trilha(bt, t0, beats, end, cortes=(), fala=None, paradas=()):
     """bt=s/batida, t0=drop. cortes=[(t, 'whoosh'|'boom')]. fala=(wav mono 44100, ganho)."""
     mel, dr, bs = Mix(end), Mix(end), Mix(end); CH = [(57, 60, 64), (53, 57, 60), (48, 55, 64), (55, 59, 62)]; LO = [33, 29, 36, 31]
     for i in range(int(round(t0 / bt / 4))):                          # intro: piano + pad abafado
@@ -54,8 +56,12 @@ def trilha(bt, t0, beats, end, cortes=(), fala=None):
     fx = Mix(end)
     for t, k in cortes:
         if k == 'boom': fx.add(boom(), t, .42)
+        elif k == 'glitch': fx.add(stutter(), t, .22)
+        elif k == 'riser': fx.add(riser(2 * bt), t - 2 * bt, .13)
         else: w = whoosh(); fx.add(w, t - .27, .20, R.uniform(-.4, .4))
     x = reverb(mel.x, m=.30) * duck + bs.x * np.where(tt >= t0, 1 - .5 * np.exp(-ph / .06), 1) * .8 + dr.x * .8 + reverb(fx.x, m=.15)
+    for a, b in paradas:                                  # silencio seco antes de um impacto
+        i, j = int(a * SR), int(b * SR); f = 200; g = np.ones(N); g[i:j] = .04; g[i - f:i] = np.linspace(1, .04, f); x = x * g
     if fala is not None:
         v = Mix(end); v.add(fala[0], 0, fala[1]); x = x * np.where(tt < t0 - .1, .8, 1) + reverb(v.x, 1.6, .16)
     x = x[:, :int(end * SR)]; x = np.tanh(x * .9); x *= .82 / np.abs(x).max(); f = int(.5 * SR); x[:, -f:] *= np.linspace(1, 0, f)
