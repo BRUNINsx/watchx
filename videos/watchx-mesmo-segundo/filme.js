@@ -206,7 +206,7 @@ const ROTEIRO = [
   }],
   [30, 34, (t, g) => { // H: volta para a água, agora com os dois cursores
     fonte(128); const w = x.measureText('Tá aí?').width + 110 + x.measureText('Tô.').width, e = (W - w) / 2 - 10, meio = e + x.measureText('Tá aí?').width + 110;
-    const a = digita('Tá aí?', t, .25, .1, { y: 900, tam: 128, cor: VIOLETA, esq: e }); if (t > 1.75) digita('Tô.', t, 2.0, .12, { y: 900, tam: 128, cor: MENTA, esq: meio });
+    const a = digita('Tá aí?', t, .25, .1, { y: 900, tam: 128, cor: VIOLETA, esq: e, pisca: t < 3 }); if (t > 1.75) digita('Tô.', t, 2.0, .12, { y: 900, tam: 128, cor: MENTA, esq: meio, pisca: t < 3 });
     escreve('WatchX', W / 2, 1330, { tam: 54, al: 'center', a: .9 * rg(t, 2.7, 3), halo: .3 });
     return { s: 'agua', e: .5, u: { uTxt: T.txt, uAmp: .5 + .4 * Math.exp(-(t % 2) * 2) }, bloom: 1.1, fade: rg(t, 0, .25) };
   }],
