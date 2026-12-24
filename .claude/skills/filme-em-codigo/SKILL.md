@@ -5,7 +5,10 @@ description: Edita filmes curtos feitos 100% em código (shaders GLSL, texto cin
 
 # Filme em código
 
-Modelo pronto: `videos/watchx-mesmo-segundo/` (34 s, 1080x1920, 30 fps). Copie a pasta e troque roteiro, texto e cenas.
+Dois modelos prontos. Copie a pasta e troque roteiro, texto e cenas.
+
+- `videos/watchx-mesmo-segundo/`: 34 s, 1080x1920, 30 fps, só mundos e texto.
+- `videos/watchx-noite-de-filme/`: 66 s, 1920x1080, 30 fps, com **telas reais do site** em 3D. Use este quando o assunto for um produto. O prompt dele está em `PROMPT.md`.
 
 | Arquivo | Papel |
 |---|---|
@@ -40,6 +43,17 @@ A análise do vídeo de referência e dos prompts está em `referencias.md`. Lei
 - O fim repete o começo com uma mudança. No modelo, os dois cursores terminam juntos.
 - TikTok e Reels: nada importante nos 370 px de baixo nem nos 120 px da direita.
 - Não copie marca, frase ou cena da referência. Copie o método.
+
+## Telas reais de um site ou app (modelo horizontal)
+
+- `capturar.cjs` abre o site com o Playwright e fotografa **estados sucessivos** da mesma tela: cada letra, mensagem, voto. A troca de estado na batida é a animação.
+- Grave também o retângulo de cada elemento importante (`ret-*.json`). O recorte dele sai da tela e flutua na frente.
+- Player: fotografe com o vídeo preto (`.p`) e branco (`.b`). `cor = p + filme * (b - p)` põe qualquer cena sob os controles reais.
+- `motor.js` desenha o "palco": placas com espessura, reflexo no chão, foco e desfoque de movimento real (média de `n` instantes). Com deslocamento grande, use `n` de 8 a 10: com 2, a imagem fica dupla.
+- Tela larga: painel com cerca de 60% da largura e título no lado livre. Confira se o título não cobre a tela.
+- Cartão claro estoura no brilho do pós. Baixe a `luz` dele para cerca de 0,5 e suba o `corte` do bloom.
+- Sala com várias pessoas: se o servidor público não responder, `broker.mjs` sobe um local. Diga isso ao usuário.
+- Vídeo na tela só com licença aberta (Blender Foundation, CC BY) e crédito no fim. `preparar.sh` baixa os trechos.
 
 ## Regras de código
 
