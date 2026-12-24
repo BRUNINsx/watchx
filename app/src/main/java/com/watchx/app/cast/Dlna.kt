@@ -122,7 +122,7 @@ object Dlna {
 
 /** Controls a DLNA renderer through AVTransport SOAP calls, polling its state every second. */
 class DlnaTarget(
-    private val device: DlnaDevice,
+    val device: DlnaDevice,
     httpBase: OkHttpClient,
     private val scope: CoroutineScope,
     private val onChange: () -> Unit,
@@ -174,6 +174,23 @@ class DlnaTarget(
             if (!play) runCatching { soap("Pause", "") }
         }
     }
+
+    /** Transport state and current URI, to see if the TV still plays what WatchX sent. */
+    suspend fun probe(): Pair<String, String> {
+        val t = soap("GetTransportInfo", "")
+        val m = soap("GetMediaInfo", "")
+        return (Dlna.tag(t, "CurrentTransportState") ?: "") to Dlna.unescape(Dlna.tag(m, "CurrentURI") ?: "")
+    }
+
+    /** Takes over a video the TV is already playing (after the app was closed). */
+    fun resumeWatching(state: String) {
+        lastState = state
+        loaded = true
+        startPolling()
+    }
+
+    var tag: String? = null
+    override fun nowPlayingTag(): String? = tag
 
     private fun startPolling() {
         poll?.cancel()

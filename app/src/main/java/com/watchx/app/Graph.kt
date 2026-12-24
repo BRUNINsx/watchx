@@ -64,6 +64,7 @@ object Graph {
         }
         player.onMediaResolved = { cast.push() }
         player.onStopped = { cast.disconnect(resume = false) }
+        cast.onAdopt = { t, tag -> app.adoptCast(t, tag) }
     }
 }
 
