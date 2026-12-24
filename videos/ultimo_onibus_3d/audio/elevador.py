@@ -60,10 +60,11 @@ for i, t in enumerate(np.arange(28.2, 30.9, .36)): put('sfx', wet(lp(step(1.6, .
 put('mus', strings(3.0, (146.8, 155.6, 220, 233, 311), 1.5, .8, 4200), 28.0, .34); put('mus', strings(1.6, (932, 988, 1397, 1480), 2.2, .7, 9000), 29.38, .18); put('voz', wet(croak(2.4, 24, .9), GAR, .5), 28.4, .32, .4)
 put('susto', wet(boom(.9, 58, 4), GAR, .3), 29.45, .46); put('sfx', zap(.2), 29.42, .22)
 for t in np.cumsum([28.55, .5, .62, .55]): put('sfx', whoosh(.30, 300, 1700, .6), t - .15, .12, .5)
-for m in M.values(): m *= (1 - seg(30.995, 31.999, .004, .0004))[:, None]          # 1 segundo de silêncio total
+for m in M.values(): m *= (1 - seg(30.96, 31.999, .015, .0004))[:, None]          # 1 segundo de silêncio total
 S0 = 32.0; d = 1.0; t = tt(d); cut = lambda x, c=1.0: x[:int(c * SR)] * np.clip((c - np.arange(min(len(x), int(c * SR))) / SR) / .006, 0, 1)
 sc = np.stack([scream(d, 1, 1) + .8 * scream(d, 1.335, 2) + .55 * scream(d, .667, 5), scream(d, 1.012, 3) + .8 * scream(d, 1.32, 4) + .55 * scream(d, .67, 6)], 1); sc = np.tanh(1.5 * sc / np.abs(sc).max()) * (np.clip(t / .003, 0, 1) * (.80 + .20 * np.exp(-t * 3)) * np.clip((d - t) / .02, 0, 1))[:, None]; sc = sc + .55 * bp(sc, 1500, 5200); sc = np.tanh(1.6 * sc / np.abs(sc).max()) / np.tanh(1.6)
 put('susto', sc, S0, 1.08); put('susto', cut(boom(1.4, 56, 2.0)), S0, .70); put('susto', cut(stab(1.2, (370, 392, 554, 587, 831, 880, 1245, 1319)), .99)[:, None].squeeze() if False else stab(.99, (370, 392, 554, 587, 831, 880, 1245, 1319)), S0, .50); put('susto', croak(.98, 34, .8, 1.5), S0, .50); put('susto', wet(clang(.8, 210, 5, 3), ROOM, .2)[:int(.98 * SR)], S0 + .10, .30)
+put('susto', cut(boom(.8, 64, 4), .8), S0 + .17, .26); put('sfx', whoosh(.17, 400, 5200, .95), S0 + .01, .45)
 # palma no vidro
 B_ = 33.20; put('susto', glass(1.1, 60, .5), B_, .74, .1); put('susto', boom(1.0, 70, 5), B_, .80); put('sfx', squish(.26), B_ + .005, .85, .1); put('voz', breath(.42, False, 1.1, 1.2), B_ + .06, .62); put('sfx', glass(.6, 14, .7), B_ + .35, .18, .3); ring = tt(1.7); put('mus', np.sin(2 * np.pi * 3150 * ring + .4 * np.sin(2 * np.pi * 6 * ring)) * np.exp(-ring * 1.6), 33.0, .06)
 put('mus', heart(), 33.42, .62); put('mus', heart(), 33.82, .66)
@@ -110,13 +111,13 @@ def bird(f=3600): t = tt(.13); return np.sin(2 * np.pi * np.cumsum(f + 900 * np.
 for t, f in ((46.0, 3500), (46.16, 3900), (46.33, 3600), (46.80, 4100), (46.94, 3800)): put('sfx', wet(bird(f), HALL, .5), t, .07, -.5)
 # ---------- sinal: B pisca uma última vez e apaga
 for m in M.values(): m *= (1 - seg(47.099, 60, .012, .01))[:, None]
-M['amb'] += (hum * .030 * seg(47.1, 48.32, .01, .02))[:, None] + low * (.22 * seg(47.1, 48.8, .02, .3))[:, None]
-for t, g in ((47.42, .24), (47.55, .22), (47.86, .26), (48.02, .24)): put('sfx', zap(.09), t, g)
-put('sfx', norm(bp(no(.06), 500, 3500) * dec(.06, 60) + bump(180, 70, .06, 20)), 48.30, .62); put('susto', wet(boom(1.3, 46, 2.8), HALL, .3), 48.31, .62); put('mus', wet(strings(.9, (98, 103.8, 147), 1.6), HALL, .3), 47.45, .24)
-put('sfx', wet(ding(1174, 1.0, 3.6, .004), HALL, .75), 49.0, .20)
+M['amb'] += (hum * .030 * seg(47.1, 48.04, .01, .02))[:, None] + low * (.22 * seg(47.1, 48.6, .02, .3))[:, None]
+for t, g in ((47.50, .28), (47.68, .26)): put('sfx', zap(.09), t, g)
+put('sfx', norm(bp(no(.06), 500, 3500) * dec(.06, 60) + bump(180, 70, .06, 20)), 48.02, .62); put('susto', wet(boom(1.3, 46, 2.8), HALL, .3), 48.03, .62); put('mus', wet(strings(.7, (98, 103.8, 147), 1.6), HALL, .3), 47.35, .24)
+put('sfx', wet(ding(1174, 1.0, 3.6, .004), HALL, .75), 48.72, .20)
 # ---------- mix
-G = dict(amb=.95, sfx=.92, voz=.80, mus=.72, susto=.84); X = hp(sum(M[k] * G[k] for k in M), 28); X *= (1 - seg(31.0, 31.9995, .001, .0004))[:, None]
-g = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0; X = X * g; k = .72; X = np.where(np.abs(X) > k, np.sign(X) * (k + (1 - k) * np.tanh((np.abs(X) - k) / (1 - k))), X) * .742 * np.clip((DUR - T) / .15, 0, 1)[:, None]
+G = dict(amb=.95, sfx=.92, voz=.80, mus=.72, susto=.84); X = hp(sum(M[k] * G[k] for k in M), 28); X *= (1 - seg(30.975, 31.9995, .001, .0004))[:, None]
+g = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0; X = X * g; k = .72; X = np.where(np.abs(X) > k, np.sign(X) * (k + (1 - k) * np.tanh((np.abs(X) - k) / (1 - k))), X) * .70 * np.clip((DUR - T) / .15, 0, 1)[:, None]
 wavfile.write(sys.argv[1], SR, (np.clip(X, -1, 1) * 32767).astype(np.int16)); print('pico', round(20 * np.log10(np.abs(X).max()), 2))
 def rms(a, b): x = X[int(a * SR):int(b * SR)]; return 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
 print(' '.join(f'{n}:{rms(a, b):.1f}' for n, a, b in (('corredor', 0, 5.8), ('entrada', 6, 9.8), ('descida', 9.9, 12.9), ('espelho', 13, 14.6), ('figura', 14.95, 16.2), ('imovel', 18, 21), ('garagem', 21, 26), ('vulto', 26.4, 27.8), ('corrida', 28, 30.9), ('SILENCIO', 31.01, 31.99), ('SUSTO', 32, 33), ('corte', 33.2, 34), ('fuga', 34, 35), ('escada', 35, 37.3), ('grade', 37.3, 39), ('corrimao', 39.1, 42), ('saguao', 42, 44.4), ('alivio', 44.4, 47), ('sinal', 47.1, 48.8), ('fim', 48.8, 49.7))))

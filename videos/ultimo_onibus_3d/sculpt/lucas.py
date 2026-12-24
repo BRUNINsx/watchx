@@ -159,7 +159,7 @@ def cap(p):
 V, N, T = mesh(cap, (-.135, 1.42, -.155), (.135, 1.69, .115), .0052); si, sw = skin(V, names, {'head': ((0, 1.45, 0), (0, 1.60, 0))}); m.add('haircap', V, N, T, hexc('1d1d26'), 8.0, si, sw, kind='hair')
 
 # ================= bolsa transversal =================
-BC = v(.172, .825, .062); BR = rot(4, 52, 6)
+BC = v(.200, .815, -.048); BR = rot(4, 118, 4)
 def bag(p):
     d = rbox(p, BC, (.078, .058, .034), .016, BR); q = local(p, BC, BR); fl = rbox(q, (0, .018, .006), (.080, .042, .034), .012); d = smin(d, fl, .002)
     return smin(d, rbox(q, (0, -.022, .040), (.014, .012, .005), .003), .001)
