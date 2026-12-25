@@ -145,7 +145,7 @@ func _update_hint(fallen: bool) -> void:
 		if body and body.has_method("can_recover") and body.can_recover():
 			_hint.show_hint("A" if pad else "", "Levantar" if pad else "Toque no botão de levantar")
 			return
-	elif _target is Vehicle:
+	elif is_instance_valid(_target) and _target is Vehicle:
 		var v := _target as Vehicle
 		if v.global_basis.y.y < 0.35 and v.speed_kmh() < 8.0:
 			_hint.show_action("desvirar", "Desvirar", v.flip_upright)

@@ -13,4 +13,4 @@ static func swap(gp: Node) -> void:
 		node.global_position = Vector3(0, 0, 0) if slot == "player" else Vector3(5, 0.5, 0)
 		gp.set(slot, node)
 	gp.get("player").set("is_player", true)
-	gp.set("control_target", gp.get("player"))
+	gp.call("set_control_target", gp.get("player"))

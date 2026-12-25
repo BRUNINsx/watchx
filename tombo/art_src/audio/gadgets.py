@@ -86,6 +86,14 @@ def gun_freeze(i):
     return room(mix(*y, (click(.004, 2500, 11000), .7), (grains(.3, 60, .08, lambda a: modal([rng.uniform(4000, 8000)], [.012], [1], .05) * a), .3)), .3, .18, 9000)
 
 
+def weld(i):
+    """Solda: arco elétrico curto e chiado."""
+    s = .42
+    arc = np.sign(np.sin(2 * np.pi * 120 * t_(s))) * bp(noise(s), 900, 8000) * points(s, [(0, 0), (.01, 1), (.25, .7), (s, 0)])
+    pops = grains(s, 120, .15, lambda a: click(.003, 1500, 9000) * a)
+    return room(mix((norm(arc), .8), (norm(pops), .9), (sweep(190, 120, .1) * decay(.1, .03), .5)), .15, .08)
+
+
 def spawn(i):
     return room(mix((sweep(260, 780, .09, .8) * points(.09, [(0, 0), (.01, 1), (.09, 0)]), 1), (modal([780, 1560], [.05, .03], [1, .4], .16), .7, .07), (click(.003, 1500, 7000), .4, .07)), .15, .1)
 
@@ -101,7 +109,7 @@ def build():
         ("buzina_caminhao", lambda i: horn([156, 185, 233], 1.0, .35, .08), 1, -13.5, .3),
         ("trampolim", trampoline, 3, -16, .4), ("martelo", hammer_swing, 3, -19, .4), ("martelo_batida", hammer_hit, 3, -11.5, .5), ("canhao", cannon, 2, -9.5, .7),
         ("fisica_pegar", gun_grab, 2, -19, 0), ("fisica_soltar", gun_release, 2, -21, 0), ("fisica_lancar", gun_launch, 2, -14.5, .3),
-        ("fisica_congelar", gun_freeze, 2, -20, 0), ("criar", spawn, 2, -20, 0), ("apagar", erase, 2, -21, 0),
+        ("fisica_congelar", gun_freeze, 2, -20, 0), ("solda", weld, 2, -19, 0), ("criar", spawn, 2, -20, 0), ("apagar", erase, 2, -21, 0),
     ]
     for k, (name, make, count, level, tilt) in enumerate(jobs):
         seed(900 + k)

@@ -105,8 +105,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	damage.parts.free_loose()
-	visual.stop_skids()
+	if damage:
+		damage.parts.free_loose()
+		visual.stop_skids()
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:

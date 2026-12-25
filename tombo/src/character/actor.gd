@@ -14,6 +14,7 @@ const HEIGHT := 1.8
 var is_player := false
 var mode: Mode = Mode.CONTROLLED
 var vehicle: Vehicle
+var vehicle_seat := 0
 var look: Dictionary = {}
 
 var intent := ActorIntent.new()
@@ -185,11 +186,14 @@ func focus_velocity() -> Vector3:
 ## ponto do golpe (gira o corpo); `min_time` antes de poder levantar.
 func go_ragdoll(velocity_add := Vector3.ZERO, at := Vector3.INF, min_time := 0.8) -> void:
 	if mode == Mode.RAGDOLL:
+		ragdoll.hold(min_time)
 		ragdoll.push(velocity_add, at)
 		return
 	if mode == Mode.SEATED:
 		exit_vehicle(velocity_add)
-		return
+		if mode == Mode.RAGDOLL:
+			ragdoll.hold(min_time)
+			return
 	hands.release()
 	parkour.reset()
 	emotes.cancel()

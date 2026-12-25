@@ -87,16 +87,22 @@ func sit_at(xf: Transform3D) -> void:
 
 
 func enter_vehicle(v: Vehicle, seat: int) -> void:
-	if a.vehicle or v.driver:
+	if a.vehicle or (seat == 0 and v.driver):
 		return
+	var node := v.seat_node(seat)
+	if node.get_children().any(func(n: Node) -> bool: return n is Actor):
+		return
+	if a.mode == Actor.Mode.RAGDOLL or a.mode == Actor.Mode.RECOVERING:
+		a.ragdoll.deactivate()
 	_begin_seat()
 	a.vehicle = v
-	var node := v.seat_node(seat)
+	a.vehicle_seat = seat
 	a.reparent(node, false)
 	a.transform = Transform3D(Basis(), -SEAT_HIP)
 	a.reset_physics_interpolation()
 	a.animator.play_action(&"Driving_Loop", 0.2)
-	v.set_driver(a)
+	if seat == 0:
+		v.set_driver(a)
 	if a.is_player and Game.is_playing():
 		Game.gameplay.set_control_target(v)
 
@@ -138,7 +144,8 @@ func leave_seat() -> void:
 	var v := a.vehicle
 	a.vehicle = null
 	if v and is_instance_valid(v):
-		v.set_driver(null)
+		if v.driver == a:
+			v.set_driver(null)
 		var xf := a.global_transform
 		a.reparent(Game.gameplay.world if Game.is_playing() else v.get_parent(), true)
 		a.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin)
@@ -157,7 +164,7 @@ func exit_vehicle(launch := Vector3.ZERO) -> void:
 				a.go_ragdoll(launch)
 		return
 	var v_vel := v.linear_velocity
-	var out := v.exit_transform()
+	var out := v.exit_transform(a.vehicle_seat)
 	leave_seat()
 	if a.is_player and Game.is_playing():
 		Game.gameplay.set_control_target(a)

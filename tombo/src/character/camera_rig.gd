@@ -46,7 +46,7 @@ func _ready() -> void:
 
 
 func set_target(t: Node3D) -> void:
-	var from_vehicle := target is Vehicle
+	var from_vehicle := is_instance_valid(target) and target is Vehicle
 	target = t
 	view = 0
 	free_fly = t == null
