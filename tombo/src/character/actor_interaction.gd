@@ -1,0 +1,184 @@
+class_name ActorInteraction
+extends RefCounted
+## Acha o ponto de interação mais próximo, mostra o texto e executa. Também
+## cuida de estar sentado: banco ou veículo.
+
+const REACH := 1.5
+const SCAN_EVERY := 6
+## Quadril em relação à raiz nos clipes sentados (medido): altura e recuo.
+const SEAT_HIP := Vector3(0.0, 0.54, 0.32)
+const SEAT_PAD := 0.1          # do assento ao centro do quadril
+
+var a: Actor
+var target: Node3D
+
+var _query := PhysicsShapeQueryParameters3D.new()
+var _tick := 0
+var _prompt := ""
+var _seated_time := 0.0
+
+
+func _init(actor: Actor) -> void:
+	a = actor
+	var s := SphereShape3D.new()
+	s.radius = REACH
+	_query.shape = s
+	_query.collision_mask = Layers.INTERACT
+	_query.collide_with_areas = true
+	_query.collide_with_bodies = false
+
+
+func step(_delta: float) -> void:
+	_tick -= 1
+	if _tick <= 0 and a.is_controlled():
+		_tick = SCAN_EVERY
+		_scan()
+	if a.intent.interact_pressed and not a.hands.is_busy() and is_instance_valid(target):
+		if target.has_method("bottom"):
+			a.parkour.start_ladder(target)
+		else:
+			(target as Interactable).interact(a)
+		_show("")
+
+
+func _scan() -> void:
+	target = null
+	if a.hands.hold == ActorHands.Hold.CARRY:
+		_show("Arremessar")
+		return
+	if a.mode != Actor.Mode.CONTROLLED or not a.is_on_floor():
+		_show("")
+		return
+	_query.transform.origin = a.global_position + Vector3.UP * 0.9 + a.forward() * 0.35
+	var best := -INF
+	for r: Dictionary in a.get_world_3d().direct_space_state.intersect_shape(_query, 12):
+		var area := r.collider as Area3D
+		var pts := 0.0
+		if area is Interactable:
+			if not (area as Interactable).can_interact(a):
+				continue
+			pts = area.priority
+		elif not area.has_method("bottom"):
+			continue
+		pts -= area.global_position.distance_to(a.global_position) * 0.1
+		if pts > best:
+			best = pts
+			target = area
+	if target == null:
+		_show("")
+	else:
+		_show((target as Interactable).prompt if target is Interactable else "Subir escada")
+
+
+func _show(text: String) -> void:
+	if text != _prompt and a.is_player:
+		_prompt = text
+		Events.interact_prompt.emit(text)
+
+
+# --- Sentar -------------------------------------------------------------------------
+
+func sit_at(xf: Transform3D) -> void:
+	_begin_seat()
+	var flat := Basis(Vector3.UP, xf.basis.get_euler().y)
+	a.global_transform = Transform3D(flat, xf.origin + Vector3.UP * SEAT_PAD - flat * SEAT_HIP)
+	a.reset_physics_interpolation()
+	a.animator.play_action(&"Sitting_Idle_Loop", 0.3)
+
+
+func enter_vehicle(v: Vehicle, seat: int) -> void:
+	if a.vehicle or v.driver:
+		return
+	_begin_seat()
+	a.vehicle = v
+	var node := v.seat_node(seat)
+	a.reparent(node, false)
+	a.transform = Transform3D(Basis(), -SEAT_HIP)
+	a.reset_physics_interpolation()
+	a.animator.play_action(&"Driving_Loop", 0.2)
+	v.set_driver(a)
+	if a.is_player and Game.is_playing():
+		Game.gameplay.set_control_target(v)
+
+
+func _begin_seat() -> void:
+	a.hands.release()
+	a.emotes.cancel()
+	a.velocity = Vector3.ZERO
+	a.capsule.disabled = true
+	a.locomotion.reset()
+	a.set_mode(Actor.Mode.SEATED)
+	_seated_time = 0.0
+	target = null
+	_show("Sair" if a.is_player else "")
+
+
+func step_seated(delta: float) -> void:
+	_seated_time += delta
+	if _seated_time < 0.3:
+		return
+	if a.vehicle:
+		if not is_instance_valid(a.vehicle):
+			a.vehicle = null
+			leave_seat()
+		elif a.is_player and a.is_controlled() and Input.is_action_just_pressed("veh_eject"):
+			exit_vehicle(a.vehicle.linear_velocity + a.vehicle.global_basis.y * 9.0)
+		elif a.intent.interact_pressed:
+			exit_vehicle()
+	elif a.intent.interact_pressed or a.intent.wants_jump() or a.intent.move.length() > 0.5:
+		a.intent.consume_jump()
+		var out := a.global_position + a.forward() * 0.55 + Vector3.UP * 0.1
+		leave_seat()
+		a.global_position = out
+		a.reset_physics_interpolation()
+
+
+## Desfaz o vínculo com o assento sem decidir para onde o corpo vai.
+func leave_seat() -> void:
+	var v := a.vehicle
+	a.vehicle = null
+	if v and is_instance_valid(v):
+		v.set_driver(null)
+		var xf := a.global_transform
+		a.reparent(Game.gameplay.world if Game.is_playing() else v.get_parent(), true)
+		a.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin)
+	a.capsule.disabled = false
+	a.animator.set_state("stand", 0.2)
+	a.set_mode(Actor.Mode.CONTROLLED)
+	_show("")
+
+
+func exit_vehicle(launch := Vector3.ZERO) -> void:
+	var v := a.vehicle
+	if v == null:
+		if a.mode == Actor.Mode.SEATED:
+			leave_seat()
+			if launch != Vector3.ZERO:
+				a.go_ragdoll(launch)
+		return
+	var v_vel := v.linear_velocity
+	var out := v.exit_transform()
+	leave_seat()
+	if a.is_player and Game.is_playing():
+		Game.gameplay.set_control_target(a)
+	if launch != Vector3.ZERO:
+		_launch(v, launch)
+		return
+	a.global_transform = Transform3D(Basis(Vector3.UP, out.basis.get_euler().y), out.origin)
+	a.reset_physics_interpolation()
+	a.velocity = v_vel
+	if v_vel.length() > 5.0:
+		a.go_ragdoll(Vector3.UP * 0.5)      # pulou com o carro andando
+
+
+## Sai pelo para-brisa: por um instante o corpo ignora o próprio carro.
+func _launch(v: Vehicle, launch: Vector3) -> void:
+	a.velocity = launch
+	a.go_ragdoll(Vector3.ZERO, Vector3.INF, 1.2)
+	for b in a.ragdoll.bones:
+		b.add_collision_exception_with(v)
+	var rag := a.ragdoll
+	a.get_tree().create_timer(0.45, false, true).timeout.connect(func() -> void:
+		if is_instance_valid(rag) and is_instance_valid(v):
+			for b in rag.bones:
+				b.remove_collision_exception_with(v))

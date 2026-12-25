@@ -83,6 +83,7 @@ func spawn_player(xf: Transform3D) -> Actor:
 
 func spawn_actor(xf: Transform3D, look := {}) -> Actor:
 	var actor := Actor.create()
+	actor.position = xf.origin     # antes da árvore: não passa um quadro na origem
 	world.add_child(actor)
 	actor.teleport(xf)
 	actor.apply_look(look)
@@ -99,6 +100,7 @@ func spawn_player_vehicle(id: String, xf: Transform3D) -> Vehicle:
 
 func spawn_vehicle(id: String, xf: Transform3D, setup := {}) -> Vehicle:
 	var v := Vehicle.create(id, setup)
+	v.transform = xf
 	world.add_child(v)
 	v.teleport(xf)
 	return v
@@ -107,6 +109,7 @@ func spawn_vehicle(id: String, xf: Transform3D, setup := {}) -> Vehicle:
 func spawn_prop(id: String, xf: Transform3D) -> Prop:
 	var p := PropFactory.create(id)
 	if p:
+		p.transform = xf
 		world.add_child(p)
 		p.teleport(xf)
 	return p

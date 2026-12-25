@@ -1,1 +1,47 @@
-[]
+[
+	{"id": "motor", "slot": "motor", "name": "Motor", "desc": "Mais força para arrancar e subir ladeira.", "tiers": [
+		{"label": "Filtro e escape", "price": 400, "mods": {"engine_torque": 1.15}},
+		{"label": "Motor retificado", "price": 1000, "mods": {"engine_torque": 1.32}},
+		{"label": "Motor de corrida", "price": 2200, "mods": {"engine_torque": 1.55}}
+	]},
+	{"id": "turbo", "slot": "turbo", "name": "Turbo", "desc": "Empurrão extra e final mais alta.", "tiers": [
+		{"label": "Turbina pequena", "price": 500, "mods": {"engine_torque": 1.12}},
+		{"label": "Turbina grande", "price": 1200, "mods": {"engine_torque": 1.26}},
+		{"label": "Biturbo", "price": 2600, "mods": {"engine_torque": 1.45}}
+	]},
+	{"id": "pneus", "slot": "pneus", "name": "Pneus", "desc": "Seguram mais na curva e na freada.", "tiers": [
+		{"label": "Pneu novo", "price": 300, "mods": {"grip": 1.1}},
+		{"label": "Composto macio", "price": 800, "mods": {"grip": 1.22}},
+		{"label": "Semi-slick", "price": 1700, "mods": {"grip": 1.38}}
+	]},
+	{"id": "suspensao", "slot": "suspensao", "name": "Suspensão", "desc": "Balança menos e aguenta pouso de salto.", "tiers": [
+		{"label": "Molas firmes", "price": 300, "mods": {"suspension_stiffness": 1.2}},
+		{"label": "Amortecedor esportivo", "price": 700, "mods": {"suspension_stiffness": 1.45, "grip": 1.03}},
+		{"label": "Suspensão de rali", "price": 1500, "mods": {"suspension_stiffness": 1.75, "grip": 1.06}}
+	]},
+	{"id": "freios", "slot": "freios", "name": "Freios", "desc": "Para quem mudar de ideia no último metro.", "tiers": [
+		{"label": "Pastilha nova", "price": 250, "mods": {"brake_force": 1.25}},
+		{"label": "Disco ventilado", "price": 600, "mods": {"brake_force": 1.55}},
+		{"label": "Freio de pista", "price": 1300, "mods": {"brake_force": 1.95}}
+	]},
+	{"id": "parachoque", "slot": "parachoque", "name": "Para-choque", "desc": "Reforço na frente: bate mais, amassa menos.", "tiers": [
+		{"label": "Chapa dobrada", "price": 300, "mods": {"armor": 1.15, "mass": 1.03}},
+		{"label": "Quebra-mato", "price": 850, "mods": {"armor": 1.3, "mass": 1.06}},
+		{"label": "Aríete", "price": 1900, "mods": {"armor": 1.5, "mass": 1.12}}
+	]},
+	{"id": "aerofolio", "slot": "aerofolio", "name": "Aerofólio", "desc": "Gruda o carro no chão em alta velocidade.", "tiers": [
+		{"label": "Aba discreta", "price": 250, "mods": {"downforce": 1.6}},
+		{"label": "Asa de rua", "price": 700, "mods": {"downforce": 2.4}},
+		{"label": "Asa de corrida", "price": 1500, "mods": {"downforce": 3.6}}
+	]},
+	{"id": "blindagem", "slot": "blindagem", "name": "Blindagem", "desc": "Aguenta muito mais batida, mas pesa.", "tiers": [
+		{"label": "Portas reforçadas", "price": 450, "mods": {"armor": 1.25, "mass": 1.05}},
+		{"label": "Chapa grossa", "price": 1100, "mods": {"armor": 1.6, "mass": 1.11}},
+		{"label": "Blindado", "price": 2500, "mods": {"armor": 2.1, "mass": 1.2}}
+	]},
+	{"id": "gaiola", "slot": "gaiola", "name": "Gaiola", "desc": "Barras por dentro: capota e continua andando.", "tiers": [
+		{"label": "Barra simples", "price": 350, "mods": {"armor": 1.15, "suspension_stiffness": 1.05}},
+		{"label": "Gaiola de 6 pontos", "price": 900, "mods": {"armor": 1.35, "suspension_stiffness": 1.1}},
+		{"label": "Gaiola de competição", "price": 2000, "mods": {"armor": 1.6, "suspension_stiffness": 1.15}}
+	]}
+]

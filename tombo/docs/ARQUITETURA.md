@@ -80,6 +80,26 @@ Scripts pequenos, uma responsabilidade. Acima de ~300 linhas, dividir.
   turbo, pneus, suspensao, freios, parachoque, aerofolio, blindagem, gaiola`. Chaves de `mods` (multiplicam):
   `engine_torque, grip, suspension_stiffness, brake_force, armor, mass, downforce`.
 
+### Personagem (`src/character/`)
+
+`Actor` só guarda o estado (`mode`) e passa o passo de física ao módulo da vez:
+
+| Estado | Módulo | Sai para |
+|---|---|---|
+| CONTROLLED, EMOTE, STAGGER | `Locomotion` + `ActorHands` + `ActorInteraction` | parkour, ragdoll, assento |
+| PARKOUR | `Parkour` escolhe; `ClimbPath` (salto por cima, subida), `LedgeHang`, `WallRun`, `LadderClimb` executam | controle, ragdoll |
+| RAGDOLL | `Ragdoll` (16 corpos, 15 juntas 6DOF com motor) | `Recovery` |
+| RECOVERING | `Recovery` cruza a pose física com o clipe de levantar | controle |
+| SEATED | `ActorInteraction` (banco ou veículo) | controle, ragdoll |
+
+- `ActorIntent` é a única entrada: jogador, NPC e teste preenchem os mesmos campos.
+- `ParkourSensor` mede (altura, espessura, espaço em cima e do outro lado); quem decide é o `Parkour`;
+  quem se adapta à medida é o movimento. Pontos ficam no espaço do corpo tocado: vale em carro andando.
+- Pose final, em ordem: `ActorAnimator` (AnimationTree) → `BodyModifier` (IK de pés e mãos, balanço de
+  golpe, inclinação) → `RagdollModifier` (lê a pose como alvo dos músculos e escreve a física).
+- `HitSensor`: o carro não enxerga a cápsula; o Actor vê o corpo rápido e vira ragdoll antes do contato.
+- Conferir: `tests/run.sh "character|parkour"` mede; `tools/action_sheet.gd` mostra quadro a quadro.
+
 ### Locais da Vila Tombo usados pelas fases
 
 | Fase | Spawn (grupo) | Zonas / alvos |
