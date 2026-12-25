@@ -138,14 +138,14 @@ func t_vehicle_jump_flip_and_drift() -> bool:
 	# Salto de 30 m com um mortal completo no ar, passo a passo.
 	for i in 90:
 		var t := i / 89.0
-		car.global_transform = Transform3D(Basis(Vector3.RIGHT, t * TAU), Vector3(10, 1 + sin(t * PI) * 6.0, -30 * t))
+		car.global_transform = Transform3D(Basis(Vector3.RIGHT, t * TAU), Vector3(10, sin(t * PI) * 6.0, -30 * t))
 		await physics_frame
 	await sim(0.4)
 	near(score.call("metric", &"car_jump"), 30.0, 5.0, "distância do salto")
 	check(score.call("metric", &"car_flips") == 1.0, "mortal do carro contado uma vez")
 	check(labels.any(func(l: String) -> bool: return l.begins_with("Salto de")), "salto pontua: %s" % [labels])
 	for i in 60:
-		car.global_transform = Transform3D(Basis(Vector3.UP, PI / 4), Vector3(10, 0.6, -30 - i * 0.2))
+		car.global_transform = Transform3D(Basis(Vector3.UP, PI / 4), Vector3(10, 0.0, -30 - i * 0.2))
 		car.linear_velocity = Vector3(0, 0, -12)
 		await physics_frame
 	car.linear_velocity = Vector3.ZERO
