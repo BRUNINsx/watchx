@@ -21,14 +21,14 @@ S, SN = 1024, 512
 
 # camada -> (foto, brilho médio alvo 0..1, saturação, tinta multiplicada)
 FOTOS = {
-    "reboco": ("painted_plaster_wall", 0.80, 0.25, (1, 1, 1)),
-    "concreto": ("concrete_wall_008", 0.66, 0.45, (1.0, 0.98, 0.95)),
+    "reboco": ("painted_plaster_wall", 0.90, 0.2, (1, 1, 1)),
+    "concreto": ("concrete_wall_008", 0.72, 0.45, (1.0, 0.98, 0.95)),
     "asfalto": ("asphalt_04", 0.33, 0.25, (0.97, 0.98, 1.04)),
     "paralelepipedo": ("cobblestone_square", 0.50, 0.9, (1.03, 1.0, 0.95)),
     "calcada": ("concrete_tiles_02", 0.62, 0.4, (1.03, 1.0, 0.96)),
     "telha": ("clay_roof_tiles_02", 0.50, 0.82, (1.0, 0.97, 0.95)),
     "madeira": ("wood_planks", 0.56, 0.75, (1, 1, 1)),
-    "metal": ("blue_metal_plate", 0.80, 0.0, (1, 1, 1)),
+    "metal": ("blue_metal_plate", 0.88, 0.0, (1, 1, 1)),
     "ondulado": ("worn_corrugated_iron", 0.70, 0.6, (1, 1, 1)),
     "tijolo": ("large_red_bricks", 0.56, 0.85, (1, 1, 1)),
     "grama": ("leafy_grass", 0.50, 0.9, (0.86, 1.12, 0.62)),
