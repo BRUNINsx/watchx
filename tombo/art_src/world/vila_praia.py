@@ -177,7 +177,7 @@ def torre_salva_vidas(c, x, z):
         c.solido(-1.1, 2.55, -1.1, 1.1, 4.3, 0.4, "madeira", "#e23b3b", "wood", sem="d")
         c.d.caixa(-0.8, 3.2, 0.4, 0.8, 3.95, 0.42, "liso", "#1d2c3c", brilho=0.9)
         c.b.caixa(-1.5, 4.3, -1.5, 1.5, 4.45, 1.3, "madeira", "#f4efe2")
-        c.escada_mao(1.0, 0, 1.5, 2.5, 0)
+        c.escada_mao(0.9, 0, 1.4, 2.55, 0)
 
 
 def orla(c):

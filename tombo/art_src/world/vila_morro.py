@@ -172,7 +172,7 @@ def mirante(c):
     for x in (-58, -42.6, -24):
         c.objeto("poste", x, TOPO, -58, 0)
     c.marca("spawn_ladeira_topo", -80, TOPO + 0.1, -92, 180)
-    c.marca("spawn_escadaria_topo", -38, TOPO + 0.1, -50.5, 180)
+    c.marca("spawn_escadaria_topo", -39.6, TOPO + 0.1, -50.5, 180)
     k.placa_rua(c, "atencao", -42.2, -49.5, 0, TOPO)
 
 

@@ -203,10 +203,12 @@ def montar(c):
         with c.em(23, y + 1.35, b + 0.006 if s < 0 else a - 0.006, ry=0 if s < 0 else 180):
             c.d.placa("faixa", 0, 0, 0, 6.6, 0.55)
     c.escada_mao(26.5 - 0.02, low, 70.5, 4.0, yaw=-90)
+    # Quem cair no poço sai pelo degrau: 1,4 m e depois 2,6 m.
+    c.solido(19.5, low, 69.2, 21.0, low + 1.4, 71.8, "tijolo", 1.0, "concrete", sem="dw")
     k.caixa_dagua(c, 21.4, low, 65, 0.4)
     c.objeto("caixa_papelao", 22.6, low, 70.1, 10)
     c.objeto("caixa_papelao", 23.4, low, 70.9, 40)
-    c.objeto("caixa_papelao", 22.0, low, 71.1, 70)
+    c.objeto("caixa_papelao", 23.0, low, 71.7, 70)
     # --- t10
     y = T["t10"]
     m(4, 81.34, 19.5, 81.5, y)
