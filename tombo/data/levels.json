@@ -1,3 +1,108 @@
 [
-	{"id": "primeiro_tombo", "name": "Primeiro Tombo", "map": "vila_tombo", "price": 0, "vehicle": "compacto"}
+	{"id": "primeiro_tombo", "name": "Primeiro Tombo", "map": "vila_tombo", "price": 0, "difficulty": 1,
+		"desc": "Ladeira, caixas e nenhum cinto de segurança.",
+		"vehicle": "compacto", "spawn": "ladeira_topo", "start": "beside", "end": "rest", "time": 120,
+		"objectives": [
+			{"type": "enter", "label": "Entre no carro"},
+			{"type": "hit", "speed": 8, "label": "Bata nas caixas lá embaixo"},
+			{"type": "distance", "of": "body", "target": 6, "label": "Voe 6 metros"},
+			{"type": "fractures", "target": 3, "label": "Quebre 3 ossos", "optional": true, "bonus": 150},
+			{"type": "metric", "id": "veloz", "metric": "speed", "target": 70, "label": "Passe de 70 km/h", "optional": true, "bonus": 150},
+			{"type": "metric", "id": "piruetas", "metric": "body_flips", "target": 2, "label": "Duas piruetas no ar", "secret": true, "bonus": 300}
+		],
+		"hints": [
+			{"when": "start", "text": "Chegue perto do carro e entre"},
+			{"when": "seated", "text": "Ladeira abaixo, sem frear!"},
+			{"when": "rolling", "text": "Mire nas caixas"},
+			{"when": "ragdoll", "text": "Quanto mais longe, mais pontos"}
+		],
+		"stars": [0, 9000, 20000], "reward": 400},
+
+	{"id": "escadaria", "name": "Escadaria", "map": "vila_tombo", "price": 800, "difficulty": 1,
+		"desc": "Cento e poucos degraus. Use todos, de preferência com a testa.",
+		"vehicle": "", "spawn": "escadaria_topo", "start": "foot", "end": "rest", "time": 90,
+		"objectives": [
+			{"type": "zone", "zone": "escadaria_fim", "who": "foot", "label": "Chegue ao pé da escada"},
+			{"type": "body_damage", "target": 200, "label": "Some 200% de dano"},
+			{"type": "fractures", "target": 5, "label": "Quebre 5 ossos", "optional": true, "bonus": 200},
+			{"type": "time_limit", "seconds": 18, "label": "Termine em 18 s", "optional": true, "bonus": 200},
+			{"type": "metric", "id": "piruetas", "metric": "body_flips", "target": 3, "label": "Três piruetas na descida", "secret": true, "bonus": 400}
+		],
+		"hints": [
+			{"when": "start", "text": "Corra, pule e se solte no ar"}
+		],
+		"stars": [0, 8000, 18000], "reward": 600},
+
+	{"id": "boliche", "name": "Boliche Humano", "map": "vila_tombo", "price": 1500, "difficulty": 2,
+		"desc": "Dez pinos gigantes. A bola é você.",
+		"vehicle": "", "spawn": "boliche", "start": "seated", "end": "rest", "time": 75,
+		"objectives": [
+			{"type": "targets", "group": "alvo_boliche", "action": "knock", "count": 6, "label": "Derrube 6 pinos"},
+			{"type": "targets", "id": "strike", "group": "alvo_boliche", "action": "knock", "count": 0, "label": "Strike!", "optional": true, "bonus": 350},
+			{"type": "combo", "target": 3, "label": "Combo x3", "optional": true, "bonus": 250},
+			{"type": "distance", "id": "bola", "of": "body", "target": 20, "label": "Voe 20 m pela pista", "secret": true, "bonus": 500}
+		],
+		"stars": [0, 12000, 26000], "reward": 900},
+
+	{"id": "telhados", "name": "Rota dos Telhados", "map": "vila_tombo", "price": 1800, "difficulty": 3,
+		"desc": "O carteiro da Vila faz isso todo dia. Ele diz.",
+		"vehicle": "", "spawn": "telhados", "start": "foot", "end": "goal", "time": 180,
+		"objectives": [
+			{"type": "zones", "zones": ["telhados_1", "telhados_2", "telhados_3", "telhados_4", "telhados_5", "telhados_6", "telhados_fim"], "who": "foot", "label": "Passe pelos pontos"},
+			{"type": "survive", "id": "sem_cair", "max_falls": 0, "label": "Sem cair nenhuma vez", "optional": true, "bonus": 450},
+			{"type": "time_limit", "seconds": 70, "label": "Termine em 70 s", "optional": true, "bonus": 450},
+			{"type": "metric", "id": "corrente", "metric": "parkour_chain", "target": 8, "label": "Parkour x8 sem parar", "secret": true, "bonus": 700}
+		],
+		"hints": [
+			{"when": "start", "text": "Siga os pontos marcados. Segure correr antes de pular"}
+		],
+		"stars": [0, 5000, 11000], "reward": 1200},
+
+	{"id": "grande_salto", "name": "Grande Salto", "map": "vila_tombo", "price": 3000, "difficulty": 3,
+		"desc": "A rampa termina antes da ponte. Muito antes.",
+		"vehicle": "", "spawn": "mega_rampa", "start": "seated", "end": "rest", "time": 75,
+		"objectives": [
+			{"type": "distance", "of": "car", "target": 25, "label": "Salte 25 metros"},
+			{"type": "zone", "zone": "salto_pouso", "who": "any", "label": "Chegue do outro lado"},
+			{"type": "distance", "id": "salto_longo", "of": "car", "target": 40, "label": "Salte 40 metros", "optional": true, "bonus": 600},
+			{"type": "metric", "id": "mortal_carro", "metric": "car_flips", "target": 1, "label": "Dê um mortal com o carro", "optional": true, "bonus": 600},
+			{"type": "metric", "id": "foguete", "metric": "speed", "target": 130, "label": "Passe de 130 km/h", "secret": true, "bonus": 900}
+		],
+		"stars": [0, 15000, 32000], "reward": 1600},
+
+	{"id": "demolicao", "name": "Demolição", "map": "vila_tombo", "price": 4200, "difficulty": 4,
+		"desc": "O Instituto vai reformar o pátio. Comece pela parte fácil.",
+		"vehicle": "", "spawn": "demolicao", "start": "seated", "end": "rest", "time": 90,
+		"objectives": [
+			{"type": "targets", "group": "alvo_demolicao", "action": "break", "count": 12, "label": "Quebre 12 alvos"},
+			{"type": "targets", "id": "limpeza", "group": "alvo_demolicao", "action": "break", "count": 0, "label": "Não sobre nada", "optional": true, "bonus": 800},
+			{"type": "time_limit", "seconds": 45, "label": "Principal em 45 s", "optional": true, "bonus": 700},
+			{"type": "metric", "id": "patinacao", "metric": "drift", "target": 60, "label": "60 m de derrapagem", "secret": true, "bonus": 1000}
+		],
+		"stars": [0, 22000, 45000], "reward": 2000},
+
+	{"id": "martelos", "name": "Corredor dos Martelos", "map": "vila_tombo", "price": 5500, "difficulty": 4,
+		"desc": "Eles não param. Você também não devia.",
+		"vehicle": "", "spawn": "martelos", "start": "foot", "end": "goal", "time": 90,
+		"objectives": [
+			{"type": "zone", "zone": "martelos_fim", "who": "foot", "label": "Atravesse o corredor"},
+			{"type": "survive", "id": "inteiro", "max_fractures": 3, "label": "Quebre no máximo 3 ossos"},
+			{"type": "survive", "id": "intocado", "max_falls": 0, "label": "Sem levar martelada", "optional": true, "bonus": 1000},
+			{"type": "time_limit", "seconds": 25, "label": "Termine em 25 s", "optional": true, "bonus": 800},
+			{"type": "distance", "id": "tacada", "of": "body", "target": 12, "label": "Voe 12 m numa martelada só", "secret": true, "bonus": 1200}
+		],
+		"stars": [0, 2500, 6000], "reward": 2400},
+
+	{"id": "engavetamento", "name": "Engavetamento", "map": "vila_tombo", "price": 7000, "difficulty": 5,
+		"desc": "Hora do rush na avenida. Ninguém deu seta.",
+		"vehicle": "", "spawn": "avenida", "start": "seated", "end": "rest", "time": 100,
+		"traffic": ["compacto", "picape", "compacto", "esportivo", "compacto", "caminhao"],
+		"objectives": [
+			{"type": "score", "target": 25000, "label": "Faça 25.000 pontos"},
+			{"type": "distance", "of": "body", "target": 12, "label": "Voe 12 metros"},
+			{"type": "combo", "target": 5, "label": "Combo x5", "optional": true, "bonus": 1100},
+			{"type": "vehicle", "vehicle": "caminhao", "label": "Vença com o caminhão", "optional": true, "bonus": 1300},
+			{"type": "metric", "id": "rolou", "metric": "car_flips", "target": 2, "label": "Duas voltas inteiras com o carro", "secret": true, "bonus": 1500}
+		],
+		"stars": [0, 40000, 75000], "reward": 3000}
 ]

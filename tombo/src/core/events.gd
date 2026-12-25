@@ -21,6 +21,9 @@ signal control_target_changed(target: Node3D)
 ## Dano no corpo do jogador (região, 0..1 da região, fraturou?).
 signal body_damaged(region: StringName, amount: float, fractured: bool)
 signal vehicle_damaged(vehicle: Node3D, health: float)
+## Manobra do personagem: flip (giros), vault, climb, hang (altura), wallrun
+## (distância), walljump, roll (velocidade), slide (m/s), longjump (distância).
+signal stunt(actor: Node3D, id: StringName, value: float)
 
 ## Texto de ação contextual ("Entrar", "Sentar"); vazio esconde o botão.
 signal interact_prompt(text: String)
