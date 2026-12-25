@@ -16,7 +16,7 @@ Padrões do usuário (valem sem perguntar):
   começa no instante em que a voz ou o drop entra.
 - **Legenda de música**: caixa preta, letra **amarela**, um pouco menor que a da referência, uma palavra por vez, `[` na primeira e `]` só na última.
 - Transições suaves, nada forçado, e **não a mesma em todos os cortes**: ele cansou do `wipe` repetido. Base: `suaveI`/`suaveO` (zoom in e zoom out suave e curto),
-  escolhido pela cena; `wipe` só em 2 ou 3 viradas da história. Recorte ruim é pior que nenhum: se o recorte falhar, use take inteiro.
+  escolhido pela cena; `wipe` só em 2 viradas da história. Aprovado em 25/12/2026 na V3 do Deku (`videos/edit-deku-earrings/edit_v3.py`): é o ponto de partida das próximas. Recorte ruim é pior que nenhum: se o recorte falhar, use take inteiro.
 - Durante a edit, mantenha pelo menos 2 agentes conferindo ou ajudando, cada um com um foco (ex.: transições; legenda, marca e som).
 - Quer bastante efeito, mas sem confundir a cena, e movimento fluido. Gostou das transições do primeiro teste. Vai pedir filme e também anime.
 
