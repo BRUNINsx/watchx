@@ -320,6 +320,8 @@ func on_bone_hit(b: RagdollBone, dv: Vector3, at: Vector3, normal: Vector3, othe
 	if hard < 2.2 or (_hit_cooldown > 0.0 and hard < 7.0):
 		return
 	_hit_cooldown = 0.07
+	if hard > 4.0:
+		actor.express("tonto" if _knock > 0.5 else "dor", 2.5 if _knock > 0.5 else 1.4)
 	var info := Impact.make(Impact.Kind.BODY, at, hard, hard * b.mass * 3.0, actor, other as Node3D)
 	info.normal = normal
 	info.material = &"flesh"

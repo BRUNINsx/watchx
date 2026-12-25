@@ -344,3 +344,32 @@ func t_trampoline_bounces_actor() -> bool:
 		if bounced: top = maxf(top, a.global_position.y)
 	check(bounced and top > 2.0 and a.mode == 0, "quica em pé (altura %.1f, modo %d)" % [top, a.mode])
 	return true
+
+
+func t_emotes_all_play_and_break() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	await sim(0.4)
+	var bad := []
+	for def: Dictionary in root.get_node("Catalog").call("all", "emotes"):
+		a.play_emote(def.id)
+		await sim(0.1)
+		if a.mode != 1 or (def.has("expr") and a.model.expression != def.expr):
+			bad.append(def.id)
+		a.stop_emote()
+		await physics_frame
+	check(bad.is_empty(), "todo emote toca com a expressão dele (%s)" % [bad])
+	a.play_emote("danca_passinho")
+	await sim(0.5)
+	check(a.mode == 1, "está dançando")
+	a.intent.move = FWD
+	await sim(0.4)
+	check(a.mode == 0 and a.locomotion.speed() > 1.0 and a.model.expression == "neutro", "andar interrompe a dança")
+	a.intent.move = Vector3.ZERO
+	await sim(0.8)
+	a.play_emote("danca_passinho")
+	await sim(0.3)
+	check(a.mode == 1, "voltou a dançar")
+	a.go_ragdoll(Vector3(2, 3, 0))
+	check(a.mode == 4 and a.model.expression == "susto", "golpe derruba no meio da dança")
+	return true
