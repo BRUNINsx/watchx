@@ -23,6 +23,7 @@ func setup(v: Vehicle) -> void:
 	for s: Variant in p.get("seats", [[-0.35, 0.5, 0.0]]):
 		var n := Marker3D.new()
 		n.position = VehicleSpec.vec(s)
+		n.rotation.x = deg_to_rad(float(p.get("recline", 0.0)))
 		add_child(n)
 		_nodes.append(n)
 	var door := VehicleSpec.vec(p.get("door", [-1.3, 0.8, 0.0]))
