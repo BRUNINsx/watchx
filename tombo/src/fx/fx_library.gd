@@ -117,3 +117,7 @@ static func mesh_for(look: String) -> Mesh:
 	mesh.material = mat
 	_meshes[look] = mesh
 	return mesh
+
+
+static func release() -> void:
+	_meshes.clear()

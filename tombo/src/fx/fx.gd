@@ -86,3 +86,8 @@ func _warn(kind: StringName) -> void:
 	if not _warned.has(kind):
 		_warned[kind] = true
 		push_warning("Fx: efeito desconhecido '%s'" % kind)
+
+
+## Malhas estáticas seguram material e textura: soltar antes do motor fechar.
+func _exit_tree() -> void:
+	FxLibrary.release()

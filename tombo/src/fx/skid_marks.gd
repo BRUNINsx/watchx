@@ -83,7 +83,7 @@ func mark(id: int, pos: Vector3, normal: Vector3, width: float, strength: float)
 		_material.set_shader_parameter(&"head", float(_head))
 	var l := p - side
 	var r := p + side
-	_mm.set_instance_transform(w.slot, Transform3D(Basis(w.right - w.left, l - w.left, r - w.left), w.left))
+	_mm.set_instance_transform(w.slot, strip(w.left, w.right, l, r))
 	_mm.set_instance_custom_data(w.slot, Color(w.strength, strength, 0.0, 0.0))
 	if dist >= STEP:
 		w.left = l
@@ -153,6 +153,11 @@ func _release_smoke(w: Wheel) -> void:
 		_smoke[w.smoker].emitting = false
 		_smoke_owner[w.smoker] = 0
 		w.smoker = -1
+
+
+## Matriz que leva a malha base aos quatro cantos dados.
+static func strip(from_l: Vector3, from_r: Vector3, to_l: Vector3, to_r: Vector3) -> Transform3D:
+	return Transform3D(Basis(from_r - from_l, to_l - from_l, to_r - from_l), from_l)
 
 
 static func _base_mesh() -> ArrayMesh:

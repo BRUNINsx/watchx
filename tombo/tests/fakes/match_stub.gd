@@ -14,3 +14,5 @@ static func swap(gp: Node) -> void:
 		gp.set(slot, node)
 	gp.get("player").set("is_player", true)
 	gp.call("set_control_target", gp.get("player"))
+	# A câmera do jogo consulta módulos que o ator de mentira não tem.
+	(gp.get("camera") as Node).process_mode = Node.PROCESS_MODE_DISABLED

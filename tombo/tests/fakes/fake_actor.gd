@@ -21,3 +21,8 @@ func focus_point() -> Vector3:
 
 func focus_velocity() -> Vector3:
 	return velocity
+
+
+func teleport(xf: Transform3D) -> void:
+	global_transform = xf
+	velocity = Vector3.ZERO
