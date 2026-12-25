@@ -4,11 +4,11 @@ extends Node3D
 ## desenho para a carroceria); quando algo afrouxa, troca pelas peças separadas.
 ##
 ## Nós esperados no .glb: `intact`, `intact_glass`, `body`, `wheel`, `wheel_rear`
-## (opcional), `steering_wheel`, `glass_*` e as peças de VehicleParts.DEFAULTS.
+## (opcional), `volante`, `glass_*` e as peças de VehicleParts.DEFAULTS.
 
 const BODY_SHADER := preload("res://src/vehicles/vehicle_body.gdshader")
 const GLASS_SHADER := preload("res://src/vehicles/vehicle_glass.gdshader")
-const FIXED: Array[String] = ["intact", "intact_glass", "body", "wheel", "wheel_rear", "steering_wheel"]
+const FIXED: Array[String] = ["intact", "intact_glass", "body", "wheel", "wheel_rear", "volante"]
 const SKID_SPEED := 1.6
 const FAR := 45.0
 
@@ -65,7 +65,7 @@ func _register(id: StringName, mi: MeshInstance3D) -> void:
 		panes[id] = {"node": mi, "center": center}
 	elif String(id) not in FIXED:
 		parts[id] = {"node": mi, "rest": mi.transform, "center": center, "size": box.size}
-	if id == &"steering_wheel":
+	if id == &"volante":
 		mi.material_override = wheel_material
 		mi.visibility_range_end = 18.0
 		_steering = mi

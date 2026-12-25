@@ -168,7 +168,7 @@ for sx, sy, sz in P["seats"]:
     car.put("body", seat((sx, sy, sz)))
 car.put("body", box((1.12, 0.15, 0.42), (0, 0.42, 0.72), "seat", bevel=0.04))
 car.put("body", box((1.12, 0.52, 0.12), (0, 0.7, 0.98), "seat", bevel=0.04, rot=(14, 0, 0)))
-car.put("steering_wheel", Geo().add(steering_wheel(0.17), Matrix.Translation((-0.36, 0.89, -0.5)) @ euler(x=-24)), (-0.36, 0.89, -0.5))
+car.put("volante", Geo().add(steering_wheel(0.17), Matrix.Translation((-0.36, 0.89, -0.5)) @ euler(x=-24)), (-0.36, 0.89, -0.5))
 # Cofre do motor e fundo do porta-malas, para quando as tampas voarem
 car.put("body", box((1.0, 0.05, 0.75), (0, 0.42, -1.25), "under", bevel=0))
 car.put("body", box((0.5, 0.26, 0.34), (0.05, 0.58, -1.22), "engine", bevel=0.03))

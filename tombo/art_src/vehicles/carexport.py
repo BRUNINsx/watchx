@@ -59,7 +59,7 @@ class Car:
                 tree = None
             meshes.append((name, _pack(geo, origin, tree, dirs, not name.startswith("wheel") or tree is body), origin))
         merged = {m[0]: m for m in meshes}
-        opaque = [m for m in meshes if "glass" not in m[0] and m[0] not in ("wheel", "wheel_rear", "steering_wheel")]
+        opaque = [m for m in meshes if "glass" not in m[0] and m[0] not in ("wheel", "wheel_rear", "volante")]
         glass = [m for m in meshes if "glass" in m[0]]
         meshes.append(("intact", _join(opaque), Vector()))
         meshes.append(("intact_glass", _join(glass), Vector()))
@@ -68,7 +68,7 @@ class Car:
         _write_glb(out, meshes)
         tri = {m[0]: len(m[1]["idx"]) // 3 for m in meshes}
         rear = tri.get("wheel_rear", tri["wheel"])
-        total = tri["intact"] + tri["intact_glass"] + tri["wheel"] * 2 + rear * 2 + tri.get("steering_wheel", 0)
+        total = tri["intact"] + tri["intact_glass"] + tri["wheel"] * 2 + rear * 2 + tri.get("volante", 0)
         print(f"{self.id}: {total} triângulos na tela, {os.path.getsize(out) // 1024} KB")
         print("  ", {k: v for k, v in sorted(tri.items(), key=lambda kv: -kv[1])})
 
