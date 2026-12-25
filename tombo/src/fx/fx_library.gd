@@ -35,7 +35,7 @@ const KINDS := {
 	&"stars": {"look": "star", "amount": 7, "life": 0.9, "speed": Vector2(1.6, 3.6), "spread": 0.9, "radius": 0.15, "gravity": 2.0, "drag": 2.2,
 		"size": Vector2(0.16, 0.30), "spin": 5.0, "shrink": 1.0, "color_a": Color(1.0, 0.86, 0.22), "color_b": Color(1.0, 0.70, 0.12)},
 	&"fire": {"look": "flame", "amount": 26, "life": 0.6, "speed": Vector2(1.5, 7.0), "spread": 1.0, "radius": 0.5, "gravity": -3.0, "drag": 3.0,
-		"size": Vector2(0.9, 2.0), "grow": 0.6, "spin": 0.8, "color_a": Color(1.0, 0.78, 0.30, 0.9), "color_b": Color(1.0, 0.45, 0.10, 0.9), "color_end": Color(0.5, 0.06, 0.02), "end_mix": 1.0},
+		"size": Vector2(0.9, 2.0), "grow": 0.6, "spin": 0.8, "color_a": Color(1.0, 0.78, 0.30, 0.9), "color_b": Color(1.0, 0.45, 0.10, 0.9), "color_end": Color(0.85, 0.20, 0.05), "end_mix": 0.8},
 }
 ## Contínuos (attach). "tire" é interno: fumaça da roda patinando.
 const STREAMS := {
@@ -112,7 +112,7 @@ static func mesh_for(look: String) -> Mesh:
 				mat.billboard_keep_scale = true
 				mat.particles_anim_h_frames = 2 if look == "puff" else 1
 				mat.particles_anim_v_frames = 2 if look == "puff" else 1
-			if look in ["streak", "flame"]:
+			if look == "streak":  # chama aditiva some contra o céu claro
 				mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mesh.material = mat
 	_meshes[look] = mesh

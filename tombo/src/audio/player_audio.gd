@@ -10,6 +10,9 @@ var _wind: AudioStreamPlayer
 var _drag: AudioStreamPlayer
 var _falling := 0.0
 var _whistled := false
+var _emote := ""
+var _dancing := false
+var _ours := false        # fomos nós que ligamos a música
 
 
 func _ready() -> void:
@@ -19,6 +22,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var actor: Actor = Game.gameplay.player if Game.is_playing() and is_instance_valid(Game.gameplay.player) else null
+	_dance_music(actor)
 	if actor == null or actor.mode == Actor.Mode.SEATED:
 		_mix(_wind, 0.0, 1.0, delta)
 		_mix(_drag, 0.0, 1.0, delta)
@@ -37,6 +41,19 @@ func _process(delta: float) -> void:
 	elif v.y > -3.0:
 		_falling = 0.0
 		_whistled = false
+
+
+## Dançou, tocou: a faixa de dança dura enquanto o jogador dança.
+func _dance_music(actor: Actor) -> void:
+	var id := actor.emotes.current if actor and actor.mode == Actor.Mode.EMOTE and actor.emotes else ""
+	if id != _emote:
+		_emote = id
+		_dancing = Catalog.get_def("emotes", id).get("kind", "") == "danca"
+	if _dancing and Sfx.current_music() != "danca":
+		Sfx.music("danca")
+	elif not _dancing and _ours and Sfx.current_music() == "danca":
+		Sfx.music("")
+	_ours = _dancing
 
 
 func _mix(p: AudioStreamPlayer, target: float, pitch: float, delta: float) -> void:

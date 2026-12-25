@@ -17,7 +17,7 @@ class Wheel:
 	var strength := 0.0
 	var slot := -1           ## trecho aberto, que ainda estica
 	var ready := false
-	var stamp := 0
+	var stamp := 0.0
 	var smoker := -1
 
 var capacity := 1024
@@ -25,6 +25,7 @@ var capacity := 1024
 var _mm := MultiMesh.new()
 var _material := ShaderMaterial.new()
 var _head := -1
+var _clock := 0.0
 var _wheels := {}
 var _smoke: Array[GPUParticles3D] = []
 var _smoke_owner: PackedInt64Array = []
@@ -60,7 +61,7 @@ func mark(id: int, pos: Vector3, normal: Vector3, width: float, strength: float)
 		w = Wheel.new()
 		_wheels[id] = w
 		w.center = p
-	w.stamp = Time.get_ticks_msec()
+	w.stamp = _clock
 	_puff(w, id, pos, strength)
 	var move := p - w.center
 	var dist := move.length()
@@ -109,10 +110,11 @@ func clear() -> void:
 
 
 ## Roda que sumiu sem avisar (carro apagado) não pode segurar um emissor.
-func _process(_delta: float) -> void:
-	if _wheels.is_empty() or get_tree().paused:
+func _process(delta: float) -> void:
+	_clock += delta
+	if _wheels.is_empty():
 		return
-	var limit := Time.get_ticks_msec() - 400
+	var limit := _clock - 0.4
 	for id: int in _wheels.keys():
 		var w: Wheel = _wheels[id]
 		if w.stamp < limit:

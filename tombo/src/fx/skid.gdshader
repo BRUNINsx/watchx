@@ -15,5 +15,5 @@ void fragment() {
 	ALBEDO = vec3(0.035, 0.033, 0.035);
 	float edge = smoothstep(0.0, 0.14, UV.x) * smoothstep(1.0, 0.86, UV.x);
 	float groove = 0.8 + 0.2 * step(0.12, abs(UV.x - 0.36)) * step(0.12, abs(UV.x - 0.64));
-	ALPHA = dark * edge * groove * 0.62;
+	ALPHA = dark * edge * groove * 0.8;
 }

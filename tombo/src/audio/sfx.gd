@@ -22,6 +22,9 @@ var _ui: Array[AudioStreamPlayer] = []
 var _music: MusicPlayer
 var _ambience: MusicPlayer
 var _impacts := ImpactSounds.new()
+var _menu_music := false      # já começou nesta visita ao menu
+var _stars := 0
+var _last_star := 0
 
 
 func _ready() -> void:
@@ -59,9 +62,14 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if library.load_some(4):
 		return
-	if _ambience.current != "" and not Game.is_playing():
+	if Game.is_playing():
+		return
+	if _ambience.current != "":
 		_ambience.play("", null, 0.0)
 		pool.stop_all()
+	if Game.mode == Game.Mode.MENU and not _menu_music:
+		_menu_music = true
+		music("menu")
 
 
 func _physics_process(_delta: float) -> void:
@@ -95,6 +103,13 @@ func play_3d(id: String, pos: Vector3, intensity := 1.0, pitch := 1.0) -> void:
 
 
 func ui(id := "ui_tap") -> void:
+	if id == "ui_star":
+		# Uma atrás da outra sobem de tom: 1ª, 2ª, 3ª.
+		var now := Time.get_ticks_msec()
+		_stars = _stars % 3 + 1 if now - _last_star < 2000 else 1
+		_last_star = now
+		star(_stars)
+		return
 	_play_flat(_ui, id, 1.0, 1.0)
 
 
@@ -169,6 +184,7 @@ func _on_body_damaged(_region: StringName, _amount: float, fractured: bool) -> v
 
 ## Primeira posse de controle numa partida: sai a música do menu, entra o bairro.
 func _enter_match() -> void:
+	_menu_music = false
 	if _music.current == "menu":
 		music("")
 	if _ambience.current == "":

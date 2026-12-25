@@ -6,7 +6,8 @@ extends Node3D
 const PER_KIND := 4
 
 var _slots := {}      # kind -> Array[GPUParticles3D]
-var _ends := {}       # emissor -> instante (ms) em que a última partícula morre
+var _ends := {}       # emissor -> hora em que a última partícula morre
+var _clock := 0.0     # tempo de jogo: acompanha pausa e câmera lenta
 
 
 func fire(kind: StringName, pos: Vector3, normal: Vector3, intensity: float) -> void:
@@ -22,7 +23,7 @@ func fire(kind: StringName, pos: Vector3, normal: Vector3, intensity: float) -> 
 	p.visible = true
 	p.restart()
 	p.emitting = true
-	_ends[p] = Time.get_ticks_msec() + int(float(recipe.life) * 2100.0 / maxf(Engine.time_scale, 0.1))
+	_ends[p] = _clock + float(recipe.life) * 1.1 + 0.1
 	set_process(true)
 
 
@@ -43,12 +44,10 @@ func refresh_quality() -> void:
 			FxLibrary.size_for_quality(p, FxLibrary.KINDS[kind])
 
 
-func _process(_delta: float) -> void:
-	if get_tree().paused:
-		return
-	var now := Time.get_ticks_msec()
+func _process(delta: float) -> void:
+	_clock += delta
 	for p: GPUParticles3D in _ends.keys():
-		if now > int(_ends[p]):
+		if _clock > float(_ends[p]):
 			# Invisível não simula nem desenha.
 			p.visible = false
 			_ends.erase(p)
@@ -61,7 +60,7 @@ func _take(kind: StringName, recipe: Dictionary) -> GPUParticles3D:
 	for p: GPUParticles3D in slots:
 		if not _ends.has(p):
 			return p
-		if oldest == null or int(_ends[p]) < int(_ends[oldest]):
+		if oldest == null or float(_ends[p]) < float(_ends[oldest]):
 			oldest = p
 	if slots.size() >= PER_KIND:
 		return oldest

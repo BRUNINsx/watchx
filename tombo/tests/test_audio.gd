@@ -148,6 +148,10 @@ func t_mesma_fonte_e_enxurrada() -> bool:
 
 
 func t_musica() -> bool:
+	# Sem partida aberta o tema do menu entra sozinho, uma vez.
+	for i in 90:
+		await process_frame
+	check(_sfx().call("current_music") == "menu", "menu tem tema")
 	_sfx().call("music", "danca")
 	check(_sfx().call("current_music") == "danca", "música trocou")
 	_sfx().call("music", "")
@@ -229,9 +233,7 @@ func t_marca_de_pneu() -> bool:
 	fx.call("skid", 77, Vector3.ZERO, Vector3.UP, 0.2, 0.0)
 	check(skids.call("active_wheels") == 0, "força zero encerra")
 	fx.call("skid", 78, Vector3.ZERO, Vector3.UP, 0.2, 0.9)
-	OS.delay_msec(450)
-	await process_frame
-	await process_frame
+	await sim(0.8)
 	check(skids.call("active_wheels") == 0, "roda que sumiu solta a fumaça")
 	fx.call("clear")
 	return true
