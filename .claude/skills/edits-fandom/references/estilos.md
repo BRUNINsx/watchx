@@ -34,6 +34,12 @@ Termos que o público usa e a pesquisa confirmou: *velocity edit* (velocidade va
 - Adesivos com borda de papel irregular; a câmera segue de um para o outro com o fundo desfocado (profundidade falsa).
 - Quadro de transição quase branco com riscos horizontais (whip + estouro), depois a imagem assenta de zoom 1,3 para 1.
 - O desenho se redesenha dentro do adesivo (linha, depois cor). Texto cômico pequeno ao lado da cabeça ("??????!!!").
+- **Módulo próprio**: `scripts/colagem.py` (`peca`, `cena`, `boneco`, `raios`, `confete`). Exemplo completo: `videos/edit-deku-earrings/edit_v4.py`.
+- **Medido na referência**: o boneco percorre a cada 0,05 s de 50 a 70 % do que falta e não passa do ponto; sozinho ocupa 55 a 70 % da tela, em grupo 20 a 35 %; no máximo 3 recortes juntos; inclinação de até 3 a 5°; margem de papel com cantos retos de tesoura; papel RGB 232, 229, 212; sombras quentes.
+- **O que muda para esta pessoa**: 1,1 a 1,5 s por cena (a referência troca a cada 0,45 s e cansa), o desenho continua vivo dentro do recorte, e cada entrada vem de um lado ou de um jeito diferente (boneco por cima, folha rasgada, zoom suave).
+- **Recorte**: rode o modelo no quadro inteiro e corte depois (no quadro já cortado ele pega o fundo). Fundo branco: tire o branco ligado às bordas, assim olhos e dentes ficam. Lado em que a fonte corta o corpo ou o cabelo fica fora da tela. Cena sem recorte limpo entra como `'folha'` (foto rasgada).
+- **Nunca folha vazia**: o boneco chega junto com o rasgo (`em` de -0,20 a -0,30 s).
+- **Traço que ganha cor no drop**: a personagem espera em nanquim no papel e a cor escorre na batida, com sol de papel atrás.
 
 ## 2. One-Breath Flow (história em câmera)
 - Sem efeito de sobra: o que move é a **câmera**. Curva em quadros de 30 fps: ~6 % de zoom nos 3 quadros antes do corte,

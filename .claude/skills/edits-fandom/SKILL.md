@@ -39,7 +39,7 @@ Fluxo combinado: ele manda clipes e música, **você faz todas as perguntas, e s
 
 ## 3. Monte
 
-`scripts/engine.py` renderiza a partir de uma lista de takes. Exemplo completo: `videos/edit-teste-sintel/edit.py`.
+`scripts/engine.py` renderiza a partir de uma lista de takes. Exemplo completo: `videos/edit-teste-sintel/edit.py`. Para o estilo Paper Doll Collage use `scripts/colagem.py` (exemplo: `videos/edit-deku-earrings/edit_v4.py`).
 
 ```python
 S(b(3), 317.92, .53, speed=(1.2,.8,1.6), grade='quente', cut='cutout')   # inicio, tempo na fonte, centro x (0-1)
