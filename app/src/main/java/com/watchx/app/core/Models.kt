@@ -9,6 +9,8 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
 const val CINEMETA = "https://v3-cinemeta.strem.io/manifest.json"
+/** Public Stremio subtitles addon, asked even when not installed. */
+const val OPENSUBTITLES = "https://opensubtitles-v3.strem.io/manifest.json"
 const val DEFAULT_BROKER = "wss://broker.emqx.io:8084/mqtt"
 val PROFILE_COLORS = listOf("#C2B4FF", "#8DDCC4", "#F0B6C6", "#E9CC91", "#91BDFA")
 
@@ -66,6 +68,30 @@ data class Meta(
     val isYoutube get() = type == "youtube"
     val typeLabel get() = when (type) { "series" -> "Série"; "youtube" -> "YouTube"; "channel" -> "Canal"; "tv" -> "TV"; else -> "Filme" }
     val art get() = background.ifEmpty { poster }
+
+    /** IMDb id usable with metahub, when this title has one. */
+    private val hubId get() = (imdbId ?: id.substringBefore(':')).lowercase().takeIf { Regex("^tt\\d+$").matches(it) }
+
+    /**
+     * Poster candidates, best first. New titles redirect to a metahub server that renders the image on the first
+     * request (and often fails it), so lists fall back to other sizes and to the backdrop.
+     */
+    val posterUrls: List<String>
+        get() = listOfNotNull(
+            poster.ifEmpty { null }?.let(::secure),
+            hubId?.let { "https://images.metahub.space/poster/medium/$it/img" },
+            hubId?.let { "https://images.metahub.space/poster/small/$it/img" },
+            background.ifEmpty { null }?.let(::secure),
+        ).distinct()
+
+    /** Backdrop candidates, best first. */
+    val artUrls: List<String>
+        get() = listOfNotNull(
+            background.ifEmpty { null }?.let(::secure),
+            hubId?.let { "https://images.metahub.space/background/medium/$it/img" },
+            poster.ifEmpty { null }?.let(::secure),
+            hubId?.let { "https://images.metahub.space/poster/medium/$it/img" },
+        ).distinct()
 
     /** JSON in the exact shape the web client uses (room selections, history export). */
     fun toWebJson(withVideos: Boolean = false): JsonObject {
@@ -224,17 +250,39 @@ private fun humanSize(b: Long): String = when {
     else -> "$b B"
 }
 
-data class SubtitleInfo(val url: String, val lang: String, val id: String) {
+data class SubtitleInfo(val url: String, val lang: String, val id: String, val name: String = "") {
     val label get() = langLabel(lang)
+    val family get() = langFamily(lang)
 
     companion object {
         fun from(o: JsonObject): SubtitleInfo? {
             val url = o.s("url") ?: return null
-            return SubtitleInfo(url, o.s("lang") ?: "und", o.s("id") ?: url)
+            return SubtitleInfo(url, o.s("lang") ?: "und", o.s("id") ?: url, (o.s("subtitleFileName") ?: o.s("releaseGroup") ?: "").take(90))
         }
 
+        /** "pob", "por", "pt-BR" → "pt"; "eng" → "en"… so languages group the way people think of them. */
+        fun langFamily(code: String?): String = when (val c = code?.lowercase()?.trim().orEmpty()) {
+            "por", "pt", "pob", "pt-br", "ptbr", "pb", "pt_br", "pt-pt" -> "pt"
+            "eng", "en", "en-us", "en-gb" -> "en"
+            "spa", "es", "es-419", "es-es", "spl" -> "es"
+            "fre", "fra", "fr" -> "fr"
+            "ger", "deu", "de" -> "de"
+            "ita", "it" -> "it"
+            "jpn", "ja" -> "ja"
+            "kor", "ko" -> "ko"
+            "chi", "zho", "zh", "zht", "zhs", "ze" -> "zh"
+            "rus", "ru" -> "ru"
+            "ara", "ar" -> "ar"
+            "und", "" -> ""
+            else -> c.substringBefore('-').substringBefore('_')
+        }
+
+        /** Sort key: Portuguese, English and Spanish first. */
+        fun familyOrder(f: String): Int = when (f) { "pt" -> 0; "en" -> 1; "es" -> 2; "" -> 99; else -> 10 }
+
         fun langLabel(code: String): String = when (code.lowercase()) {
-            "por", "pt", "pob", "pt-br", "ptbr", "pb" -> "Português"
+            "pob", "pt-br", "ptbr", "pb", "pt_br" -> "Português (Brasil)"
+            "por", "pt" -> "Português"
             "eng", "en" -> "English"
             "spa", "es" -> "Español"
             "fre", "fra", "fr" -> "Français"
@@ -259,9 +307,14 @@ data class HistoryEntry(
     val position: Double,
     val duration: Double = 0.0,
     val at: Long = 0,
+    /** Watched to the credits, or the next episode was started from it. */
+    val done: Boolean = false,
 ) {
     val parsed: Selection? get() = Selection.fromJson(selection)
-    val finished get() = duration > 0 && position >= duration * 0.96
+    /** Counts as watched once the credits start: 92%, the last 2.5 minutes, or marked [done]. */
+    val finished get() = done || isFinished(position, duration)
+    /** "type:id" of the movie or series this belongs to. */
+    val seriesKey: String get() = parsed?.media?.key ?: selection.toString()
     val fraction get() = if (duration > 0) (position / duration).toFloat().coerceIn(0f, 1f) else 0f
 }
 
@@ -320,7 +373,15 @@ data class Settings(
     val resizeMode: Int = 0,
     val torrentEngine: Boolean = true,
     val skipSeconds: Int = 10,
+    /** Openings: "button" shows Pular abertura, "auto" skips the ones with known times, "off" hides it. */
+    val skipIntro: String = "button",
+    /** Jump used by Pular abertura when the opening's times are unknown. */
+    val introSeconds: Int = 85,
 )
+
+/** Where a series' opening was skipped last time, learned per series. */
+@Serializable
+data class IntroMark(val start: Long, val length: Long)
 
 @Serializable
 data class ChatMessage(
@@ -368,9 +429,12 @@ data class Profile(
     val lastRoomName: String? = null,
     /** Local file with the profile picture (stays on this device). */
     val photo: String? = null,
+    /** Openings learned per series ("type:id"). */
+    val intros: Map<String, IntroMark> = emptyMap(),
 ) {
     fun isFavorite(m: Meta) = favorites.any { it.id == m.id && it.type == m.type }
-    val continueWatching get() = history.filter { !it.finished }
+    /** One card per series (its latest episode), and none once that episode was watched to the credits. */
+    val continueWatching get() = history.sortedByDescending { it.at }.distinctBy { it.seriesKey }.filter { !it.finished }
     val finished get() = history.filter { it.finished }
     fun progressFor(videoId: String, type: String): HistoryEntry? =
         history.firstOrNull { it.parsed?.let { s -> s.videoId == videoId && s.media.type == type } == true }
@@ -387,5 +451,29 @@ fun List<JsonObject>.toJsonArray() = JsonArray(this)
 fun withSubtitles(stream: JsonObject, subs: List<JsonObject>): JsonObject {
     if (subs.isEmpty()) return stream
     val existing = stream.a("subtitles")?.toList() ?: emptyList()
-    return JsonObject(stream + ("subtitles" to JsonArray(existing + subs)))
+    // Keep only what playback needs, at most 48 entries, Portuguese/English/Spanish first: the selection travels in
+    // room messages and in history.
+    val slim = subs.filter { it.s("url") != null }.distinctBy { it.s("url") }
+        .sortedBy { SubtitleInfo.familyOrder(SubtitleInfo.langFamily(it.s("lang"))) }
+        .take(48)
+        .map { o ->
+            JsonObject(buildMap {
+                put("id", JsonPrimitive(o.s("id") ?: o.s("url")!!))
+                put("url", JsonPrimitive(o.s("url")!!))
+                put("lang", JsonPrimitive(o.s("lang") ?: "und"))
+                (o.s("subtitleFileName") ?: o.s("releaseGroup"))?.let { put("subtitleFileName", JsonPrimitive(it.take(90))) }
+            })
+        }
+    return JsonObject(stream + ("subtitles" to JsonArray(existing + slim)))
 }
+
+/** Addons sometimes send http:// or protocol-relative artwork; most of those hosts also serve HTTPS. */
+fun secure(url: String): String = when {
+    url.startsWith("//") -> "https:$url"
+    url.startsWith("http://", ignoreCase = true) && !url.contains("://localhost") && !url.contains("://127.") && !url.contains("://192.168.") -> "https://" + url.substring(7)
+    else -> url
+}
+
+/** Same rule on the site (lib/media.js isFinished). */
+fun isFinished(position: Double, duration: Double): Boolean =
+    duration > 0 && (position >= duration * 0.92 || (duration >= 600_000 && duration - position <= 150_000))

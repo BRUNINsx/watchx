@@ -5,6 +5,6 @@ local.properties
 .idea/
 .kotlin/
 keystore/
-screens/
+/screens/
 dist/
 node_modules/

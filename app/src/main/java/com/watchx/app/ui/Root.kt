@@ -74,6 +74,7 @@ import com.watchx.app.ui.screens.SettingsScreen
 import com.watchx.app.ui.screens.AddonsScreen
 import com.watchx.app.ui.screens.YoutubeScreen
 import com.watchx.app.ui.theme.Wx
+import androidx.compose.ui.platform.testTag
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -162,6 +163,12 @@ private fun MainShell(app: AppState) {
                 enter = fadeIn() + slideInVertically { it },
                 exit = fadeOut() + slideOutVertically { it },
             ) { RoomMiniBar(app) }
+            val player by app.player.ui.collectAsState()
+            AnimatedVisibility(
+                visible = !room.active && player.casting != null && player.selection != null,
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it },
+            ) { CastMiniBar(app) }
             FloatingNav(app)
         }
     }
@@ -260,6 +267,39 @@ private fun RoomMiniBar(app: AppState) {
                 Text(if (player.selection != null) "Voltar ao play" else "Abrir sala", color = Wx.lavender, fontSize = 11.sp, fontWeight = FontWeight.W800)
             }
         }
+    }
+}
+
+/** Shown on the main screens while a video plays on the TV: back to the controls in one tap. */
+@Composable
+private fun CastMiniBar(app: AppState) {
+    val player by app.player.ui.collectAsState()
+    val sel = player.selection ?: return
+    Row(
+        Modifier
+            .padding(horizontal = 18.dp)
+            .padding(bottom = 10.dp)
+            .widthIn(max = 460.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xF22A1F3D), Color(0xF21B1724))))
+            .border(1.dp, Color(0x33C2B4FF), RoundedCornerShape(22.dp))
+            .pressable({ app.navigate(Route.Player) })
+            .testTag("cast-minibar")
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WxIcon("cast", size = 20.dp, tint = Wx.lavender)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                sel.media.name + (com.watchx.app.ui.screens.episodeLabel(sel.videoId)?.let { " · $it" } ?: ""),
+                style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text("Na ${player.casting}", style = MaterialTheme.typography.bodySmall, color = Wx.lavender, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        IconBtn(if (player.playing) "pause" else "play", { if (player.playing) app.player.pause() else app.player.play() },
+            size = 38.dp, iconSize = 18.dp, bg = Color(0x1FC2B4FF), tint = Wx.lavender)
     }
 }
 

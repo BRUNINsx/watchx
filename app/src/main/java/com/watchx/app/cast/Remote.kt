@@ -12,6 +12,8 @@ data class RemoteMedia(
     val poster: String?,
     val subs: List<RemoteSub>,
     val live: Boolean = false,
+    /** Which WatchX video this is, so the app can pick the TV back up after it was closed. */
+    val tag: String? = null,
 )
 
 data class RemoteSub(val url: String, val srtUrl: String, val lang: String, val label: String)
@@ -31,6 +33,10 @@ interface RemoteTarget {
     fun isBuffering(): Boolean
     fun isEnded(): Boolean
     fun stop()
+    /** The [RemoteMedia.tag] of what the TV is playing now, when known. */
+    fun nowPlayingTag(): String? = null
+    /** Something is loaded on the TV (playing or paused). */
+    fun hasMedia(): Boolean = true
 }
 
 enum class CastKind { Chromecast, Dlna }

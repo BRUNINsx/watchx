@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
         setContent { WatchXTheme { WatchXRoot(app) } }
         ContextCompat.registerReceiver(this, pipReceiver, IntentFilter(PIP_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
         if (savedInstanceState == null) handleIntent(intent)
+        // Pick the TV back up if it kept playing while the app was closed.
+        runCatching { Graph.cast.warmUp() }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

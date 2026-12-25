@@ -6,6 +6,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import okhttp3.Call
 import okhttp3.Callback
@@ -203,21 +204,36 @@ class Stremio(private val http: OkHttpClient) {
                 emptyList()
             }
         }
-        val subJobs = addons.filter { supports(it, "subtitles", m.type, vid) }.map { a ->
-            async {
-                runCatching {
-                    http.getJson(resourceUrl(a.url, "subtitles/${enc(m.type)}/${enc(vid)}.json")).a("subtitles")
-                        ?.mapNotNull { it.obj() }?.filter { it.s("url")?.startsWith("http") == true } ?: emptyList()
-                }.getOrDefault(emptyList())
-            }
-        }
+        val subJob = async { subtitles(m, vid, addons) }
         StreamResult(
             sources = streamJobs.awaitAll().flatten(),
-            subtitles = subJobs.awaitAll().flatten(),
+            subtitles = subJob.await(),
             errors = errors,
             consulted = streamAddons.map { it.name },
             responded = responded,
         )
+    }
+
+    /**
+     * Subtitles for a video from the installed subtitle addons. OpenSubtitles (public Stremio addon) is always asked
+     * too, so every title gets subtitles in several languages without installing anything.
+     */
+    suspend fun subtitles(m: Meta, chosen: String?, addons: List<AddonEntry>): List<JsonObject> = coroutineScope {
+        if (m.isYoutube || m.directUrl.isNotEmpty()) return@coroutineScope emptyList()
+        val vid = videoId(m, chosen)
+        val imdbVid = candidateIds(m, vid).firstOrNull { it.startsWith("tt") }
+        val targets = addons.filter { supports(it, "subtitles", m.type, vid) }.map { it.url to vid }.toMutableList()
+        if (imdbVid != null && targets.none { it.first.contains("opensubtitles", true) }) targets += OPENSUBTITLES to imdbVid
+        targets.map { (url, id) ->
+            async {
+                runCatching {
+                    withTimeoutOrNull(12_000) {
+                        http.getJson(resourceUrl(url, "subtitles/${enc(m.type)}/${encId(id)}.json")).a("subtitles")
+                            ?.mapNotNull { it.obj() }?.filter { it.s("url")?.startsWith("http") == true }
+                    } ?: emptyList()
+                }.getOrDefault(emptyList())
+            }
+        }.awaitAll().flatten().distinctBy { it.s("url") }
     }
 
     /** Port of `k()`: the video id the chosen stream actually answered for. */
