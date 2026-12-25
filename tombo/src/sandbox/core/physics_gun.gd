@@ -12,6 +12,8 @@ signal released(entity: Node3D)
 const FOLLOW := 10.0         ## 1/s: quão rápido fecha a distância até o alvo
 const MAX_SPEED := 24.0      ## m/s
 const FORCE := 34.0          ## m/s² de aceleração máxima sobre o conjunto
+const BODY_FORCE := 15.0      ## gente: puxão mais macio, para não esticar o braço
+const BODY_SPEED := 13.0
 const ASSIST := 0.85         ## parte do peso dos demais corpos que o feixe carrega
 const GROUP_DAMP := 4.0      ## 1/s: o resto do conjunto acompanha sem balançar
 const TURN := 12.0           ## 1/s
@@ -72,7 +74,7 @@ func grab(e: Node3D, b: PhysicsBody3D, at: Vector3) -> void:
 		_motor.set("linear_limit_%s/enabled" % axis, false)
 		_motor.set("angular_limit_%s/enabled" % axis, false)
 		_motor.set("linear_motor_%s/enabled" % axis, true)
-		_motor.set("linear_drive_%s/force_limit" % axis, _mass * FORCE)
+		_motor.set("linear_drive_%s/force_limit" % axis, _mass * (BODY_FORCE if e is Actor else FORCE))
 	_motor.node_b = b.get_path()
 	grabbed.emit(e)
 
@@ -121,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	if not is_holding() or not body.is_inside_tree():
 		release()
 		return
-	var want := ((target - grab_point()) * FOLLOW).limit_length(MAX_SPEED)
+	var want := ((target - grab_point()) * FOLLOW).limit_length(BODY_SPEED if entity is Actor else MAX_SPEED)
 	_motor.set("linear_motor_x/target_velocity", want.x)
 	_motor.set("linear_motor_y/target_velocity", want.y)
 	_motor.set("linear_motor_z/target_velocity", want.z)

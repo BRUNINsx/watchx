@@ -242,6 +242,9 @@ func t_restart_is_clean() -> bool:
 	score.call("award", "x", "Teste", 200.0)
 	await sim(0.5)
 	check(int(score.get("score")) > 0, "pontuou")
+	gp.call("restart")
+	await sim(0.2)
+	nodes = world.get_child_count()
 	for i in 5:
 		gp.call("restart")
 		await sim(0.2)

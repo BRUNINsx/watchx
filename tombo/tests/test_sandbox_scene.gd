@@ -143,9 +143,9 @@ func t_actors_keep_pose_and_player() -> bool:
 	await sim(0.5)
 	item.set_frozen(a, true)
 	await sim(0.2)
-	var hand: Vector3 = a.get_node("Mao").global_position
+	var hand: Vector3 = rig.bone(a, "hand_r").global_position
 	await sim(0.5)
-	near(a.get_node("Mao").global_position.distance_to(hand), 0.0, 0.001, "ragdoll congelado não se mexe")
+	near(rig.bone(a, "hand_r").global_position.distance_to(hand), 0.0, 0.001, "ragdoll congelado não se mexe")
 	var b: Variant = rig.actor(Vector3(5, 0.1, 0))
 	m.commands.possess(b)
 	check(rig.game.player == b and b.is_player and rig.game.control_target == b, "assume outro personagem")
@@ -158,7 +158,7 @@ func t_actors_keep_pose_and_player() -> bool:
 	m = rig.mode
 	await sim(0.5)
 	a = m.world.find(uid_a)
-	near(a.get_node("Mao").global_position.distance_to(hand), 0.0, 0.02, "pose de ragdoll volta igual")
+	near(rig.bone(a, "hand_r").global_position.distance_to(hand), 0.0, 0.02, "pose de ragdoll volta igual")
 	check(item.is_frozen(a), "ainda congelada")
 	check(rig.game.player == m.world.find(uid_b), "o jogador volta no corpo certo")
 	check(m.world.count("actor") == 3, "sem personagem sobrando (%d)" % m.world.count("actor"))

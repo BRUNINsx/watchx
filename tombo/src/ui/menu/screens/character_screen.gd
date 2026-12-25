@@ -76,7 +76,7 @@ func _fill() -> void:
 	var spec: Array = LookSlots.SLOTS[_slot]
 	var color_key := String(spec[2])
 	if not color_key.is_empty():
-		var s := Swatches.make(spec[3], Profile.data.look.get(color_key, ""))
+		var s := Swatches.make(spec[3], Profile.data.look.get(color_key, CharacterModel.DEFAULT_LOOK.get(color_key, "")))
 		s.picked.connect(_set_look.bind(color_key))
 		_body.add_child(s)
 	if _slot == "skin":
@@ -85,12 +85,7 @@ func _fill() -> void:
 	if list.is_empty():
 		empty_note(_body, "Nenhuma peça para esta parte ainda.")
 		return
-	var worn := String(Profile.data.look.get(_slot, ""))
-	if _slot in ["hat", "face", "hair"] and not list.any(func(d: Dictionary) -> bool: return String(d.id) in ["nenhum", "none", "hat_none", "face_none", "hair_none"]):
-		var none := RowButton.make("Nenhum", "", "", 68)
-		none.pressed.connect(_wear.bind({}))
-		_body.add_child(none)
-		_items[""] = none
+	var worn := String(Profile.data.look.get(_slot, CharacterModel.DEFAULT_LOOK.get(_slot, "")))
 	for def: Dictionary in list:
 		var row := RowButton.make(def.get("name", def.id), "", "", 68)
 		if not Profile.owns("cosmetics", def.id):

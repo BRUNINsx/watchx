@@ -79,7 +79,7 @@ func _sound(info: Impact) -> void:
 				Sfx.play_3d("corpo_leve", info.position, clampf(v / 7.0, 0.2, 1.0))
 			else:
 				Sfx.play_3d("corpo_forte", info.position, clampf(v / 18.0, 0.4, 1.0))
-				if info.source is Actor and (info.source as Actor).is_player and randf() < 0.35:
+				if is_instance_valid(info.source) and info.source is Actor and (info.source as Actor).is_player and randf() < 0.35:
 					Sfx.play_3d("ai", info.position, 0.9)
 		Impact.Kind.PROP:
 			var id: String = HIT.get(info.material, "concreto_batida")
@@ -101,8 +101,9 @@ func _sound(info: Impact) -> void:
 
 
 ## Objeto pesado soa mais grave que o leve do mesmo material.
-func _size_pitch(body: Node3D) -> float:
-	if body is RigidBody3D:
+## Sem tipo: o objeto que quebrou pode já ter sumido quando o som sai.
+func _size_pitch(body: Variant) -> float:
+	if is_instance_valid(body) and body is RigidBody3D:
 		return clampf(pow((body as RigidBody3D).mass / 25.0, -0.10), 0.72, 1.3)
 	return 1.0
 

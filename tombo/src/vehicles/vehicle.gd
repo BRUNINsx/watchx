@@ -9,6 +9,10 @@ signal part_lost(part: StringName)
 
 const SLEEP_SPEED := 0.12
 const SLEEP_DELAY := 0.7
+## Assistência no ar: aceleração angular pedida (rad/s²) e giro em que ela para.
+const AIR_PITCH := 1.1
+const AIR_ROLL := 1.3
+const AIR_SPIN_MAX := 1.4
 
 var vehicle_id := ""
 var def: Dictionary = {}
@@ -101,8 +105,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	damage.parts.free_loose()
-	visual.stop_skids()
+	if damage:
+		damage.parts.free_loose()
+		visual.stop_skids()
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -117,6 +122,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if driver == null and gas < 0.01 and absf(dynamics.forward_speed) < 1.0:
 		hand = 1.0
 	dynamics.step(state, gas, stop, steer, hand)
+	if driver and dynamics.on_ground == 0 and state.get_contact_count() == 0:
+		_air_assist(state)
 	_older_velocity = pre_velocity
 	_older_angular = pre_angular
 	_pre_tick = Engine.get_physics_frames()
@@ -131,6 +138,19 @@ func _physics_process(delta: float) -> void:
 		sleeping = false
 	damage.process(delta)
 	visual.process(delta)
+
+
+## No ar, o volante rola e o acelerador/freio levanta ou baixa o bico, de leve:
+## corrige um pouso torto, não desfaz uma capotagem.
+func _air_assist(state: PhysicsDirectBodyState3D) -> void:
+	var b := state.transform.basis
+	var push := Vector3.ZERO
+	for axis: Array in [[b.x, throttle - brake, AIR_PITCH, inertia.x], [-b.z, steer, AIR_ROLL, inertia.z]]:
+		var want: float = axis[1]
+		var spin := state.angular_velocity.dot(axis[0])
+		if absf(want) > 0.05 and spin * signf(want) < AIR_SPIN_MAX:
+			push += axis[0] * (want * float(axis[2]) * float(axis[3]))
+	state.apply_torque(push)
 
 
 ## Freio com o carro parado engata a ré; acelerador volta para a frente.

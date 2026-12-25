@@ -32,6 +32,18 @@ func setup(v: Vehicle) -> void:
 		doors.append(it)
 
 
+## Todo mundo sentado, motorista e carona.
+func occupants() -> Array[Actor]:
+	var out: Array[Actor] = []
+	for n in _nodes:
+		for c in n.get_children():
+			if c is Actor:
+				out.append(c)
+	if vehicle.driver and not vehicle.driver in out:
+		out.append(vehicle.driver)
+	return out
+
+
 func node(index: int) -> Node3D:
 	return _nodes[clampi(index, 0, _nodes.size() - 1)]
 
@@ -98,7 +110,7 @@ func _free_spot(space: PhysicsDirectSpaceState3D, frame: Transform3D, offset: Ve
 ## A batida decide se o motorista sai pelo para-brisa. `dv` = variação de
 ## velocidade do carro no espaço dele; `before` = velocidade antes do impacto.
 func check_ejection(dv: Vector3, before: Vector3) -> void:
-	if vehicle.driver == null:
+	if occupants().is_empty():
 		return
 	var limit := BELT_THRESHOLD if Settings.get_value("game/seat_belt") else EJECT_THRESHOLD
 	# Pancada por trás empurra contra o banco; de lado, a porta segura mais.
@@ -111,13 +123,12 @@ func check_ejection(dv: Vector3, before: Vector3) -> void:
 
 
 func eject(launch: Vector3, dv: Vector3) -> void:
-	var who := vehicle.driver
-	if who == null:
+	var riders := occupants()
+	if riders.is_empty():
 		return
 	var pane := &"glass_front"
 	if absf(dv.x) > absf(dv.z) * 1.4:
 		pane = &"glass_l" if dv.x > 0.0 else &"glass_r"
 	vehicle.damage.glass.shatter(pane, launch)
-	who.exit_vehicle(launch)
-	if vehicle.driver == who:
-		vehicle.set_driver(null)
+	for who in riders:
+		who.exit_vehicle(launch)

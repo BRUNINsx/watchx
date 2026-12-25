@@ -1,0 +1,256 @@
+class_name CharacterModel
+extends Node3D
+## Visual do voluntário: veste peças de `data/cosmetics.json` sobre o esqueleto,
+## troca cores por instância (um material só) e anima rosto, piscadas e olhar.
+## A frente é -Z deste nó. Animação e ragdoll mexem em `skeleton()`.
+
+const SCENE := "res://assets/characters/voluntario.tscn"
+const PARTS := "res://assets/characters/voluntario.glb"
+const MATERIAL := "res://assets/characters/voluntario.tres"
+const DEFAULT_LOOK := {
+	"skin": "#b9774a", "hair": "cabelo_curto", "hair_color": "#3a2116", "hat": "sem_chapeu", "face": "sem_rosto",
+	"top": "colete", "top_color": "#ffb31a", "bottom": "calca", "bottom_color": "#3b5486",
+	"shoes": "tenis", "shoes_color": "#e5402f", "height": 1.0, "build": 1.0,
+}
+const SKINS: Array[String] = ["#f3c7a3", "#e5ab80", "#d2935f", "#b9774a", "#96592f", "#784423", "#573019", "#3f2413"]
+const HAIR_COLORS: Array[String] = ["#14100e", "#3a2116", "#6b3e20", "#a8662c", "#d9a441", "#b23a1e", "#8f8f96", "#2f6fd6", "#e0559a", "#3fa35a"]
+const CLOTH_COLORS: Array[String] = ["#ffb31a", "#e5402f", "#1f9e8f", "#2f6fd6", "#7a4fd0", "#f4f1e8", "#23262e", "#4fa84a", "#f27d2c", "#e0559a"]
+const PANTS_COLORS: Array[String] = ["#3b5486", "#23262e", "#8a7350", "#5d6470", "#2f5d4a", "#7c3b36"]
+const SHOE_COLORS: Array[String] = ["#e5402f", "#23262e", "#f4f1e8", "#2f6fd6", "#ffb31a", "#7a4a26"]
+
+## Rosto por expressão: morfos do nó Rosto, célula da boca (0..9) e do olho (0..3).
+const FACES := {
+	"neutro": {"boca": 0},
+	"feliz": {"boca": 1, "sobr_alta": 0.45, "sorriso": 0.55},
+	"susto": {"boca": 2, "olho": 1, "sobr_alta": 1.0, "arregalado": 1.0},
+	"dor": {"boca": 3, "sobr_brava": 1.0, "piscar": 1.0},
+	"tonto": {"boca": 4, "olho": 2, "sobr_torta": 1.0, "semi": 0.35},
+	"riso": {"boca": 5, "sobr_alta": 0.7, "sorriso": 1.0},
+	"confiante": {"boca": 6, "sobr_torta": 0.9, "semi": 0.55},
+	"surpreso": {"boca": 7, "sobr_alta": 0.8, "arregalado": 0.4},
+	"triste": {"boca": 8, "sobr_triste": 1.0, "semi": 0.25},
+	"bravo": {"boca": 9, "sobr_brava": 1.0, "semi": 0.45},
+}
+const LIDS: Array[String] = ["piscar", "semi", "arregalado", "sorriso"]
+const BLINK_TIME := 0.16
+
+## Pisca e mexe o olhar sozinho. Desligar para figurantes distantes.
+@export var alive := true:
+	set(v):
+		alive = v
+		set_process(v)
+
+var look := {}
+var expression := "neutro"
+
+static var _parts := {}      # nome da malha -> Mesh
+static var _skin: Skin
+
+var _base_expression := "neutro"
+var _expression_left := 0.0
+var _blink_in := 1.5
+var _blink_t := -1.0
+var _gaze_in := 1.0
+var _shape_index := {}
+var _uv_sel := Vector4.ZERO
+
+@onready var _rig: Node3D = $Rig
+@onready var _skeleton: Skeleton3D = $Rig/Skeleton3D
+@onready var _face: MeshInstance3D = $Rig/Skeleton3D/Rosto
+
+
+static func create(with_look := {}) -> CharacterModel:
+	var m: CharacterModel = (load(SCENE) as PackedScene).instantiate()
+	m.look = with_look
+	return m
+
+
+func _ready() -> void:
+	_load_parts()
+	_set_part("Cabeca", "pele_cabeca")
+	_set_part("Rosto", "rosto")
+	for i in _face.get_blend_shape_count():
+		_shape_index[String((_face.mesh as ArrayMesh).get_blend_shape_name(i))] = i
+	_face.set_instance_shader_parameter("corpo", Vector2(0.0, 0.7))
+	apply_look(look)
+	set_expression("neutro")
+	set_process(alive)
+
+
+func skeleton() -> Skeleton3D:
+	return _skeleton if _skeleton else $Rig/Skeleton3D
+
+
+## Escala uniforme do corpo (altura). O ragdoll multiplica formas e juntas por ela.
+func body_scale() -> float:
+	return clampf(float(look.get("height", 1.0)), 0.9, 1.1)
+
+
+## Veste e pinta. Chave ausente ou id desconhecido cai no padrão.
+func apply_look(new_look: Dictionary) -> void:
+	look = DEFAULT_LOOK.duplicate()
+	look.merge(new_look, true)
+	if not is_node_ready():
+		return
+	var defs := {}
+	for slot: String in ["hair", "hat", "face", "top", "bottom", "shoes"]:
+		var def := Catalog.get_def("cosmetics", String(look[slot]))
+		if def.get("slot", "") != slot:
+			look[slot] = DEFAULT_LOOK[slot]
+			def = Catalog.get_def("cosmetics", String(look[slot]))
+		defs[slot] = def
+	var hat_mesh := String(defs.hat.mesh)
+	var hair_mesh := String(defs.hair.mesh)
+	if hat_mesh and hair_mesh:
+		hair_mesh += "_chapeu"   # versão achatada que cabe dentro do chapéu
+	_set_part("Hair", hair_mesh)
+	_set_part("Hat", hat_mesh)
+	_set_part("Face", defs.face.mesh)
+	_set_part("Top", defs.top.mesh)
+	_set_part("Bottom", defs.bottom.mesh)
+	_set_part("Shoes", defs.shoes.mesh)
+	_set_part("Bracos", defs.top.get("arms", ""))
+	_set_part("Pernas", defs.bottom.get("legs", ""))
+
+	var skin := _color("skin")
+	var hair := _color("hair_color")
+	_paint("Cabeca", skin, skin, 0.62)
+	_paint("Rosto", skin, hair, 0.7)
+	_paint("Bracos", skin, skin, 0.62)
+	_paint("Pernas", skin, skin, 0.62)
+	_paint("Hair", hair, hair, 0.6)
+	_paint("Top", _color("top_color"), Color.WHITE, 0.85)
+	_paint("Bottom", _color("bottom_color"), Color.WHITE, 0.9)
+	_paint("Shoes", _color("shoes_color"), Color.WHITE, 0.7)
+	for slot: String in ["hat", "face"]:
+		var def: Dictionary = defs[slot]
+		var c := Color.from_string(String(look.get(slot + "_color", def.get("color", ""))), Color.WHITE)
+		_paint(slot.capitalize(), c, Color.from_string(String(def.get("color2", "")), c), float(def.get("roughness", 0.8)))
+	_rig.scale = Vector3.ONE * body_scale()
+
+
+## Aparência variada para figurantes, sempre com peças que combinam entre si.
+func random_look(rng: RandomNumberGenerator = null) -> Dictionary:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var out := {}
+	for slot: String in ["hair", "hat", "face", "top", "bottom", "shoes"]:
+		var ids: Array[String] = []
+		for def: Dictionary in Catalog.all("cosmetics"):
+			if def.slot == slot:
+				ids.append(def.id)
+		out[slot] = ids[rng.randi() % ids.size()]
+	# Chapéu e óculos em parte da multidão, não em todos.
+	if rng.randf() < 0.6:
+		out.hat = "sem_chapeu"
+	if rng.randf() < 0.65:
+		out.face = "sem_rosto"
+	out.skin = SKINS[rng.randi() % SKINS.size()]
+	# Cor natural na maioria; fantasia de vez em quando.
+	out.hair_color = HAIR_COLORS[rng.randi() % (HAIR_COLORS.size() if rng.randf() < 0.2 else 7)]
+	out.top_color = CLOTH_COLORS[rng.randi() % CLOTH_COLORS.size()]
+	out.bottom_color = PANTS_COLORS[rng.randi() % PANTS_COLORS.size()]
+	out.shoes_color = SHOE_COLORS[rng.randi() % SHOE_COLORS.size()]
+	out.height = snappedf(rng.randf_range(0.93, 1.07), 0.01)
+	out.build = snappedf(rng.randf_range(0.92, 1.12), 0.01)
+	return out
+
+
+# --- Rosto --------------------------------------------------------------------
+
+## neutro, feliz, susto, dor, tonto (e riso, confiante, surpreso, triste, bravo).
+## Com `seconds` > 0 a expressão é passageira e volta para a anterior.
+func set_expression(id: String, seconds := 0.0) -> void:
+	if not FACES.has(id):
+		push_warning("CharacterModel: expressão desconhecida '%s'" % id)
+		return
+	if seconds <= 0.0:
+		_base_expression = id
+	_expression_left = seconds
+	expression = id
+	_apply_face(0.0)
+
+
+func _process(delta: float) -> void:
+	if _expression_left > 0.0:
+		_expression_left -= delta
+		if _expression_left <= 0.0:
+			set_expression(_base_expression)
+	_blink_in -= delta
+	if _blink_in <= 0.0:
+		_blink_in = randf_range(2.0, 5.5)
+		_blink_t = 0.0
+	if _blink_t >= 0.0:
+		_blink_t += delta / BLINK_TIME
+		_apply_face(sin(minf(_blink_t, 1.0) * PI))
+		if _blink_t >= 1.0:
+			_blink_t = -1.0
+	_gaze_in -= delta
+	if _gaze_in <= 0.0:
+		_gaze_in = randf_range(0.8, 3.0)
+		_look_at_cell(Vector2(randf_range(-1, 1), randf_range(-0.5, 0.5)) if randf() < 0.55 else Vector2.ZERO)
+
+
+func _apply_face(blink: float) -> void:
+	var f: Dictionary = FACES[expression]
+	if f.get("piscar", 0.0) > 0.0:
+		blink = 1.0
+	for shape: String in _shape_index:
+		var w := float(f.get(shape, 0.0))
+		if shape == "piscar":
+			w = blink
+		elif shape in LIDS:
+			w *= 1.0 - blink
+		_face.set_blend_shape_value(_shape_index[shape], w)
+	var b := int(f.get("boca", 0))
+	_uv_sel.x = (b % 5) * 392.0 / 2048.0
+	_uv_sel.y = floorf(b / 5.0) * 264.0 / 2048.0
+	_look_at_cell(Vector2.ZERO)
+
+
+## Olhar em -1..1 dentro da célula do olho da expressão atual.
+func _look_at_cell(gaze: Vector2) -> void:
+	var cell := int(FACES[expression].get("olho", 0))
+	if cell == 2:
+		gaze = Vector2.ZERO   # espiral fica no centro
+	_uv_sel.z = cell * 328.0 / 2048.0 - gaze.x * 0.0125
+	_uv_sel.w = gaze.y * 0.0125
+	_face.set_instance_shader_parameter("uv_sel", _uv_sel)
+	($Rig/Skeleton3D/Cabeca as MeshInstance3D).set_instance_shader_parameter("uv_sel", _uv_sel)
+
+
+# --- Peças ---------------------------------------------------------------------
+
+static func _load_parts() -> void:
+	if not _parts.is_empty():
+		return
+	var mat: Material = load(MATERIAL)
+	var scene: Node = (load(PARTS) as PackedScene).instantiate()
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		mi.mesh.surface_set_material(0, mat)   # a superfície 1, se houver, é a lente dos óculos
+		_parts[String(mi.name)] = mi.mesh
+		_skin = mi.skin
+	scene.free()
+
+
+func _set_part(node: String, mesh_name: String) -> void:
+	var mi: MeshInstance3D = _skeleton.get_node(node)
+	mi.mesh = _parts.get(mesh_name)
+	mi.skin = _skin
+	mi.visible = mi.mesh != null
+	if mi.mesh == null and mesh_name != "":
+		push_error("CharacterModel: malha '%s' não existe em %s" % [mesh_name, PARTS])
+
+
+func _paint(node: String, a: Color, b: Color, roughness: float) -> void:
+	var mi: MeshInstance3D = _skeleton.get_node(node)
+	mi.set_instance_shader_parameter("tint_a", a)
+	mi.set_instance_shader_parameter("tint_b", b)
+	# `build` engorda pela normal no shader: os ossos (e o ragdoll) não mudam.
+	var fat := (clampf(float(look.build), 0.9, 1.15) - 1.0) * 0.11
+	mi.set_instance_shader_parameter("corpo", Vector2(fat, roughness))
+
+
+func _color(key: String) -> Color:
+	return Color.from_string(String(look[key]), Color.from_string(DEFAULT_LOOK[key], Color.WHITE))

@@ -17,6 +17,8 @@ const DEFAULTS := {
 	&"wing": {"loose": 5.0, "off": 9.0, "kg": 6.0, "sag": 0.2},
 }
 const WHEEL_KG := 17.0
+## Vidro que gira junto com a peça e quebra quando ela é arrancada.
+const PANES := {&"door_l": &"glass_l", &"door_r": &"glass_r"}
 
 var vehicle: Vehicle
 var states := {}
@@ -41,6 +43,7 @@ func _init(v: Vehicle) -> void:
 			d.axis = VehicleSpec.vec(d.axis)
 		if d.has("range") and d.range is Array:
 			d.range = Vector2(d.range[0], d.range[1])
+		d["pane"] = StringName(d.get("pane", PANES.get(id, &"")))
 		_info[id] = d
 		states[id] = State.FIRM
 		_wear[id] = 0.0
@@ -89,8 +92,8 @@ func detach(id: StringName, kick := Vector3.ZERO, before := Vector3.INF) -> void
 		var spin := vehicle.angular_velocity + Vector3(randf_range(-6, 6), randf_range(-4, 4), randf_range(-6, 6))
 		_throw(id, node, info.size, info.center - info.rest.origin, float(_info[id].kg), node.global_transform, kick, spin, before)
 	vehicle.visual.refresh_split(self)
-	if String(id).begins_with("door"):
-		vehicle.damage.glass.shatter(&"glass_l" if id == &"door_l" else &"glass_r", vehicle.linear_velocity)
+	if _info[id].pane != &"":
+		vehicle.damage.glass.shatter(_info[id].pane, vehicle.linear_velocity)
 	_announce(id, vehicle.global_transform * info.center if vehicle.is_inside_tree() else Vector3.ZERO)
 
 
@@ -216,13 +219,15 @@ func _pose(id: StringName, a: float) -> void:
 	var rest: Transform3D = info.rest
 	if absf(a) < 0.0001:
 		node.transform = rest
-		return
-	if _info[id].has("sag"):
+	elif _info[id].has("sag"):
 		# Gira em torno da ponta que ainda está presa.
 		var pivot := Vector3(info.size.x * 0.45 * -signf(a), 0, 0)
 		node.transform = rest * Transform3D(Basis(), pivot) * Transform3D(Basis(Vector3.BACK, -a), Vector3.ZERO) * Transform3D(Basis(), -pivot)
 	else:
 		node.transform = rest * Transform3D(Basis(_info[id].axis, a), Vector3.ZERO)
+	var pane: Dictionary = vehicle.visual.panes.get(_info[id].pane, {})
+	if not pane.is_empty():
+		(pane.node as Node3D).transform = node.transform * rest.affine_inverse()
 
 
 func restore() -> void:

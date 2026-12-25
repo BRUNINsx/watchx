@@ -15,14 +15,13 @@ func _physics_process(_delta: float) -> void:
 	pass
 
 
+func teleport(xf: Transform3D) -> void:
+	global_transform = xf
+
+
 func focus_point() -> Vector3:
 	return global_position + Vector3.UP * 1.2
 
 
 func focus_velocity() -> Vector3:
 	return velocity
-
-
-func teleport(xf: Transform3D) -> void:
-	global_transform = xf
-	velocity = Vector3.ZERO

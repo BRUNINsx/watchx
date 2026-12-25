@@ -49,6 +49,7 @@ func _ready() -> void:
 	mode.name = "Mode"
 	mode.game = self
 	add_child(mode)
+	ScoreSystem.attach(self)
 	if ResourceLoader.exists(HUD_SCENE):
 		hud = (load(HUD_SCENE) as PackedScene).instantiate()
 		add_child(hud)
