@@ -3,6 +3,8 @@ extends RefCounted
 ## Trajetória de passar por cima (vault) e subir (mantle). A curva, a duração e
 ## as mãos se ajustam à altura e à espessura medidas.
 
+const GAP := 0.4               # corpo à parede
+
 var pk: Parkour
 var a: Actor
 
@@ -15,6 +17,8 @@ var _exit_speed := 0.0
 var _depth := 0.4
 var _hand := "l"
 var _side := 1.0
+var _reach := -1.0             # 0..1 voo até a parede; -1 = já está nela
+var _reach_time := 0.1
 
 
 func _init(p: Parkour) -> void:
@@ -46,20 +50,36 @@ func begin_mantle(o: Obstacle, from_hang: float, speed := 0.0) -> void:
 	_t = 0.0
 	_from = o.body.global_transform.affine_inverse() * a.global_position
 	var rise := maxf(o.edge().y - a.global_position.y, 0.05)
+	var far := _flat(a.global_position, o.edge()) - GAP
+	_reach = -1.0
+	if far > 0.1:
+		_reach = 0.0
+		_reach_time = far / maxf(speed, 3.6)
 	_time = lerpf(0.3, 1.05, clampf((rise - 0.3) / 1.7, 0.0, 1.0))
 	# Quanto mais alto, menos embalo sobra em cima.
 	_exit_speed = 1.5 if from_hang > 0.0 else lerpf(maxf(speed * 0.8, 2.6), 2.2, clampf(rise / 1.4, 0.0, 1.0))
 	a.velocity = Vector3.ZERO
 	a.capsule.disabled = true
 	_face()
+	if _reach >= 0.0:
+		a.animator.set_state("air", 0.08)
+		Sfx.play_3d("pulo", a.global_position)
+	else:
+		_play_climb()
+
+
+func _play_climb() -> void:
 	var clip := &"ClimbUp_1m_RM"
 	a.animator.play_action(clip, 0.1, a.animator.clip_length(clip) / _time)
-	Sfx.play_3d("escalar", o.edge(), 0.8)
+	Sfx.play_3d("escalar", _o.edge(), 0.8)
 
 
 func step(delta: float) -> void:
 	if not _o.alive():
 		pk.finish(Vector3.ZERO)
+		return
+	if _reach >= 0.0:
+		_fly_to_wall(delta)
 		return
 	_t += delta / _time
 	var n := _o.normal()
@@ -85,6 +105,22 @@ func step(delta: float) -> void:
 		p.y = lerpf(from.y, to.y, up)
 	pk.glide_to(p)
 	_hands(edge, n)
+
+
+## Salto do chão até encostar na parede, já com as mãos na borda.
+func _fly_to_wall(delta: float) -> void:
+	_reach += delta / _reach_time
+	var from := _o.body.global_transform * _from
+	var edge := _o.edge()
+	var to := edge + _o.normal() * GAP
+	to.y = lerpf(from.y, edge.y, 0.35)
+	pk.glide_to(from.lerp(to, minf(_reach, 1.0)))
+	if _reach > 0.3:
+		_hands(edge, _o.normal())
+	if _reach >= 1.0:
+		_reach = -1.0
+		_from = _o.body.global_transform.affine_inverse() * a.global_position
+		_play_climb()
 
 
 func _hands(edge: Vector3, n: Vector3) -> void:

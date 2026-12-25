@@ -434,7 +434,8 @@ func _face(delta: float) -> void:
 
 func _animate(delta: float) -> void:
 	_step_smooth = move_toward(_step_smooth, 0.0, maxf(_step_smooth * 11.0, 0.4) * delta)
-	a.model.position.y = -_step_smooth
+	if not flip.active():
+		a.model.position.y = -_step_smooth
 	var anim := a.animator
 	a.body_mod.flail = smoothstep(0.9, 1.6, air_time) if air_time > 0.0 else 0.0
 	if a.mode == Actor.Mode.EMOTE:

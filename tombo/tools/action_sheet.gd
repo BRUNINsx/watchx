@@ -5,12 +5,13 @@ extends SceneTree
 ##     --script res://tools/action_sheet.gd -- --do=vault,climb,hang --out=/tmp/x.png [--every=6] [--cols=10]
 
 const FWD := Vector3(0, 0, -1)
-const CELL := Vector2i(192, 192)
 
 var gym: Node3D
 var a: Variant
 var cam: Camera3D
+var view: SubViewport
 var frames: Array[Image] = []
+var CELL := Vector2i(192, 192)
 var every := 6
 var cols := 10
 var side := Vector3(3.6, 1.3, -0.6)
@@ -23,11 +24,16 @@ func _initialize() -> void:
 		opt[p[0]] = p[1] if p.size() > 1 else ""
 	every = int(opt.get("every", "6"))
 	cols = int(opt.get("cols", "10"))
-	root.size = CELL
-	root.msaa_3d = Viewport.MSAA_4X
+	CELL = Vector2i.ONE * int(opt.get("cell", "192"))
+	view = SubViewport.new()
+	view.size = CELL
+	view.msaa_3d = Viewport.MSAA_4X
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(view)
 	# Só desenha o quadro que vai para a folha: o resto é simulação.
 	root.disable_3d = true
 	await process_frame
+	view.world_3d = root.find_world_3d()
 	var names := String(opt.do).split(",")
 	var sheet := Image.create(cols * CELL.x, names.size() * CELL.y, false, Image.FORMAT_RGB8)
 	for r in names.size():
@@ -37,6 +43,7 @@ func _initialize() -> void:
 		for c in mini(cols, frames.size()):
 			sheet.blit_rect(frames[c], Rect2i(Vector2i.ZERO, CELL), Vector2i(c * CELL.x, r * CELL.y))
 		gym.queue_free()
+		cam.queue_free()
 		await process_frame
 	sheet.save_png(opt.out)
 	quit()
@@ -49,20 +56,23 @@ func _stage() -> void:
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("6f8fb0")
+	env.environment.background_color = Color("56718f")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color.WHITE
-	env.environment.ambient_light_energy = 0.55
+	env.environment.ambient_light_energy = 0.35
 	gym.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 60, 0)
 	sun.shadow_enabled = true
+	sun.light_energy = 0.7
 	gym.add_child(sun)
 	cam = Camera3D.new()
 	cam.fov = 45
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	gym.add_child(cam)
+	view.add_child(cam)
+	cam.make_current()
 	a = gym.actor(Vector3(0, 0.02, 0))
+	a.is_player = true      # liga o detalhe procedural (mãos, pés, balanço)
 	await _wait(0.3)
 
 
@@ -76,12 +86,11 @@ func _film(count := 0) -> void:
 		var at: Vector3 = a.ragdoll.center() if a.mode == 4 else a.global_position + Vector3.UP * 0.9
 		cam.global_position = at + side
 		cam.look_at(at)
-		root.disable_3d = false
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
-		var img := root.get_texture().get_image()
+		var img := view.get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
 		frames.append(img)
-		root.disable_3d = true
 		for i in every:
 			await physics_frame
 

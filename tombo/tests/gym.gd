@@ -41,6 +41,9 @@ func _shape(b: Node3D, size: Vector3) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	mi.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("d8813c") if size.x < 50.0 else Color("b9bec6")
+	mi.material_override = mat
 	b.add_child(mi)
 
 
