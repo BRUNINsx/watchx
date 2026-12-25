@@ -34,7 +34,7 @@ func _ready() -> void:
 	add_child(shape)
 
 
-## Pé da escada, no plano dos degraus.
+## Pé da escada, rente à parede: o Actor procura a laje 10 cm atrás deste plano.
 func bottom() -> Vector3:
 	return global_position
 

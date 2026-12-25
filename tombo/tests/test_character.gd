@@ -325,3 +325,22 @@ func t_long_jump_counts_only_real_flight() -> bool:
 	check(got.size() == 1 and got[0] > 4.0 and got[0] < 14.0, "voo real conta uma vez (%s)" % [got])
 	ev.disconnect("stunt", on)
 	return true
+
+
+func t_trampoline_bounces_actor() -> bool:
+	var g: Variant = await _gym()
+	var t: Node3D = (load("res://src/world/prop_factory.gd") as GDScript).call("create", "trampolim")
+	check(t != null, "existe trampolim no catálogo")
+	if t == null:
+		return true
+	t.position = Vector3(0, 0.0, 0)
+	g.add_child(t)
+	var a: Variant = g.actor(Vector3(0, 5.0, 0))
+	var top := 0.0
+	var bounced := false
+	for i in 240:
+		await physics_frame
+		if a.velocity.y > 3.0: bounced = true
+		if bounced: top = maxf(top, a.global_position.y)
+	check(bounced and top > 2.0 and a.mode == 0, "quica em pé (altura %.1f, modo %d)" % [top, a.mode])
+	return true
