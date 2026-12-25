@@ -1,0 +1,106 @@
+# TOMBO: arquitetura e contratos
+
+Jogo 3D mobile (Android, paisagem) de ragdoll, destruição, veículos, parkour e sandbox.
+Identidade: o **Instituto TOMBO** testa quedas e batidas com voluntários. Tom cartunesco e
+brasileiro, sem sangue. Marca visual: alvo de crash-test, faixa de alerta, letra de placa.
+
+## Por que Godot 4.8 e não Unity
+
+O pedido prioriza Unity "salvo justificativa técnica sólida". A justificativa:
+
+1. Unity exige ativar uma licença ligada a uma conta pessoal, e o ambiente onde o jogo é
+   construído não tem essa conta. Nada poderia ser compilado nem testado, o que quebra a
+   regra 9 ("não declare concluído sem testes").
+2. Godot 4.8 exporta APK por linha de comando e roda a física sem tela, então cada sistema
+   tem teste automático.
+3. Física Jolt embutida (a mesma família usada em Horizon Forbidden West), com juntas,
+   corpos contínuos e consultas de forma.
+4. Licença MIT, sem royalties. APK vazio de ~26 MB.
+
+Linguagem: GDScript tipado. C# no Android ainda é experimental no Godot.
+
+## Rodar
+
+```bash
+godot --headless --path . --import      # uma vez, ou depois de mudar assets
+tests/run.sh [filtro]                   # testes headless
+tools/shot.sh --free=vila_tombo --at=1,3 --out=/tmp/x   # captura (ver tools/shot.gd)
+godot --headless --path . --export-debug Android build/tombo.apk
+```
+
+## Pastas e donos
+
+| Pasta | Sistema |
+|---|---|
+| `src/core/` | Eventos, catálogo, save, configurações, perfil, entrada, qualidade, fluxo |
+| `src/character/` | Movimento, parkour, animação, ragdoll, emotes, câmera |
+| `src/vehicles/` | Física veicular, dano, peças |
+| `src/world/` | Mapas, objetos, destruição, interações |
+| `src/sandbox/` | Physics Gun, ferramentas, construção, salvamento de cenas |
+| `src/career/` | Pontuação, economia, fases, objetivos |
+| `src/ui/` | Menu, garagem, loja, HUD, controles de toque |
+| `src/audio/`, `src/fx/` | Som e partículas |
+| `data/*.json` | Conteúdo (veículos, objetos, fases, emotes...). Conteúdo novo não mexe em código |
+| `art_src/` | Scripts Blender que geram os modelos (ignorado pelo Godot) |
+
+Scripts pequenos, uma responsabilidade. Acima de ~300 linhas, dividir.
+
+## Autoloads
+
+`Events` (sinais), `Catalog` (data/*.json), `Save` (arquivos), `Settings` (preferências),
+`Profile` (progresso e dinheiro), `Controls` (entrada), `Quality` (gráficos e orçamento),
+`Sfx` (som), `Fx` (partículas), `Game` (fluxo). Leia o arquivo: a API é curta e comentada.
+
+## Contratos entre sistemas
+
+- **Batida**: quem detecta emite `Events.impact.emit(Impact.make(...))` com `material`,
+  `tag`, `source`, `other`. Som, partículas, câmera e pontuação só escutam. Emita no máximo
+  um por corpo a cada ~0,08 s e só acima de ~1,5 m/s.
+- **Dano por energia**: `Prop.take_hit(energia_J, pos, dir)`. `energia = 0.5 * massa_red * v²`.
+- **Corpos dinâmicos** têm `teleport(xf)`, `serialize() -> Dictionary` (só tipos JSON),
+  `apply_state(dict)` e `reset_physics_interpolation()` depois de mover na marra.
+- **Interação**: `Interactable` (Area3D). O Actor acha o mais próximo e chama `interact(actor)`.
+- **Entrada**: ler `Input` por ação e `Controls.move_vector()/steer()/consume_look()`.
+  Botão de toque chama `Input.action_press/release`. Nunca ler tecla direto.
+- **Interface**: cores, fontes e botões só por `UiKit`.
+- **Partida**: `Game.gameplay` (`Gameplay`) cria e remove atores; regras ficam em `GameMode`.
+- **Mapa**: raiz `GameMap`, pontos `Marker3D` nos grupos `spawn_player`, `spawn_vehicle`,
+  `spawn_<nome>`. Precisa de WorldEnvironment e sol; chamar `Quality.setup_sun(sol, env)`.
+
+## Convenções físicas
+
+Metros, quilos, segundos. Frente = **-Z**, cima = +Y. Gravidade 9,8. 60 passos por segundo com
+interpolação ligada: física e movimento em `_physics_process`; em `_process` só visual, lendo
+`get_global_transform_interpolated()`. Camadas em `Layers`:
+
+| Camada | Está | Enxerga |
+|---|---|---|
+| WORLD | chão, prédios | |
+| PROPS | caixas, peças | mundo, props, veículos, ragdoll |
+| VEHICLES | carros | mundo, props, veículos, ragdoll |
+| CHARACTER | cápsula | mundo, props, veículos (o carro NÃO enxerga a cápsula: o Actor detecta a aproximação e vira ragdoll antes) |
+| RAGDOLL | ossos | mundo, props, veículos, ragdoll |
+| DEBRIS | cacos | só mundo |
+
+`collision_layer`/`mask` sempre por essas constantes. Corpo rápido e pequeno usa `continuous_cd`.
+
+## Dados (campos por tabela)
+
+- `vehicles`: `id, name, category, price, mass, model, desc, stats{speed,accel,grip,armor}` (0..1, para a
+  loja) + parâmetros físicos do Vehicle System.
+- `upgrades`: `id, slot, name, desc, tiers:[{price, label, mods:{param: multiplicador}}]`.
+- `props`: `id, name, category, mass, health, material, model, ...`. Categorias: construcao, rampas,
+  obstaculos, destrutiveis, decoracao, mecanismos.
+- `maps`: `id, name, scene, price, desc, thumb`.
+- `levels`: `id, name, map, price, vehicle, spawn, desc, objectives[], stars[3], reward`.
+- `emotes`: `id, name, kind: danca|gesto|pose|reacao, clip, loop, icon`.
+- `cosmetics`: `id, slot, name, price, ...`.
+- `sounds`: `id, files[], volume, pitch_var, bus`.
+
+## Arte
+
+CC0 ou feita aqui. Modelos saem de scripts em `art_src/` com
+`/opt/blender-venv/bin/python -I art_src/x.py` (módulo `bpy` 5.3) para `.glb`. Texturas CC0 do Poly
+Haven (`dl.polyhaven.org`) a 1k no máximo. Registrar fonte e licença em `docs/CREDITOS.md`.
+Orçamento: personagem até 12 mil triângulos, veículo até 15 mil, objeto comum até 1,5 mil.
+Poucos materiais por objeto; repetido vai em MultiMesh ou malha única.
