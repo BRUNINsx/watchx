@@ -39,6 +39,10 @@ def quintal(c, x0, z0, x1, z1, n):
 def largo(c):
     """Fim da ladeira: a pilha do Primeiro Tombo e a parede do alvo."""
     x = -80.0
+    # A mureta para o carro no ato; o motorista segue voando por cima até o alvo.
+    # Sem ela o carro atravessa as caixas e o corpo só sai colado no muro.
+    for q in range(3):
+        c.objeto("barreira_concreto", x - 2 + q * 2, 0, 45.0)
     # Pilha em pirâmide de caixas, com barris e melancias.
     for camada, n in enumerate((5, 4, 3, 2)):
         for a in range(n):

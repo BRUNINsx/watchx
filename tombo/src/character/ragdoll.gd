@@ -43,6 +43,14 @@ func _exit_tree() -> void:
 	_active_list.erase(self)
 
 
+## Sentar troca o ator de pai, e o motor refaz as juntas com os ossos onde
+## estiverem. Fora da pose de montagem as âncoras saem erradas e a queda seguinte
+## explode: os ossos voltam à montagem antes de as juntas entrarem.
+func _enter_tree() -> void:
+	for b in bones:
+		b.transform = b.bind
+
+
 # --- Montagem -------------------------------------------------------------------
 
 func _build() -> void:
@@ -72,6 +80,7 @@ func _build() -> void:
 		_add_shape(body, part, skel, rest, s)
 		add_child(body)
 		body.global_transform = Transform3D(rest.basis.orthonormalized(), rest.origin * s)
+		body.bind = body.transform
 		bones.append(body)
 		by_name[part.bone] = body
 		if part.parent != "":
@@ -204,6 +213,13 @@ func deactivate(blend := 0.0) -> void:
 		b.collision_mask = 0
 
 
+## Gira o corpo inteiro em torno do quadril, como peça única (rad/s).
+func spin(w: Vector3) -> void:
+	for b in bones:
+		b.linear_velocity += w.cross(b.global_position - bones[0].global_position)
+		b.angular_velocity += w
+
+
 ## Empurra: parte no corpo todo, parte concentrada perto do ponto do golpe (gira).
 func push(dv: Vector3, at := Vector3.INF) -> void:
 	if dv == Vector3.ZERO or not active:
@@ -320,6 +336,8 @@ func on_bone_hit(b: RagdollBone, dv: Vector3, at: Vector3, normal: Vector3, othe
 	if hard < 2.2 or (_hit_cooldown > 0.0 and hard < 7.0):
 		return
 	_hit_cooldown = 0.07
+	if hard > 4.0:
+		actor.express("tonto" if _knock > 0.5 else "dor", 2.5 if _knock > 0.5 else 1.4)
 	var info := Impact.make(Impact.Kind.BODY, at, hard, hard * b.mass * 3.0, actor, other as Node3D)
 	info.normal = normal
 	info.material = &"flesh"

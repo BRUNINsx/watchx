@@ -11,3 +11,6 @@
 | Texturas painted_plaster_wall, concrete_wall_008, asphalt_04, cobblestone_square, concrete_tiles_02, clay_roof_tiles_02, wood_planks, blue_metal_plate, worn_corrugated_iron, large_red_bricks, leafy_grass, dirt_floor, coast_sand_01, rustic_stone_wall | Poly Haven | CC0 1.0 | Superfícies do cenário (`assets/textures/mundo_*.webp`) |
 | HDRI wasteland_clouds_puresky | Poly Haven | CC0 1.0 | Céu (`assets/textures/ceu_tarde.webp`) |
 | Mapas, casas, objetos e plantas | Equipe TOMBO | Próprio | Gerados por `art_src/world/` |
+| Voluntário do Instituto TOMBO: corpo, rosto, roupas, cabelos, chapéus, óculos e atlas (`assets/characters/`) | Projeto TOMBO, gerado por `art_src/character/` | Do projeto | Modelo do personagem |
+| Esqueleto e pose de descanso do voluntário (`art_src/character/base_ual2.glb`, `rest_ual2.json`) | Quaternius, Universal Animation Library 2 | CC0 1.0 | Compatibilidade com as animações |
+| Danças, gestos, poses e reações (`assets/animations/emotes.res`) | Projeto TOMBO, gerado por `art_src/character/gerar_emotes.py` | Do projeto | Emotes; passos originais ou tradicionais |

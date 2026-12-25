@@ -162,6 +162,12 @@ func apply_look(new_look: Dictionary) -> void:
 		model.call("apply_look", new_look)
 
 
+## Rosto. Com `seconds` > 0 a expressão passa sozinha.
+func express(id: String, seconds := 0.0) -> void:
+	if model and model.has_method("set_expression"):
+		model.call("set_expression", id, seconds)
+
+
 func forward() -> Vector3:
 	return -global_basis.z
 
@@ -202,6 +208,7 @@ func go_ragdoll(velocity_add := Vector3.ZERO, at := Vector3.INF, min_time := 0.8
 	capsule.set_deferred("disabled", true)
 	set_mode(Mode.RAGDOLL)
 	ragdoll.activate(v, velocity_add, at, min_time)
+	express("susto", 1.2)
 	if is_player:
 		Controls.vibrate(40)
 
@@ -251,8 +258,8 @@ func exit_vehicle(launch := Vector3.ZERO) -> void:
 
 
 ## Senta num lugar fixo. `xf`: frente -Z, origem na altura do assento.
-func sit_at(xf: Transform3D) -> void:
-	interaction.sit_at(xf)
+func sit_at(xf: Transform3D, chair: Node3D = null) -> void:
+	interaction.sit_at(xf, chair)
 
 
 func serialize() -> Dictionary:

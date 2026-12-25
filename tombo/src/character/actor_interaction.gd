@@ -6,6 +6,8 @@ extends RefCounted
 const REACH := 1.5
 const SCAN_EVERY := 6
 ## Quadril em relação à raiz nos clipes sentados (medido): altura e recuo.
+const DIVE_SPIN := 0.8
+const DIVE_MAX := 12.0
 const SEAT_HIP := Vector3(0.0, 0.54, 0.32)
 const SEAT_PAD := 0.1          # do assento ao centro do quadril
 
@@ -16,6 +18,10 @@ var _query := PhysicsShapeQueryParameters3D.new()
 var _tick := 0
 var _prompt := ""
 var _seated_time := 0.0
+## Assento de móvel em uso e onde estava ao sentar.
+var _chair: Node3D
+var _on_chair := false
+var _chair_at := Vector3.ZERO
 
 
 func _init(actor: Actor) -> void:
@@ -78,8 +84,11 @@ func _show(text: String) -> void:
 
 # --- Sentar -------------------------------------------------------------------------
 
-func sit_at(xf: Transform3D) -> void:
+func sit_at(xf: Transform3D, chair: Node3D = null) -> void:
 	_begin_seat()
+	_chair = chair
+	_on_chair = chair != null
+	_chair_at = xf.origin
 	var flat := Basis(Vector3.UP, xf.basis.get_euler().y)
 	a.global_transform = Transform3D(flat, xf.origin + Vector3.UP * SEAT_PAD - flat * SEAT_HIP * float(a.look.get("height", 1.0)))
 	a.reset_physics_interpolation()
@@ -112,6 +121,7 @@ func _begin_seat() -> void:
 	a.emotes.cancel()
 	a.velocity = Vector3.ZERO
 	a.capsule.disabled = true
+	_on_chair = false
 	a.locomotion.reset()
 	a.set_mode(Actor.Mode.SEATED)
 	_seated_time = 0.0
@@ -121,6 +131,10 @@ func _begin_seat() -> void:
 
 func step_seated(delta: float) -> void:
 	_seated_time += delta
+	if a.vehicle == null and (_chair_gone() or a.hit_sensor.check(delta)):
+		if a.mode == Actor.Mode.SEATED:
+			a.go_ragdoll(Vector3.UP)
+		return
 	if _seated_time < 0.3:
 		return
 	if a.vehicle:
@@ -139,8 +153,17 @@ func step_seated(delta: float) -> void:
 		a.reset_physics_interpolation()
 
 
+## O móvel foi arrancado, tombou ou quebrou debaixo de quem estava sentado.
+func _chair_gone() -> bool:
+	if not _on_chair:
+		return false
+	return not is_instance_valid(_chair) or not _chair.is_inside_tree() \
+		or _chair.global_basis.y.y < 0.8 or _chair.global_position.distance_to(_chair_at) > 0.3
+
+
 ## Desfaz o vínculo com o assento sem decidir para onde o corpo vai.
-func leave_seat() -> void:
+## `tilt`: mantém a inclinação do banco (o ragdoll nasce na pose em que estava).
+func leave_seat(tilt := false) -> void:
 	var v := a.vehicle
 	a.vehicle = null
 	if v and is_instance_valid(v):
@@ -148,7 +171,9 @@ func leave_seat() -> void:
 			v.set_driver(null)
 		var xf := a.global_transform
 		a.reparent(Game.gameplay.world if Game.is_playing() else v.get_parent(), true)
-		a.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin)
+		var basis := xf.basis.orthonormalized() if tilt else Basis(Vector3.UP, xf.basis.get_euler().y)
+		# Gira em torno do quadril: em torno do pé, a cabeça furava o teto.
+		a.global_transform = Transform3D(basis, xf * SEAT_HIP - basis * SEAT_HIP)
 	a.capsule.disabled = false
 	a.animator.set_state("stand", 0.2)
 	a.set_mode(Actor.Mode.CONTROLLED)
@@ -165,7 +190,7 @@ func exit_vehicle(launch := Vector3.ZERO) -> void:
 		return
 	var v_vel := v.linear_velocity
 	var out := v.exit_transform(a.vehicle_seat)
-	leave_seat()
+	leave_seat(launch != Vector3.ZERO)
 	if a.is_player and Game.is_playing():
 		Game.gameplay.set_control_target(a)
 	if launch != Vector3.ZERO:
@@ -184,11 +209,29 @@ func _launch(v: Vehicle, launch: Vector3) -> void:
 	a.go_ragdoll(Vector3.ZERO, Vector3.INF, 1.2)
 	for b in a.ragdoll.bones:
 		b.add_collision_exception_with(v)
+	# Mergulha de cabeça pelo vidro; ereto, o topo da cabeça furava o teto.
+	var flat := Vector3(launch.x, 0.0, launch.z)
+	if flat.length() > launch.y:
+		a.ragdoll.spin(Vector3.UP.cross(flat.normalized()) * minf(flat.length() * DIVE_SPIN, DIVE_MAX))
 	# Por id: o carro ou o corpo pode sumir antes do prazo.
-	var ids := [a.ragdoll.get_instance_id(), v.get_instance_id()]
-	a.get_tree().create_timer(0.45, false, true).timeout.connect(func() -> void:
-		var rag := instance_from_id(ids[0]) as Ragdoll
-		var car := instance_from_id(ids[1]) as Vehicle
-		if rag and car:
-			for b in rag.bones:
-				b.remove_collision_exception_with(car))
+	_touch_again(a.get_tree(), a.ragdoll.get_instance_id(), v.get_instance_id())
+
+
+## Volta a colidir com o carro osso a osso, só quem já saiu de dentro dele: ligar
+## a colisão com o corpo atravessado na lataria o cospe a centenas de m/s.
+static func _touch_again(tree: SceneTree, rag_id: int, car_id: int, wait := 0.45) -> void:
+	tree.create_timer(wait, false, true).timeout.connect(func() -> void:
+		var rag := instance_from_id(rag_id) as Ragdoll
+		var car := instance_from_id(car_id) as Vehicle
+		if rag == null or car == null:
+			return
+		var half := car.spec.size * 0.5 + Vector3.ONE * 0.15
+		var inside := 0
+		for b in rag.bones:
+			var p := (car.to_local(b.global_position) - Vector3.UP * car.spec.size.y * 0.5).abs()
+			if rag.active and p.x < half.x and p.y < half.y and p.z < half.z:
+				inside += 1
+			else:
+				b.remove_collision_exception_with(car)
+		if inside > 0:
+			_touch_again(tree, rag_id, car_id, 0.2))

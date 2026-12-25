@@ -251,6 +251,50 @@ func t_struck_by_heavy_body() -> bool:
 	return true
 
 
+func t_seated_is_not_invulnerable() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	var car: RigidBody3D = g.crate(Vector3(0, 0.75, 14), Vector3(1.8, 1.2, 4.0), 1100.0, 0.02)
+	a.sit_at(Transform3D(Basis(), Vector3(0, 0.45, 0)))
+	await sim(0.5)
+	check(a.mode == 6, "sentado")
+	car.linear_velocity = Vector3(0, 0, -12)
+	await sim(1.5)
+	check(a.mode == 4, "atropelado sentado também cai")
+	a.teleport(Transform3D(Basis(), Vector3(6, 0.05, 0)))
+	var chair := Node3D.new()
+	g.add_child(chair)
+	chair.position = Vector3(6, 0.45, 0)
+	a.sit_at(chair.global_transform, chair)
+	await sim(0.5)
+	check(a.mode == 6, "sentado na cadeira")
+	chair.position.x += 0.6
+	await sim(0.1)
+	check(a.mode == 4, "puxaram a cadeira: cai")
+	return true
+
+
+func t_repeated_rides_keep_the_body_whole() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	var chair := Node3D.new()
+	g.add_child(chair)
+	for i in 4:
+		# Trocar de pai (sentar no carro) com o ragdoll já montado e largado.
+		a.go_ragdoll(Vector3(0, 3, -9))
+		var top := 0.0
+		for f in 90:
+			await physics_frame
+			if f > 2:
+				for b: Variant in a.ragdoll.bones:
+					top = maxf(top, b.linear_velocity.length())
+		check(top < 18.0, "queda %d sem explosão (%.0f m/s)" % [i + 1, top])
+		a.teleport(Transform3D(Basis(), Vector3(0, 0.05, 0)))
+		a.reparent(chair if i % 2 == 0 else g, true)
+		await sim(0.1)
+	return true
+
+
 func t_carry_and_throw() -> bool:
 	var g: Variant = await _gym()
 	var a: Variant = g.actor(Vector3(0, 0.05, 0))
@@ -343,4 +387,70 @@ func t_trampoline_bounces_actor() -> bool:
 		if a.velocity.y > 3.0: bounced = true
 		if bounced: top = maxf(top, a.global_position.y)
 	check(bounced and top > 2.0 and a.mode == 0, "quica em pé (altura %.1f, modo %d)" % [top, a.mode])
+	return true
+
+
+func t_fan_drags_standing_actor() -> bool:
+	var g: Variant = await _gym()
+	var fan: Node3D = (load("res://src/world/prop_factory.gd") as GDScript).call("create", "ventilador")
+	g.add_child(fan)
+	var a: Variant = g.actor(Vector3(0, 0.05, -2))
+	await sim(2.0)
+	check(a.global_position.z < -3.5 and a.mode == 0, "o vento arrasta quem está de pé (z=%.1f)" % a.global_position.z)
+	fan.get("mechanism").active = false
+	var z: float = a.global_position.z
+	await sim(1.0)
+	near(a.global_position.z, z, 0.05, "desligado, solta")
+	return true
+
+
+func t_emotes_all_play_and_break() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	await sim(0.4)
+	var bad := []
+	for def: Dictionary in root.get_node("Catalog").call("all", "emotes"):
+		a.play_emote(def.id)
+		await sim(0.1)
+		if a.mode != 1 or (def.has("expr") and a.model.expression != def.expr):
+			bad.append(def.id)
+		a.stop_emote()
+		await physics_frame
+	check(bad.is_empty(), "todo emote toca com a expressão dele (%s)" % [bad])
+	a.play_emote("danca_passinho")
+	await sim(0.5)
+	check(a.mode == 1, "está dançando")
+	a.intent.move = FWD
+	await sim(0.4)
+	check(a.mode == 0 and a.locomotion.speed() > 1.0 and a.model.expression == "neutro", "andar interrompe a dança")
+	a.intent.move = Vector3.ZERO
+	await sim(0.8)
+	a.play_emote("danca_passinho")
+	await sim(0.3)
+	check(a.mode == 1, "voltou a dançar")
+	a.go_ragdoll(Vector3(2, 3, 0))
+	check(a.mode == 4 and a.model.expression == "susto", "golpe derruba no meio da dança")
+	return true
+
+
+func t_ejected_driver_stands_upright() -> bool:
+	var g: Variant = await _gym()
+	g.block(Vector3(0, 1.5, -14), Vector3(10, 3, 1))
+	var v: Variant = (load("res://src/vehicles/vehicle.gd") as GDScript).call("create", "compacto")
+	v.position = Vector3(0, 0.05, 0)
+	g.add_child(v)
+	var a: Variant = g.actor(Vector3(3, 0.1, 0))
+	a.enter_vehicle(v)
+	await sim(0.5)
+	v.linear_velocity = Vector3(0, 0, -17)
+	var roof := 0.0
+	for i in 90:
+		await physics_frame
+		if a.mode == 4:
+			var head: Vector3 = v.to_local(a.ragdoll.bones[3].global_position)
+			if head.z > -0.3:
+				roof = maxf(roof, head.y)
+	check(a.mode == 4 and roof < 1.36, "sai sem furar o teto (cabeça a %.2f m)" % roof)
+	await sim(8.0)
+	check(a.mode == 0 and a.global_basis.y.y > 0.999, "levanta reto (modo %d, prumo %.3f)" % [a.mode, a.global_basis.y.y])
 	return true

@@ -42,7 +42,10 @@ func time_left() -> float:
 ## (já dirigindo) ou "foot" (sem veículo).
 func _place(def: Dictionary) -> void:
 	var start := String(def.get("start", "beside"))
-	var spot := game.map.get_spawn(StringName(def.get("spawn", "player")))
+	var spawn := StringName(def.get("spawn", "player"))
+	var spot := game.map.get_spawn(spawn)
+	game.map.home_player = spawn
+	game.map.home_vehicle = spawn
 	if start == "foot":
 		if is_instance_valid(game.vehicle):
 			game.vehicle.queue_free()

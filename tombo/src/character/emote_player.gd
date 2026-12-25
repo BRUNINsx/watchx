@@ -22,12 +22,14 @@ func play(id: String) -> void:
 	if a.locomotion.speed() > 0.6 or a.hands.is_busy():
 		if def.kind == "gesto":
 			a.animator.play_upper(def.clip)
+			a.express(def.get("expr", "neutro"), 1.6)
 		return
 	a.locomotion.reset()
 	a.set_capsule_height(Actor.HEIGHT)
 	a.set_mode(Actor.Mode.EMOTE)
 	a.animator.play_action(def.clip, 0.25)
 	current = id
+	a.express(def.get("expr", "neutro"))
 	if a.is_player:
 		Profile.add_stat("emotes", 1)
 
@@ -38,6 +40,8 @@ func stop() -> void:
 
 
 func cancel() -> void:
+	if not current.is_empty():
+		a.express("neutro")
 	current = ""
 	if a.mode == Actor.Mode.EMOTE:
 		a.set_mode(Actor.Mode.CONTROLLED)

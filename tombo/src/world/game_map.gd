@@ -12,6 +12,10 @@ const DETAIL_RANGE := {"low": 45.0, "medium": 62.0, "high": 90.0, "ultra": 120.0
 ## Tudo que passar daqui (ou cair abaixo) volta para o ponto de partida.
 @export var bounds := AABB(Vector3(-156, -7, -156), Vector3(312, 140, 322))
 
+## Para onde volta quem sai do mapa. A fase troca pelo ponto dela.
+var home_player := &"player"
+var home_vehicle := &"vehicle"
+
 var _clock := 0.0
 var _sun: DirectionalLight3D
 var _env: Environment
@@ -98,11 +102,11 @@ func _physics_process(delta: float) -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"vehicles"):
 		var v := node as Vehicle
 		if v and not bounds.has_point(v.global_position):
-			v.teleport(get_spawn(&"vehicle"))
+			v.teleport(get_spawn(home_vehicle))
 	for node: Node in get_tree().get_nodes_in_group(&"actors"):
 		var a := node as Actor
 		if a and a.mode != Actor.Mode.SEATED and not bounds.has_point(a.focus_point()):
-			a.teleport(get_spawn(&"player"))
+			a.teleport(get_spawn(home_player))
 	for p: Prop in Prop.awake.values():
 		if not bounds.has_point(p.global_position):
 			_return_prop(p)
@@ -113,4 +117,4 @@ func _return_prop(p: Prop) -> void:
 	if p.keep_on_break:
 		p.restore()
 	else:
-		p.teleport(Transform3D(Basis(), get_spawn(&"player").origin + Vector3(0, 2, -3)))
+		p.teleport(Transform3D(Basis(), get_spawn(home_player).origin + Vector3(0, 2, -3)))

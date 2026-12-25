@@ -72,7 +72,7 @@ size = Vector3(5, 3.5, 7)
 size = Vector3(3.4, 3.5, 6.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_jp42j"]
-size = Vector3(40, 5.6, 12)
+size = Vector3(120, 5.6, 20)
 
 [node name="VilaTombo" type="Node3D" unique_id=452801385]
 script = ExtResource("1_v2qkf")
@@ -254,7 +254,7 @@ zone_id = &"martelos_fim"
 shape = SubResource("BoxShape3D_y7oqi")
 
 [node name="Zone_salto_pouso" type="Area3D" parent="Points" unique_id=845289154]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 2.6, 124)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 124)
 collision_layer = 64
 collision_mask = 28
 script = ExtResource("6_dqk1y")
@@ -678,6 +678,18 @@ entries = [{
 }, {
 "id": "pneu",
 "pos": [-49.25, 0.15, 53.0],
+"yaw": 0.0
+}, {
+"id": "barreira_concreto",
+"pos": [-82.0, 0.0, 45.0],
+"yaw": 0.0
+}, {
+"id": "barreira_concreto",
+"pos": [-80.0, 0.0, 45.0],
+"yaw": 0.0
+}, {
+"id": "barreira_concreto",
+"pos": [-78.0, 0.0, 45.0],
 "yaw": 0.0
 }, {
 "groups": ["pilha_ladeira"],
