@@ -149,6 +149,9 @@ func swing_door(id: StringName) -> void:
 	if states.get(id, State.GONE) == State.FIRM:
 		_door = id
 		_door_time = 0.75
+		var at := vehicle.global_position + Vector3.UP * 0.8
+		Sfx.play_3d("porta_abrir", at)
+		vehicle.get_tree().create_timer(0.6, false).timeout.connect(func() -> void: Sfx.play_3d("porta_fechar", at))
 		vehicle.visual.refresh_split(self)
 
 

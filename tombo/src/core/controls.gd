@@ -24,6 +24,7 @@ const ACTIONS := {
 	"veh_brake": [[KEY_S, KEY_DOWN], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]]],
 	"veh_handbrake": [[KEY_SPACE], [JOY_BUTTON_A], []],
 	"veh_eject": [[KEY_G], [JOY_BUTTON_Y], []],
+	"veh_horn": [[KEY_H], [JOY_BUTTON_LEFT_STICK], []],
 	"camera_switch": [[KEY_V], [JOY_BUTTON_DPAD_RIGHT], []],
 	"restart": [[KEY_R], [JOY_BUTTON_BACK], []],
 	"pause": [[KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], []],
