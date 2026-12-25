@@ -127,6 +127,41 @@ func t_ejection_threshold_and_belt() -> bool:
 	return true
 
 
+## Altura do personagem vai de 0,9 a 1,1: a cabeça tem que caber sob o teto.
+func t_occupants_fit_under_roof() -> bool:
+	await _rig()
+	var k := 0
+	for id: String in ["compacto", "picape", "esportivo", "caminhao"]:
+		for tall: float in [0.9, 1.0, 1.1]:
+			var v: Variant = rig.car(id, Vector3(k * 6.0, 0, 0))
+			k += 1
+			for seat in 2:
+				var a: Variant = _driver()
+				rig.add_child(a)
+				a.look = {"height": tall}
+				a.enter_vehicle(v, seat)
+				var p: Dictionary = v.def.physics
+				var node: Node3D = v.seat_node(seat)
+				# 0,95 m do quadril ao cabelo; o quadril sobe com a altura (0,54 m).
+				var over := node.transform * Vector3(0, 1.49 * tall - 0.54, 0.05)
+				var roof := _roof_over(v, over)
+				check(over.y < roof - 0.07, "%s altura %.1f banco %d: cabelo %.2f, teto %.2f" % [id, tall, seat, over.y, roof])
+				check(p.seats.size() == 2, "%s tem carona" % id)
+	return true
+
+
+func _roof_over(v: Variant, at: Vector3) -> float:
+	var mi: MeshInstance3D = v.visual._nodes[&"body"]
+	var f := mi.mesh.get_faces()
+	var from := Vector3(at.x, 0.3 + v.seat_node(0).position.y, at.z) - mi.position
+	var low := 9.0
+	for i in range(0, f.size(), 3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.UP, f[i], f[i + 1], f[i + 2])
+		if hit != null and hit.y + mi.position.y > at.y - 0.25:
+			low = minf(low, hit.y + mi.position.y)
+	return low
+
+
 func t_damage_changes_driving_and_repair_restores() -> bool:
 	await _rig()
 	var v: Variant = rig.car("compacto", Vector3(0, 0, 500))

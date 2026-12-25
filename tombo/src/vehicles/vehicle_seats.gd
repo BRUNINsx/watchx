@@ -23,6 +23,8 @@ func setup(v: Vehicle) -> void:
 	for s: Variant in p.get("seats", [[-0.35, 0.5, 0.0]]):
 		var n := Marker3D.new()
 		n.position = VehicleSpec.vec(s)
+		n.rotation.x = deg_to_rad(float(p.get("recline", 0.0)))
+		n.child_entered_tree.connect(_fit.bind(n, float(p.get("fit", 9.0))))
 		add_child(n)
 		_nodes.append(n)
 	var door := VehicleSpec.vec(p.get("door", [-1.3, 0.8, 0.0]))
@@ -30,6 +32,14 @@ func setup(v: Vehicle) -> void:
 		var it := Interactable.attach(self, "Entrar", 0.95, Vector3(door.x * side, door.y, door.z))
 		it.used.connect(_on_used)
 		doors.append(it)
+
+
+## Teto baixo e passageiro alto: encolhe uns centímetros quem não caberia, em vez
+## de deixar o cabelo atravessar a lataria. `fit` = maior altura que cabe.
+func _fit(who: Node, seat: Node3D, fit: float) -> void:
+	if who is Actor:
+		var tall := clampf(float((who as Actor).look.get("height", 1.0)), 0.9, 1.1)
+		seat.scale = Vector3.ONE * minf(1.0, fit / tall)
 
 
 ## Todo mundo sentado, motorista e carona.

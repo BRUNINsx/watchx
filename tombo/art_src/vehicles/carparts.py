@@ -33,11 +33,12 @@ def polar(r, a):
     return (r * math.cos(a), r * math.sin(a))
 
 
-def seat(at, w=0.46, color="seat", recline=16, tall=0.6, headrest=True):
+def seat(at, w=0.46, color="seat", recline=16, tall=0.6, headrest=True, low=False):
     """Banco: a origem `at` é o quadril do ocupante."""
     g = Geo()
-    g.add(box((w, 0.16, 0.5), (0, -0.13, -0.1), color, bevel=0.05, rot=(8, 0, 0)))
-    g.both(box((0.08, 0.12, 0.46), (w * 0.44, -0.07, -0.1), "interior", bevel=0.02, rot=(8, 0, 0)))
+    thick, drop = (0.08, 0.1) if low else (0.16, 0.13)
+    g.add(box((w, thick, 0.5), (0, -drop, -0.1), color, bevel=thick * 0.32, rot=(8, 0, 0)))
+    g.both(box((0.08, thick * 0.75, 0.46), (w * 0.44, 0.06 - drop, -0.1), "interior", bevel=0.02, rot=(8, 0, 0)))
     back = Geo()
     back.add(box((w * 0.94, tall, 0.13), (0, tall / 2, 0), color, bevel=0.05, taper=(0.82, 0.8)))
     back.both(box((0.08, tall * 0.72, 0.16), (w * 0.42, tall * 0.4, -0.02), "interior", bevel=0.03))
@@ -58,6 +59,24 @@ def steering_wheel(r=0.18):
     g.add(box((0.11, 0.09, 0.05), (0, 0, -0.01), "interior", bevel=0.02))
     g.add(prism(ellipse(0, 0, 0.022, n=10), Frame((0, 0, 0), (0, 0, 1)), 0.012, 0.02, "yellow"))
     return g
+
+
+def cockpit(car, r, dash_z, seat_w, tall, color="seat"):
+    """Bancos e volante a partir de `seats` e `recline`: o volante vai onde a
+    animação de dirigir deixa as mãos, e a coluna desce até o painel."""
+    tilt = float(car.phys.get("recline", 0))
+    for at in car.phys["seats"]:
+        car.put("body", seat(at, w=seat_w, tall=tall, recline=tilt + 9, color=color, low=tilt > 30))
+    x, y, z = car.phys["seats"][0]
+    a = math.radians(tilt)
+    up, fwd = 0.4, 0.4
+    hub = (x, y + up * math.cos(a) + fwd * math.sin(a), z - fwd * math.cos(a) + up * math.sin(a))
+    lean = 20 + tilt * 0.6
+    car.put("volante", Geo().add(steering_wheel(r), Matrix.Translation(hub) @ euler(x=-lean)), hub)
+    n = math.radians(lean)
+    length = max((hub[2] - dash_z) / math.cos(n), 0.08)
+    end = (x, hub[1] - math.sin(n) * length, hub[2] - math.cos(n) * length)
+    car.put("body", tube([(x, hub[1] - 0.02, hub[2] - 0.03), end], 0.03, "interior", segs=6))
 
 
 def plate(frame, w=0.42, h=0.14):

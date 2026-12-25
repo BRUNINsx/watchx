@@ -8,25 +8,46 @@ uniform float density = 0.42;
 instance uniform vec4 crack = vec4(0.0);   // xyz ponto da pancada, w intensidade
 
 varying vec3 v_pos;
+varying float v_side;
 
 void vertex() {
 	float c = 0.0;
 	v_pos = VERTEX + part_offset;
+	v_side = abs(NORMAL.x);
 	if (dent_count > 0) {
 		VERTEX += dent_offset(v_pos, c);
 	}
 }
 
+float hash1(float n) {
+	return fract(sin(n * 12.9898) * 43758.5453);
+}
+
+// Raios retos em leque irregular e cordas retas entre um raio e outro.
 float web(vec2 p) {
+	const float RAYS = 13.0;
 	float r = length(p);
-	float a = atan(p.y, p.x);
-	float bend = sin(r * 23.0) * 0.06;
-	float ray = abs(fract((a + bend) * 2.55 + sin(floor(r * 5.0)) * 0.07) - 0.5);
-	float ring = abs(fract(r * 6.5 + sin(a * 7.0) * 0.18) - 0.5);
-	float w = 0.02 + 0.012 / (r + 0.12);
-	float lines = 1.0 - smoothstep(0.0, w * 2.2, 0.5 - ray);
-	lines = max(lines, (1.0 - smoothstep(0.0, 0.07, 0.5 - ring)) * step(fract(sin(floor(a * 2.55) * 12.9 + floor(r * 6.5)) * 43.7), 0.6));
-	return lines * (1.0 - smoothstep(0.35, 1.3, r)) + (1.0 - smoothstep(0.0, 0.05, r));
+	float a = (atan(p.y, p.x) / TAU + 0.5) * RAYS;
+	float id = floor(a);
+	float lo = id + (hash1(id) - 0.5) * 0.5;
+	float up = id + 1.0 + (hash1(mod(id + 1.0, RAYS)) - 0.5) * 0.5;
+	// Quem caiu fora do leque pertence ao vizinho.
+	float s = id;
+	if (a < lo) { s = id - 1.0; up = lo; lo = s + (hash1(mod(s + RAYS, RAYS)) - 0.5) * 0.5; }
+	else if (a > up) { s = id + 1.0; lo = up; up = s + 1.0 + (hash1(mod(s + 1.0, RAYS)) - 0.5) * 0.5; }
+	s = mod(s + RAYS, RAYS);
+	float arc = TAU / RAYS;
+	float px = max(fwidth(p.x), fwidth(p.y)) * 0.8;
+	float ray = min(abs(a - lo), abs(up - a)) * arc * r;
+	float reach = 0.35 + hash1(s + 3.0) * 0.75;
+	float w = 0.0022 + px;
+	float line = (1.0 - smoothstep(w * 0.4, w, ray)) * (1.0 - smoothstep(reach * 0.7, reach, r));
+	float chord = r * cos((a - (lo + up) * 0.5) * arc) * (1.0 + hash1(s + 7.0) * 0.35);
+	float k = pow(chord * 3.2, 0.7) * 2.0;
+	float ring = abs(fract(k) - 0.5) / max(fwidth(k), 0.0001);
+	float keep = step(hash1(s * 5.0 + floor(k)), 0.75 - r * 0.7);
+	line = max(line, (1.0 - smoothstep(0.5, 1.4, ring)) * keep * 0.8);
+	return max(line, 0.75 * (1.0 - smoothstep(0.015, 0.045, r)));
 }
 
 void fragment() {
@@ -35,7 +56,7 @@ void fragment() {
 	ALPHA = mix(density, 0.88, edge);
 	if (crack.w > 0.0) {
 		vec3 d = v_pos - crack.xyz;
-		float l = clamp(web(vec2(d.x + d.z * 0.7, d.y * 1.2 + d.z * 0.35)), 0.0, 1.0) * crack.w;
+		float l = clamp(web(v_side > 0.6 ? d.zy : vec2(d.x, d.y * 1.35)), 0.0, 1.0) * crack.w;
 		ALBEDO = mix(ALBEDO, vec3(0.85, 0.9, 0.92), l);
 		ALPHA = max(ALPHA, l * 0.85);
 	}
