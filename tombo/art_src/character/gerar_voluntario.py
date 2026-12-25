@@ -106,7 +106,7 @@ def pele_bracos():
 
 def pele_maos():
     f = fc.braco()
-    p = fina("maos", f, (0.690, -0.08, 1.32), (1.02, 0.16, 1.52), 0.0028, 660, tipo="corpo")
+    p = fina("maos", f, (0.690, -0.08, 1.32), (1.02, 0.16, 1.52), 0.0028, 620, tipo="corpo")
     p = _tinta_mao(p.pinta((1, 1, 1), TINTA_A, 0.8)).pesa()
     return junta(p, p.espelhada())
 
@@ -138,7 +138,7 @@ def camiseta():
 
 def moletom():
     f = fr.moletom()
-    p = pano("moletom", f, (-0.78, -0.24, 0.80), (0.78, 0.26, 1.60), 1180,
+    p = pano("moletom", f, (-0.78, -0.24, 0.80), (0.78, 0.26, 1.60), 1080,
              _mangas(0.735) + [((0, 0, 0.868), (0, 0, -1), lambda c: c[2] < 0.92)])
     p.pinta((1, 1, 1), TINTA_A)
     ax = np.abs(p.V[:, 0])
@@ -292,8 +292,8 @@ def oculos_protecao():
     return _chapeu(junta(ar, le))
 
 
-CABELOS = {"curto": (fk.curto, 1150, 780), "topete": (fk.topete, 1250, 800), "cacheado": (fk.cacheado, 1440, 820),
-           "comprido": (fk.comprido, 1480, 840), "moicano": (fk.moicano, 1100, 700)}
+CABELOS = {"curto": (fk.curto, 1150, 710), "topete": (fk.topete, 1250, 710), "cacheado": (fk.cacheado, 1440, 710),
+           "comprido": (fk.comprido, 1410, 710), "moicano": (fk.moicano, 1100, 700)}
 
 
 def cabelo(nome, sob):
