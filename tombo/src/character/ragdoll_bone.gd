@@ -3,6 +3,11 @@ extends RigidBody3D
 ## Um osso físico. Mede o tranco que leva (variação de velocidade fora a
 ## gravidade) e avisa o Ragdoll.
 
+## Corpo prensado entre o carro e a parede: as juntas acumulam erro e devolvem
+## centenas de m/s. Nada no jogo joga gente mais rápido que isto.
+const MAX_SPEED := 42.0
+const MAX_SPIN := 40.0
+
 var part: Dictionary
 var bone_idx := -1
 var region: StringName
@@ -16,6 +21,9 @@ var _fresh := true
 func _init() -> void:
 	max_contacts_reported = 3
 	can_sleep = true
+	# Mão e pé andam 0,4 m por passo num arremesso: sem isto atravessam cerca e tapume,
+	# e a junta esticada devolve uma explosão.
+	continuous_cd = true
 	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 	var mat := PhysicsMaterial.new()
 	mat.friction = 0.75
@@ -31,6 +39,10 @@ func wake(v: Vector3) -> void:
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if state.linear_velocity.length_squared() > MAX_SPEED * MAX_SPEED:
+		state.linear_velocity = state.linear_velocity.limit_length(MAX_SPEED)
+	if state.angular_velocity.length_squared() > MAX_SPIN * MAX_SPIN:
+		state.angular_velocity = state.angular_velocity.limit_length(MAX_SPIN)
 	var v := state.linear_velocity
 	var count := state.get_contact_count()
 	touching = count > 0

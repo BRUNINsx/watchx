@@ -96,7 +96,8 @@ def pouso(c):
             c.d.placa("faixa", -2.5, yy, 0.01, 5.0, 0.6)
             c.d.placa("faixa", 2.5, yy, 0.01, 5.0, 0.6)
     c.convexo([(x, y, z) for z in (RZ - 5, RZ + 5) for x, y in ((a, h), (b, h), (d, y0), (a, -1.0), (d, -1.0))], "wood")
-    c.zona("salto_pouso", -40.0, 2.6, RZ, 40.0, 5.6, 12.0)
+    # Comprida: carro melhorado voa mais de 70 m e passa da rampa de recepção.
+    c.zona("salto_pouso", 0.0, 2.6, RZ, 120.0, 5.6, 20.0)
     # No vão: colchão de caixas e melancias.
     for i in range(3):
         for q in range(3):

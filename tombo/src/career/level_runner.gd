@@ -6,6 +6,8 @@ extends Node
 signal finished(result: Dictionary)
 
 const REST_TIME := 2.5
+## Principais por cumprir: dá tempo de levantar e voltar ao carro.
+const REST_TIME_PENDING := 6.0
 const GOAL_DELAY := 1.2         ## respiro depois de cumprir tudo
 const DEFAULT_TIME := 180.0
 const LIST_EVERY := 0.2
@@ -99,7 +101,7 @@ func _should_end() -> bool:
 			return true
 	if String(def.get("end", "rest")) == "goal":
 		return goal_time >= 0.0 and time - goal_time >= GOAL_DELAY
-	return _rest.had_action and _rest.quiet_time >= REST_TIME
+	return _rest.had_action and _rest.quiet_time >= (REST_TIME if goal_time >= 0.0 else REST_TIME_PENDING)
 
 
 func _finish() -> void:

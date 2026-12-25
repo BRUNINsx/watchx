@@ -185,10 +185,24 @@ func _launch(v: Vehicle, launch: Vector3) -> void:
 	for b in a.ragdoll.bones:
 		b.add_collision_exception_with(v)
 	# Por id: o carro ou o corpo pode sumir antes do prazo.
-	var ids := [a.ragdoll.get_instance_id(), v.get_instance_id()]
-	a.get_tree().create_timer(0.45, false, true).timeout.connect(func() -> void:
-		var rag := instance_from_id(ids[0]) as Ragdoll
-		var car := instance_from_id(ids[1]) as Vehicle
-		if rag and car:
-			for b in rag.bones:
-				b.remove_collision_exception_with(car))
+	_touch_again(a.get_tree(), a.ragdoll.get_instance_id(), v.get_instance_id())
+
+
+## Volta a colidir com o carro osso a osso, só quem já saiu de dentro dele: ligar
+## a colisão com o corpo atravessado na lataria o cospe a centenas de m/s.
+static func _touch_again(tree: SceneTree, rag_id: int, car_id: int, wait := 0.45) -> void:
+	tree.create_timer(wait, false, true).timeout.connect(func() -> void:
+		var rag := instance_from_id(rag_id) as Ragdoll
+		var car := instance_from_id(car_id) as Vehicle
+		if rag == null or car == null:
+			return
+		var half := car.spec.size * 0.5 + Vector3.ONE * 0.15
+		var inside := 0
+		for b in rag.bones:
+			var p := (car.to_local(b.global_position) - Vector3.UP * car.spec.size.y * 0.5).abs()
+			if rag.active and p.x < half.x and p.y < half.y and p.z < half.z:
+				inside += 1
+			else:
+				b.remove_collision_exception_with(car)
+		if inside > 0:
+			_touch_again(tree, rag_id, car_id, 0.2))
