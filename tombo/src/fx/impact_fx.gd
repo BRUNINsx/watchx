@@ -57,10 +57,9 @@ func _is_player(info: Impact) -> bool:
 	if not Game.is_playing():
 		return false
 	var gp := Game.gameplay
-	for body: Node3D in [info.source, info.other]:
-		if is_instance_valid(body) and (body == gp.player or body == gp.control_target):
-			return true
-	return false
+	# Sem lista tipada: quem bateu pode ter sido apagado desde a batida.
+	return (is_instance_valid(info.source) and (info.source == gp.player or info.source == gp.control_target)) \
+		or (is_instance_valid(info.other) and (info.other == gp.player or info.other == gp.control_target))
 
 
 func _allowed(info: Impact) -> bool:

@@ -10,4 +10,4 @@ if [ "$mode" = cpu ]; then
 else
 	timeout "${PERF_TIMEOUT:-160}" xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method "${RENDER:-mobile}" --audio-driver Dummy --fixed-fps 60 \
 		--script res://tools/perf.gd -- --mode=render "$@" 2>&1
-fi | grep -vE '^(Godot|OpenGL|Vulkan|$)|XRandR|libdecor'
+fi | grep --line-buffered -vE '^(Godot|OpenGL|Vulkan|$)|XRandR|libdecor'

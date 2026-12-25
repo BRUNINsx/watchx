@@ -4,6 +4,7 @@ extends SceneTree
 ##       --out=/caminho/base --at=1.5,4 (segundos) --size=1280x720
 ##       --cam=x,y,z --look=x,y,z  (câmera própria no lugar da do jogo)
 ##       --hold=acao:de:ate,acao2:de:ate   (segura ações do InputMap)
+##       --preset=low|medium|high|ultra   (sem gravar nas preferências)
 ##       --look-delta=x,y (radianos/s somados à câmera)   --hide-ui
 
 var opt := {}
@@ -16,6 +17,11 @@ func _initialize() -> void:
 	var size := String(opt.get("size", "1280x720")).split("x")
 	root.size = Vector2i(int(size[0]), int(size[1]))
 	await process_frame
+	if opt.has("preset"):
+		var settings := root.get_node("Settings")
+		settings.set("_dirty", true)
+		settings.call("set_value", "gfx/dynamic_resolution", false)
+		settings.call("set_value", "gfx/preset", opt.preset)
 	change_scene_to_file(opt.get("scene", "res://scenes/boot.tscn"))
 	var game: Node = root.get_node("Game")
 	if opt.has("free") or opt.has("level") or opt.has("sandbox"):

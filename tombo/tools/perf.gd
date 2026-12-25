@@ -13,9 +13,9 @@ const FOV := 66.0
 const SPOTS := {
 	"praca": "spawn_player", "morro": "spawn_ladeira_topo", "avenida": "spawn_avenida",
 	"praia": Vector3(0, 2.6, 120), "demolicao": "spawn_demolicao", "telhados": "spawn_telhados",
-	"mega_rampa": "spawn_mega_rampa", "escadaria": "spawn_escadaria_topo",
+	"martelos": "spawn_martelos", "mega_rampa": "spawn_mega_rampa", "escadaria": "spawn_escadaria_topo",
 }
-const SCENES := ["parado", "dirigindo", "ragdolls", "multidao", "pilha", "demolicao"]
+const SCENES := ["parado", "dirigindo", "ragdolls", "multidao", "pilha", "batida"]
 const VISIBLE := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
 const SHADOW := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
 const CANVAS := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS
@@ -113,7 +113,7 @@ func _spots(presets: PackedStringArray) -> void:
 			for i in 8:
 				cam.global_transform = Transform3D(Basis.from_euler(Vector3(-0.12, TAU * i / 8.0, 0)), eye)
 				cam.make_current()
-				await _frames(1)
+				await _frames(1 if i else 20)
 				var now := _info()
 				if worst.is_empty() or now.draws + now.sdraws > worst.draws + worst.sdraws:
 					worst = now
@@ -266,7 +266,7 @@ func _do_pilha(gp: Variant) -> void:
 	await _wait(0.5)
 
 
-func _do_demolicao(gp: Variant) -> void:
+func _do_batida(gp: Variant) -> void:
 	_board(gp, "spawn_demolicao")
 	await _wait(0.5)
 	var v: Variant = gp.vehicle

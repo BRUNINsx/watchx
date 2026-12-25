@@ -14,6 +14,8 @@ const SCALE_MAX := 4.0
 
 ## Corpos acordados agora (id de instância -> Prop). O mapa usa para o orçamento.
 static var awake: Dictionary = {}
+## Todos os que estão na árvore (o mapa ajusta as sombras aos poucos).
+static var live: Array[Prop] = []
 
 var prop_id := ""
 var def: Dictionary = {}
@@ -35,6 +37,9 @@ var _next_report := 0
 var _hit_until := 0
 var _hit_energy := 0.0
 var _was_asleep := false
+var _casts := true
+var _meshes: Array[MeshInstance3D] = []
+var _extent := 0.0
 
 
 func setup(id: String) -> void:
@@ -53,10 +58,32 @@ func setup(id: String) -> void:
 func _ready() -> void:
 	sleeping_state_changed.connect(_track_awake)
 	_track_awake()
+	live.append(self)
 
 
 func _exit_tree() -> void:
 	awake.erase(get_instance_id())
+	live.erase(self)
+
+
+## Longe da câmera a sombra vira custo sem ninguém ver.
+func update_shadow(eye: Vector3) -> void:
+	if _meshes.is_empty():
+		for node: Node in find_children("*", "MeshInstance3D", true, false):
+			_meshes.append(node as MeshInstance3D)
+			_extent = maxf(_extent, (node as MeshInstance3D).get_aabb().get_longest_axis_size())
+	var reach := Quality.shadow_range(_extent * scale_factor)
+	# Quem já projeta só perde um pouco além do limite: não pisca na divisa.
+	if _casts:
+		reach *= 1.1
+	var on := global_position.distance_squared_to(eye) < reach * reach
+	if on == _casts:
+		return
+	_casts = on
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in _meshes:
+		if is_instance_valid(m):
+			m.cast_shadow = mode
 
 
 func _track_awake() -> void:

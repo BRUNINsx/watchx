@@ -23,6 +23,7 @@ var values: Dictionary = {}      # região -> 0..1
 var fractured: Dictionary = {}
 
 var _flash: Dictionary = {}      # região -> 1..0
+var _batch := ShapeBatch.new()   # solto, o boneco custava 160 chamadas de desenho
 
 
 func _init() -> void:
@@ -106,18 +107,13 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	for key: String in PARTS:
 		var p: Array = PARTS[key]
-		_capsule(p[0], p[1], p[2] + 6.0, Color(UiKit.INK, 0.78))
+		_batch.capsule(p[0], p[1], p[2] + 6.0, Color(UiKit.INK, 0.78))
 	for key: String in PARTS:
 		var p: Array = PARTS[key]
 		var f: float = _flash.get(key, 0.0)
-		_capsule(p[0], p[1], p[2] + f * 7.0, color_for(values.get(key, 0.0)).lerp(Color.WHITE, f * 0.6))
+		_batch.capsule(p[0], p[1], p[2] + f * 7.0, color_for(values.get(key, 0.0)).lerp(Color.WHITE, f * 0.6))
 	for key: String in fractured:
 		var c: Vector2 = ((PARTS[key][0] as Vector2) + (PARTS[key][1] as Vector2)) * 0.5
 		for s: float in [-1.0, 1.0]:
-			draw_line(c + Vector2(-5, -5 * s), c + Vector2(5, 5 * s), UiKit.INK, 3.0, true)
-
-
-func _capsule(a: Vector2, b: Vector2, w: float, c: Color) -> void:
-	draw_line(a, b, c, w, true)
-	draw_circle(a, w * 0.5, c, true, -1.0, true)
-	draw_circle(b, w * 0.5, c, true, -1.0, true)
+			_batch.line(c + Vector2(-5, -5 * s), c + Vector2(5, 5 * s), 3.0, UiKit.INK)
+	_batch.flush(self)

@@ -53,6 +53,7 @@ var _blink_t := -1.0
 var _gaze_in := 1.0
 var _shape_index := {}
 var _uv_sel := Vector4.ZERO
+var _shadow: MeshInstance3D
 
 @onready var _rig: Node3D = $Rig
 @onready var _skeleton: Skeleton3D = $Rig/Skeleton3D
@@ -127,6 +128,27 @@ func apply_look(new_look: Dictionary) -> void:
 		var c := Color.from_string(String(look.get(slot + "_color", def.get("color", ""))), Color.WHITE)
 		_paint(slot.capitalize(), c, Color.from_string(String(def.get("color2", "")), c), float(def.get("roughness", 0.8)))
 	_rig.scale = Vector3.ONE * body_scale()
+	_dress_shadow()
+
+
+## A sombra vem de um corpo só; as peças vestidas não projetam.
+func _dress_shadow() -> void:
+	var worn: Array[Mesh] = []
+	for node: Node in _skeleton.get_children():
+		var mi := node as MeshInstance3D
+		if mi == null or mi == _shadow:
+			continue
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.mesh and mi.name != &"Face":      # óculos não mudam a silhueta
+			worn.append(mi.mesh)
+	if _shadow == null:
+		_shadow = MeshInstance3D.new()
+		_shadow.name = "Sombra"
+		_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_shadow.skin = _skin
+		_skeleton.add_child(_shadow)
+		_shadow.skeleton = NodePath("..")
+	_shadow.mesh = ShadowBody.mesh_for(worn)
 
 
 ## Aparência variada para figurantes, sempre com peças que combinam entre si.

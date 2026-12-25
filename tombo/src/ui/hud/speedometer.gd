@@ -16,6 +16,7 @@ var _gear := 99
 var _rpm := 0.0
 var _title: Font
 var _body: Font
+var _batch := ShapeBatch.new()
 
 
 func _init() -> void:
@@ -41,15 +42,16 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var c := Vector2(W * 0.5, H + 18.0)
 	var r := 134.0
-	draw_arc(c, r - 7.0, FROM, TO, 48, Color(UiKit.INK, 0.72), 30.0, true)
-	draw_arc(c, r, FROM, lerpf(FROM, TO, RED_FROM), 40, Color(UiKit.PAPER, 0.3), 7.0, true)
-	draw_arc(c, r, lerpf(FROM, TO, RED_FROM), TO, 12, Color(UiKit.RED, 0.75), 7.0, true)
+	_batch.arc(c, r - 7.0, FROM, TO, 24, Color(UiKit.INK, 0.72), 30.0)
+	_batch.arc(c, r, FROM, lerpf(FROM, TO, RED_FROM), 20, Color(UiKit.PAPER, 0.3), 7.0)
+	_batch.arc(c, r, lerpf(FROM, TO, RED_FROM), TO, 4, Color(UiKit.RED, 0.75), 7.0)
 	if _rpm > 0.01:
 		var hot := _rpm > RED_FROM
-		draw_arc(c, r, FROM, lerpf(FROM, TO, _rpm), 40, UiKit.RED if hot else UiKit.YELLOW, 7.0, true)
+		_batch.arc(c, r, FROM, lerpf(FROM, TO, _rpm), 20, UiKit.RED if hot else UiKit.YELLOW, 7.0)
 	for i in 9:
 		var d := Vector2.from_angle(lerpf(FROM, TO, i / 8.0))
-		draw_line(c + d * (r - 16.0), c + d * (r - 8.0), Color(UiKit.PAPER, 0.8), 3.0 if i % 2 == 0 else 2.0, true)
+		_batch.line(c + d * (r - 16.0), c + d * (r - 8.0), 3.0 if i % 2 == 0 else 2.0, Color(UiKit.PAPER, 0.8))
+	_batch.flush(self)
 	var text := str(maxi(_speed, 0))
 	_text(_title, Vector2(0, H - 28.0), text, W, 74, UiKit.PAPER, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(_body, Vector2(0, H - 4.0), "km/h", W, 19, UiKit.PAPER, HORIZONTAL_ALIGNMENT_CENTER)

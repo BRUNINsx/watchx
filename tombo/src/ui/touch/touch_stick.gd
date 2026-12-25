@@ -14,6 +14,7 @@ var _home := Vector2.ZERO      # centro de repouso, no espaço deste nó
 var _center := Vector2.ZERO
 var _radius := 100.0
 var _run: Texture2D
+var _batch := ShapeBatch.new()
 
 
 static func make(name_id: String, steering := false) -> TouchStick:
@@ -104,20 +105,22 @@ func _axis(negative: String, positive: String, v: float) -> void:
 func _draw() -> void:
 	var c := _center if is_held() else _home
 	var on := is_held()
-	draw_circle(c, _radius, Color(UiKit.INK, 0.42), true, -1.0, true)
+	_batch.circle(c, _radius, Color(UiKit.INK, 0.42), 48)
 	var ring := UiKit.YELLOW if sprint_lock else Color(UiKit.PAPER, 0.7 if on else 0.45)
-	draw_arc(c, _radius, 0, TAU, 56, ring, 4.0, true)
+	_batch.arc(c, _radius, 0, TAU, 48, ring, 4.0)
 	if axis_only:
 		for x: float in [-1.0, 1.0]:
 			var tip := c + Vector2(x * _radius * 0.78, 0)
-			draw_polyline([tip + Vector2(-x * 12, -14), tip, tip + Vector2(-x * 12, 14)], Color(UiKit.PAPER, 0.7), 5.0, true)
+			for y: float in [-14.0, 14.0]:
+				_batch.capsule(tip, tip + Vector2(-x * 12, y), 5.0, Color(UiKit.PAPER, 0.7))
 	else:
 		# Quatro marcas de mira, como no alvo de crash-test.
 		for i in 4:
 			var d := Vector2.from_angle(PI * 0.5 * i)
-			draw_line(c + d * _radius * 0.82, c + d * _radius, ring, 4.0)
+			_batch.line(c + d * _radius * 0.82, c + d * _radius, 4.0, ring)
 	var knob := c + value * _radius * (0.62 if not sprint_lock else 0.8)
 	var side := _radius * 0.42
-	draw_circle(knob, side, UiKit.YELLOW if on else Color(UiKit.PAPER, 0.85), true, -1.0, true)
+	_batch.circle(knob, side, UiKit.YELLOW if on else Color(UiKit.PAPER, 0.85), 40)
+	_batch.flush(self)
 	if sprint_lock:
 		draw_texture_rect(_run, Rect2(knob - Vector2.ONE * side * 0.7, Vector2.ONE * side * 1.4), false, UiKit.INK)

@@ -4,6 +4,7 @@ extends Node3D
 ## Prepara sol, distância dos detalhes, e devolve quem sair do mapa.
 
 const CHECK_EVERY := 0.4
+const SHADOWS_PER_STEP := 12
 ## Até onde a miudeza aparece, por preset de qualidade.
 const DETAIL_RANGE := {"low": 45.0, "medium": 62.0, "high": 90.0, "ultra": 120.0}
 
@@ -14,6 +15,8 @@ const DETAIL_RANGE := {"low": 45.0, "medium": 62.0, "high": 90.0, "ultra": 120.0
 var _clock := 0.0
 var _sun: DirectionalLight3D
 var _env: Environment
+var _shadow_turn := 0
+var _shadow_eye := Vector3.INF
 var _details: Array[MeshInstance3D] = []
 
 
@@ -72,7 +75,22 @@ func reset() -> void:
 			child.call("restore")
 
 
+## Um punhado de objetos por passo: a volta completa leva uns 0,3 s.
+func _tune_shadows() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var eye := cam.global_position
+	# Câmera pulou (reinício, troca de alvo): acerta todos de uma vez.
+	var jumped := eye.distance_squared_to(_shadow_eye) > 36.0
+	_shadow_eye = eye
+	for i in (Prop.live.size() if jumped else mini(SHADOWS_PER_STEP, Prop.live.size())):
+		_shadow_turn = (_shadow_turn + 1) % Prop.live.size()
+		Prop.live[_shadow_turn].update_shadow(eye)
+
+
 func _physics_process(delta: float) -> void:
+	_tune_shadows()
 	_clock += delta
 	if _clock < CHECK_EVERY:
 		return
