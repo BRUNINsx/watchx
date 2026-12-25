@@ -109,28 +109,28 @@ func _process(_delta: float) -> void:
 # --- Gavetas ------------------------------------------------------------------------
 
 func open_catalog() -> void:
-	_open(SandboxCatalog.new())
+	_open(SandboxCatalog)
 
 
 func open_scenes() -> void:
-	_open(SandboxScenes.new())
+	_open(SandboxScenes)
 
 
 func open_world() -> void:
-	_open(SandboxWorldMenu.new())
+	_open(SandboxWorldMenu)
 
 
 func open_poses(actor: Actor) -> void:
-	var d := SandboxPoses.new()
-	d.actor = actor
-	_open(d)
+	_open(SandboxPoses, actor)
 
 
-func _open(d: SandboxDrawer) -> void:
+func _open(kind: GDScript, actor: Actor = null) -> void:
 	if _drawer:
-		d.free()
 		return
 	mode.tool.cancel()
+	var d: SandboxDrawer = kind.new()
+	if d is SandboxPoses:
+		(d as SandboxPoses).actor = actor
 	_drawer = d
 	d.mode = mode
 	d.closed.connect(_on_closed)

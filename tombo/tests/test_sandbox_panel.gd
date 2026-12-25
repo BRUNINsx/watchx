@@ -134,6 +134,7 @@ func t_layout_fits_every_tool() -> bool:
 	for wide: Vector2 in [Vector2(1280, 720), Vector2(1600, 720)]:
 		size = wide
 		await open()
+		rig.mode.choose_item({"kind": "prop", "id": "t_caixa", "name": "Caixa"})
 		var box: Variant = rig.prop("t_caixa", Vector3(0, 0.3, 0))
 		var other: Variant = rig.prop("t_bloco", Vector3(3, 0.5, 0))
 		rig.mode.links.connect_bodies("weld", box, box.global_position, other, other.global_position)
@@ -178,11 +179,13 @@ func _inspect_layout(label: String, problems: PackedStringArray) -> void:
 func t_no_dead_buttons() -> bool:
 	await open()
 	var box: Variant = rig.prop("t_caixa", Vector3(0, 0.3, 0))
+	rig.mode.choose_item({"kind": "prop", "id": "t_caixa", "name": "Caixa"})
 	var dead := PackedStringArray()
 	var look := func(where: String) -> void:
 		for b: Variant in buttons():
 			# BaseButton sem nenhum ouvinte nem ação é botão falso.
-			var ears: int = b.pressed.get_connections().size() + b.button_down.get_connections().size() - 1
+			var ears: int = b.pressed.get_connections().size() + b.button_down.get_connections().size()
+			ears -= int(b.get("look") != null)    # o botão sempre se ouve, para redesenhar
 			var action := String(b.get("action")) if b.get("action") != null else ""
 			var sound_only: bool = b.pressed.get_connections().size() == 1 and where in ["cenas", "mundo", "poses"]
 			if (ears <= 0 and action.is_empty()) or sound_only:
@@ -282,10 +285,11 @@ func t_catalog_by_touch() -> bool:
 	d._scroll.scroll_vertical = 0
 	await process_frame
 	await process_frame
+	var picked: String = cards[0].item.id
 	await tap(cards[0])
 	await settle()
 	check(panel._drawer == null and not m.menu_open, "escolher fecha a gaveta")
-	check(m.tool.id == "spawn" and m.last_item.id == cards[0].item.id, "o item fica na mira")
+	check(m.tool.id == "spawn" and m.tool.item.id == picked, "o item fica na mira")
 	rig.look(Vector3(0, 2, 4), Vector3(0, 0, 0))
 	await physics_frame
 	await process_frame

@@ -5,7 +5,7 @@ extends Node3D
 ## SandboxLinks, porque o Godot não tem junta de distância.
 
 const TYPES := {
-	"weld": "Solda", "rope": "Corda", "elastic": "Elástico", "hinge": "Dobradiça", "axle": "Eixo com motor",
+	"weld": "Solda", "rope": "Corda", "elastic": "Elástico", "hinge": "Dobradiça", "axle": "Motor",
 }
 const RIGID := ["weld", "hinge", "axle"]
 const MOTOR_STEPS := [0.0, 4.0, 10.0, 22.0]   # rad/s

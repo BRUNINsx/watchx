@@ -100,7 +100,6 @@ func primary_pressed() -> void:
 		return
 	mode.undo.created(mode.world.uid_of(e))
 	mode.undo.commit()
-	mode.last_item = item
 	if item.kind != "prop":
 		mode.selection.set_items([e])
 	mode.touch()

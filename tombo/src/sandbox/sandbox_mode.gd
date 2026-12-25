@@ -45,7 +45,6 @@ var scene := SandboxScene.new()
 
 var tool: SandboxTool
 var tools: Dictionary = {}       # id -> SandboxTool
-var last_item: Dictionary = {}
 ## Tempo real de jogo, sem o efeito da câmera lenta.
 var clock := 0.0
 ## Uma gaveta está aberta: os botões de ferramenta ficam surdos.
@@ -100,8 +99,6 @@ func _exit_tree() -> void:
 	scene.close()
 	physics.reset()
 	SandboxPaint.clear_cache()
-	for action: String in EXTRA_ACTIONS:
-		InputMap.erase_action(action)
 	# As ferramentas apontam para o modo e vice-versa: solta o ciclo.
 	for t: SandboxTool in tools.values():
 		t.mode = null

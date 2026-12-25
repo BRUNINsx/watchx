@@ -40,10 +40,11 @@ func _build() -> void:
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(_empty)
 	body.add_child(_capacity())
+	var current := SandboxModels.key_of((mode.tools["spawn"] as ToolSpawn).item)
 	for item: Dictionary in _items:
 		var card := SandboxCard.new()
 		card.setup(item)
-		card.lit = SandboxModels.key_of(item) == SandboxModels.key_of(mode.last_item)
+		card.lit = SandboxModels.key_of(item) == current
 		card.pressed.connect(_choose.bind(item))
 		_grid.add_child(card)
 		_cards.append(card)

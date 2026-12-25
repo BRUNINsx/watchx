@@ -6,6 +6,8 @@ extends Control
 const SLOT := Vector2(72, 66)
 const GAP := 4
 const CHIP_H := 64.0
+## Até onde a barra vai para a esquerda sem cobrir o corpo e os pontos do HUD.
+const LEFT_LIMIT := -308.0
 
 var mode: SandboxMode
 
@@ -73,7 +75,7 @@ func _refresh(tool: SandboxTool) -> void:
 
 func _place(strip: HBoxContainer, y: float) -> void:
 	strip.reset_size()
-	strip.position = Vector2(-strip.get_combined_minimum_size().x * 0.5, y)
+	strip.position = Vector2(maxf(-strip.get_combined_minimum_size().x * 0.5, LEFT_LIMIT), y)
 
 
 func _build_palette() -> void:
