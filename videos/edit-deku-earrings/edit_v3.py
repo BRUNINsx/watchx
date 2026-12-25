@@ -32,15 +32,15 @@ shots = [
   S(0, 2.0, .62, drift=.11, fx=[PO], **D), S(4, 151.8, .53, **I), S(6, 23.3, .55, **O),
   S(8, 164.0, .34, fx=[PO], **O), S(12, 172.4, .48, **I), S(14, 18.85, .50, fx=[BR], **I),
   S(16, 189.4, .54, vaga=(.20, .30, 96), fx=[LK], **O), S(20, 198.8, .56, **I), S(22, 205.0, .60, **O),
-  S(24, 48.0, .50, fx=[LK], **I), S(28, 41.45, .55, fx=[VE], **I), S(30, 112.4, .50, **O),
+  S(24, 48.0, .50, fx=[LK], **I), S(28, 41.45, .55, fx=[VE], **I), S(30, 112.6, .50, **O),
   S(32, 108.8, .60, drift=.12, vaga=(.17, .40, 100), fx=[VE], **O), S(36, 250.55, .67, speed=(1.3, 1, 1.3), **I), S(38, 102.0, .62, fx=[VE], **O),
   S(40, 176.4, .60, grade='triste', speed=(1, .9, 1.2), fx=[PO], cards=[still(t, x) for t, x in ((152.5, .55), (164.5, .28), (193, .60))], card_times=[-.02 + 2 * B * i * .5 + .12 for i in range(3)],
     card_pos=(.5, .43), cards_suaves=True, **I),
   S(44, 220.4, .52, fx=[VE], **I), S(46, 229.0, .68, fx=[VE], **O), S(48, 268.6, .64, drift=.12, **O), S(50, 118.6, .48, fx=[LK], **I),
   # calma
   S(52, 126.4, .60, grade='claro', speed=(1.6, 1, 1.2), vaga=(.20, .24, 92), fx=[CI], **D),
-  S(56, 143.2, .51, grade='claro', speed=(1.4, .9, 1), drift=.07, fx=[CI], **I),
-  S(59.5, 289.4, .56, grade='claro', speed=(1.3, .8, .8), drift=.09, fx=[CI], **O),
+  S(56, 143.2, .51, grade='claro', speed=(1.4, .9, 1), drift=.07, fx=[CI], **O),
+  S(59.5, 289.4, .56, grade='claro', speed=(1.3, .8, .8), drift=.09, fx=[CI], **I),
 ]
 import random                                                    # marca: 2 takes sorteados entre os que tem espaco vazio ao lado dele
 for s in random.Random(9).sample([s for s in shots if 'vaga' in s], 2):

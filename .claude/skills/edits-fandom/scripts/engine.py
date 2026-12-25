@@ -114,7 +114,7 @@ def cam(s, tl):
     elif ci == 'vortex': rot -= 85 * amt * e; z *= 1 - .42 * e                       # giro e zoom continuam do take que saiu
     elif ci == 'dolly': z *= 1 - .36 * amt * e; k += .25 * e                          # a camera atravessa um take e chega no outro
     elif ci[:4] == 'wipe': u = max(tl + s['lead'], 0) / .19; z *= 1 + .15 * (1 + u) * math.exp(-u)      # abre o quadro e assenta, sem tranco
-    elif ci[:5] == 'suave': u = math.exp(-max(tl + SUAVE[0], 0) / .11); z *= 1 - .15 * u if ci[5] == 'I' else 1 + .34 * u
+    elif ci[:5] == 'suave': u = math.exp(-max(tl + SUAVE[0], 0) / .11); z *= 1 - .15 * u if ci[5] == 'I' else 1 + .26 * u
     elif ci[:4] == 'whip': v = DIRS[ci[4]]; dx -= v[0] * S * .95 * e; dy -= v[1] * S * .95 * e
     elif ci == 'streak': dx += S * .8 * e
     elif ci in ('flash', 'hard', 'mix', 'luma', 'blot'): z *= 1 + .16 * amt * e
@@ -126,7 +126,7 @@ def cam(s, tl):
     elif co == 'dolly': z *= 1 + 1.15 * o; k += .3 * o
     elif co[:4] == 'wipe':
         q = np.clip((tl - D + .42) / .42, 0, 1) ** 2.2; v = DIRS[co[4]]; z *= 1 + .13 * q; dx += v[0] * S * .10 * q; dy += v[1] * S * .10 * q
-    elif co[:5] == 'suave': q = np.clip((tl - (D - SUAVE[1]) + .26) / .26, 0, 1) ** 2.4; z *= 1 + .38 * q if co[5] == 'I' else 1 - .15 * q
+    elif co[:5] == 'suave': q = np.clip((tl - (D - SUAVE[1]) + .26) / .26, 0, 1) ** 2.4; z *= 1 + .29 * q if co[5] == 'I' else 1 - .15 * q
     elif co[:4] == 'whip': v = DIRS[co[4]]; dx += v[0] * S * .75 * o; dy += v[1] * S * .75 * o
     elif co == 'streak': dx -= S * .6 * o
     elif co in ('flash', 'luma', 'burn', 'blot'): z *= 1 + .14 * o
@@ -264,13 +264,13 @@ def caption(img, c, t):
 
 def cards(img, s, tl):
     """photo dump: fotos com borda branca que estalam na tela, uma por vez."""
-    W, H = P['size']
+    W, H = P['size']; fim = s['dur'] - .35; k = cam(s, tl)[0] / cam(s, fim)[0] if s['cut_out'][:5] == 'suave' and tl > fim else 1      # as fotos acompanham o zoom de saida
     for i, (cd, tb) in enumerate(zip(s['cards'], s['card_times'])):
         if tl < tb: break
         a = tl - tb; mole = s.get('cards_suaves'); z = 1 + (.12 * math.exp(-a / .13) + .015 * a if mole else .55 * math.exp(-a / .04)); r = [-7, 5, -3, 8, -5, 3][i % 6]
-        h, w = cd.shape[:2]; M = cv2.getRotationMatrix2D((w / 2, h / 2), r, z)
+        h, w = cd.shape[:2]; M = cv2.getRotationMatrix2D((w / 2, h / 2), r, z * k)
         x, y = s.get('card_pos', (.72, .5)); x += [0, .03, -.04, .02, -.02, .04][i % 6]; y += [-.10, -.03, .02, .07, -.05, .1][i % 6]
-        M[0, 2] += W * x - w / 2; M[1, 2] += H * y - h / 2
+        x = .5 + (x - .5) * k; y = .5 + (y - .5) * k; M[0, 2] += W * x - w / 2; M[1, 2] += H * y - h / 2
         m = cv2.warpAffine(np.full((h, w), 255, np.uint8), M, (W, H)).astype(np.float32) / 255 * (min(1, a / .05) if mole else min(1, a / .03 + .4))
         sh = np.roll(cv2.resize(cv2.GaussianBlur(cv2.resize(m, None, fx=.25, fy=.25), (0, 0), 5), (W, H)), 10, 0) * .5
         img = mul(img, 1 - sh); img = over(img, cv2.warpAffine(cd, M, (W, H)), m)
