@@ -236,15 +236,19 @@ func t_ends_by_itself() -> bool:
 func t_restart_is_clean() -> bool:
 	await _open("engavetamento")
 	var world: Node = gp.get("world")
+	gp.call("restart")       # daqui em diante só há corpos de verdade
 	await sim(0.2)
 	var nodes := world.get_child_count()
 	score.call("award", "x", "Teste", 200.0)
 	await sim(0.5)
 	check(int(score.get("score")) > 0, "pontuou")
+	gp.call("restart")
+	await sim(0.2)
+	nodes = world.get_child_count()
 	for i in 5:
 		gp.call("restart")
 		await sim(0.2)
-	check(world.get_child_count() == nodes, "reiniciar 5 vezes não acumula nós (%d)" % nodes)
+	check(world.get_child_count() == nodes, "reiniciar 5 vezes não acumula nós (%d -> %d)" % [nodes, world.get_child_count()])
 	check(score.get("score") == 0 and score.get("active") and runner.get("running"), "pontuação zerada e fase valendo")
 	check(float(runner.get("time")) < 0.5, "relógio zerado")
 	runner.call("finish_now")

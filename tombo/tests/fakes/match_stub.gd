@@ -13,4 +13,6 @@ static func swap(gp: Node) -> void:
 		node.global_position = Vector3(0, 0, 0) if slot == "player" else Vector3(5, 0.5, 0)
 		gp.set(slot, node)
 	gp.get("player").set("is_player", true)
-	gp.set("control_target", gp.get("player"))
+	gp.call("set_control_target", gp.get("player"))
+	# A câmera do jogo consulta módulos que o ator de mentira não tem.
+	(gp.get("camera") as Node).process_mode = Node.PROCESS_MODE_DISABLED

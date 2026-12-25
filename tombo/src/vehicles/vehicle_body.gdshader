@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode cull_disabled;
 // Material único do carro: a cor e o tipo de superfície vêm dos vértices, então
 // lataria, borracha, cromado e luzes saem numa só chamada de desenho.
 // COLOR.rgb cor, COLOR.a oclusão | UV = aspereza, metal | UV2 = tinta, luz.
@@ -12,6 +13,23 @@ uniform float lamp[8];          // 0 = apagada; índice = UV2.y * 8
 varying float v_crush;
 varying flat float v_lamp;
 varying vec3 v_pos;
+
+float hash(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
+}
+
+float grain(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 a = vec4(hash(i), hash(i + vec3(1, 0, 0)), hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)));
+	vec4 b = vec4(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), hash(i + vec3(0, 1, 1)), hash(i + vec3(1)));
+	vec4 m = mix(a, b, f.z);
+	vec2 n = mix(m.xz, m.yw, f.x);
+	return mix(n.x, n.y, f.y);
+}
 
 void vertex() {
 	v_crush = 0.0;
@@ -39,16 +57,29 @@ void fragment() {
 		vec3 nf = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 		nf = dot(nf, VIEW) < 0.0 ? -nf : nf;
 		NORMAL = normalize(mix(NORMAL, nf, clamp(v_crush * 0.85, 0.0, 0.85)));
-		float n = sin(v_pos.x * 41.0 + sin(v_pos.z * 33.0) * 2.0) * sin(v_pos.y * 47.0 + sin(v_pos.x * 29.0) * 2.0);
-		float chip = smoothstep(0.35, 0.5, n * v_crush + v_crush * 0.12) * max(is_body, is_accent);
-		base = mix(base, vec3(0.16, 0.16, 0.17), chip);
+		// Riscos finos onde raspou e lascas maiores onde a chapa dobrou.
+		float n = grain(v_pos * vec3(13.0, 120.0, 34.0)) * 0.55 + grain(v_pos * 38.0) * 0.45;
+		float wear = v_crush * max(is_body, is_accent);
+		float edge = mix(0.86, 0.5, wear);
+		base *= 1.0 - 0.25 * wear;
+		base = mix(base, base * 0.35 + 0.22, smoothstep(edge - 0.05, edge, n) * step(0.05, wear));
+		base = mix(base, vec3(0.2, 0.2, 0.21), smoothstep(edge, edge + 0.05, n) * step(0.05, wear));
 		rough = mix(rough, 0.6, v_crush * 0.7);
 	}
 	float ao = COLOR.a;
+	float shine = mix(0.5, 0.65, is_body);
+	if (!FRONT_FACING) {
+		// Avesso da chapa: aparece quando capô, porta ou vidro vão embora.
+		base = vec3(0.03, 0.03, 0.032);
+		rough = 0.9;
+		metal = 0.0;
+		ao = 0.6;
+		shine = 0.2;
+	}
 	ALBEDO = base * mix(0.25, 1.0, ao);
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	SPECULAR = mix(0.5, 0.65, is_body);
+	SPECULAR = shine;
 	AO = ao;
 	EMISSION = COLOR.rgb * v_lamp;
 }

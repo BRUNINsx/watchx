@@ -52,6 +52,7 @@ func show_result(data: Dictionary) -> void:
 	_objectives(row)
 	_buttons(col)
 	visible = true
+	Sfx.ui("ui_win" if data.get("won", false) else "ui_lose")
 	_animate(sheet, stars, numbers)
 
 
@@ -160,6 +161,8 @@ func _animate(sheet: Control, stars: StarRow, numbers: Array[CountLabel]) -> voi
 		stars.reveal(int(_data.get("stars", 0)))
 		numbers[0].count_to(float(_data.get("score", 0)), 0.9)
 		numbers[1].count_to(float(_data.get("money", 0)), 1.3)
+		if int(_data.get("money", 0)) > 0:
+			Sfx.ui("ui_money")
 		UiKit.focus(_first))
 
 

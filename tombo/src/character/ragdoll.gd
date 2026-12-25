@@ -219,6 +219,12 @@ func push(dv: Vector3, at := Vector3.INF) -> void:
 	quiet_time = 0.0
 
 
+## Recomeça a contar o tempo mínimo no chão.
+func hold(min_time: float) -> void:
+	time = 0.0
+	_min_time = min_time
+
+
 ## Congela na pose atual (cenas do Sandbox).
 func set_frozen(on: bool) -> void:
 	_frozen = on

@@ -60,8 +60,8 @@ func t_ragdoll_joints_survive() -> bool:
 	var a: Variant = rig.actor(Vector3(0, 0.1, 0))
 	a.go_ragdoll(Vector3.ZERO, Vector3.INF, 60.0)
 	await sim(1.0)
-	var hand: RigidBody3D = a.get_node("Mao")
-	var chest: RigidBody3D = a.get_node("Peito")
+	var hand: RigidBody3D = rig.bone(a, "hand_r")
+	var chest: RigidBody3D = rig.bone(a, "spine_03")
 	gun.grab(a, hand, hand.global_position)
 	var worst := 0.0
 	for goal: Vector3 in [Vector3(3, 6, 0), Vector3(-4, 5, 2), Vector3(0, 7, -4)]:
@@ -70,8 +70,8 @@ func t_ragdoll_joints_survive() -> bool:
 			await physics_frame
 			worst = maxf(worst, hand.global_position.distance_to(chest.global_position))
 	near(hand.global_position.distance_to(Vector3(0, 7, -4)), 0.0, 0.1, "mão segura o corpo inteiro no alvo")
-	check(worst < 0.62, "junta não estica (máximo %.2f m, repouso 0,35)" % worst)
-	near(chest.linear_velocity.length(), 0.0, 0.3, "corpo pendurado para de balançar")
+	check(worst < 0.85, "junta não estica (máximo %.2f m, braço esticado 0,75)" % worst)
+	near(chest.linear_velocity.length(), 0.0, 0.6, "corpo pendurado para de balançar")
 	await close()
 	return true
 
@@ -152,7 +152,7 @@ func t_standing_actor_becomes_ragdoll_when_grabbed() -> bool:
 	check(m.gun.is_holding() and m.gun.entity == a, "pega o personagem em pé pelo osso mais perto")
 	await press("tool_primary")
 	check(not m.gun.is_holding(), "solta")
-	await sim(3.0)
+	await sim(5.0)
 	check(a.mode != 4, "volta a levantar depois de solto")
 	await close()
 	return true

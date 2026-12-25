@@ -23,17 +23,15 @@ static func install(prop_list: Array = PROPS) -> void:
 		Catalog._tables["emotes"]["t_pose"] = {"id": "t_pose", "name": "Pose", "kind": "pose"}
 
 
+## Só o objeto é simples; carro e personagem são os do jogo.
 static func use_fakes(m: SandboxMode) -> void:
+	var real: Callable = m.world.make_prop
 	m.world.make_prop = func(id: String) -> Node3D:
+		if not id.begins_with("t_"):
+			return real.call(id)
 		var p: Prop = load("res://tests/sandbox/crate.gd").new()
 		p.setup(id)
 		return p
-	m.world.make_vehicle = func(id: String, setup: Dictionary) -> Node3D:
-		var v: Vehicle = load("res://tests/sandbox/car.gd").new()
-		v.vehicle_id = id
-		v.setup_data = setup
-		return v
-	m.world.make_actor = func() -> Node3D: return load("res://tests/sandbox/doll.gd").new()
 
 
 func start(tree: SceneTree, slot := "") -> void:
@@ -73,3 +71,11 @@ func look(from: Vector3, to: Vector3) -> void:
 	game.camera.global_transform = Transform3D.IDENTITY
 	game.camera.camera.global_transform = Transform3D(Basis.looking_at(to - from), from)
 	mode.aim.update(mode.tool.aim_skip())
+
+
+## Osso físico pelo nome do esqueleto.
+func bone(a: Actor, bone_name: String) -> RigidBody3D:
+	for b in a.ragdoll.bones:
+		if b.bone_idx == a.skeleton.find_bone(bone_name):
+			return b
+	return null

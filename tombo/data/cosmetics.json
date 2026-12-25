@@ -1,1 +1,29 @@
-[]
+[
+  {"id": "careca", "slot": "hair", "name": "Careca", "price": 0, "mesh": ""},
+  {"id": "cabelo_curto", "slot": "hair", "name": "Curto bagunçado", "price": 0, "mesh": "hair_curto"},
+  {"id": "cabelo_cacheado", "slot": "hair", "name": "Cacheado", "price": 0, "mesh": "hair_cacheado"},
+  {"id": "cabelo_comprido", "slot": "hair", "name": "Comprido", "price": 0, "mesh": "hair_comprido"},
+  {"id": "cabelo_topete", "slot": "hair", "name": "Topetão", "price": 350, "mesh": "hair_topete"},
+  {"id": "cabelo_moicano", "slot": "hair", "name": "Moicano", "price": 900, "mesh": "hair_moicano"},
+
+  {"id": "sem_chapeu", "slot": "hat", "name": "Sem chapéu", "price": 0, "mesh": ""},
+  {"id": "bone", "slot": "hat", "name": "Boné do Instituto", "price": 200, "mesh": "hat_bone", "color": "#1d2536", "color2": "#ffc21a"},
+  {"id": "capacete", "slot": "hat", "name": "Capacete de testes", "price": 600, "mesh": "hat_capacete", "color": "#ffc21a", "roughness": 0.35},
+  {"id": "chapeu_palha", "slot": "hat", "name": "Chapéu de palha", "price": 450, "mesh": "hat_palha"},
+  {"id": "cone", "slot": "hat", "name": "Cone de trânsito", "price": 3000, "mesh": "hat_cone", "roughness": 0.5},
+
+  {"id": "sem_rosto", "slot": "face", "name": "Rosto livre", "price": 0, "mesh": ""},
+  {"id": "oculos", "slot": "face", "name": "Óculos redondos", "price": 200, "mesh": "face_oculos", "color": "#23262e", "roughness": 0.35},
+  {"id": "oculos_escuros", "slot": "face", "name": "Óculos escuros", "price": 500, "mesh": "face_escuros", "color": "#101217", "roughness": 0.12},
+  {"id": "oculos_protecao", "slot": "face", "name": "Óculos de proteção", "price": 700, "mesh": "face_protecao", "color": "#ff7a1f", "roughness": 0.45},
+
+  {"id": "camiseta", "slot": "top", "name": "Camiseta TOMBO", "price": 0, "mesh": "top_camiseta", "arms": "pele_bracos"},
+  {"id": "colete", "slot": "top", "name": "Colete do Instituto", "price": 0, "mesh": "top_colete", "arms": "pele_bracos"},
+  {"id": "moletom", "slot": "top", "name": "Moletom com capuz", "price": 400, "mesh": "top_moletom", "arms": "pele_maos"},
+
+  {"id": "calca", "slot": "bottom", "name": "Calça jeans", "price": 0, "mesh": "bottom_calca"},
+  {"id": "bermuda", "slot": "bottom", "name": "Bermuda", "price": 0, "mesh": "bottom_bermuda", "legs": "pele_pernas"},
+
+  {"id": "tenis", "slot": "shoes", "name": "Tênis", "price": 0, "mesh": "shoes_tenis"},
+  {"id": "bota", "slot": "shoes", "name": "Bota de obra", "price": 300, "mesh": "shoes_bota"}
+]

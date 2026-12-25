@@ -8,6 +8,8 @@ uniform sampler2DArray cor_tex : source_color, filter_linear_mipmap_anisotropic,
 uniform sampler2DArray nr_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D mancha_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float mancha = 0.35;
+// Pintura do Sandbox: cor em rgb, força no alfa.
+uniform vec4 pintura : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 // Camadas metálicas (bit por índice): metal e chapa ondulada.
 const int METAIS = (1 << 9) | (1 << 10);
 
@@ -28,7 +30,10 @@ void fragment() {
 	vec3 a = texture(cor_tex, vec3(UV, camada)).rgb;
 	vec3 nr = texture(nr_tex, vec3(UV, camada)).rgb;
 	float m = texture(mancha_tex, mundo_uv).r;
-	ALBEDO = a * tinta * mix(1.0, m * 2.0, mancha);
+	// Pintado: o desenho da textura fica, a cor vira a escolhida.
+	float luz = dot(a * tinta, vec3(0.3, 0.59, 0.11));
+	vec3 pintado = pintura.rgb * clamp(0.55 + luz * 1.4, 0.0, 1.15);
+	ALBEDO = mix(a * tinta, pintado, pintura.a) * mix(1.0, m * 2.0, mancha);
 	NORMAL_MAP = vec3(nr.rg, 1.0);
 	ROUGHNESS = mix(nr.b, 0.06, UV2.y);
 	METALLIC = metalico;

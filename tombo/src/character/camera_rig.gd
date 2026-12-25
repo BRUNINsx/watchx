@@ -46,7 +46,7 @@ func _ready() -> void:
 
 
 func set_target(t: Node3D) -> void:
-	var from_vehicle := target is Vehicle
+	var from_vehicle := is_instance_valid(target) and target is Vehicle
 	target = t
 	view = 0
 	free_fly = t == null
@@ -111,7 +111,7 @@ func _follow_actor(a: Actor, delta: float) -> void:
 	_focus.z = lerpf(_focus.z, goal.z, k_h)
 	_focus.y = lerpf(_focus.y, goal.y, k_v)
 	var dist: float = v[0] + (1.2 if rag else 0.0) + clampf(speed - 6.0, 0.0, 14.0) * 0.12
-	_roll = lerpf(_roll, -a.parkour.wall_side() * 0.12, 1.0 - exp(-7.0 * delta))
+	_roll = lerpf(_roll, -(a.parkour.wall_side() if a.parkour else 0.0) * 0.12, 1.0 - exp(-7.0 * delta))
 	_place(dist, 0.0 if rag else v[2], v[3] + clampf(speed - 4.0, 0.0, 20.0) * 0.7, delta, [a.get_rid()])
 
 

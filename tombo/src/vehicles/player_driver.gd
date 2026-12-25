@@ -2,6 +2,8 @@ class_name PlayerDriver
 extends Node
 ## Liga a entrada do jogador ao veículo pai enquanto ele for o alvo do controle.
 
+const HORNS := {"esportivo": "buzina_esportivo", "caminhao": "buzina_caminhao"}
+
 var vehicle: Vehicle
 var _active := false
 
@@ -23,6 +25,8 @@ func _physics_process(_delta: float) -> void:
 	vehicle.brake = Input.get_action_strength("veh_brake")
 	vehicle.handbrake = Input.get_action_strength("veh_handbrake")
 	vehicle.steer = Controls.steer()
+	if Input.is_action_just_pressed("veh_horn"):
+		Sfx.play_3d(HORNS.get(vehicle.vehicle_id, "buzina"), vehicle.global_position + Vector3.UP)
 
 
 func _release() -> void:

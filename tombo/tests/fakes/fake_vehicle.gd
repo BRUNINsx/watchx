@@ -21,3 +21,7 @@ func _physics_process(_delta: float) -> void:
 
 func _integrate_forces(_state: PhysicsDirectBodyState3D) -> void:
 	pass
+
+
+func _exit_tree() -> void:
+	pass

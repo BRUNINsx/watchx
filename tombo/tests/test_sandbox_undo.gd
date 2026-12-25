@@ -135,7 +135,7 @@ func t_paint_impulse_explosion_link() -> bool:
 	var a: Variant = rig.prop("t_caixa", Vector3(0, 0.25, 0))
 	var b: Variant = rig.prop("t_caixa", Vector3(1, 0.25, 0))
 	await sim(0.3)
-	var mesh: MeshInstance3D = a.find_children("*", "MeshInstance3D", true, false)[0]
+	var mesh: MeshInstance3D = a.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.mesh != null)[0]
 	var original := mesh.get_active_material(0)
 	_use("paint", [a, b])
 	check((mesh.get_active_material(0) as BaseMaterial3D).albedo_color.is_equal_approx(Color("#35c2ff")), "pinta")
@@ -227,5 +227,23 @@ func t_body_limit() -> bool:
 		rig.actor(Vector3(i, 0.1, 5))
 	check(m.world.count("actor") == 2, "limite de personagens")
 	quality.values = values
+	await close()
+	return true
+
+
+## Objetos do jogo usam o shader do cenário; veículo usa a própria pintura.
+func t_paint_real_things() -> bool:
+	await open()
+	var c: Variant = rig.prop("barril", Vector3(0, 0.05, 0))
+	var v: Variant = rig.car(Vector3(5, 0.05, 0))
+	await sim(0.2)
+	_use("paint", [c, v])
+	var mesh: MeshInstance3D = c.find_children("*", "MeshInstance3D", true, false)[0]
+	var m: Variant = mesh.get_active_material(0)
+	check(m.get_shader_parameter("pintura") == Color.html("#35c2ff"), "barril real muda de cor")
+	check(v.visual.body_material.get_shader_parameter("paint") == Color("#35c2ff"), "veículo muda de cor")
+	rig.mode.undo_last()
+	check(mesh.get_active_material(0) != m, "desfazer devolve a cor do barril")
+	check(v.visual.body_material.get_shader_parameter("paint") != Color("#35c2ff"), "e a do veículo")
 	await close()
 	return true

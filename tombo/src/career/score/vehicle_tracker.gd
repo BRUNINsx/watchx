@@ -11,6 +11,9 @@ var _probe := GroundProbe.new(Layers.WORLD | Layers.PROPS)
 var _spin := SpinTracker.new()
 var _vehicle: Vehicle
 var _exclude: Array[RID] = []
+## Meia altura da carroceria e altura do centro, no chão, em qualquer posição.
+var _center := 0.75
+var _clearance := 1.7
 var _last_pos := Vector3.ZERO
 var _takeoff := Vector3.ZERO
 var _air_time := 0.0
@@ -49,7 +52,8 @@ func step(delta: float, vehicle: Vehicle) -> void:
 	if vehicle.driver == score.game.player and vehicle.driver != null:
 		score.metric_add(&"distance_drive", moved)
 		_track_speed(vel.length() * 3.6)
-	var grounded := _probe.height(vehicle, pos + Vector3.UP * 0.5, 2.3, _exclude) < 1.9
+	var center := pos + vehicle.global_basis.y * _center
+	var grounded := _probe.height(vehicle, center, _clearance + 0.3, _exclude) < _clearance
 	_track_air(delta, pos, vel, grounded)
 	_track_flips(vehicle, pos, grounded)
 	_track_drift(delta, vehicle, vel, moved, grounded)
@@ -82,6 +86,9 @@ func _bind(vehicle: Vehicle) -> void:
 		_exclude = [vehicle.get_rid()]
 		_last_pos = vehicle.global_position
 		_takeoff = _last_pos
+		var size: Array = (vehicle.def.get("physics", {}) as Dictionary).get("size", [1.8, 1.5, 4.0])
+		_center = float(size[1]) * 0.5
+		_clearance = maxf(float(size[0]), float(size[1])) * 0.55 + 0.65
 
 
 func _track_speed(kmh: float) -> void:

@@ -30,7 +30,11 @@ func reset() -> void:
 
 func step(delta: float) -> void:
 	if active:
+		var before := time
 		time += delta * strength
+		# Um assobio por volta, quando o braço passa pela frente.
+		if floori(time * SPEED / TAU) != floori(before * SPEED / TAU):
+			Sfx.play_3d("martelo", _head.global_position, 0.7)
 		_pose()
 
 
@@ -46,4 +50,5 @@ func _on_hit(body: Node3D) -> void:
 	arm.y = 0.0
 	var dir := global_basis.y.cross(arm).normalized()
 	var speed := SPEED * strength * arm.length()
+	Sfx.play_3d("martelo_batida", _head.global_position)
 	(body as Actor).go_ragdoll(dir * speed * 1.4 + Vector3.UP * (1.5 + speed * 0.35), _head.global_position)

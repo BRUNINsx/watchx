@@ -23,6 +23,7 @@ const DEFS := {
 	"brake": ["car", Vector2(1, 1), Vector2(-226, -106), Vector2(124, 144), "veh_brake", "frear", "Frear e dar ré", "pedal"],
 	"handbrake": ["car", Vector2(1, 1), Vector2(-226, -238), Vector2(92, 92), "veh_handbrake", "freio_mao", "Freio de mão", "round"],
 	"eject": ["car", Vector2(1, 1), Vector2(-88, -296), Vector2(88, 88), "veh_eject", "ejetar", "Ejetar", "danger"],
+	"horn": ["car", Vector2(1, 1), Vector2(-196, -336), Vector2(80, 80), "veh_horn", "buzina", "Buzina", "round"],
 	"exit": ["car", Vector2(1, 1), Vector2(-342, -84), Vector2(88, 88), "interact", "sair", "Sair do veículo", "round"],
 
 	"fly_stick": ["fly", Vector2(0, 1), Vector2(172, -166), Vector2(212, 212), "", "", "Mover câmera", "stick"],

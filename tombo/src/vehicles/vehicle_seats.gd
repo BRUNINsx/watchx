@@ -23,6 +23,8 @@ func setup(v: Vehicle) -> void:
 	for s: Variant in p.get("seats", [[-0.35, 0.5, 0.0]]):
 		var n := Marker3D.new()
 		n.position = VehicleSpec.vec(s)
+		n.rotation.x = deg_to_rad(float(p.get("recline", 0.0)))
+		n.child_entered_tree.connect(_fit.bind(n, float(p.get("fit", 9.0))))
 		add_child(n)
 		_nodes.append(n)
 	var door := VehicleSpec.vec(p.get("door", [-1.3, 0.8, 0.0]))
@@ -30,6 +32,26 @@ func setup(v: Vehicle) -> void:
 		var it := Interactable.attach(self, "Entrar", 0.95, Vector3(door.x * side, door.y, door.z))
 		it.used.connect(_on_used)
 		doors.append(it)
+
+
+## Teto baixo e passageiro alto: encolhe uns centímetros quem não caberia, em vez
+## de deixar o cabelo atravessar a lataria. `fit` = maior altura que cabe.
+func _fit(who: Node, seat: Node3D, fit: float) -> void:
+	if who is Actor:
+		var tall := clampf(float((who as Actor).look.get("height", 1.0)), 0.9, 1.1)
+		seat.scale = Vector3.ONE * minf(1.0, fit / tall)
+
+
+## Todo mundo sentado, motorista e carona.
+func occupants() -> Array[Actor]:
+	var out: Array[Actor] = []
+	for n in _nodes:
+		for c in n.get_children():
+			if c is Actor:
+				out.append(c)
+	if vehicle.driver and not vehicle.driver in out:
+		out.append(vehicle.driver)
+	return out
 
 
 func node(index: int) -> Node3D:
@@ -98,7 +120,7 @@ func _free_spot(space: PhysicsDirectSpaceState3D, frame: Transform3D, offset: Ve
 ## A batida decide se o motorista sai pelo para-brisa. `dv` = variação de
 ## velocidade do carro no espaço dele; `before` = velocidade antes do impacto.
 func check_ejection(dv: Vector3, before: Vector3) -> void:
-	if vehicle.driver == null:
+	if occupants().is_empty():
 		return
 	var limit := BELT_THRESHOLD if Settings.get_value("game/seat_belt") else EJECT_THRESHOLD
 	# Pancada por trás empurra contra o banco; de lado, a porta segura mais.
@@ -111,13 +133,12 @@ func check_ejection(dv: Vector3, before: Vector3) -> void:
 
 
 func eject(launch: Vector3, dv: Vector3) -> void:
-	var who := vehicle.driver
-	if who == null:
+	var riders := occupants()
+	if riders.is_empty():
 		return
 	var pane := &"glass_front"
 	if absf(dv.x) > absf(dv.z) * 1.4:
 		pane = &"glass_l" if dv.x > 0.0 else &"glass_r"
 	vehicle.damage.glass.shatter(pane, launch)
-	who.exit_vehicle(launch)
-	if vehicle.driver == who:
-		vehicle.set_driver(null)
+	for who in riders:
+		who.exit_vehicle(launch)
