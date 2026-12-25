@@ -80,6 +80,17 @@ Scripts pequenos, uma responsabilidade. Acima de ~300 linhas, dividir.
   turbo, pneus, suspensao, freios, parachoque, aerofolio, blindagem, gaiola`. Chaves de `mods` (multiplicam):
   `engine_torque, grip, suspension_stiffness, brake_force, armor, mass, downforce`.
 
+### Desempenho
+
+- **Medir**: `tools/perf.sh render [--presets=low,medium] [--only=praca,pilha]` conta desenhos, triângulos e
+  sombra por ponto do mapa; `tools/perf.sh cpu` dá o tempo da thread principal. `RENDER=gl_compatibility` troca o motor.
+- **Presets** (`Quality.PRESETS`) fixam linhas desenhadas, não escala: o mesmo preset pesa igual em 720p e 1440p.
+  "auto" passa por `DeviceProfile` (nome da GPU e memória); `DynamicResolution` desce só se a GPU for o gargalo.
+- **Um desenho por objeto**: não há agrupamento automático no 3D nem no `_draw` da interface. Medidor novo
+  desenha com `ShapeBatch`; objeto do mapa usa o material do mundo.
+- **Sombra**: `Prop` só projeta perto (`Quality.shadow_range`); o personagem projeta uma malha única (`ShadowBody`).
+- **Efeito ou shader novo** que não aparece no primeiro quadro: incluir em `WarmUp`, senão engasga ao surgir.
+
 ### Personagem (`src/character/`)
 
 `Actor` só guarda o estado (`mode`) e passa o passo de física ao módulo da vez:

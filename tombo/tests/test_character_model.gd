@@ -3,6 +3,7 @@ extends TestBase
 
 const REST := "res://art_src/character/rest_ual2.json"
 const BUDGET := 12000
+const SHADOW_BUDGET := 6000
 const SLOTS: Array[String] = ["hair", "hat", "face", "top", "bottom", "shoes"]
 # Actor.Mode; scripts de teste compilam antes dos autoloads e não podem citar a classe.
 const MODE_CONTROLLED := 0
@@ -19,10 +20,11 @@ func _model(look := {}) -> Variant:
 	return m
 
 
-func _tris(m: Node3D) -> int:
+## `shadow`: conta só o corpo de sombra, que a câmera não vê.
+func _tris(m: Node3D, shadow := false) -> int:
 	var n := 0
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh and mi.visible:
+		if mi.mesh and mi.visible and (mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY) == shadow:
 			for s in mi.mesh.get_surface_count():
 				n += mi.mesh.surface_get_array_index_len(s) / 3
 	return n
@@ -69,6 +71,7 @@ func t_every_combination() -> bool:
 	var m: Variant = _model()
 	var broken := 0
 	var worst := 0
+	var worst_shadow := 0
 	var worst_look := {}
 	for hair: String in ids.hair:
 		for hat: String in ids.hat:
@@ -84,10 +87,12 @@ func t_every_combination() -> bool:
 								if m.look[slot] != look[slot] or (mi.mesh != null) != wants:
 									broken += 1
 							var n := _tris(m)
+							worst_shadow = maxi(worst_shadow, _tris(m, true))
 							if n > worst:
 								worst = n
 								worst_look = look
 	check(broken == 0, "todas as combinações vestem a peça pedida (%d erradas)" % broken)
+	check(worst_shadow > 0 and worst_shadow <= SHADOW_BUDGET, "sombra no pior caso: %d triângulos (limite %d)" % [worst_shadow, SHADOW_BUDGET])
 	check(worst <= BUDGET, "pior caso %d triângulos (limite %d) %s" % [worst, BUDGET, worst_look])
 	m.free()
 	return true
