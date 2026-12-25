@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode cull_disabled;
 // Material único do carro: a cor e o tipo de superfície vêm dos vértices, então
 // lataria, borracha, cromado e luzes saem numa só chamada de desenho.
 // COLOR.rgb cor, COLOR.a oclusão | UV = aspereza, metal | UV2 = tinta, luz.
@@ -45,10 +46,19 @@ void fragment() {
 		rough = mix(rough, 0.6, v_crush * 0.7);
 	}
 	float ao = COLOR.a;
+	float shine = mix(0.5, 0.65, is_body);
+	if (!FRONT_FACING) {
+		// Avesso da chapa: aparece quando capô, porta ou vidro vão embora.
+		base = vec3(0.03, 0.03, 0.032);
+		rough = 0.9;
+		metal = 0.0;
+		ao = 0.6;
+		shine = 0.2;
+	}
 	ALBEDO = base * mix(0.25, 1.0, ao);
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	SPECULAR = mix(0.5, 0.65, is_body);
+	SPECULAR = shine;
 	AO = ao;
 	EMISSION = COLOR.rgb * v_lamp;
 }

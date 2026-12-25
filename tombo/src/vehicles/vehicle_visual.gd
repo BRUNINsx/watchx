@@ -108,14 +108,22 @@ func apply_paint(paint: Dictionary) -> void:
 func refresh_split(state: VehicleParts) -> void:
 	var broken_glass := false
 	if state:
-		for pane: StringName in vehicle.damage.glass.states if vehicle.damage else {}:
-			broken_glass = broken_glass or vehicle.damage.glass.states[pane] != 0
+		broken_glass = _any_broken()
 	var split := (state != null and state.is_split()) or not _nodes.has(&"intact")
 	_show(&"intact", not split)
 	_show(&"body", split)
 	for id: StringName in parts:
 		(parts[id].node as Node3D).visible = split and (state == null or state.states.get(id, 0) != VehicleParts.State.GONE)
-	_split_glass(broken_glass or not _nodes.has(&"intact_glass"))
+	_split_glass(broken_glass or split or not _nodes.has(&"intact_glass"))
+
+
+func _any_broken() -> bool:
+	if vehicle.damage == null or vehicle.damage.glass == null:
+		return false
+	for pane: StringName in vehicle.damage.glass.states:
+		if vehicle.damage.glass.states[pane] != 0:
+			return true
+	return false
 
 
 func _split_glass(split: bool) -> void:
@@ -139,10 +147,7 @@ func set_pane(pane: StringName, state: int, at := Vector3.ZERO) -> void:
 	var c: Vector3 = info.center
 	var spot := c.lerp(at, 0.35) if at != Vector3.ZERO else c
 	mi.set_instance_shader_parameter(&"crack", Vector4(spot.x, spot.y, spot.z, 1.0 if state == 1 else 0.0))
-	var any := false
-	for id: StringName in panes:
-		any = any or vehicle.damage != null and vehicle.damage.glass != null and vehicle.damage.glass.states.get(id, 0) != 0
-	_split_glass(any or state != 0)
+	_split_glass(_any_broken() or state != 0 or not (_nodes[&"intact"] as Node3D).visible)
 
 
 ## Amassados e faróis para o shader; rodas acompanham a lataria.
