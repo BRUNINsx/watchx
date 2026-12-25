@@ -69,7 +69,7 @@ def faixa(W, H, y, alt, seed):
 
 def sombra(im, m, d=(7, 12), s=5, a=.42):
     h, w = m.shape; q = cv2.GaussianBlur(cv2.resize(m, (w // 4, h // 4), interpolation=cv2.INTER_AREA), (0, 0), s)
-    q = cv2.warpAffine(q, np.float32([[1, 0, d[0] / 4], [0, 1, d[1] / 4]]), (w // 4, h // 4)); return E.mul(im, 1 - a * cv2.resize(q, (w, h)))
+    q = cv2.warpAffine(q, np.float32([[1, 0, d[0] / 4], [0, 1, d[1] / 4]]), (w // 4, h // 4), borderMode=cv2.BORDER_REPLICATE); return E.mul(im, 1 - a * cv2.resize(q, (w, h)))
 
 
 def cola(im, fg, m, **k): return E.over(sombra(im, m, **k), fg, m)
