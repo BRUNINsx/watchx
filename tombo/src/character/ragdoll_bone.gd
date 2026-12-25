@@ -10,6 +10,8 @@ const MAX_SPIN := 40.0
 
 var part: Dictionary
 var bone_idx := -1
+## Onde o osso estava quando a junta foi montada.
+var bind := Transform3D.IDENTITY
 var region: StringName
 var ragdoll: Node
 var touching := false

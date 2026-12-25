@@ -43,6 +43,14 @@ func _exit_tree() -> void:
 	_active_list.erase(self)
 
 
+## Sentar troca o ator de pai, e o motor refaz as juntas com os ossos onde
+## estiverem. Fora da pose de montagem as âncoras saem erradas e a queda seguinte
+## explode: os ossos voltam à montagem antes de as juntas entrarem.
+func _enter_tree() -> void:
+	for b in bones:
+		b.transform = b.bind
+
+
 # --- Montagem -------------------------------------------------------------------
 
 func _build() -> void:
@@ -72,6 +80,7 @@ func _build() -> void:
 		_add_shape(body, part, skel, rest, s)
 		add_child(body)
 		body.global_transform = Transform3D(rest.basis.orthonormalized(), rest.origin * s)
+		body.bind = body.transform
 		bones.append(body)
 		by_name[part.bone] = body
 		if part.parent != "":
