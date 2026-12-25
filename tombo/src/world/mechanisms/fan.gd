@@ -5,6 +5,7 @@ const REACH := 9.0
 const FORCE := 420.0        ## N perto da boca
 const MAX_ACCEL := 32.0
 const SPIN := 22.0
+const DRIFT := 3.4          ## m/s que arrasta quem está de pé na boca
 
 var _blades: MeshInstance3D
 var _area: Area3D
@@ -29,6 +30,10 @@ func step(delta: float) -> void:
 		if body == prop:
 			continue
 		var dist := maxf((body.global_position - global_position).dot(dir), 0.0)
+		if body is CharacterBody3D and (body as CharacterBody3D).is_on_floor():
+			# O atrito dos pés come a aceleração: em pé, o vento arrasta.
+			(body as CharacterBody3D).move_and_collide(dir * DRIFT * strength * clampf(1.0 - dist / reach, 0.0, 1.0) * delta)
+			continue
 		var m := 80.0
 		if body is RigidBody3D:
 			m = (body as RigidBody3D).mass

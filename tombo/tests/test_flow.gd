@@ -242,3 +242,59 @@ func t_matches_leave_nothing_behind() -> bool:
 		check(nodes == base, "volta %d ao menu: %d nós (eram %d)" % [i + 1, nodes, base])
 	check(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) == 0, "nenhum nó órfão")
 	return true
+
+
+## Sandbox no mapa de verdade: monta, salva, sai, e reabre pela lista do menu.
+func t_sandbox_scene_from_menu_to_menu() -> bool:
+	await _begin("sandbox")
+	check(await _press(current_scene.screen, "Abrir cena vazia"), "sandbox: cena nova")
+	await _settle()
+	var m: Variant = _gp().mode
+	var item: GDScript = load("res://src/sandbox/core/sandbox_item.gd")
+	_no_dead_buttons(_gp().hud, "HUD do sandbox")
+	var at: Vector3 = _gp().player.global_position + Vector3(6, 0.5, 0)
+	var made: Array = []
+	for i in 2:
+		made.append(m.world.spawn("prop", "caixote", Transform3D(Basis(), at + Vector3(i * 2.0, 0, 0))))
+	made.append(m.world.spawn("actor", "", Transform3D(Basis(), at + Vector3(0, 0, 4))))
+	made.append(m.world.spawn("prop", "caixote", Transform3D(Basis(), at + Vector3(0, 3.0, -3))))
+	check(made.all(func(e: Variant) -> bool: return e != null), "sandbox: cria objetos e boneco")
+	item.call("set_frozen", made[3], true)
+	var mid: Vector3 = (made[0].global_position + made[1].global_position) * 0.5
+	m.links.connect_bodies("weld", made[0], mid, made[1], mid)
+	await sim(1.5)
+	check(made[3].global_position.y > at.y + 2.5, "sandbox: congelado fica no ar")
+	var box: Variant = made[0]
+	m.gun.grab(box, box, box.global_position)
+	check(m.gun.is_holding(), "sandbox: pegar")
+	m.gun.release()
+	m.selection.set_items([made[3]])
+	m.select_tool("duplicate")
+	var count: int = m.world.entities().size()
+	m.tool.primary_pressed()
+	m.tool.primary_released()
+	await sim(0.2)
+	check(m.world.entities().size() == count + 1, "sandbox: duplicar")
+	m.undo_last()
+	await sim(0.2)
+	check(m.world.entities().size() == count, "sandbox: desfazer")
+	check(m.links.all().size() == 1, "sandbox: solda feita")
+	check(m.scene.save("Cena do robô"), "sandbox: salvar")
+	game.call("set_paused", true)
+	await process_frame
+	var pause: Control = _gp().hud.find_children("*", "PauseMenu", true, false)[0]
+	await _press(pause, "Sair")
+	await process_frame
+	var modal: Node = pause.find_children("*", "Modal", true, false)[0]
+	check(await _press(modal, "Sair"), "sandbox: sair pede confirmação")
+	await _settle()
+	check(current_scene.name == "MainMenu" and current_scene.screen_id == "sandbox", "sandbox: volta à lista de cenas")
+	check(await _press(current_scene.screen, "Cena do robô"), "sandbox: a cena está na lista")
+	await _settle()
+	m = _gp().mode
+	await sim(1.0)
+	check(m.world.entities().size() == count, "sandbox: reabre com tudo (%d de %d)" % [m.world.entities().size(), count])
+	check(m.links.all().size() == 1, "sandbox: a solda volta")
+	var frozen: Array = m.world.entities().filter(func(e: Variant) -> bool: return item.call("is_frozen", e))
+	check(frozen.size() == 1 and frozen[0].global_position.y > at.y + 2.5, "sandbox: o congelado volta no ar")
+	return true

@@ -388,3 +388,17 @@ func t_trampoline_bounces_actor() -> bool:
 		if bounced: top = maxf(top, a.global_position.y)
 	check(bounced and top > 2.0 and a.mode == 0, "quica em pé (altura %.1f, modo %d)" % [top, a.mode])
 	return true
+
+
+func t_fan_drags_standing_actor() -> bool:
+	var g: Variant = await _gym()
+	var fan: Node3D = (load("res://src/world/prop_factory.gd") as GDScript).call("create", "ventilador")
+	g.add_child(fan)
+	var a: Variant = g.actor(Vector3(0, 0.05, -2))
+	await sim(2.0)
+	check(a.global_position.z < -3.5 and a.mode == 0, "o vento arrasta quem está de pé (z=%.1f)" % a.global_position.z)
+	fan.get("mechanism").active = false
+	var z: float = a.global_position.z
+	await sim(1.0)
+	near(a.global_position.z, z, 0.05, "desligado, solta")
+	return true
