@@ -61,6 +61,7 @@ func _init(actor: Actor) -> void:
 func reset() -> void:
 	stance = Stance.STAND
 	air_time = 0.0
+	_jump_origin = a.global_position
 	_stagger_left = 0.0
 	_step_smooth = 0.0
 	flip.cancel(a)
@@ -105,6 +106,7 @@ func step(delta: float) -> void:
 		if air_time > 0.05 and _land(-before.y):
 			return
 		air_time = 0.0
+		_jump_origin = a.global_position      # voo se mede do último chão
 		_sample_surface(delta)
 	_face(delta)
 	_animate(delta)

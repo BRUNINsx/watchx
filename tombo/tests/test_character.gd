@@ -302,3 +302,26 @@ func t_state_roundtrip() -> bool:
 	await sim(0.2)
 	check(b.mode == 4 and b.ragdoll.center().distance_to(a.ragdoll.center()) < 0.3, "ragdoll salvo volta na mesma pose")
 	return true
+
+
+## Aparecer noutro lugar e pousar não é salto; correr e pular de verdade é.
+func t_long_jump_counts_only_real_flight() -> bool:
+	var got := []
+	var ev: Node = root.get_node("Events")
+	var on := func(_a: Node3D, id: StringName, v: float) -> void:
+		if id == &"longjump": got.append(v)
+	ev.connect("stunt", on)
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.1, 0))
+	await sim(0.3)
+	a.teleport(Transform3D(Basis(), Vector3(30, 0.6, 0)))
+	await sim(0.6)
+	check(got.is_empty(), "teletransporte não vira salto (%s)" % [got])
+	a.intent.move = FWD
+	a.intent.sprint = true
+	await sim(1.2)
+	a.velocity.y = 6.0
+	await sim(1.6)
+	check(got.size() == 1 and got[0] > 4.0 and got[0] < 14.0, "voo real conta uma vez (%s)" % [got])
+	ev.disconnect("stunt", on)
+	return true
