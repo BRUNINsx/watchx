@@ -45,7 +45,9 @@ real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado e
 - 9 telas de menu sobre cenário 3D, HUD por modo, pausa, resultado. `test_flow` abre todas e procura botão morto.
 - Toque com posição, tamanho e transparência editáveis; controle Bluetooth. `test_ui_touch`
 - Som e música próprios, sintetizados, que mudam com força e distância. `test_audio`
-- Presets baixo, médio, alto e ultra, resolução dinâmica e orçamento de corpos físicos.
+- Presets baixo, médio, alto e ultra, resolução dinâmica e orçamento de corpos físicos. `test_quality`
+- Medido no preset médio: 192 a 272 desenhos por quadro nos pontos do mapa; 415 com uma pilha de 60
+  objetos no Sandbox. Física e script: até 1,8 ms por quadro na máquina de desenvolvimento.
 
 ## Só um aparelho confirma
 - FPS, aquecimento e memória. A máquina de desenvolvimento não tem placa de vídeo.
@@ -56,7 +58,9 @@ real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado e
 - **Primeiro Tombo**: quem desce entre 45 e 80 km/h não é arremessado e precisa repetir.
 - **Demolição** e **Engavetamento** com o compacto sem melhorias passam com pouca folga.
 - Objetivos extras e secretos: a regra tem teste, mas nem todos foram cumpridos jogando.
-- O Jolt às vezes avisa "exceeded the maximum number of jobs" em teste com muitos objetos.
+- O Jolt às vezes avisa "exceeded the maximum number of jobs" nos testes acelerados; em tempo real não apareceu.
+- Em aparelho sem Vulkan (GL Compatibility) o jogo roda, com contraste mais duro e sombra serrilhada nos martelos.
+- Multidão, pilhas grandes e 8 ragdolls juntos passam da meta de 250 desenhos.
 
 ## Falta (na ordem sugerida)
 1. **Base personalizável** (áreas, construções, elevador, bancada, pisos). Não há botão no menu até existir.
