@@ -14,6 +14,7 @@ var _held := {}
 var _stuck := 0
 var _reverse := 0
 var _blink := 0
+var _step := 0
 var _go := false
 var _arm_last := 0.0
 
@@ -30,8 +31,18 @@ func open(level: String, vehicle := "") -> void:
 			(profile.get("data").owned.vehicles as Array).append(vehicle)
 		profile.call("select_vehicle", vehicle)
 	await tree.root.get_node("Game").call("start_level", level)
+	attach()
+
+
+## Assume a partida que já está aberta (ou que acabou de recomeçar).
+func attach() -> void:
+	release()
 	gp = tree.root.get_node("Game").get("gameplay")
 	results.clear()
+	_step = 0
+	_stuck = 0
+	_reverse = 0
+	_go = false
 
 
 ## Joga até a fase acabar. `brain.call(t)` roda a cada passo de física.
@@ -167,6 +178,33 @@ func walk_to(target: Vector3, sprint := true) -> float:
 	push(to.normalized() if to.length() > 0.05 else Vector3.ZERO)
 	hold("sprint", 1.0 if sprint else 0.0)
 	return to.length()
+
+
+## Percorre os pontos [x, z] em ordem, pulando beiradas e subindo paredes.
+func follow(path: Array) -> void:
+	var a: Variant = gp.player
+	if _step >= path.size():
+		push(Vector3.ZERO)
+		return
+	var goal := Vector3(path[_step][0], 0, path[_step][1])
+	var left := walk_to(goal)
+	_blink += 1
+	if a.mode != 0 or not a.is_on_floor():
+		hold("jump", 1.0 if a.mode == 0 else 0.0)
+		return
+	if left < 0.7:
+		_step += 1
+		return
+	var at: Vector3 = a.global_position
+	var dir := Vector3(goal.x - at.x, 0, goal.z - at.z).normalized()
+	var ahead := at + dir * 0.45
+	var edge := _ray(ahead + Vector3.UP * 0.4, ahead + Vector3.DOWN).is_empty()
+	var wall := not _ray(at + Vector3.UP * 0.55, at + Vector3.UP * 0.55 + dir * 1.15).is_empty()
+	hold("jump", 1.0 if (edge or wall) and _blink % 4 != 0 else 0.0)
+
+
+func _ray(a: Vector3, b: Vector3) -> Dictionary:
+	return gp.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
 
 
 ## Corredor dos martelos, de +X para -X: espera antes de cada golpe e passa logo

@@ -110,6 +110,11 @@ func _finish() -> void:
 	for o: Objective in objectives:
 		if not o.done and not o.failed:
 			o.at_end(reached)
+	# Fase de habilidade: quem passa sem se quebrar quase não pontua, então o
+	# tempo que sobra vira ponto ("time_points" por segundo).
+	if reached:
+		score.multiplier = 1.0
+		score.award("tempo", "Tempo de sobra", (time_limit - goal_time) * float(def.get("time_points", 0.0)), false)
 	score.bank()
 	score.active = false
 	_emit_list(true)
