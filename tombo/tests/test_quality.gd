@@ -101,3 +101,34 @@ func t_shadow_body() -> bool:
 		near(proxy.mesh.get_aabb().size[proxy.mesh.get_aabb().get_longest_axis_index()], 1.75, 0.35, "sombra tem o tamanho do corpo")
 	model.queue_free()
 	return true
+
+
+## Voltar ou sair do app no meio do carregamento não pode deixar o jogo parado
+## sem menu; perder o foco na partida pausa.
+func t_life_cycle() -> bool:
+	var game := root.get_node("Game")
+	game.set("pause_on_focus_loss", true)
+	game.call("start_free", "campo_aberto", "compacto")
+	for i in 5:
+		await process_frame
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not paused, "sair do app carregando não congela o carregamento")
+	for i in 100000:
+		await process_frame
+		if not game.get("_busy"):
+			break
+	check(paused, "a pausa pedida vale quando a partida abre")
+	check((game.get("gameplay").get("hud") as Node).find_children("*", "PauseMenu", true, false).any(func(m: Control) -> bool: return m.visible), "com o menu de pausa à vista")
+	game.call("set_paused", false)
+	await process_frame
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(paused, "perder o foco pausa a partida")
+	root.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	await process_frame
+	check(paused, "voltar ao app espera o jogador tocar em continuar")
+	game.call("set_paused", false)
+	check(root.get_node("Fx/Bursts").get_child_count() >= 11, "efeitos já criados antes da primeira batida")
+	check(int(root.get_node("Fx/Bursts").call("active_count")) == 0, "nenhum efeito do aquecimento sobra na partida")
+	await game.call("goto_menu")
+	check(not paused and not game.get("_busy"), "volta ao menu solto")
+	return true

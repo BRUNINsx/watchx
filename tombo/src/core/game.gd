@@ -20,6 +20,10 @@ var menu_screen := ""
 var _fade: ColorRect
 var _loading_label: Label
 var _busy := false
+## Pausa pedida durante o carregamento: vale quando a partida abrir.
+var _pause_later := false
+## No celular, perder o foco (chamada, barra de avisos) pausa.
+var pause_on_focus_loss := OS.has_feature("mobile")
 
 
 func _ready() -> void:
@@ -44,7 +48,7 @@ func goto_menu(screen := "") -> void:
 	menu_screen = screen
 	mode = Mode.MENU
 	session = {}
-	await _change_scene(MENU_SCENE, "")
+	await _change_scene(MENU_SCENE, [])
 
 
 func start_free(map_id: String, vehicle_id := "") -> void:
@@ -68,6 +72,9 @@ func is_playing() -> bool:
 
 
 func set_paused(paused: bool) -> void:
+	if _busy:
+		_pause_later = paused
+		return
 	if get_tree().paused == paused or mode == Mode.MENU:
 		return
 	Controls.release_all()
@@ -87,10 +94,11 @@ func _start(new_mode: Mode, new_session: Dictionary) -> void:
 	if String(session.get("vehicle", "")).is_empty():
 		session["vehicle"] = Profile.data.selected_vehicle
 	var map_scene := String(Catalog.get_def("maps", session.map).get("scene", ""))
-	await _change_scene(GAMEPLAY_SCENE, map_scene)
+	var car := String(Catalog.get_def("vehicles", session.vehicle).get("model", ""))
+	await _change_scene(GAMEPLAY_SCENE, [map_scene, car, Gameplay.HUD_SCENE, CharacterModel.SCENE, ActorAnimator.BASE_LIB, PropFactory.MODELS, DebrisPool.MODELS])
 
 
-func _change_scene(path: String, preload_path: String) -> void:
+func _change_scene(path: String, needed: Array) -> void:
 	if _busy:
 		return
 	_busy = true
@@ -99,25 +107,41 @@ func _change_scene(path: String, preload_path: String) -> void:
 	Controls.release_all()
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	await create_tween().tween_property(_fade, "color:a", 1.0, FADE_TIME).finished
-	# Carrega o mapa em segundo plano para a tela não congelar.
-	if not preload_path.is_empty():
-		ResourceLoader.load_threaded_request(preload_path)
-		var progress: Array = [0.0]
-		while ResourceLoader.load_threaded_get_status(preload_path, progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_loading_label.text = "CARREGANDO  %d%%" % int(progress[0] * 100.0)
-			await get_tree().process_frame
+	var held := await _load_all(needed)
 	get_tree().change_scene_to_file(path)
 	for i in 3:
 		await get_tree().process_frame
 	while is_playing() and not gameplay.is_ready:
 		await get_tree().process_frame
+	held.clear()
+	if is_playing():
+		await WarmUp.run(gameplay)
 	_loading_label.text = ""
 	_busy = false
+	if _pause_later:
+		_pause_later = false
+		set_paused(true)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	create_tween().tween_property(_fade, "color:a", 0.0, FADE_TIME)
 
 
+## Carrega em segundo plano para a tela não congelar. Devolve quem segura os
+## recursos até a cena nova pegá-los.
+func _load_all(paths: Array) -> Array[Resource]:
+	var held: Array[Resource] = []
+	var waiting := paths.filter(func(p: String) -> bool: return ResourceLoader.exists(p))
+	for p: String in waiting:
+		ResourceLoader.load_threaded_request(p)
+	for i in waiting.size():
+		var progress: Array = [0.0]
+		while ResourceLoader.load_threaded_get_status(waiting[i], progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_loading_label.text = "CARREGANDO  %d%%" % int((i + float(progress[0])) / waiting.size() * 100.0)
+			await get_tree().process_frame
+		held.append(ResourceLoader.load_threaded_get(waiting[i]))
+	return held
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT and pause_on_focus_loss):
 		if mode != Mode.MENU:
 			set_paused(true)

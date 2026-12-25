@@ -14,7 +14,15 @@ func _init(padding := Vector2(24, 16)) -> void:
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_apply)
+	# Virar o aparelho de ponta-cabeça troca o lado do entalhe sem mudar o tamanho.
+	if DisplayServer.has_signal(&"orientation_changed"):
+		DisplayServer.connect(&"orientation_changed", _apply.unbind(1), CONNECT_DEFERRED)
 	_apply()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
+		_apply()
 
 
 func _apply() -> void:
