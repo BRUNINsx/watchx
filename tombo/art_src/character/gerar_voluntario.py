@@ -138,7 +138,7 @@ def camiseta():
 
 def moletom():
     f = fr.moletom()
-    p = pano("moletom", f, (-0.78, -0.24, 0.80), (0.78, 0.26, 1.60), 940,
+    p = pano("moletom", f, (-0.78, -0.24, 0.80), (0.78, 0.26, 1.60), 1180,
              _mangas(0.735) + [((0, 0, 0.868), (0, 0, -1), lambda c: c[2] < 0.92)])
     p.pinta((1, 1, 1), TINTA_A)
     ax = np.abs(p.V[:, 0])

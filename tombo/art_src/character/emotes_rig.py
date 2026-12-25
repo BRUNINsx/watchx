@@ -5,86 +5,13 @@ em rotações locais do esqueleto UAL2.
 Eixos (iguais aos do modelo): +X = esquerda do personagem, -Y = frente, +Z = cima.
 Ângulos em graus: (giro, inclina, tomba) = + vira à esquerda, + dobra para a frente, + cai para a esquerda.
 """
-import json
-import os
-
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
-FPS = 30
-_D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rest_ual2.json")))
-OSSOS = list(_D)
-PAI = {b: _D[b]["parent"] for b in OSSOS}
-G_POS, G_ROT = {}, {}
-for _b in OSSOS:
-    _t, _r = np.array(_D[_b]["t"]), Rot.from_quat(_D[_b]["r"]).as_matrix()
-    if not PAI[_b]:
-        G_POS[_b], G_ROT[_b] = np.zeros(3), np.eye(3)   # raiz em espaço Z-cima
-    else:
-        G_ROT[_b] = G_ROT[PAI[_b]] @ _r
-        G_POS[_b] = G_POS[PAI[_b]] + G_ROT[PAI[_b]] @ _t
-LADO = {"l": 1.0, "r": -1.0}
-Z = np.array([0, 0, 1.0])
-
-
-def E(a):
-    g, i, t = np.radians(a)
-    return Rot.from_euler("ZXY", [g, i, t]).as_matrix()
-
-
-def eixo(e, graus):
-    n = np.linalg.norm(e)
-    return Rot.from_rotvec(np.asarray(e) / n * np.radians(graus)).as_matrix()
-
-
-def un(a):
-    return a / max(np.linalg.norm(a), 1e-9)
-
-
-def direcao(lado, az, el):
-    a, e = np.radians([az, el])
-    return np.array([LADO[lado] * np.sin(a) * np.cos(e), -np.cos(a) * np.cos(e), np.sin(e)])
-
-
-def base(d, h):
-    d = un(d)
-    h = un(h - d * (h @ d))
-    return np.stack([d, h, np.cross(d, h)], 1)
-
-
-def leva(a, b):
-    """Menor rotação que leva a em b."""
-    c = np.cross(a, b)
-    s, k = np.linalg.norm(c), a @ b
-    return np.eye(3) if s < 1e-7 else eixo(c, np.degrees(np.arctan2(s, k)))
-
-
-def desdobra(M):
-    u, _, vt = np.linalg.svd(M)
-    return u @ vt
-
-
-# Mãos: 4 dedos x (falange 1, 2, 3), direção do polegar (mão esquerda), dobra do polegar, abertura.
-POL0 = un(np.array([0.793, -0.41, -0.452]))
-
-
-def _mao(i, m, a, p, pol=None, dp=0, ab=0):
-    return np.array([*i, *m, *a, *p, *(un(np.array(pol, float)) if pol else POL0), dp, ab], float)
-
-
-MAOS = {
-    "solta": _mao((14, 20, 12), (20, 24, 14), (25, 28, 16), (28, 30, 18), (0.82, -0.36, -0.44), 14, 0),
-    "aberta": _mao((-4, 2, 2), (-3, 2, 2), (-3, 2, 2), (-4, 2, 2), (0.62, -0.76, -0.20), 0, 7),
-    "plana": _mao((0, 3, 3), (0, 3, 3), (0, 3, 3), (0, 3, 3), (0.88, -0.42, -0.22), 4, 0),
-    "punho": _mao((72, 92, 60), (76, 95, 62), (78, 95, 62), (80, 92, 60), (0.70, 0.18, -0.69), 44, 0),
-    "joinha": _mao((74, 94, 62), (78, 96, 62), (80, 96, 62), (82, 94, 60), (0.02, -1.0, 0.10), -8, 0),
-    "aponta": _mao((0, 2, 2), (76, 95, 62), (80, 95, 62), (82, 92, 60), (0.72, 0.10, -0.69), 42, 0),
-    "paz": _mao((2, 2, 2), (0, 2, 2), (80, 95, 62), (82, 92, 60), (0.66, 0.30, -0.69), 46, 13),
-    "garra": _mao((20, 38, 26), (22, 40, 26), (24, 40, 28), (26, 42, 28), (0.60, -0.66, -0.45), 12, 6),
-    "chama": _mao((55, 45, 25), (60, 48, 28), (64, 50, 30), (66, 50, 30), (0.80, -0.44, -0.40), 10, 0),
-}
+from emotes_base import (E, FPS, G_POS, G_ROT, LADO, MAOS, OSSOS, PAI, POL0, Z, base, desdobra, direcao, eixo, leva,
+                         torcao, un)
 
 # Canais: valor neutro e atraso (s) em relação ao quadril; atraso dá sobreposição natural.
 CANAIS = {
@@ -103,10 +30,10 @@ def _braco(lado, vv):
 
 
 class Clipe:
-    def __init__(self, nome, seg, loop, batidas=None, solto=1.0, estab=0.65, respira=0.0):
+    def __init__(self, nome, seg, loop, batidas=None, solto=1.0, estab=0.65, respira=0.0, desliza=False):
         """seg = duração; batidas = quantas batidas cabem nela (tempo das chaves)."""
         self.nome, self.seg, self.loop, self.n = nome, seg, loop, batidas or seg
-        self.solto, self.estab, self.respira = solto, estab, respira
+        self.solto, self.estab, self.respira, self.desliza = solto, estab, respira, desliza
         self.ch = {c: {} for c in CANAIS}
         self.pinos = []
 
@@ -190,6 +117,8 @@ class Clipe:
             v["cab"] = v["cab"] + np.outer(np.roll(w, 4), [0, 0.9, 0]) * self.respira
             for c in ("ol", "or"):
                 v[c] = v[c] + np.outer(w, [2.0, 0]) * self.respira
+        if not self.desliza:
+            self._da_passo(v)
         self._desce_quadril(v)
         quad = {b: [] for b in OSSOS if "leaf" not in b and b != "root"}
         pos = []
@@ -224,6 +153,17 @@ class Clipe:
         a = nb + Y @ (P @ (A - B)) if calc >= 0 else nb + Y @ ((H - B) + P @ (A - H))
         chato = np.clip(1 - dz / 0.05, 0, 1) if calc > 0 else 0.0
         return a, Y @ P, Y @ eixo([1, 0, 0], calc * (1 - chato) - 12 * (1 - chato) * (calc > 0))
+
+    def _da_passo(self, v):
+        """Pé que muda de lugar rente ao chão vira um passinho: sobe enquanto anda, em vez de patinar."""
+        modo = "wrap" if self.loop else "nearest"
+        for c in ("pl", "pr"):
+            f = v[c]
+            vel = np.hypot(*np.gradient(f[:, :2], axis=0).T) * FPS
+            sobe = np.clip(vel / 0.12, 0, 1) * 0.034 + np.clip(vel / 0.8, 0, 1) * 0.03
+            sobe = gaussian_filter1d(sobe, 1.0, mode=modo) * np.clip(1 - f[:, 2] / 0.05, 0, 1)
+            sobe[vel < 0.01] = 0.0
+            f[:, 2] += sobe
 
     def _desce_quadril(self, v):
         """Abaixa o quadril onde a perna não alcança o pé plantado, sem tranco."""
@@ -344,7 +284,7 @@ class Clipe:
             M = Dm[0] if Dm[1] >= 1 else Rot.from_matrix(M).as_matrix() @ Rot.from_rotvec(Rot.from_matrix(desdobra(M.T @ Dm[0])).as_rotvec() * Dm[1]).as_matrix()
         # Metade da torção vai no antebraço, para o punho não estrangular.
         rel = L0.T @ M
-        ang = _torcao(rel, df)
+        ang = torcao(rel, df)
         D["lowerarm_" + s] = L0 @ eixo(df, ang * 0.55)
         D["hand_" + s] = M
 
@@ -364,9 +304,3 @@ class Clipe:
         for k, w in enumerate((0.0, 1.0, 0.8)):
             M = M @ eixo(cx, m[15] * w + 1e-6)
             D["thumb_0%d_%s" % (k + 1, s)] = M
-
-
-def _torcao(R, e):
-    q = Rot.from_matrix(desdobra(R)).as_quat()
-    a = np.degrees(2 * np.arctan2(q[:3] @ e, q[3]))
-    return (a + 180) % 360 - 180

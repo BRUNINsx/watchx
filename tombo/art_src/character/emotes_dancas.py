@@ -4,7 +4,7 @@ from emotes_rig import Clipe
 
 def passinho():
     """Funk carioca: base baixa, pés que cruzam e torcem, ombro solto."""
-    c = Clipe("Danca_Passinho", 3.7, True, 8, solto=0.7, estab=0.75)
+    c = Clipe("Danca_Passinho", 3.7, True, 8, solto=0.7, estab=0.75, desliza=True)
     aberto, fora = 0.13, 0.05
     for i in range(4):          # abre / cruza a direita na frente / abre / cruza a esquerda
         t = i
@@ -64,7 +64,7 @@ def forro():
 
 def samba():
     """Samba no pé: três passos por tempo, quadril rápido e braços abertos."""
-    c = Clipe("Danca_Samba", 2.4, True, 4, solto=0.6, estab=0.85)
+    c = Clipe("Danca_Samba", 2.4, True, 4, solto=0.6, estab=0.85, desliza=True)
     for i in range(2):
         t = i
         g = 1 if i == 0 else -1
