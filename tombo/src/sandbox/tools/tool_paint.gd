@@ -2,7 +2,7 @@ class_name ToolPaint
 extends SandboxTool
 ## Pintar. A cor é escolhida na paleta que o painel mostra.
 
-const COLORS := ["#f4f1e8", "#2b303c", "#ff4d3d", "#ff8f3d", "#ffc21a", "#4fd17a", "#35c2ff", "#3d6bff", "#9a5cff", "#ff6fb5", "#8a5636"]
+const COLORS := ["#f4f1e8", "#2b303c", "#ff4d3d", "#ff8f3d", "#ffc21a", "#4fd17a", "#35c2ff", "#3d6bff", "#ff6fb5", "#8a5636"]
 
 var color := "#35c2ff"
 

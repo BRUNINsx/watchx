@@ -110,7 +110,10 @@ func secondary_pressed() -> void:
 	if not _first.is_empty():
 		cancel()
 		return
-	var list := need_targets()
+	unlink(need_targets())
+
+
+func unlink(list: Array[Node3D]) -> void:
 	var uids := mode.world.uids_of(list)
 	if not uids.any(func(uid: int) -> bool: return not mode.links.links_of(uid).is_empty()):
 		if not list.is_empty():

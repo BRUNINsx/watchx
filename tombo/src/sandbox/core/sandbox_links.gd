@@ -139,7 +139,12 @@ func restore_all(raws: Array) -> int:
 	var late: Array[Dictionary] = []
 	for raw: Variant in raws:
 		var data := SandboxJson.dict(raw)
-		if world.find(int(SandboxJson.num(data.get("a")))) is Actor or world.find(int(SandboxJson.num(data.get("b")))) is Actor:
+		var b_uid := int(SandboxJson.num(data.get("b")))
+		var a := world.find(int(SandboxJson.num(data.get("a"))))
+		var b := world.find(b_uid)
+		if a == null or (b == null and b_uid != 0) or not SandboxLink.TYPES.has(SandboxJson.text(data.get("type"))):
+			skipped += 1
+		elif a is Actor or b is Actor:
 			late.append(data)
 		elif restore(data) == null:
 			skipped += 1

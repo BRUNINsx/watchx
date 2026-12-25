@@ -246,7 +246,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("undo"):
 		undo_last()
 	if tool.wants_look():
-		tool.look(-Controls.consume_look())
+		tool.look(Controls.consume_look())
 
 
 func _unhandled_input(event: InputEvent) -> void:
