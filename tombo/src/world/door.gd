@@ -16,18 +16,19 @@ var is_open := false
 var _hinge: HingeJoint3D
 var _handle: Interactable
 var _push := 0.0
+var _target := 0.0
 
 
 func _ready() -> void:
 	leaf = PropFactory.create("porta")
 	leaf.keep_on_break = true
-	leaf.position = Vector3(LEAF * 0.5, 0.02, 0)
+	leaf.position = Vector3(0, 0.02, 0)
 	add_child(leaf)
 	leaf.angular_damp = 1.6
 	leaf.remember()
 	leaf.damaged.connect(_on_damaged)
 	leaf.broken.connect(func(_p: Prop) -> void: _drop_hinge())
-	_handle = Interactable.attach(leaf, "Abrir", 0.7, Vector3(LEAF * 0.3, 1.0, 0))
+	_handle = Interactable.attach(leaf, "Abrir", 0.7, Vector3(LEAF * 0.7, 1.0, 0))
 	_handle.used.connect(toggle)
 	_make_hinge()
 
@@ -39,6 +40,8 @@ func _make_hinge() -> void:
 	_hinge.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 1.0, 0))
 	_hinge.set_flag(HingeJoint3D.FLAG_USE_LIMIT, true)
 	_hinge.node_a = _hinge.get_path_to(leaf)
+	# Presa na dobradiça, a folha não raspa no batente.
+	leaf.collision_mask = Layers.MASK_PROP & ~Layers.WORLD
 	_latch(true)
 
 
@@ -69,8 +72,6 @@ func toggle(actor: Actor = null) -> void:
 	leaf.sleeping = false
 	Sfx.play_3d(&"door", leaf.global_position)
 
-var _target := 0.0
-
 
 func _physics_process(delta: float) -> void:
 	if _push <= 0.0:
@@ -96,6 +97,8 @@ func _drop_hinge() -> void:
 	if is_instance_valid(_hinge):
 		_hinge.queue_free()
 		_hinge = null
+		if not leaf.is_broken:
+			leaf.collision_mask = Layers.MASK_PROP
 	_handle.enabled = false
 
 

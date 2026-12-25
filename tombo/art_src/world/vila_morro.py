@@ -151,16 +151,28 @@ def mirante(c):
             with c.em(0, 13.4, 0, ry=ang):
                 _placa_curva(c, "logo", 4.43, 2.0, 2.5)
         k.antena(c, 0, 16.8, 0, 0)
-        with c.em(0, 0, 2.75):
-            c.escada_mao(0, 0, 0, 9.4)
+        # Passarela em volta do tanque e a escada até ela.
+        c.b.torno([(4.35, 11.2), (5.7, 11.2), (5.7, 11.4), (4.35, 11.4)], 28, "metal", "#5a6168", suave=False)
+        for a in range(12):
+            with c.em(0, 0, 0, ry=a * 30):
+                c.colisor(-1.55, 11.2, 4.2, 1.55, 11.4, 5.7, "metal")
+                c.d.caixa(-0.03, 11.4, 5.6, 0.03, 12.4, 5.66, "metal", "#ffc21a", sem="d")
+                if a not in (0, 11):
+                    with c.em(0, 0, 0, ry=15):
+                        c.d.caixa(-1.48, 12.35, 5.45, 1.48, 12.42, 5.51, "metal", "#ffc21a")
+                        c.d.caixa(-1.48, 11.85, 5.45, 1.48, 11.9, 5.51, "metal", "#ffc21a")
+        with c.em(0, 0, 5.72):
+            c.escada_mao(0, 0, 0, 11.4)
+            for y in (3.3, 6.5):
+                c.d.caixa(-0.24, y, -3.0, 0.24, y + 0.08, 0.1, "metal", "#8d969c")
     for x, z in ((-30, -60), (-24, -70), (-56, -62), (-66, -90), (-30, -100), (-60, -106), (-92, -84), (-92, -96), (-20, -92), (-68, -100)):
         c.planta(["mangueira", "sibipiruna", "ipe"][int(c.r.integers(3))], x, TOPO, z, c.r.uniform(0.9, 1.2))
     for x in (-58, -50, -46, -30, -26, -19):
         c.objeto("banco", x, TOPO, -42.2, 180)
-    for x in (-66, -38, -24):
+    for x in (-58, -42.6, -24):
         c.objeto("poste", x, TOPO, -58, 0)
     c.marca("spawn_ladeira_topo", -80, TOPO + 0.1, -92, 180)
-    c.marca("spawn_escadaria_topo", -38, TOPO + 0.1, -50.5, 180)
+    c.marca("spawn_escadaria_topo", -39.6, TOPO + 0.1, -50.5, 180)
     k.placa_rua(c, "atencao", -42.2, -49.5, 0, TOPO)
 
 

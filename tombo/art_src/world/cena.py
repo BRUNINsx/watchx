@@ -107,7 +107,7 @@ class Cena:
                     self.d.caixa(s - 0.015, 0.3 + k * 1.5, 0.0, s + 0.015, 0.34 + k * 1.5, 0.12, "metal", "#8d969c", sem="n")
             for k in range(int(altura / 0.3)):
                 self.d.caixa(-0.22, 0.28 + k * 0.3, 0.11, 0.22, 0.31 + k * 0.3, 0.14, "metal", "#ffc21a", sem="ew")
-            self.escadas.append([arred(self.ponto(0, 0, 0.12)), round(self._yaw(), 2), round(altura, 2)])
+            self.escadas.append([arred(self.ponto(0, 0, 0.02)), round(self._yaw(), 2), round(altura, 2)])
 
     def assento(self, x, y, z, yaw=0.0):
         self.assentos.append([arred(self.ponto(x, y, z)), round(self._yaw(yaw), 2)])
