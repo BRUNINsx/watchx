@@ -3,4 +3,5 @@ build/
 *.tmp
 android/
 export_credentials.cfg
+assets/characters/manequim_dev*
 __pycache__/

@@ -6,7 +6,7 @@ extends Area3D
 signal used(actor: Actor)
 
 @export var prompt := "Usar"
-## Desempate quando dois estão ao alcance: vence o maior `priority` (herdado de Area3D).
+## `priority` (nativo de Area3D) desempata: maior vence quando dois estão ao alcance.
 @export var enabled := true
 
 
