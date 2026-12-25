@@ -1,0 +1,32 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/world/game_map.gd" id="1"]
+[ext_resource type="Script" path="res://tests/sandbox/crate.gd" id="2"]
+
+[sub_resource type="BoxShape3D" id="s"]
+size = Vector3(200, 1, 200)
+
+[sub_resource type="BoxShape3D" id="w"]
+size = Vector3(10, 6, 0.2)
+
+[node name="Arena" type="Node3D"]
+script = ExtResource("1")
+map_id = "arena_teste"
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("s")
+
+[node name="Wall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -20)
+
+[node name="Shape" type="CollisionShape3D" parent="Wall"]
+shape = SubResource("w")
+
+[node name="SpawnPlayer" type="Marker3D" parent="." groups=["spawn_player"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.1, 30)
+
+[node name="SpawnVehicle" type="Marker3D" parent="." groups=["spawn_vehicle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.6, 30)
