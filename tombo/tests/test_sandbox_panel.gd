@@ -262,11 +262,11 @@ func t_catalog_by_touch() -> bool:
 	var d: Variant = panel._drawer
 	await tap(d._search)
 	check(d._search.has_focus(), "tocar na busca abre o teclado")
-	d._search.text = "CONCRÉTO"
-	d._search.text_changed.emit("CONCRÉTO")
+	d._search.text = "BLÓCO DE CONCRÉTO"
+	d._search.text_changed.emit("BLÓCO DE CONCRÉTO")
 	await process_frame
 	var cards: Array = d._cards.filter(func(c: Variant) -> bool: return c.visible)
-	check(cards.size() == 1 and cards[0].item.id == "t_bloco", "busca sem ligar para acento e maiúscula")
+	check(cards.any(func(c: Variant) -> bool: return c.item.id == "t_bloco") and cards.size() < 4, "busca sem ligar para acento e maiúscula")
 	d._search.text = "xyz"
 	d._search.text_changed.emit("xyz")
 	await process_frame

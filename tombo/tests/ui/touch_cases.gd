@@ -140,6 +140,8 @@ func t_pause_and_cancel_release() -> bool:
 
 func t_prompt_shows_interact() -> bool:
 	await _start()
+	Game.gameplay.player.teleport(Transform3D(Basis(), Vector3(0, 0.1, 60)))
+	hud.pads.set_down(false)
 	var b: Control = hud.pads.controls.interact
 	Events.interact_prompt.emit("")
 	check(not b.visible, "sem texto, sem botão")
