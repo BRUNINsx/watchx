@@ -32,7 +32,7 @@ func start() -> void:
 	var ground := space.intersect_ray(q)
 	var y: float = ground.position.y if not ground.is_empty() else hip.y - 0.12
 	a.ragdoll.deactivate(0.4)
-	a.global_position = Vector3(hip.x, y + 0.02, hip.z) + facing * (HIP_BEHIND if _face_up else 0.0)
+	a.global_position = _room(Vector3(hip.x, y + 0.02, hip.z) + facing * (HIP_BEHIND if _face_up else 0.0), hip)
 	a.rotation = Vector3(0, atan2(-facing.x, -facing.z), 0)
 	a.velocity = Vector3.ZERO
 	a.model.position = Vector3.ZERO
@@ -49,6 +49,40 @@ func start() -> void:
 	else:
 		a.animator.play_action(&"Prone_Idle_Loop", 0.0)
 		_left = 0.95
+
+
+## Lugar mais perto onde a cápsula cabe. O corpo mole escorrega para vãos de um
+## palmo (entre casa e muro); em pé ali, ficaria entalado para sempre.
+func _room(at: Vector3, hip: Vector3) -> Vector3:
+	if _fits(at):
+		return at
+	var space := a.get_world_3d().direct_space_state
+	for need_sight: bool in [true, false]:
+		for ring in 10:
+			var r := 0.3 * (ring + 1)
+			for up: float in [0.0, 0.8, 1.8, 3.2]:
+				for k in 12:
+					var p := at + Vector3(r, up, 0).rotated(Vector3.UP, k * TAU / 12.0)
+					if not _fits(p):
+						continue
+					if need_sight and not space.intersect_ray(PhysicsRayQueryParameters3D.create(hip, p + Vector3.UP * 0.6, Layers.WORLD)).is_empty():
+						continue
+					var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 4.0, Layers.WORLD))
+					if not down.is_empty() and _fits(down.position + Vector3.UP * 0.02):
+						return down.position + Vector3.UP * 0.02
+	return at
+
+
+## Encostar na parede é normal; só conta quando nem um corpo magro cabe.
+func _fits(at: Vector3) -> bool:
+	var thin := CapsuleShape3D.new()
+	thin.radius = Actor.RADIUS * 0.7
+	thin.height = Locomotion.LOW_HEIGHT - 0.35
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = thin
+	q.collision_mask = Layers.WORLD
+	q.transform.origin = at + Vector3.UP * (0.35 + thin.height * 0.5)
+	return a.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func step(delta: float) -> void:

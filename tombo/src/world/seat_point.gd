@@ -23,5 +23,5 @@ func can_interact(_actor: Actor) -> bool:
 
 
 func interact(actor: Actor) -> void:
-	actor.sit_at(global_transform.orthonormalized())
+	actor.sit_at(global_transform.orthonormalized(), self)
 	super(actor)

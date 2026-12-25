@@ -16,6 +16,10 @@ var _query := PhysicsShapeQueryParameters3D.new()
 var _tick := 0
 var _prompt := ""
 var _seated_time := 0.0
+## Assento de móvel em uso e onde estava ao sentar.
+var _chair: Node3D
+var _on_chair := false
+var _chair_at := Vector3.ZERO
 
 
 func _init(actor: Actor) -> void:
@@ -78,8 +82,11 @@ func _show(text: String) -> void:
 
 # --- Sentar -------------------------------------------------------------------------
 
-func sit_at(xf: Transform3D) -> void:
+func sit_at(xf: Transform3D, chair: Node3D = null) -> void:
 	_begin_seat()
+	_chair = chair
+	_on_chair = chair != null
+	_chair_at = xf.origin
 	var flat := Basis(Vector3.UP, xf.basis.get_euler().y)
 	a.global_transform = Transform3D(flat, xf.origin + Vector3.UP * SEAT_PAD - flat * SEAT_HIP * float(a.look.get("height", 1.0)))
 	a.reset_physics_interpolation()
@@ -112,6 +119,7 @@ func _begin_seat() -> void:
 	a.emotes.cancel()
 	a.velocity = Vector3.ZERO
 	a.capsule.disabled = true
+	_on_chair = false
 	a.locomotion.reset()
 	a.set_mode(Actor.Mode.SEATED)
 	_seated_time = 0.0
@@ -121,6 +129,10 @@ func _begin_seat() -> void:
 
 func step_seated(delta: float) -> void:
 	_seated_time += delta
+	if a.vehicle == null and (_chair_gone() or a.hit_sensor.check(delta)):
+		if a.mode == Actor.Mode.SEATED:
+			a.go_ragdoll(Vector3.UP)
+		return
 	if _seated_time < 0.3:
 		return
 	if a.vehicle:
@@ -137,6 +149,14 @@ func step_seated(delta: float) -> void:
 		leave_seat()
 		a.global_position = out
 		a.reset_physics_interpolation()
+
+
+## O móvel foi arrancado, tombou ou quebrou debaixo de quem estava sentado.
+func _chair_gone() -> bool:
+	if not _on_chair:
+		return false
+	return not is_instance_valid(_chair) or not _chair.is_inside_tree() \
+		or _chair.global_basis.y.y < 0.8 or _chair.global_position.distance_to(_chair_at) > 0.3
 
 
 ## Desfaz o vínculo com o assento sem decidir para onde o corpo vai.

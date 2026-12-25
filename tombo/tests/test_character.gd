@@ -251,6 +251,50 @@ func t_struck_by_heavy_body() -> bool:
 	return true
 
 
+func t_seated_is_not_invulnerable() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	var car: RigidBody3D = g.crate(Vector3(0, 0.75, 14), Vector3(1.8, 1.2, 4.0), 1100.0, 0.02)
+	a.sit_at(Transform3D(Basis(), Vector3(0, 0.45, 0)))
+	await sim(0.5)
+	check(a.mode == 6, "sentado")
+	car.linear_velocity = Vector3(0, 0, -12)
+	await sim(1.5)
+	check(a.mode == 4, "atropelado sentado também cai")
+	a.teleport(Transform3D(Basis(), Vector3(6, 0.05, 0)))
+	var chair := Node3D.new()
+	g.add_child(chair)
+	chair.position = Vector3(6, 0.45, 0)
+	a.sit_at(chair.global_transform, chair)
+	await sim(0.5)
+	check(a.mode == 6, "sentado na cadeira")
+	chair.position.x += 0.6
+	await sim(0.1)
+	check(a.mode == 4, "puxaram a cadeira: cai")
+	return true
+
+
+func t_repeated_rides_keep_the_body_whole() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	var chair := Node3D.new()
+	g.add_child(chair)
+	for i in 4:
+		# Trocar de pai (sentar no carro) com o ragdoll já montado e largado.
+		a.go_ragdoll(Vector3(0, 3, -9))
+		var top := 0.0
+		for f in 90:
+			await physics_frame
+			if f > 2:
+				for b: Variant in a.ragdoll.bones:
+					top = maxf(top, b.linear_velocity.length())
+		check(top < 18.0, "queda %d sem explosão (%.0f m/s)" % [i + 1, top])
+		a.teleport(Transform3D(Basis(), Vector3(0, 0.05, 0)))
+		a.reparent(chair if i % 2 == 0 else g, true)
+		await sim(0.1)
+	return true
+
+
 func t_carry_and_throw() -> bool:
 	var g: Variant = await _gym()
 	var a: Variant = g.actor(Vector3(0, 0.05, 0))

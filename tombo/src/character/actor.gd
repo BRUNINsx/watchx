@@ -251,8 +251,8 @@ func exit_vehicle(launch := Vector3.ZERO) -> void:
 
 
 ## Senta num lugar fixo. `xf`: frente -Z, origem na altura do assento.
-func sit_at(xf: Transform3D) -> void:
-	interaction.sit_at(xf)
+func sit_at(xf: Transform3D, chair: Node3D = null) -> void:
+	interaction.sit_at(xf, chair)
 
 
 func serialize() -> Dictionary:
