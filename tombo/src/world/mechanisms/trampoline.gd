@@ -8,11 +8,12 @@ const TOP := 0.44
 
 var _cloth: MeshInstance3D
 var _squash := 0.0
-## corpo -> tempo em que pode quicar de novo
+## corpo -> passo de física em que pode quicar de novo
 var _cooldown: Dictionary = {}
 
 
 func _ready() -> void:
+	prop.add_to_group(&"macio")      # o Actor não se machuca ao pousar aqui
 	_cloth = PropFactory.mesh_node("trampolim__lona")
 	_cloth.position.y = TOP
 	add_child(_cloth)
@@ -25,7 +26,7 @@ func _ready() -> void:
 func _on_touch(body: Node3D) -> void:
 	if not active or body == prop:
 		return
-	var now := Time.get_ticks_msec()
+	var now := Engine.get_physics_frames()
 	if now < int(_cooldown.get(body, 0)):
 		return
 	var up := global_basis.y.normalized()
@@ -34,7 +35,7 @@ func _on_touch(body: Node3D) -> void:
 		return
 	if _cooldown.size() > 32:
 		_cooldown.clear()
-	_cooldown[body] = now + 180
+	_cooldown[body] = now + 11
 	var speed := clampf(fall * GAIN * sqrt(strength), MIN_BOUNCE * sqrt(strength), MAX_BOUNCE)
 	# Carro pesa: a lona devolve menos.
 	if body is RigidBody3D and (body as RigidBody3D).mass > 500.0:
