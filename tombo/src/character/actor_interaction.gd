@@ -6,7 +6,8 @@ extends RefCounted
 const REACH := 1.5
 const SCAN_EVERY := 6
 ## Quadril em relação à raiz nos clipes sentados (medido): altura e recuo.
-const SEAT_HIP := Vector3(0.0, 0.5, 0.31)
+const SEAT_HIP := Vector3(0.0, 0.54, 0.32)
+const SEAT_PAD := 0.1          # do assento ao centro do quadril
 
 var a: Actor
 var target: Node3D
@@ -80,7 +81,7 @@ func _show(text: String) -> void:
 func sit_at(xf: Transform3D) -> void:
 	_begin_seat()
 	var flat := Basis(Vector3.UP, xf.basis.get_euler().y)
-	a.global_transform = Transform3D(flat, xf.origin - flat * SEAT_HIP)
+	a.global_transform = Transform3D(flat, xf.origin + Vector3.UP * SEAT_PAD - flat * SEAT_HIP)
 	a.reset_physics_interpolation()
 	a.animator.play_action(&"Sitting_Idle_Loop", 0.3)
 
