@@ -1,0 +1,3 @@
+[
+	{"id": "vila_tombo", "name": "Vila Tombo", "price": 0, "scene": "res://src/world/maps/vila_tombo.tscn", "desc": "Bairro de testes do Instituto."}
+]
