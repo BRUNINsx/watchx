@@ -48,9 +48,9 @@ static func mesh_node(id: String, small := false) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.name = id.get_slice("__", 1) if "__" in id else "Mesh"
 	node.mesh = mesh(id)
-	if small:
-		node.visibility_range_end = 75.0
-		node.visibility_range_end_margin = 5.0
+	# Cada objeto é um desenho a mais (dois com sombra): longe, some.
+	node.visibility_range_end = 48.0 if small else 105.0
+	node.visibility_range_end_margin = 5.0
 	return node
 
 

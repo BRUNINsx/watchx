@@ -105,7 +105,7 @@ CLARO, ESCURO = 1.05, "#4a4f59"
 def instituto(c):
     k.quadra(c, -14, -72, 68, 27.5, calc=2.5, miolo="grama", tom=1.0)
     b, d = c.b, c.d
-    k.pista(c, -11, 6, 65, 25, "calcada", 1.04, Y + 0.006, 3.5)
+    k.pista(c, -11.6, 6, 65.6, 25.2, "calcada", 1.04, Y + 0.006, 3.5)
     k.pista(c, 8, 6, 20, 27.3, "calcadao", 1.0, Y + 0.014, 3.0)
     with c.em(0, Y, 0):
         # Blocos cheios: ala dos laboratórios, fundos e torre do alvo.

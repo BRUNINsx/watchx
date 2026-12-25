@@ -140,11 +140,12 @@ def beira_mar(c):
 
 def encosta(c):
     terreno(c, -150, -112, -97, 24, morro, "grama", "grass", 5.0)
-    terreno(c, -190, -112, -150, 24, morro, "grama", "grass", 10.0, colide=False)
+    terreno(c, -290, -112, -150, 24, morro, "grama", "grass", 12.0, colide=False)
     terreno(c, -150, -150, -14, -112, morro, "grama", "grass", 6.0)
-    terreno(c, -190, -190, -14, -150, morro, "grama", "grass", 12.0, colide=False)
+    terreno(c, -290, -250, -150, -112, morro, "grama", "grass", 14.0, colide=False)
+    terreno(c, -150, -250, -14, -150, morro, "grama", "grass", 12.0, colide=False)
     terreno(c, -14, -150, 150, -100, morro, "grama", "grass", 6.0)
-    terreno(c, -14, -190, 190, -150, morro, "grama", "grass", 12.0, colide=False)
+    terreno(c, -14, -250, 190, -150, morro, "grama", "grass", 12.0, colide=False)
     # Arrimo ao norte do boliche.
     c.solido(-14, -0.5, -100.6, 150, 5.4, -100, "pedra", 1.0, "concrete", sem="dn", div=3.0)
     c.b.caixa(-14, 5.4, -100.75, 150, 5.62, -99.85, "concreto", 1.0, sem="d", div=6.0)
