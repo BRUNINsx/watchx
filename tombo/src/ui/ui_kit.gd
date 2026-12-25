@@ -161,9 +161,16 @@ static func paragraph(text: String, size := T_BODY, color := PAPER) -> Label:
 	return l
 
 
+## Guarda a referência: `draw_texture` não segura a textura, e sem dono ela
+## some antes do quadro sair (vira um quadrado branco).
 static func tex(icon_name: String) -> Texture2D:
-	var path := ICON_PATH % icon_name
-	return load(path) if ResourceLoader.exists(path) else load(ICON_PATH % "alvo")
+	if not _icons.has(icon_name):
+		var path := ICON_PATH % icon_name
+		_icons[icon_name] = load(path if ResourceLoader.exists(path) else ICON_PATH % "alvo")
+	return _icons[icon_name]
+
+
+static var _icons := {}
 
 
 static func icon(icon_name: String, side := 32.0, color := PAPER) -> TextureRect:
