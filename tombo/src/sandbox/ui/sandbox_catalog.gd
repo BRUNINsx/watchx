@@ -59,6 +59,8 @@ func _exit_tree() -> void:
 
 func _collect() -> void:
 	for def: Dictionary in Catalog.all("props"):
+		if def.get("hidden", false):
+			continue
 		_items.append({"kind": "prop", "id": def.id, "name": def.get("name", def.id), "category": def.get("category", "construcao")})
 	for def: Dictionary in Catalog.all("vehicles"):
 		_items.append({"kind": "vehicle", "id": def.id, "name": def.get("name", def.id), "category": "veiculos"})

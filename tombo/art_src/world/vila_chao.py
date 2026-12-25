@@ -36,6 +36,9 @@ def morro(x, z):
     """Terreno natural a oeste e ao norte."""
     base = ladeira(min(z, 24.0))
     oeste = max(-97.0 - x, 0.0)
+    # A encosta oeste morre devagar até a rua principal.
+    cai = np.clip((24.0 - z) / 95.0, 0, 1)
+    oeste *= 0.12 + 0.88 * cai * cai * (3 - 2 * cai)
     y = base + oeste * 0.42 + _ruido(x, z) * min(oeste * 0.10, 1.6)
     norte = max(-112.0 - z, 0.0)
     if x < -13.0:

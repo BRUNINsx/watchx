@@ -304,6 +304,10 @@ func _land(fall_speed: float) -> bool:
 	_fall_speed = fall_speed
 	var flight := Vector2(a.global_position.x - _jump_origin.x, a.global_position.z - _jump_origin.z).length()
 	var failed_flip := flip.finish(a)
+	for i in a.get_slide_collision_count():
+		var floor_body := a.get_slide_collision(i).get_collider() as Node
+		if floor_body and floor_body.is_in_group(&"macio"):
+			return false
 	var hit := Impact.make(Impact.Kind.LANDING, a.global_position, fall_speed, fall_speed * 75.0, a)
 	hit.material = StringName(surface)
 	if fall_speed > 3.0:

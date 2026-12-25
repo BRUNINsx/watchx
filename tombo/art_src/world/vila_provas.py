@@ -130,8 +130,6 @@ def quintal(c):
         c.objeto("trampolim", x, y, -29.0, 0)
     c.objeto("canhao", 56, y, -31, 180, (), 1.0, {"pitch": 50})
     c.objeto("ventilador", 60, y, -60, 90)
-    for q in range(4):
-        c.objeto("caixa_papelao", 55 + (q % 2) * 0.7, y + (q // 2) * 0.61, -60 + (q % 2) * 0.1, 4 * q)
     c.objeto("esteira", 46, y, -61, 90)
     c.objeto("rampa_m", 34, y, -61, 90)
     c.objeto("tubo_concreto", 25, y, -61, 90)
@@ -206,7 +204,7 @@ def alvos(c):
         for h in range(2):
             c.objeto("muro_tijolo", 101, y + h * 1.225, -18.1 + i * 2.04, 90, G)
     # Barraco: três paredes e telhado de prancha.
-    for i, (x, z, a) in enumerate(((112, -9, 0), (114.05, -9, 0), (110.9, -7.85, 90), (115.2, -7.85, 90))):
+    for i, (x, z, a) in enumerate(((112, -9, 0), (114.05, -9, 0), (111.3, -7.7, 90), (114.7, -7.7, 90))):
         for h in range(2):
             c.objeto("muro_tijolo", x, y + h * 1.225, z, a, G)
     for q in range(4):

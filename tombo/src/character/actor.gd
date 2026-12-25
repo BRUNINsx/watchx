@@ -217,6 +217,17 @@ func shove(velocity_add: Vector3, at := Vector3.INF) -> void:
 			locomotion.stagger(velocity_add)
 
 
+## Lançamento sem queda (trampolim): troca a velocidade na direção de `v`.
+func launch(v: Vector3) -> void:
+	if mode in [Mode.RAGDOLL, Mode.RECOVERING, Mode.SEATED]:
+		return
+	parkour.reset()
+	emotes.cancel()
+	set_mode(Mode.CONTROLLED)
+	velocity = velocity.slide(v.normalized()) + v
+	locomotion.leave_ground()
+
+
 func recover() -> void:
 	if mode == Mode.RAGDOLL:
 		recovery.start()
