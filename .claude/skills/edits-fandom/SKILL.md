@@ -12,13 +12,18 @@ Padrões do usuário (valem sem perguntar):
 - **Marca `brunx`** (minúsculas, sem parênteses): não fica o vídeo todo. São **exatamente 2 aparições por edit**, em takes sorteados, grande e ao lado da
   personagem (`behind=`, atrás do cabelo). O motor avisa se não forem 2. Escolha takes com espaço vazio de um lado; em fundo branco use `cor` escura.
 - **Legenda não entra em toda edit**: só se o estilo ou o pedido precisar. Quando entrar, em **inglês**; português só se ele pedir.
-- Quer bastante efeito e movimento fluido. Gostou das transições do primeiro teste. Vai pedir filme e também anime.
+- **Introdução padrão**: música e imagem sobem juntas em fade por ~5 s (cenas lentas em tela cheia, sem janela abrindo nem texto no preto) e a edit
+  começa no instante em que a voz ou o drop entra.
+- **Legenda de música**: caixa preta, letra **amarela**, um pouco menor que a da referência, uma palavra por vez, `[` na primeira e `]` só na última.
+- Transições suaves, nada forçado. Recorte ruim é pior que nenhum: se o recorte falhar, use take inteiro.
+- Durante a edit, mantenha pelo menos 2 agentes conferindo ou ajudando, cada um com um foco (ex.: transições; legenda, marca e som).
+- Quer bastante efeito, mas sem confundir a cena, e movimento fluido. Gostou das transições do primeiro teste. Vai pedir filme e também anime.
 
 ## 1. Pergunte antes (toda edit nova, e de novo ao entregar uma)
 
 Fluxo combinado: ele manda clipes e música, **você faz todas as perguntas, e só monta depois das respostas**. Clipe e música chegarem não é licença para começar. Use AskUserQuestion se existir. O que já veio na mensagem não se pergunta.
 
-1. **Estilo**, pelo nome: Paper Doll Collage, One-Breath Flow, Slowburn Drop, Silk Cut, Confession Burst, Cold Open Kill, Overdrive Flow, ou mistura.
+1. **Estilo**, pelo nome: Paper Doll Collage, One-Breath Flow, Slowburn Drop, Silk Cut, Confession Burst, Cold Open Kill, Overdrive Flow, Smooth Transition, ou mistura.
 2. **Clips**: quais arquivos, de quem é a edit (personagem, casal, obra), cenas obrigatórias. Peça sem marca d'água, 1080p, sem legenda queimada.
 3. **Música**: arquivo de áudio e qual trecho/drop. Sem arquivo: entregar mudo com a grade de um BPM combinado, ou trilha sintetizada.
 4. **Texto**: letra, diálogo legendado, nome ou nenhum (inglês por padrão).
@@ -39,7 +44,7 @@ Fluxo combinado: ele manda clipes e música, **você faz todas as perguntas, e s
 S(b(3), 317.92, .53, speed=(1.2,.8,1.6), grade='quente', cut='cutout')   # inicio, tempo na fonte, centro x (0-1)
 ```
 
-- `cut`: `hard flash zoomout zoomin lens spin whipL/R/U/D cutout luma mix burn blot streak flip vortex dolly pushL/R/U/D`. `vortex` e `dolly` continuam o giro/zoom de um take no outro; `push` traz o próximo take empurrando o atual; `cutout` aceita `from='Z'` (vem da câmera). Cena escura: `clareia=True` ajuda o recorte; se o motor avisar que não achou a personagem, troque o `t` ou use `push`. O motor acelera o take que sai na
+- `cut`: `hard flash zoomout zoomin lens spin whipL/R/U/D cutout luma mix burn blot streak flip vortex dolly pushL/R/U/D wipeD/U/L/R`. `wipe` é a Smooth Transition: o próximo take desliza por cima com borda macia. `vortex` e `dolly` continuam o giro/zoom de um take no outro; `push` traz o próximo take empurrando o atual; `cutout` aceita `from='Z'` (vem da câmera). Cena escura: `clareia=True` ajuda o recorte; se o motor avisar que não achou a personagem, troque o `t` ou use `push`. O motor acelera o take que sai na
   mesma direção do que entra: isso é o que faz parecer uma câmera só.
 - `speed=(entrada, meio, saída)`: velocity. Rápido no corte, lento no meio; quadros intermediários por fluxo óptico.
 - `pulses` (soco de zoom), `shake` (px), `split` (RGB), `flash`, `strobe`, `cards` (photo dump), `behind` (texto atrás da pessoa),
@@ -51,10 +56,12 @@ S(b(3), 317.92, .53, speed=(1.2,.8,1.6), grade='quente', cut='cutout')   # inici
   No quadro todo: `ink` (traço no papel que ganha cor), `impact`, `smear` (pixels esticam), `duotone` (pisca de cor), `flare`, `shockwave`, `chroma`.
 - `float` (0-1): câmera flutuando sem parar, igual em todos os takes; `shutter` 1.5: desfoque de movimento. É o que deixa fluido.
 - Clipe com menos de 1080 px de altura: `amplia='<...>/animevideov3.pth'` no `prepare` (só anime, ~5 s por quadro por núcleo; faça a prévia sem).
+- Clipe com quadros repetidos (24 q/s dentro de 30 ou 60) engasga: o motor tira os repetidos e redistribui o tempo sozinho. Para cena limpa e fluida use `sfps=30`.
 - Scenepack em câmera lenta: `sfps=12` e `speed` de 2 a 8. Tempo na fonte continua em segundos do arquivo.
 - Anime: arte quase parada pede `paralaxe`, `contorno` e `particulas`; use o modelo `isnet-anime.onnx` (`model=` no `prepare`).
 - `grade`: `neutro dialogo quente frio papel escuro`. Ajuste em `GRADES`; fonte já saturada pede menos.
-- Legendas: `captions=[dict(words, times, end, font, size)]`, uma palavra por tempo.
+- Legendas: `captions=[dict(words, times, end, font, size, cor, stretch, firme)]`, uma palavra por tempo; `firme=True` não pisca a cada palavra.
+  A letra vem da etiqueta do MP3 com tempo medido na voz, num arquivo fora do git: letra de música não entra no repositório.
 
 Princípios que valem para todos os estilos:
 1. O corte manda: 1 por batida no drop. Guarde meia batida e um quarto de batida para uma rajada só, perto do fim.

@@ -15,6 +15,7 @@ mesma sequência de cenas, o mesmo texto ou a mesma assinatura de uma referênci
 | 5 | **Confession Burst** | conversa calma e depois rajada de cor | legenda em caixa, `cards`, `duotone`, `clones`, `smear`, `shrink` |
 | 6 | **Cold Open Kill** | diálogo e drop seco, sombrio | corte `hard` na frase musical, `duotone`, `flare`, grade `escuro` |
 | 7 | **Overdrive Flow** | nosso, para luta de anime: One-Breath Flow + Slowburn Drop no máximo de efeito | `impact`, `lightning`, `aura`, `shockwave`, `speedlines`, rajada de ¼ de batida |
+| 8 | **Smooth Transition** | nome dado pelo usuário, 7ª referência | `cut='wipeD'` e variações, takes limpos com câmera lenta contínua, fotos empilhando devagar |
 
 Termos que o público usa e a pesquisa confirmou: *velocity edit* (velocidade variando dentro do clipe), *flow edit* (transições contínuas),
 *impact frame* (quadro único de alto contraste no golpe), *Symbiote Style* (recorte com letra atrás), *Prem Style* (diálogo no preto, depois o quadro abre).
@@ -61,6 +62,13 @@ Termos que o público usa e a pesquisa confirmou: *velocity edit* (velocidade va
 - Legenda em caixa preta, palavra por palavra, colchete que abre e só fecha na última palavra.
 - Primeiro take do drop é escuro e fechado (um olho, um capacete). Nada de zoom: a força vem de cor + corte.
 - Pisca-pisca de cor/exposição (normal, dourado, quase preto) por ~0,3 s antes do fim, e um take calmo para fechar.
+
+## 8. Smooth Transition
+- Nenhum corte seco: o próximo take desce por cima do atual com borda esfumada, em ~0,18 s (5 a 6 quadros a 30/s). Os dois continuam se movendo.
+- Cada take fica ~0,42 s, limpo, com deriva lenta e leve zoom. Batida medida: 0,616 s (97 BPM).
+- Depois de 4 ou 5 takes, fotos inclinadas com borda escura fina empilham em fundo claro, uma a cada ~0,5 s, girando devagar.
+- Um clarão branco e a sequência volta com luz roxa e rosa por cima.
+- Nosso uso: `wipeD` como base, `wipeU/L/R` para variar, no máximo um efeito leve por take.
 
 ## Técnicas pesquisadas (dezembro de 2026)
 - **Anime e câmera lenta**: o desenho anda a 12 ou 8 quadros/s dentro dos 24. Interpolar com quadros repetidos dá movimento aos trancos:

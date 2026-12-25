@@ -43,7 +43,9 @@ def particulas(im, c, n=70, cor=(60, 150, 255), sobe=.35, seed=1, tam=1., amt=1.
     for x, y, z, v, f, p, s in _parts(n, seed):
         d = .4 + 1.6 * z ** 2; yy = (y - T * sobe * (.4 + v) * d) % 1.15 - .07; xx = (x + .05 * math.sin(T * (1 + f * 2) + p * 6) + T * .06 * (s - .3)) % 1.1 - .05
         b = (.45 + .55 * math.sin(T * (5 + 9 * f) + p * 9) ** 2) * amt; q = (int(xx * 540 * 16), int(yy * 540 * 16)); r = tam * d
-        e = (q[0] - int(16 * r * 2 * (s - .3)), q[1] + int(16 * r * 5 * sobe * 2)); cv2.line(a, q, e, tuple(int(u * b) for u in cor), max(1, int(r * 1.6)), cv2.LINE_AA, 4)
+        e = (q[0] - int(16 * r * 2 * (s - .3)), q[1] + int(16 * r * 5 * sobe * 2)); k = tuple(int(u * b) for u in cor)
+        if math.hypot(e[0] - q[0], e[1] - q[1]) < 40: cv2.circle(a, q, max(12, int(r * 13)), k, -1, cv2.LINE_AA, 4)      # risco curto demais vira anel vazio no cv2.line
+        else: cv2.line(a, q, e, k, max(1, int(r * 1.6)), cv2.LINE_AA, 4)
     a = cv2.add(a, cv2.convertScaleAbs(cv2.GaussianBlur(a, (0, 0), 5), alpha=1.6)); a = _up(a, im)
     if atras and c['m'] is not None: a = c['E'].mul(a, 1 - c['m'])
     return screen(im, a)

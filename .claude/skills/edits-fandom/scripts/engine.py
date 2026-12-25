@@ -63,9 +63,22 @@ def src_time(s, tl):
     return f(tl) if 0 <= tl <= D else (a * tl if tl < 0 else f(D) + b * (tl - D))
 
 
+def quadro(s, t):
+    """tempo de fonte (s, desde o 1o quadro lido) -> indice em frames, que pode ter perdido os repetidos."""
+    return float(np.interp(t, s['ts'], np.arange(len(s['ts']))))
+
+
+def sem_repetidos(fr, fps):
+    """Clipe de 24 q/s dentro de um de 30/60 repete quadros e o movimento engasga: tira os repetidos e espalha o tempo por igual."""
+    g = fr[:, ::4, ::4].astype(np.int16); novo = np.r_[True, np.abs(np.diff(g, axis=0)).mean((1, 2, 3)) >= .08]; i = np.flatnonzero(novo)
+    if len(i) < 8 or len(i) == len(fr): return fr, np.arange(len(fr)) / fps
+    p = np.r_[i[0] - (i[2] - i[0]) / 2 * np.array([2, 1]), i, i[-1] + (i[-1] - i[-3]) / 2 * np.array([1, 2])]
+    return fr[i], np.maximum.accumulate(np.convolve(p, np.ones(5) / 5, 'valid')) / fps
+
+
 def src_frame(s, tl, matte=False):
     F = s['mattes'] if matte else s['frames']
-    f = np.clip((s['pre'] + src_time(s, tl)) * P['sfps'], 0, len(F) - 1.001)
+    f = np.clip(quadro(s, s['pre'] + src_time(s, tl)), 0, len(F) - 1.001)
     i = int(f); a = float(f - i)
     fl = s['flows'][i] if i < len(s['flows']) else None
     if a < .08 or a > .92 or fl is None:
@@ -99,6 +112,7 @@ def cam(s, tl):
     elif ci == 'spin': rot += 24 * amt * e; z *= 1 + .3 * e
     elif ci == 'vortex': rot -= 85 * amt * e; z *= 1 - .42 * e                       # giro e zoom continuam do take que saiu
     elif ci == 'dolly': z *= 1 - .36 * amt * e; k += .25 * e                          # a camera atravessa um take e chega no outro
+    elif ci[:4] == 'wipe': u = max(tl + s['lead'], 0) / .19; z *= 1 + .15 * (1 + u) * math.exp(-u)      # abre o quadro e assenta, sem tranco
     elif ci[:4] == 'whip': v = DIRS[ci[4]]; dx -= v[0] * S * .95 * e; dy -= v[1] * S * .95 * e
     elif ci == 'streak': dx += S * .8 * e
     elif ci in ('flash', 'hard', 'mix', 'luma', 'blot'): z *= 1 + .16 * amt * e
@@ -108,6 +122,8 @@ def cam(s, tl):
     elif co == 'spin': rot -= 20 * o; z *= 1 + .3 * o
     elif co == 'vortex': rot += 80 * o; z *= 1 + .8 * o
     elif co == 'dolly': z *= 1 + 1.15 * o; k += .3 * o
+    elif co[:4] == 'wipe':
+        q = np.clip((tl - D + .42) / .42, 0, 1) ** 2.2; v = DIRS[co[4]]; z *= 1 + .13 * q; dx += v[0] * S * .10 * q; dy += v[1] * S * .10 * q
     elif co[:4] == 'whip': v = DIRS[co[4]]; dx += v[0] * S * .75 * o; dy += v[1] * S * .75 * o
     elif co == 'streak': dx -= S * .6 * o
     elif co in ('flash', 'luma', 'burn', 'blot'): z *= 1 + .14 * o
@@ -171,7 +187,7 @@ def grade(img, g):
     img = cv2.LUT(img, _lut(g))
     if sat != 1:
         gray = cv2.cvtColor(cv2.cvtColor(img, 6), 8); img = cv2.addWeighted(img, sat, gray, 1 - sat, 0)
-    img = cv2.addWeighted(img, 1.38, cv2.GaussianBlur(img, (0, 0), 2.2), -.38, 0)
+    q = P.get('nitidez', .38); img = cv2.addWeighted(img, 1 + q, cv2.GaussianBlur(img, (0, 0), 2.2), -q, 0)
     if gl:
         sm = cv2.resize(img, None, fx=.2, fy=.2, interpolation=cv2.INTER_AREA)
         gl *= float(np.clip(1.5 - sm.mean() / 115, .1, 1)); sm = cv2.subtract(sm, (90, 90, 90, 0)); sm = cv2.merge([cv2.GaussianBlur(sm[..., i], (0, 0), q) for i, q in enumerate((12, 10, 8))])      # azul espalha mais que vermelho
@@ -233,11 +249,14 @@ def caption(img, c, t):
     n = sum(1 for w in c['times'] if t >= w)
     if not n or t >= c['end']: return img
     txt = ' '.join(c['words'][:n]); f = c['font']; size = c.get('size', 46); W, H = P['size']
-    m, col = text_img(txt, f, size); x, y = W / 2, H * c.get('y', .875)
+    m, col = text_img(txt, f, size, c.get('cor', (255, 255, 255)), stretch=c.get('stretch', 1)); x, y = W / 2, H * c.get('y', .875)
     pad = 24; bw, bh = m.shape[1] / 2 - pad + 14, m.shape[0] / 2 - pad + 2
+    if c.get('alto'):                                    # caixa de altura fixa, centrada no colchete
+        r = np.flatnonzero(text_img('[', f, size, stretch=c.get('stretch', 1))[0].max(1) > .5); bh = c['alto']; ty = y + m.shape[0] / 2 - (r[0] + r[-1]) / 2
+    else: ty = y
     img = img.copy(); cv2.rectangle(img, (int(x - bw), int(y - bh)), (int(x + bw), int(y + bh)), (8, 8, 8), -1)
     age = t - c['times'][n - 1]
-    return paste(img, m, col, x, y, min(1, .45 + age / .07))
+    return paste(img, m, col, x, ty, 1 if c.get('firme') else min(1, .45 + age / .07))      # firme: a frase nao pisca a cada palavra
 
 
 def cards(img, s, tl):
@@ -245,11 +264,11 @@ def cards(img, s, tl):
     W, H = P['size']
     for i, (cd, tb) in enumerate(zip(s['cards'], s['card_times'])):
         if tl < tb: break
-        a = tl - tb; z = 1 + .55 * math.exp(-a / .04); r = [-7, 5, -3, 8, -5, 3][i % 6]
+        a = tl - tb; mole = s.get('cards_suaves'); z = 1 + (.12 * math.exp(-a / .13) + .015 * a if mole else .55 * math.exp(-a / .04)); r = [-7, 5, -3, 8, -5, 3][i % 6]
         h, w = cd.shape[:2]; M = cv2.getRotationMatrix2D((w / 2, h / 2), r, z)
         x, y = s.get('card_pos', (.72, .5)); x += [0, .03, -.04, .02, -.02, .04][i % 6]; y += [-.10, -.03, .02, .07, -.05, .1][i % 6]
         M[0, 2] += W * x - w / 2; M[1, 2] += H * y - h / 2
-        m = cv2.warpAffine(np.full((h, w), 255, np.uint8), M, (W, H)).astype(np.float32) / 255 * min(1, a / .03 + .4)
+        m = cv2.warpAffine(np.full((h, w), 255, np.uint8), M, (W, H)).astype(np.float32) / 255 * (min(1, a / .05) if mole else min(1, a / .03 + .4))
         sh = np.roll(cv2.resize(cv2.GaussianBlur(cv2.resize(m, None, fx=.25, fy=.25), (0, 0), 5), (W, H)), 10, 0) * .5
         img = mul(img, 1 - sh); img = over(img, cv2.warpAffine(cd, M, (W, H)), m)
     return img
@@ -320,6 +339,11 @@ def frame(n):
                 if q > .03: bg, m = (cv2.GaussianBlur(a, (0, 0), 12 * q) for a in (bg, m))
             if x < .3 and m.mean() < .35: bg = cv2.addWeighted(bg, .25, np.full_like(bg, 250), .75, 0)       # entra como silhueta clara
             im = over(mul(cv2.GaussianBlur(im, (0, 0), 1 + 7 * x), 1 - .25 * x), bg, m)
+        if b['cut'][:4] == 'wipe' and left < b['lead']:      # Smooth Transition: o proximo take desliza por cima do atual com borda bem macia
+            v = DIRS[b['cut'][4]]; sm = lambda q: (lambda q: q * q * (3 - 2 * q))(float(np.clip(q, 0, 1))); p = sm(1 - left / b['lead']); F = .19
+            nb = shot_img(b, -left, lambda q: tuple(-d * L * .20 * (1 - sm(1 + q / b['lead'])) for d, L in zip(v, (W, H))))
+            n, eixo = (W, 1) if v[0] else (H, 0); c = np.arange(n, dtype=np.float32) / n; c = c if sum(v) > 0 else 1 - c
+            m = np.clip((p * (1 + F) - c) / F, 0, 1); m = m * m * (3 - 2 * m); im = over(im, nb, np.broadcast_to(m[None] if eixo else m[:, None], (H, W)))
         if b['cut'] == 'luma' and left < b['lead']:     # o proximo take vaza pelas sombras do atual
             x = 1 - left / b['lead']; g = cv2.GaussianBlur(cv2.cvtColor(im, 6), (0, 0), 14).astype(np.float32) / 255
             g = (g - g.min()) / max(.01, g.max() - g.min()); m = np.clip((x * 1.35 - g) / .22, 0, 1)
@@ -372,6 +396,7 @@ def prepare(proj):
     for i, s in enumerate(S):
         for k, v in dict(cx=.5, cy=.5, zoom=1., drift=.05, pan=0., speed=(1, 1, 1), cut='hard', float=1., fx=[], grade='neutro', shake=0, amt=1., fit=False, pulses=[], lead=0.).items(): s.setdefault(k, v)
         s['dur'] = (S[i + 1]['start'] if i + 1 < len(S) else P['end']) - s['start']
+        if s['cut'][:4] == 'wipe' and not s['lead']: s['lead'] = .30
         if s['cut'] in ('cutout', 'luma', 'mix') and not s['lead']: s['lead'] = dict(cutout=.24, luma=.22, mix=.12)[s['cut']]
         s['cut_out'] = S[i + 1]['cut'] if i + 1 < len(S) else 'hard'
     def load(s):
@@ -379,6 +404,7 @@ def prepare(proj):
         cw = min(w, s.get('cropw', 1500)) // 2 * 2; s['srcw'] = w; s['x0'] = int(np.clip((s['cx'] + s['pan'] / 2) * w - cw / 2, 0, w - cw)) // 2 * 2
         s['pre'] = min(s['lead'] * s['speed'][0] + .05, s['t']) if s['lead'] and not s.get('lock') else 0      # lock: congela o 1o quadro na entrada
         s['frames'] = decode(s['src'], s['t'] - s['pre'], s['pre'] + src_time(s, s['dur']) + .1, (s['x0'], cw), P['sfps'])
+        s['frames'], s['ts'] = sem_repetidos(s['frames'], P['sfps'])
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(4) as ex: list(ex.map(load, S))
     for s in S: s['xm'] = s['x0']                        # chave do recorte: a previa sem ampliar serve para o final
@@ -400,15 +426,15 @@ def prepare(proj):
                 fl = po.map(_flow, zip(s['frames'][:-1], s['frames'][1:]))
                 np.save(key, np.array([np.full_like(next(x for x in fl if x is not None), np.nan) if f is None else f for f in fl], np.float16))
             s['flows'] = [None if np.isnan(f[0, 0, 0]) else f.astype(np.float32) for f in np.load(key)]
-            used = int((s['pre'] + src_time(s, s['dur'])) * P['sfps'])
+            used = int(quadro(s, s['pre'] + src_time(s, s['dur'])))
             for i, f in enumerate(s['flows'][:used]):
-                if f is None: print(f"AVISO: corte dentro do take que comeca em {s['t']} (fonte {s['t'] - s['pre'] + (i + 1) / P['sfps']:.2f}s): mude t ou use lock=True")
+                if f is None: print(f"AVISO: corte dentro do take que comeca em {s['t']} (fonte {s['t'] - s['pre'] + s['ts'][i + 1]:.2f}s): mude t ou use lock=True")
     n = sum(any(b['txt'] == P['marca'] for b in s.get('behind', [])) for s in S)
     if P['marca'] and n != 2: print(f"AVISO: a marca {P['marca']} aparece em {n} takes; o combinado sao 2")
     for s in S:
         s['precisa'] = bool(s.get('behind')) or any(f in MATTE for f, _ in s['fx'])
         if s['cut'] == 'cutout' or s['precisa']:
-            n = len(s['frames']) if s['precisa'] else int((s['pre'] + src_time(s, min(.22, s['dur']))) * P['sfps']) + 3      # cutout so precisa do trecho antes do corte
+            n = len(s['frames']) if s['precisa'] else min(len(s['frames']), int(quadro(s, s['pre'] + src_time(s, min(.22, s['dur'])))) + 3)      # cutout so precisa do trecho antes do corte
             s['mk'] = f"{P['cache']}/matte_{s['t']:.2f}_{s['xm']:.0f}_{n}_{P['sfps']}{'_c' if s.get('clareia') else ''}.npy"; s['mn'] = n
     falta = [s for s in S if s.get('mk') and not os.path.exists(s['mk'])]
     if falta:                                            # recorte: ~1 s por quadro, dividido entre 4 processos
