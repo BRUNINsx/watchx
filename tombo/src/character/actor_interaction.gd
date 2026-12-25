@@ -6,6 +6,8 @@ extends RefCounted
 const REACH := 1.5
 const SCAN_EVERY := 6
 ## Quadril em relação à raiz nos clipes sentados (medido): altura e recuo.
+const DIVE_SPIN := 0.8
+const DIVE_MAX := 12.0
 const SEAT_HIP := Vector3(0.0, 0.54, 0.32)
 const SEAT_PAD := 0.1          # do assento ao centro do quadril
 
@@ -160,7 +162,8 @@ func _chair_gone() -> bool:
 
 
 ## Desfaz o vínculo com o assento sem decidir para onde o corpo vai.
-func leave_seat() -> void:
+## `tilt`: mantém a inclinação do banco (o ragdoll nasce na pose em que estava).
+func leave_seat(tilt := false) -> void:
 	var v := a.vehicle
 	a.vehicle = null
 	if v and is_instance_valid(v):
@@ -168,7 +171,9 @@ func leave_seat() -> void:
 			v.set_driver(null)
 		var xf := a.global_transform
 		a.reparent(Game.gameplay.world if Game.is_playing() else v.get_parent(), true)
-		a.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin)
+		var basis := xf.basis.orthonormalized() if tilt else Basis(Vector3.UP, xf.basis.get_euler().y)
+		# Gira em torno do quadril: em torno do pé, a cabeça furava o teto.
+		a.global_transform = Transform3D(basis, xf * SEAT_HIP - basis * SEAT_HIP)
 	a.capsule.disabled = false
 	a.animator.set_state("stand", 0.2)
 	a.set_mode(Actor.Mode.CONTROLLED)
@@ -185,7 +190,7 @@ func exit_vehicle(launch := Vector3.ZERO) -> void:
 		return
 	var v_vel := v.linear_velocity
 	var out := v.exit_transform(a.vehicle_seat)
-	leave_seat()
+	leave_seat(launch != Vector3.ZERO)
 	if a.is_player and Game.is_playing():
 		Game.gameplay.set_control_target(a)
 	if launch != Vector3.ZERO:
@@ -204,6 +209,10 @@ func _launch(v: Vehicle, launch: Vector3) -> void:
 	a.go_ragdoll(Vector3.ZERO, Vector3.INF, 1.2)
 	for b in a.ragdoll.bones:
 		b.add_collision_exception_with(v)
+	# Mergulha de cabeça pelo vidro; ereto, o topo da cabeça furava o teto.
+	var flat := Vector3(launch.x, 0.0, launch.z)
+	if flat.length() > launch.y:
+		a.ragdoll.spin(Vector3.UP.cross(flat.normalized()) * minf(flat.length() * DIVE_SPIN, DIVE_MAX))
 	# Por id: o carro ou o corpo pode sumir antes do prazo.
 	_touch_again(a.get_tree(), a.ragdoll.get_instance_id(), v.get_instance_id())
 

@@ -213,6 +213,13 @@ func deactivate(blend := 0.0) -> void:
 		b.collision_mask = 0
 
 
+## Gira o corpo inteiro em torno do quadril, como peça única (rad/s).
+func spin(w: Vector3) -> void:
+	for b in bones:
+		b.linear_velocity += w.cross(b.global_position - bones[0].global_position)
+		b.angular_velocity += w
+
+
 ## Empurra: parte no corpo todo, parte concentrada perto do ponto do golpe (gira).
 func push(dv: Vector3, at := Vector3.INF) -> void:
 	if dv == Vector3.ZERO or not active:

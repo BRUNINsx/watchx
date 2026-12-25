@@ -431,3 +431,26 @@ func t_emotes_all_play_and_break() -> bool:
 	a.go_ragdoll(Vector3(2, 3, 0))
 	check(a.mode == 4 and a.model.expression == "susto", "golpe derruba no meio da dança")
 	return true
+
+
+func t_ejected_driver_stands_upright() -> bool:
+	var g: Variant = await _gym()
+	g.block(Vector3(0, 1.5, -14), Vector3(10, 3, 1))
+	var v: Variant = (load("res://src/vehicles/vehicle.gd") as GDScript).call("create", "compacto")
+	v.position = Vector3(0, 0.05, 0)
+	g.add_child(v)
+	var a: Variant = g.actor(Vector3(3, 0.1, 0))
+	a.enter_vehicle(v)
+	await sim(0.5)
+	v.linear_velocity = Vector3(0, 0, -17)
+	var roof := 0.0
+	for i in 90:
+		await physics_frame
+		if a.mode == 4:
+			var head: Vector3 = v.to_local(a.ragdoll.bones[3].global_position)
+			if head.z > -0.3:
+				roof = maxf(roof, head.y)
+	check(a.mode == 4 and roof < 1.36, "sai sem furar o teto (cabeça a %.2f m)" % roof)
+	await sim(8.0)
+	check(a.mode == 0 and a.global_basis.y.y > 0.999, "levanta reto (modo %d, prumo %.3f)" % [a.mode, a.global_basis.y.y])
+	return true
