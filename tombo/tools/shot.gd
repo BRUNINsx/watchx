@@ -28,7 +28,7 @@ func _initialize() -> void:
 		for i in 3000:
 			await process_frame
 			var gp: Node = game.get("gameplay")
-			if gp and gp.get("is_ready"):
+			if gp and gp.get("is_ready") and not game.get("_busy"):
 				break
 	var cam: Camera3D
 	if opt.has("cam"):

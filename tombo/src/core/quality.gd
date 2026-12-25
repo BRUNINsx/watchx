@@ -98,10 +98,24 @@ func setup_sun(sun: DirectionalLight3D, env: Environment) -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = values.shadow_dist
 	sun.directional_shadow_mode = values.splits
-	# Filtro barato deixa listras no chão se o desvio for curto.
-	sun.shadow_normal_bias = 2.4 if values.soft < 2 else 1.4
+	# Desvio curto ou raio largo com poucas amostras: o chão ao sol fica pontilhado.
+	sun.shadow_bias = 0.1
+	sun.shadow_normal_bias = 2.4
+	sun.shadow_blur = 0.5 if values.soft < 2 else 1.2
 	if env:
 		env.glow_enabled = values.glow
+		# Sem Vulkan o sol é somado em outra passada, já em sRGB: estoura o claro e
+		# apaga a sombra. Compensa uma vez por mapa.
+		if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+			_scale_once(sun, "light_energy", 0.6)
+			_scale_once(env, "ambient_light_energy", 1.3)
+
+
+## A marca fica no próprio objeto: o ambiente do mapa é reaproveitado entre partidas.
+func _scale_once(what: Object, property: String, by: float) -> void:
+	if not what.has_meta(&"toned"):
+		what.set_meta(&"toned", true)
+		what.set(property, float(what.get(property)) * by)
 
 
 ## Até que distância algo de `size` metros projeta sombra. Sombra é um desenho a

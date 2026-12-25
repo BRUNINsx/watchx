@@ -56,7 +56,7 @@ func _start(sandbox := false) -> Variant:
 		game.call("start_sandbox", "vila_tombo")
 	else:
 		game.call("start_free", "vila_tombo", "compacto")
-	for i in 6000:
+	while Time.get_ticks_msec() - t < 60000:
 		await process_frame
 		var gp: Variant = game.get("gameplay")
 		if gp and gp.is_ready and not game.get("_busy"):
