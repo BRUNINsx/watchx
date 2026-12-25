@@ -206,9 +206,7 @@ g.add(box((0.5, 0.34, 0.8), (0, 1.15, -2.3), "interior", bevel=0.05))
 g.add(box((1.9, 0.8, 0.05), (0, 1.4, -1.52), "interior", bevel=0))
 g.add(box((0.7, 0.4, 0.5), (0, 0.8, -2.9), "engine", bevel=0.05))
 car.put("body", g)
-for p in P["seats"]:
-    car.put("body", seat(p, w=0.54, tall=0.62, recline=10))
-car.put("volante", Geo().add(steering_wheel(0.24), Matrix.Translation((-0.6, 1.66, -2.74)) @ euler(x=-48)), (-0.6, 1.66, -2.74))
+cockpit(car, r=0.23, dash_z=-2.86, seat_w=0.54, tall=0.62)
 
 # --- Rodas: dianteira convexa; traseira dupla e côncava
 W = P["wheel_width"]
