@@ -15,7 +15,8 @@ Padrões do usuário (valem sem perguntar):
 - **Introdução padrão**: música e imagem sobem juntas em fade por ~5 s (cenas lentas em tela cheia, sem janela abrindo nem texto no preto) e a edit
   começa no instante em que a voz ou o drop entra.
 - **Legenda de música**: caixa preta, letra **amarela**, um pouco menor que a da referência, uma palavra por vez, `[` na primeira e `]` só na última.
-- Transições suaves, nada forçado. Recorte ruim é pior que nenhum: se o recorte falhar, use take inteiro.
+- Transições suaves, nada forçado, e **não a mesma em todos os cortes**: ele cansou do `wipe` repetido. Base: `suaveI`/`suaveO` (zoom in e zoom out suave e curto),
+  escolhido pela cena; `wipe` só em 2 ou 3 viradas da história. Recorte ruim é pior que nenhum: se o recorte falhar, use take inteiro.
 - Durante a edit, mantenha pelo menos 2 agentes conferindo ou ajudando, cada um com um foco (ex.: transições; legenda, marca e som).
 - Quer bastante efeito, mas sem confundir a cena, e movimento fluido. Gostou das transições do primeiro teste. Vai pedir filme e também anime.
 
@@ -44,7 +45,7 @@ Fluxo combinado: ele manda clipes e música, **você faz todas as perguntas, e s
 S(b(3), 317.92, .53, speed=(1.2,.8,1.6), grade='quente', cut='cutout')   # inicio, tempo na fonte, centro x (0-1)
 ```
 
-- `cut`: `hard flash zoomout zoomin lens spin whipL/R/U/D cutout luma mix burn blot streak flip vortex dolly pushL/R/U/D wipeD/U/L/R`. `wipe` é a Smooth Transition: o próximo take desliza por cima com borda macia. `vortex` e `dolly` continuam o giro/zoom de um take no outro; `push` traz o próximo take empurrando o atual; `cutout` aceita `from='Z'` (vem da câmera). Cena escura: `clareia=True` ajuda o recorte; se o motor avisar que não achou a personagem, troque o `t` ou use `push`. O motor acelera o take que sai na
+- `cut`: `hard flash zoomout zoomin lens spin whipL/R/U/D cutout luma mix burn blot streak flip vortex dolly pushL/R/U/D wipeD/U/L/R`. `wipe` é a Smooth Transition: o próximo take desliza por cima com borda macia. `suaveI`/`suaveO`: zoom curto para dentro/fora com fusão de 5 quadros. `vortex` e `dolly` continuam o giro/zoom de um take no outro; `push` traz o próximo take empurrando o atual; `cutout` aceita `from='Z'` (vem da câmera). Cena escura: `clareia=True` ajuda o recorte; se o motor avisar que não achou a personagem, troque o `t` ou use `push`. O motor acelera o take que sai na
   mesma direção do que entra: isso é o que faz parecer uma câmera só.
 - `speed=(entrada, meio, saída)`: velocity. Rápido no corte, lento no meio; quadros intermediários por fluxo óptico.
 - `pulses` (soco de zoom), `shake` (px), `split` (RGB), `flash`, `strobe`, `cards` (photo dump), `behind` (texto atrás da pessoa),

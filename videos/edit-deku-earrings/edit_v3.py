@@ -22,25 +22,25 @@ E.GRADES['triste'] = (1.08, .02, .72, (12, 6, 0), (4, 0, -6), .06, .34)
 E.GRADES['claro'] = (1.06, .01, 1.06, (6, 0, 4), (-14, -5, 0), .0, .10)
 PO = ('particulas', dict(n=34, cor=(200, 200, 190), sobe=.06, seed=5, tam=.8, amt=.45)); BR = ('particulas', dict(n=50, cor=(50, 140, 255), seed=2, amt=.8))
 VE = ('particulas', dict(n=40, cor=(170, 255, 90), sobe=.25, seed=4, tam=.8, amt=.7)); CI = ('particulas', dict(n=34, cor=(90, 80, 70), sobe=-.12, seed=8, amt=.6)); LK = ('leak', dict(amt=.22))
-D, U, L, R = ({'cut': 'wipe' + c} for c in 'DULR')
+D, I, O = {'cut': 'wipeD'}, {'cut': 'suaveI'}, {'cut': 'suaveO'}      # desliza so em 2 viradas; no resto, zoom suave e curto
 shots = [
   # introducao: musica e imagem sobem juntas
   S(-14, 26.2, .53, grade='triste', speed=(1.2, .9, 1.2), drift=.10, fx=[PO]),
-  S(-9, 179.6, .56, grade='triste', speed=(1, .8, 1.2), drift=.08, fx=[PO], **D),
-  S(-4, 158.6, .50, speed=(1, 1, 1.2), drift=.08, fx=[BR], **D),
+  S(-9, 179.6, .56, grade='triste', speed=(1, .8, 1.2), drift=.08, fx=[PO], **I),
+  S(-4, 158.6, .50, speed=(1, 1, 1.2), drift=.08, fx=[BR], **I),
   # a voz entra
-  S(0, 2.0, .62, drift=.11, fx=[PO], **D), S(4, 151.8, .53, **D), S(6, 23.3, .55, **D),
-  S(8, 164.0, .34, fx=[PO], **D), S(12, 172.4, .48, **D), S(14, 18.85, .50, fx=[BR], **R),
-  S(16, 189.4, .54, vaga=(.20, .30, 96), fx=[LK], **D), S(20, 198.8, .56, **D), S(22, 205.0, .60, **D),
-  S(24, 48.0, .50, fx=[LK], **D), S(28, 41.45, .55, fx=[VE], **D), S(30, 112.4, .50, **D),
-  S(32, 108.8, .60, drift=.12, vaga=(.17, .40, 100), fx=[VE], **D), S(36, 250.55, .67, speed=(1.3, 1, 1.3), **D), S(38, 102.0, .62, fx=[VE], **L),
+  S(0, 2.0, .62, drift=.11, fx=[PO], **D), S(4, 151.8, .53, **I), S(6, 23.3, .55, **O),
+  S(8, 164.0, .34, fx=[PO], **O), S(12, 172.4, .48, **I), S(14, 18.85, .50, fx=[BR], **I),
+  S(16, 189.4, .54, vaga=(.20, .30, 96), fx=[LK], **O), S(20, 198.8, .56, **I), S(22, 205.0, .60, **O),
+  S(24, 48.0, .50, fx=[LK], **I), S(28, 41.45, .55, fx=[VE], **I), S(30, 112.4, .50, **O),
+  S(32, 108.8, .60, drift=.12, vaga=(.17, .40, 100), fx=[VE], **O), S(36, 250.55, .67, speed=(1.3, 1, 1.3), **I), S(38, 102.0, .62, fx=[VE], **O),
   S(40, 176.4, .60, grade='triste', speed=(1, .9, 1.2), fx=[PO], cards=[still(t, x) for t, x in ((152.5, .55), (164.5, .28), (193, .60))], card_times=[-.02 + 2 * B * i * .5 + .12 for i in range(3)],
-    card_pos=(.5, .43), cards_suaves=True, **D),
-  S(44, 220.4, .52, fx=[VE], **D), S(46, 229.0, .68, fx=[VE], **D), S(48, 268.6, .64, drift=.12, **D), S(50, 118.6, .48, fx=[LK], **R),
+    card_pos=(.5, .43), cards_suaves=True, **I),
+  S(44, 220.4, .52, fx=[VE], **I), S(46, 229.0, .68, fx=[VE], **O), S(48, 268.6, .64, drift=.12, **O), S(50, 118.6, .48, fx=[LK], **I),
   # calma
   S(52, 126.4, .60, grade='claro', speed=(1.6, 1, 1.2), vaga=(.20, .24, 92), fx=[CI], **D),
-  S(56, 143.2, .51, grade='claro', speed=(1.4, .9, 1), drift=.07, fx=[CI], **D),
-  S(59.5, 289.4, .56, grade='claro', speed=(1.3, .8, .8), drift=.09, fx=[CI], **D),
+  S(56, 143.2, .51, grade='claro', speed=(1.4, .9, 1), drift=.07, fx=[CI], **I),
+  S(59.5, 289.4, .56, grade='claro', speed=(1.3, .8, .8), drift=.09, fx=[CI], **O),
 ]
 import random                                                    # marca: 2 takes sorteados entre os que tem espaco vazio ao lado dele
 for s in random.Random(9).sample([s for s in shots if 'vaga' in s], 2):

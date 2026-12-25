@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fx import FX, MATTE, ruido
 
 cv2.setNumThreads(1)
+SUAVE = (.165, .085)       # s antes do take: comeco e fim da fusao do zoom suave (suaveI aproxima, suaveO afasta)
 OUT_FADE = .17          # s: aceleracao da camera antes do corte
 IN_TAU = .076           # s: assentamento da camera depois do corte
 P = None                # projeto atual (herdado pelos workers via fork)
@@ -113,6 +114,7 @@ def cam(s, tl):
     elif ci == 'vortex': rot -= 85 * amt * e; z *= 1 - .42 * e                       # giro e zoom continuam do take que saiu
     elif ci == 'dolly': z *= 1 - .36 * amt * e; k += .25 * e                          # a camera atravessa um take e chega no outro
     elif ci[:4] == 'wipe': u = max(tl + s['lead'], 0) / .19; z *= 1 + .15 * (1 + u) * math.exp(-u)      # abre o quadro e assenta, sem tranco
+    elif ci[:5] == 'suave': u = math.exp(-max(tl + SUAVE[0], 0) / .11); z *= 1 - .15 * u if ci[5] == 'I' else 1 + .34 * u
     elif ci[:4] == 'whip': v = DIRS[ci[4]]; dx -= v[0] * S * .95 * e; dy -= v[1] * S * .95 * e
     elif ci == 'streak': dx += S * .8 * e
     elif ci in ('flash', 'hard', 'mix', 'luma', 'blot'): z *= 1 + .16 * amt * e
@@ -124,6 +126,7 @@ def cam(s, tl):
     elif co == 'dolly': z *= 1 + 1.15 * o; k += .3 * o
     elif co[:4] == 'wipe':
         q = np.clip((tl - D + .42) / .42, 0, 1) ** 2.2; v = DIRS[co[4]]; z *= 1 + .13 * q; dx += v[0] * S * .10 * q; dy += v[1] * S * .10 * q
+    elif co[:5] == 'suave': q = np.clip((tl - (D - SUAVE[1]) + .26) / .26, 0, 1) ** 2.4; z *= 1 + .38 * q if co[5] == 'I' else 1 - .15 * q
     elif co[:4] == 'whip': v = DIRS[co[4]]; dx += v[0] * S * .75 * o; dy += v[1] * S * .75 * o
     elif co == 'streak': dx -= S * .6 * o
     elif co in ('flash', 'luma', 'burn', 'blot'): z *= 1 + .14 * o
@@ -348,6 +351,8 @@ def frame(n):
             x = 1 - left / b['lead']; g = cv2.GaussianBlur(cv2.cvtColor(im, 6), (0, 0), 14).astype(np.float32) / 255
             g = (g - g.min()) / max(.01, g.max() - g.min()); m = np.clip((x * 1.35 - g) / .22, 0, 1)
             im = over(im, shot_img(b, -left), m)
+        if b['cut'][:5] == 'suave' and left < SUAVE[0]:      # zoom curto: os dois takes andam no mesmo sentido e se fundem no meio do movimento
+            x = float(np.clip((SUAVE[0] - left) / (SUAVE[0] - SUAVE[1]), 0, 1)); x = x * x * (3 - 2 * x); im = cv2.addWeighted(im, 1 - x, shot_img(b, -left), x, 0)
         if b['cut'] == 'mix' and left < b['lead']:
             x = 1 - left / b['lead']; im = cv2.addWeighted(im, 1 - x, shot_img(b, -left), x, 0)
         if b['cut'] == 'blot' and left < .26: im = blot(im, min(1, (1 - left / .26) * 1.7) ** 1.3 if left > .06 else 1 - (1 - left / .06) * .25, t)      # fecha antes: na batida a imagem ja aparece
@@ -396,9 +401,11 @@ def prepare(proj):
     for i, s in enumerate(S):
         for k, v in dict(cx=.5, cy=.5, zoom=1., drift=.05, pan=0., speed=(1, 1, 1), cut='hard', float=1., fx=[], grade='neutro', shake=0, amt=1., fit=False, pulses=[], lead=0.).items(): s.setdefault(k, v)
         s['dur'] = (S[i + 1]['start'] if i + 1 < len(S) else P['end']) - s['start']
+        if s['cut'][:5] == 'suave' and not s['lead']: s['lead'] = .30
         if s['cut'][:4] == 'wipe' and not s['lead']: s['lead'] = .30
         if s['cut'] in ('cutout', 'luma', 'mix') and not s['lead']: s['lead'] = dict(cutout=.24, luma=.22, mix=.12)[s['cut']]
         s['cut_out'] = S[i + 1]['cut'] if i + 1 < len(S) else 'hard'
+        if s['cut'] == 'suaveI' or s['cut_out'] == 'suaveO': s['zoom'] *= 1.17      # folga para afastar sem mostrar a borda
     def load(s):
         w = int(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width', '-of', 'csv=p=0', s['src']]).decode().strip().strip(','))
         cw = min(w, s.get('cropw', 1500)) // 2 * 2; s['srcw'] = w; s['x0'] = int(np.clip((s['cx'] + s['pan'] / 2) * w - cw / 2, 0, w - cw)) // 2 * 2

@@ -68,7 +68,8 @@ Termos que o público usa e a pesquisa confirmou: *velocity edit* (velocidade va
 - Cada take fica ~0,42 s, limpo, com deriva lenta e leve zoom. Batida medida: 0,616 s (97 BPM).
 - Depois de 4 ou 5 takes, fotos inclinadas com borda escura fina empilham em fundo claro, uma a cada ~0,5 s, girando devagar.
 - Um clarão branco e a sequência volta com luz roxa e rosa por cima.
-- Nosso uso: `wipeD` como base, `wipeU/L/R` para variar, no máximo um efeito leve por take.
+- Nosso uso: o usuário achou o `wipe` em todo corte repetitivo. Use `suaveI`/`suaveO` como base e `wipeD` só nas viradas (voz entra, luta vira calma);
+  no máximo um efeito leve por take.
 
 ## Técnicas pesquisadas (dezembro de 2026)
 - **Anime e câmera lenta**: o desenho anda a 12 ou 8 quadros/s dentro dos 24. Interpolar com quadros repetidos dá movimento aos trancos:
