@@ -18,13 +18,14 @@ func _play(mode: String) -> void:
 	profile = root.get_node("Profile")
 	if not events.is_connected("score_event", _on_event):
 		events.connect("score_event", _on_event)
+	(load("res://tests/fakes/match_stub.gd") as GDScript).call("arena", true)
 	match mode:
 		"free": await game.call("start_free", "vila_tombo", "compacto")
 		"sandbox": await game.call("start_sandbox", "vila_tombo")
 	gp = game.get("gameplay")
 	(load("res://tests/fakes/match_stub.gd") as GDScript).call("swap", gp)
 	score = (load("res://src/career/score_system.gd") as GDScript).call("attach", gp)
-	await physics_frame
+	await sim(1.6)     # passa do prazo em que o mapa se acomoda
 	labels.clear()
 
 

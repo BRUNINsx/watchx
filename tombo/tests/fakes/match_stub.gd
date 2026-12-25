@@ -1,4 +1,12 @@
 extends RefCounted
+## Regras se testam em chão vazio: `on` troca o mapa por uma arena sem objetos.
+static func arena(on: bool) -> void:
+	var def: Dictionary = Catalog.get_def("maps", "vila_tombo")
+	if not def.has("real_scene"):
+		def.real_scene = def.scene
+	def.scene = "res://tests/sandbox/arena.tscn" if on else def.real_scene
+
+
 ## Troca jogador e veículo da partida pelos de mentira.
 
 

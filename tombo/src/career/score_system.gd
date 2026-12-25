@@ -18,6 +18,7 @@ const REPEAT_RECOVERY := 60.0
 ## Junta eventos iguais do mesmo instante numa linha só do HUD.
 const FLUSH_TIME := 0.18
 const HEAR_RADIUS := 90.0
+const SETTLE_TIME := 1.5
 ## Passeio livre: dinheiro por ponto, só ao encerrar a tentativa.
 const FREE_RATE := 0.02
 
@@ -199,6 +200,10 @@ func _on_impact(info: Impact) -> void:
 		return
 	if is_instance_valid(game.control_target) and game.control_target.global_position.distance_to(info.position) > HEAR_RADIUS:
 		return
+	# O mapa se acomoda no começo: pilha que assenta não é acidente de ninguém.
+	if _clock < SETTLE_TIME and info.kind in [Impact.Kind.PROP, Impact.Kind.PROP_BREAK] \
+			and not _is_mine(info.source) and not _is_mine(info.other):
+		return
 	metric_max(&"hardest_hit", info.speed)
 	if info.other == game.vehicle and info.other or info.source == game.vehicle and info.source:
 		metric_max(&"car_hit", info.speed)
@@ -206,6 +211,10 @@ func _on_impact(info: Impact) -> void:
 	var hit := ScoreRules.from_impact(info)
 	if not hit.is_empty():
 		award(hit.key, hit.label, hit.points)
+
+
+func _is_mine(n: Variant) -> bool:
+	return is_instance_valid(n) and (n == game.player or n == game.vehicle)
 
 
 func _repeat_factor(key: String) -> float:

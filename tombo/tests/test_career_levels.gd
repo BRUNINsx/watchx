@@ -214,7 +214,10 @@ func t_stars_and_reward_once() -> bool:
 
 
 func t_ends_by_itself() -> bool:
+	var stub: GDScript = load("res://tests/fakes/match_stub.gd")
+	stub.call("arena", true)
 	await _open()
+	stub.call("arena", false)
 	_level({"type": "score", "target": 1000000}, {"end": "rest", "time": 60})
 	await sim(4.0)
 	check(runner.get("running"), "parado sem ter feito nada: não encerra")

@@ -6,6 +6,7 @@ extends RefCounted
 const BODY_SPEED := 0.5
 const CAR_SPEED := 0.6
 const CAR_SPIN := 0.4
+const MIN_POINTS := 60      ## menos que isto é objeto se acomodando, não ação
 
 var quiet_time := 0.0
 var had_action := false
@@ -22,7 +23,7 @@ func reset() -> void:
 func step(delta: float, game: Gameplay, points: int) -> void:
 	if points != _points:
 		_points = points
-		had_action = points > 0
+		had_action = points >= MIN_POINTS
 		quiet_time = 0.0
 	quiet_time = quiet_time + delta if _is_quiet(game) else 0.0
 

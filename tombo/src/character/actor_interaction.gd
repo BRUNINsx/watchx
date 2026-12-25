@@ -81,7 +81,7 @@ func _show(text: String) -> void:
 func sit_at(xf: Transform3D) -> void:
 	_begin_seat()
 	var flat := Basis(Vector3.UP, xf.basis.get_euler().y)
-	a.global_transform = Transform3D(flat, xf.origin + Vector3.UP * SEAT_PAD - flat * SEAT_HIP)
+	a.global_transform = Transform3D(flat, xf.origin + Vector3.UP * SEAT_PAD - flat * SEAT_HIP * float(a.look.get("height", 1.0)))
 	a.reset_physics_interpolation()
 	a.animator.play_action(&"Sitting_Idle_Loop", 0.3)
 
@@ -184,8 +184,11 @@ func _launch(v: Vehicle, launch: Vector3) -> void:
 	a.go_ragdoll(Vector3.ZERO, Vector3.INF, 1.2)
 	for b in a.ragdoll.bones:
 		b.add_collision_exception_with(v)
-	var rag := a.ragdoll
+	# Por id: o carro ou o corpo pode sumir antes do prazo.
+	var ids := [a.ragdoll.get_instance_id(), v.get_instance_id()]
 	a.get_tree().create_timer(0.45, false, true).timeout.connect(func() -> void:
-		if is_instance_valid(rag) and is_instance_valid(v):
+		var rag := instance_from_id(ids[0]) as Ragdoll
+		var car := instance_from_id(ids[1]) as Vehicle
+		if rag and car:
 			for b in rag.bones:
-				b.remove_collision_exception_with(v))
+				b.remove_collision_exception_with(car))
