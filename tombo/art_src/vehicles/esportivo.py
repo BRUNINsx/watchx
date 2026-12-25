@@ -175,7 +175,7 @@ g.add(box((1.3, 0.5, 0.05), (0, 0.58, 0.62), "interior", bevel=0))
 car.put("body", g)
 for p in P["seats"]:
     car.put("body", seat(p, w=0.48, tall=0.5, recline=26))
-car.put("steering_wheel", Geo().add(steering_wheel(0.165), Matrix.Translation((-0.38, 0.72, -0.5)) @ euler(x=-18)), (-0.38, 0.72, -0.5))
+car.put("volante", Geo().add(steering_wheel(0.165), Matrix.Translation((-0.38, 0.72, -0.5)) @ euler(x=-18)), (-0.38, 0.72, -0.5))
 car.put("body", box((0.6, 0.3, 0.6), (0, 0.55, 1.15), "engine", bevel=0.04))
 car.parts["body"][0].both(box((0.2, 0.08, 0.5), (0.16, 0.74, 1.15), "red", bevel=0.03))
 for i in range(4):

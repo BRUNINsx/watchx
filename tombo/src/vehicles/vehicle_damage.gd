@@ -7,6 +7,7 @@ const ZONES: Array[StringName] = [&"front", &"rear", &"left", &"right", &"roof",
 const WHEEL_NAMES: Array[StringName] = [&"wheel_fl", &"wheel_fr", &"wheel_rl", &"wheel_rr"]
 const MIN_SEVERITY := 1.2
 const SMOKE_AT := 0.4
+const LANDING_SPEED := 4.0           ## Queda (m/s) a partir da qual o pouso é notícia.
 
 var vehicle: Vehicle
 var dents: VehicleDents
@@ -21,6 +22,8 @@ var lamps := PackedByteArray([0, 0, 0, 0])   ## 1 = quebrado: DE, DD, TE, TD.
 var _toe_sign := PackedFloat32Array([1.0, 1.0, 1.0, 1.0])
 var _smoke: GPUParticles3D
 var _spark_wait := 0.0
+var _air_time := 0.0
+var _fall := 0.0
 var _engine_pos := Vector3.ZERO
 
 
@@ -48,7 +51,7 @@ func process(delta: float) -> void:
 		_spark_wait = 0.07
 		Fx.burst(&"sparks", crash.scrape_point, Vector3.UP, clampf(crash.scrape_speed / 25.0, 0.2, 1.0))
 	parts.process(delta)
-	_check_landing()
+	_check_landing(delta)
 
 
 func _apply(hit: VehicleCrash.Hit) -> void:
@@ -139,7 +142,17 @@ func _hurt_lamps(hit: VehicleCrash.Hit) -> void:
 
 
 ## Queda forte: a suspensão vai ao batente e paga a conta.
-func _check_landing() -> void:
+func _check_landing(delta: float) -> void:
+	if vehicle.dynamics.on_ground == 0:
+		_air_time += delta
+		_fall = maxf(-vehicle.linear_velocity.y, 0.0)
+	elif _air_time > 0.0:
+		if _air_time > 0.25 and _fall > LANDING_SPEED:
+			var info := Impact.make(Impact.Kind.LANDING, vehicle.global_position, _fall, _fall * vehicle.mass, vehicle)
+			info.material = &"metal"
+			info.intensity = clampf(_fall / 18.0, 0.0, 1.0)
+			Events.impact.emit(info)
+		_air_time = 0.0
 	for w in vehicle.dynamics.wheels:
 		if w.grounded and w.load > vehicle.spec.static_load[w.axle] * 6.5:
 			hurt_wheel(w.index, 0.05 / vehicle.spec.armor)
