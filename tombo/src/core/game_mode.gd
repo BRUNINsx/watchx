@@ -17,3 +17,9 @@ func begin() -> void:
 func restart() -> void:
 	game.map.reset()
 	begin()
+
+
+## Painel próprio do modo (ferramentas do Sandbox, objetivos da fase). O HUD cria
+## uma camada de tela cheia e o coloca nela. null = nenhum.
+func make_hud_panel() -> Control:
+	return null

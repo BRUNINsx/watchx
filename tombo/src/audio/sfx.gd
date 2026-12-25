@@ -16,3 +16,8 @@ func ui(_id := "ui_tap") -> void:
 
 func music(_id: String) -> void:
 	pass
+
+
+## O Vehicle chama no próprio _ready: cria motor, pneus e vento ligados a ele.
+func attach_vehicle(_vehicle: Vehicle) -> void:
+	pass

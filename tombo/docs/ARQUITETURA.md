@@ -67,6 +67,32 @@ Scripts pequenos, uma responsabilidade. Acima de ~300 linhas, dividir.
 - **Mapa**: raiz `GameMap`, pontos `Marker3D` nos grupos `spawn_player`, `spawn_vehicle`,
   `spawn_<nome>`. Precisa de WorldEnvironment e sol; chamar `Quality.setup_sun(sol, env)`.
 
+- **Som e efeitos por gancho**: `Vehicle._ready` chama `Sfx.attach_vehicle(self)`. `Fx.burst(kind, pos, normal,
+  intensity)` com kind: `dust, smoke, sparks, glass, wood, concrete, dirt, metal, confetti, stars`.
+- **Entrar no veículo**: `Interactable` do carro chama `actor.enter_vehicle(self)`. O Actor se encaixa em
+  `seat_node()`, chama `vehicle.set_driver(self)` e, se for o jogador, `Game.gameplay.set_control_target(vehicle)`.
+  Batida forte sem cinto: o Vehicle chama `driver.exit_vehicle(velocidade_de_arremesso)`.
+- **Aparência** (`look`): `skin, hair, hair_color, hat, face, top, top_color, bottom, bottom_color, shoes,
+  shoes_color, height (0.9..1.1), build (0.9..1.15)`. Peças são ids de `cosmetics`; cores são "#rrggbb".
+- **Painel do modo**: `GameMode.make_hud_panel()` devolve o Control que o HUD encaixa (Sandbox usa).
+- **Zonas de fase**: `ZoneTrigger` com `zone_id`; objetos-alvo são `Prop` no grupo `alvo_<nome>`.
+- **Melhorias**: `setup = {"upgrades": {slot: tier}, "paint": {...}}`, tier 1..n (0 = original). Slots: `motor,
+  turbo, pneus, suspensao, freios, parachoque, aerofolio, blindagem, gaiola`. Chaves de `mods` (multiplicam):
+  `engine_torque, grip, suspension_stiffness, brake_force, armor, mass, downforce`.
+
+### Locais da Vila Tombo usados pelas fases
+
+| Fase | Spawn (grupo) | Zonas / alvos |
+|---|---|---|
+| `primeiro_tombo` | `spawn_ladeira_topo` (veículo) | pilha de caixas no fim da ladeira |
+| `escadaria` | `spawn_escadaria_topo` (personagem) | escadaria longa; zona `escadaria_fim` |
+| `boliche` | `spawn_boliche` (veículo) | 10 pinos gigantes no grupo `alvo_boliche` |
+| `telhados` | `spawn_telhados` (personagem) | zonas `telhados_1`..`telhados_6`, `telhados_fim` |
+| `grande_salto` | `spawn_mega_rampa` (veículo) | rampa com vão; zona `salto_pouso` |
+| `demolicao` | `spawn_demolicao` (veículo) | pátio com 20+ destrutíveis no grupo `alvo_demolicao` |
+| `martelos` | `spawn_martelos` (personagem) | corredor com martelos móveis; zona `martelos_fim` |
+| `engavetamento` | `spawn_avenida` (veículo) | reta com carros parados (`Marker3D` `spawn_transito`, 6+) |
+
 ## Convenções físicas
 
 Metros, quilos, segundos. Frente = **-Z**, cima = +Y. Gravidade 9,8. 60 passos por segundo com
