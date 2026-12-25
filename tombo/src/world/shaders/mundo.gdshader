@@ -1,0 +1,38 @@
+shader_type spatial;
+// Material único do cenário e dos objetos: uma lista de texturas, camada no
+// UV2.x, brilho no UV2.y, cor no vértice (sRGB) e oclusão no alfa.
+// Um material só = uma chamada de desenho por setor do mapa.
+render_mode diffuse_lambert;
+
+uniform sampler2DArray cor_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray nr_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D mancha_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float mancha = 0.35;
+// Camadas metálicas (bit por índice): metal e chapa ondulada.
+const int METAIS = (1 << 9) | (1 << 10);
+
+varying flat float camada;
+varying flat float metalico;
+varying vec2 mundo_uv;
+varying vec3 tinta;
+
+void vertex() {
+	camada = floor(UV2.x + 0.5);
+	metalico = (METAIS & (1 << int(camada))) != 0 ? 0.45 : 0.0;
+	tinta = COLOR.rgb * COLOR.rgb;
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	mundo_uv = (w.xz + w.y * vec2(0.37, 0.61)) * 0.045;
+}
+
+void fragment() {
+	vec3 a = texture(cor_tex, vec3(UV, camada)).rgb;
+	vec3 nr = texture(nr_tex, vec3(UV, camada)).rgb;
+	float m = texture(mancha_tex, mundo_uv).r;
+	ALBEDO = a * tinta * mix(1.0, m * 2.0, mancha);
+	NORMAL_MAP = vec3(nr.rg, 1.0);
+	ROUGHNESS = mix(nr.b, 0.06, UV2.y);
+	METALLIC = metalico;
+	SPECULAR = 0.4;
+	AO = COLOR.a;
+	AO_LIGHT_AFFECT = 0.25;
+}
