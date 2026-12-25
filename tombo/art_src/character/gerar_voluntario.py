@@ -65,7 +65,7 @@ def frente_costas(p, reg_f, reg_c, larg=0.56, z0=0.90, z1=1.53):
 
 def pele_cabeca():
     f = fc.cabeca()
-    p = fina("cabeca", f, (-0.18, -0.2, 1.405), (0.18, 0.18, 1.88), 0.0038, 1750, tipo="cabeca", sim=True,
+    p = fina("cabeca", f, (-0.18, -0.2, 1.405), (0.18, 0.18, 1.88), 0.0038, 1600, tipo="cabeca", sim=True,
              peso=lambda P: 1.0 * ((P[:, 1] < -0.03) & (P[:, 2] > 1.53) | (np.abs(P[:, 0]) > 0.122)))
     p.pinta((1, 1, 1), TINTA_A, 0.0)
     P = p.V
@@ -96,7 +96,7 @@ def _tinta_mao(p):
 
 def pele_bracos():
     f = fc.braco()
-    p = fina("bracos", f, (0.20, -0.08, 1.32), (1.02, 0.16, 1.52), 0.0028, 930, tipo="corpo",
+    p = fina("bracos", f, (0.20, -0.08, 1.32), (1.02, 0.16, 1.52), 0.0028, 780, tipo="corpo",
              peso=lambda P: np.clip((P[:, 0] - 0.70) / 0.1, 0, 1), cortes=())
     p = _tinta_mao(p.pinta((1, 1, 1), TINTA_A, 0.8))
     p.tinge((1.0, 0.86, 0.82), 0.5 * np.exp(-((p.V[:, 0] - 0.466) / 0.03) ** 2) * (p.V[:, 1] > 0.08))
@@ -106,14 +106,14 @@ def pele_bracos():
 
 def pele_maos():
     f = fc.braco()
-    p = fina("maos", f, (0.690, -0.08, 1.32), (1.02, 0.16, 1.52), 0.0028, 800, tipo="corpo")
+    p = fina("maos", f, (0.690, -0.08, 1.32), (1.02, 0.16, 1.52), 0.0028, 660, tipo="corpo")
     p = _tinta_mao(p.pinta((1, 1, 1), TINTA_A, 0.8)).pesa()
     return junta(p, p.espelhada())
 
 
 def pele_pernas():
     f = fc.perna()
-    ob = comum.de_sdf("pernas", f, (0.0, -0.12, 0.06), (0.2, 0.14, 0.72), 0.006, 230)
+    ob = comum.de_sdf("pernas", f, (0.0, -0.12, 0.06), (0.2, 0.14, 0.72), 0.006, 185)
     p = abre(ob, f, [], tipo="calca").pinta((1, 1, 1), TINTA_A, 0.8)
     p.tinge((1.0, 0.84, 0.80), 0.7 * np.exp(-(((p.V[:, 2] - 0.532) / 0.035) ** 2)) * (p.V[:, 1] < -0.02))
     p.pesa()
@@ -128,17 +128,17 @@ def _mangas(x):
 
 def camiseta():
     f = fr.camiseta()
-    p = pano("camiseta", f, (-0.44, -0.2, 0.80), (0.44, 0.24, 1.56), 790,
+    p = pano("camiseta", f, (-0.44, -0.2, 0.80), (0.44, 0.24, 1.56), 680,
              _mangas(0.375) + [((0, 0, 0.866), (0, 0, -1), lambda c: c[2] < 0.93)])
     p.pinta((1, 1, 1), TINTA_A)
     frente_costas(p, "camiseta_f", "camiseta_c")
-    g = fina("gola", fr.gola_camiseta(), (-0.1, -0.08, 1.44), (0.1, 0.12, 1.54), 0.004, 190, tipo="pano").pinta((0.70, 0.70, 0.74), TINTA_A)
+    g = fina("gola", fr.gola_camiseta(), (-0.1, -0.08, 1.44), (0.1, 0.12, 1.54), 0.004, 130, tipo="pano").pinta((0.70, 0.70, 0.74), TINTA_A)
     return junta(p.pesa(), g.pesa())
 
 
 def moletom():
     f = fr.moletom()
-    p = pano("moletom", f, (-0.78, -0.24, 0.80), (0.78, 0.26, 1.60), 1180,
+    p = pano("moletom", f, (-0.78, -0.24, 0.80), (0.78, 0.26, 1.60), 940,
              _mangas(0.735) + [((0, 0, 0.868), (0, 0, -1), lambda c: c[2] < 0.92)])
     p.pinta((1, 1, 1), TINTA_A)
     ax = np.abs(p.V[:, 0])
@@ -155,12 +155,12 @@ def moletom():
 def colete():
     f = fr.colete()
     ar = [((s * 0.158, 0, 1.46), (s, 0, 0.26), lambda c, s=s: c[0] * s > 0.09 and c[2] > 1.25) for s in (1, -1)]
-    p = pano("colete", f, (-0.26, -0.22, 0.84), (0.26, 0.24, 1.56), 640, ar + [((0, 0, 0.900), (0, 0, -1), lambda c: c[2] < 0.95)], esp=0.010, tipo="colete")
+    p = pano("colete", f, (-0.26, -0.22, 0.84), (0.26, 0.24, 1.56), 610, ar + [((0, 0, 0.900), (0, 0, -1), lambda c: c[2] < 0.95)], esp=0.010, tipo="colete")
     p.pinta((1, 1, 1), TINTA_A)
     frente_costas(p, "colete_f", "colete_c")
     p.pesa()
     fm = fr.manga_de_baixo()
-    m = pano("manga", fm, (0.0, -0.05, 1.32), (0.44, 0.2, 1.55), 150, _mangas(0.375)[:1], sim=False)
+    m = pano("manga", fm, (0.0, -0.05, 1.32), (0.44, 0.2, 1.55), 120, _mangas(0.375)[:1], sim=False)
     m.pinta((0.97, 0.96, 0.94), FIXA).pesa()
     return junta(p, m, m.espelhada())
 
@@ -169,7 +169,7 @@ def colete():
 
 def calca():
     f = fr.calca()
-    p = pano("calca", f, (-0.25, -0.2, 0.03), (0.25, 0.22, 0.99), 880, [((0, 0, 0.072), (0, 0, -1), lambda c: c[2] < 0.12)], tipo="calca", fundo=0.02)
+    p = pano("calca", f, (-0.25, -0.2, 0.03), (0.25, 0.22, 0.99), 750, [((0, 0, 0.072), (0, 0, -1), lambda c: c[2] < 0.12)], tipo="calca", fundo=0.02)
     p.pinta((1, 1, 1), TINTA_A)
     p.tinge((0.72, 0.72, 0.78), S(0.098, 0.090, p.V[:, 2]) * 0.6)
     c, n = p.centro_faces(), p.N.mean(1)
@@ -180,7 +180,7 @@ def calca():
 
 def bermuda():
     f = fr.bermuda()
-    p = pano("bermuda", f, (-0.26, -0.2, 0.52), (0.26, 0.22, 0.99), 640, [((0, 0, 0.572), (0, 0, -1), lambda c: c[2] < 0.62)], tipo="calca")
+    p = pano("bermuda", f, (-0.26, -0.2, 0.52), (0.26, 0.22, 0.99), 510, [((0, 0, 0.572), (0, 0, -1), lambda c: c[2] < 0.62)], tipo="calca")
     p.pinta((1, 1, 1), TINTA_A)
     p.tinge((0.76, 0.76, 0.8), S(0.604, 0.598, p.V[:, 2]) * 0.8)
     return p.pesa()
@@ -192,21 +192,21 @@ def tenis():
     lo, hi = (0.0, -0.27, -0.01), (0.18, 0.14, 0.20)
     sola = fina("sola", fr.tenis_sola(), lo, (0.18, 0.14, 0.06), 0.0045, 130, tipo="calcado").pinta(BRANCO_C, FIXA, 0.2)
     sola.tinge((0.55, 0.55, 0.6), S(0.010, 0.004, sola.V[:, 2]))
-    cab = fina("cabedal", fr.tenis_cabedal(), (0.0, -0.27, 0.012), hi, 0.0036, 330, tipo="calcado").pinta((1, 1, 1), TINTA_A, 0.2)
+    cab = fina("cabedal", fr.tenis_cabedal(), (0.0, -0.27, 0.012), hi, 0.0036, 270, tipo="calcado").pinta((1, 1, 1), TINTA_A, 0.2)
     c, n = cab.centro_faces(), cab.N.mean(1)
     yf = cab.V[cab.T][:, :, 1]
     lat = (np.abs(n[:, 0]) > 0.35) & (yf.min(1) > -0.125) & (yf.max(1) < 0.10)
     cab.projeta_uv(REG["tenis"], (cab.V[:, 1] + 0.125) / 0.225, (cab.V[:, 2] - 0.02) / 0.097, lat)
     meia = fina("meia", fr.meia(), (0.02, -0.05, 0.075), (0.16, 0.12, 0.165), 0.005, 90, tipo="calcado").pinta(BRANCO_C, FIXA, 0.3)
-    lac = fina("laco", fr.cadarco(), (0.03, -0.14, 0.05), (0.15, 0.0, 0.15), 0.0026, 100, tipo="calcado").pinta(BRANCO_C, FIXA, 0.2)
+    lac = fina("laco", fr.cadarco(), (0.03, -0.14, 0.05), (0.15, 0.0, 0.15), 0.0026, 80, tipo="calcado").pinta(BRANCO_C, FIXA, 0.2)
     p = junta(*[q.pesa(suave=1) for q in (sola, cab, meia, lac)])
     return junta(p, p.espelhada())
 
 
 def bota():
     sola = fina("bsola", fr.bota_sola(), (0.0, -0.27, -0.015), (0.18, 0.14, 0.07), 0.0045, 150, tipo="calcado").pinta(PRETO, FIXA, 0.2)
-    cab = fina("bcab", fr.bota_cabedal(), (0.0, -0.27, 0.014), (0.18, 0.14, 0.29), 0.0040, 430, tipo="calcado").pinta((1, 1, 1), TINTA_A, 0.2)
-    lac = fina("blaco", fr.bota_cadarco(), (0.03, -0.14, 0.05), (0.15, 0.02, 0.26), 0.0028, 110, tipo="calcado").pinta((0.93, 0.78, 0.36), FIXA, 0.2)
+    cab = fina("bcab", fr.bota_cabedal(), (0.0, -0.27, 0.014), (0.18, 0.14, 0.29), 0.0040, 310, tipo="calcado").pinta((1, 1, 1), TINTA_A, 0.2)
+    lac = fina("blaco", fr.bota_cadarco(), (0.03, -0.14, 0.05), (0.15, 0.02, 0.26), 0.0028, 90, tipo="calcado").pinta((0.93, 0.78, 0.36), FIXA, 0.2)
     p = junta(*[q.pesa(suave=1) for q in (sola, cab, lac)])
     return junta(p, p.espelhada())
 
@@ -237,7 +237,7 @@ def bone():
 
 
 def capacete():
-    casco = fina("casco", fk.capacete_casco(), (-0.22, -0.22, 1.66), (0.22, 0.24, 1.95), 0.005, 620, tipo="rigido").pinta((1, 1, 1), TINTA_A, 0.0)
+    casco = fina("casco", fk.capacete_casco(), (-0.22, -0.22, 1.66), (0.22, 0.24, 1.95), 0.005, 540, tipo="rigido").pinta((1, 1, 1), TINTA_A, 0.0)
     c, n = casco.centro_faces(), casco.N.mean(1)
     casco.projeta_uv(REG["capacete"], 0.5 + (casco.V[:, 1] - 0.02) / 0.19, (casco.V[:, 2] - 1.722) / 0.19, (np.abs(n[:, 0]) > 0.35) & (np.abs(c[:, 0]) > 0.09))
     cor = fina("correia", fk.capacete_correia(), (-0.17, -0.13, 1.50), (0.17, 0.03, 1.72), 0.0036, 130, tipo="rigido").pinta(PRETO, FIXA, 0.0)
@@ -245,7 +245,7 @@ def capacete():
 
 
 def palha():
-    ch = fina("palha", fk.palha_chapeu(), (-0.26, -0.26, 1.70), (0.26, 0.28, 1.93), 0.0048, 640, tipo="rigido").pinta((1, 1, 1), FIXA, 0.0)
+    ch = fina("palha", fk.palha_chapeu(), (-0.26, -0.26, 1.70), (0.26, 0.28, 1.93), 0.0048, 560, tipo="rigido").pinta((1, 1, 1), FIXA, 0.0)
     P = ch.V
     a = np.arctan2(P[:, 0], -P[:, 1])
     r = np.hypot(P[:, 0], P[:, 1] - 0.01)
@@ -267,7 +267,7 @@ def cone():
 
 
 def oculos():
-    return _chapeu(fina("oculos", fk.oculos(), (-0.16, -0.17, 1.62), (0.16, 0.06, 1.75), 0.0028, 640, tipo="rigido").pinta((1, 1, 1), TINTA_A, 0.0))
+    return _chapeu(fina("oculos", fk.oculos(), (-0.16, -0.17, 1.62), (0.16, 0.06, 1.75), 0.0028, 560, tipo="rigido").pinta((1, 1, 1), TINTA_A, 0.0))
 
 
 def oculos_escuros():
@@ -275,7 +275,7 @@ def oculos_escuros():
 
 
 def oculos_protecao():
-    ar = fina("protecao", fk.protecao_armacao(), (-0.17, -0.18, 1.61), (0.17, 0.18, 1.76), 0.0032, 720, tipo="rigido").pinta((1, 1, 1), TINTA_A, 0.0)
+    ar = fina("protecao", fk.protecao_armacao(), (-0.17, -0.18, 1.61), (0.17, 0.18, 1.76), 0.0032, 520, tipo="rigido").pinta((1, 1, 1), TINTA_A, 0.0)
     tira = (ar.V[:, 1] > -0.052)
     ar.cor[tira] = (*PRETO, FIXA)
     # Lente: folha curva única, material transparente.
@@ -292,8 +292,8 @@ def oculos_protecao():
     return _chapeu(junta(ar, le))
 
 
-CABELOS = {"curto": (fk.curto, 1150, 850), "topete": (fk.topete, 1250, 800), "cacheado": (fk.cacheado, 1700, 1000),
-           "comprido": (fk.comprido, 1600, 1200), "moicano": (fk.moicano, 1100, 700)}
+CABELOS = {"curto": (fk.curto, 1150, 780), "topete": (fk.topete, 1250, 800), "cacheado": (fk.cacheado, 1440, 820),
+           "comprido": (fk.comprido, 1480, 840), "moicano": (fk.moicano, 1100, 700)}
 
 
 def cabelo(nome, sob):

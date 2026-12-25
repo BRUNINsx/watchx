@@ -35,7 +35,7 @@ def curto():
         mechas.append(tubo([(x0 + 0.03, -0.040, 1.848), ((x0 + x1) / 2 + 0.012, -0.112, 1.846), (x1, y1, z1)], [r, r * 0.95, 0.006], k=0.01))
     # Redemoinho espetado atrás.
     for x, dx, dy in ((-0.016, -0.030, 0.040), (0.016, 0.014, 0.052), (0.040, 0.050, 0.030)):
-        mechas.append(cone((x, 0.062, 1.846), (x + dx, 0.062 + dy, 1.886), 0.020, 0.004))
+        mechas.append(cone((x, 0.060, 1.838), (x + dx, 0.060 + dy, 1.880), 0.027, 0.009))
     f = uniao(f, *mechas, k=0.014)
     return onda(f, lambda P: 0.0028 * np.sin(np.arctan2(P[:, 0] + 0.02, P[:, 1] - 0.06) * 17 + P[:, 2] * 20) * np.clip((P[:, 2] - 1.70) / 0.06, 0, 1))
 
@@ -112,7 +112,9 @@ def sob_chapeu(f):
     c = cranio()
 
     def g(P):
-        lim = 0.004 + 0.12 * np.clip((1.716 + 0.03 * P[:, 1] / 0.14 - P[:, 2]) / 0.06, 0, 1) ** 1.3
+        # Atrás a aba do capacete desce mais, então o cabelo só solta abaixo dela.
+        solta = 1.712 - 0.052 * np.clip((P[:, 1] + 0.05) / 0.08, 0, 1)
+        lim = 0.004 + 0.12 * np.clip((solta - P[:, 2]) / 0.05, 0, 1) ** 1.3
         return np.maximum(f(P), c(P) - lim)
     return g
 
