@@ -7,3 +7,6 @@
 | Godot Engine 4.8 | Godot contributors | MIT | Engine |
 | Sons, músicas "Laudo Técnico" e "Ensaio de Impacto" | Equipe TOMBO | Próprio | Sintetizados por `art_src/audio/` (sem amostra de terceiros) |
 | Texturas de partículas | Equipe TOMBO | Próprio | Geradas por `art_src/fx/texturas.py` |
+| Texturas painted_plaster_wall, concrete_wall_008, asphalt_04, cobblestone_square, concrete_tiles_02, clay_roof_tiles_02, wood_planks, blue_metal_plate, worn_corrugated_iron, large_red_bricks, leafy_grass, dirt_floor, coast_sand_01, rustic_stone_wall | Poly Haven | CC0 1.0 | Superfícies do cenário (`assets/textures/mundo_*.webp`) |
+| HDRI wasteland_clouds_puresky | Poly Haven | CC0 1.0 | Céu (`assets/textures/ceu_tarde.webp`) |
+| Mapas, casas, objetos e plantas | Equipe TOMBO | Próprio | Gerados por `art_src/world/` |
