@@ -30,10 +30,11 @@ def _ao_lote(args):
         o = (pos[i] + z * 0.02).tolist()
         soma = 0.0
         for v in d.tolist():
-            h = cast(o, v, dist)[3]
-            if h is not None:
+            _, face, _, h = cast(o, v, dist)
+            # Raio que sai por dentro de outro sólido não é sombra.
+            if h is not None and face[0] * v[0] + face[1] * v[1] + face[2] * v[2] < 0:
                 soma += 1.0 - (h / dist) * (h / dist)
-        out[i] = 1.0 - soma / n
+        out[i] = max(1.0 - 0.9 * soma / n, 0.35)
     return out
 
 

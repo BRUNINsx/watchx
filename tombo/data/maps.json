@@ -1,3 +1,18 @@
 [
-	{"id": "vila_tombo", "name": "Vila Tombo", "price": 0, "scene": "res://src/world/maps/vila_tombo.tscn", "desc": "Bairro de testes do Instituto."}
+ {
+  "id": "vila_tombo",
+  "name": "Vila Tombo",
+  "price": 0,
+  "scene": "res://src/world/maps/vila_tombo.tscn",
+  "desc": "Bairro de testes do Instituto: ladeira, telhados, praia e um guindaste.",
+  "thumb": "res://assets/textures/mapa_vila_tombo.webp"
+ },
+ {
+  "id": "campo_aberto",
+  "name": "Campo Aberto",
+  "price": 0,
+  "scene": "res://src/world/maps/campo_aberto.tscn",
+  "desc": "Pista, grama e espaço de sobra para construir.",
+  "thumb": "res://assets/textures/mapa_campo_aberto.webp"
+ }
 ]

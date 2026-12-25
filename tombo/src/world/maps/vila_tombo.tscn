@@ -1,44 +1,1794 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/world/game_map.gd" id="1"]
+[ext_resource type="Script" path="res://src/world/game_map.gd" id="1_v2qkf"]
+[ext_resource type="Texture2D" path="res://assets/textures/ceu_tarde.webp" id="2_eko38"]
+[ext_resource type="Material" path="res://assets/textures/mar.tres" id="3_2dhh2"]
+[ext_resource type="PackedScene" path="res://src/world/maps/vila_tombo/vila_tombo.glb" id="4_8y8v2"]
+[ext_resource type="PackedScene" path="res://src/world/maps/vila_tombo/estatico.scn" id="5_cc5dj"]
+[ext_resource type="Script" path="res://src/world/zone_trigger.gd" id="6_dqk1y"]
+[ext_resource type="Script" path="res://src/world/ladder_area.gd" id="7_fjg63"]
+[ext_resource type="Script" path="res://src/world/door.gd" id="8_00jc8"]
+[ext_resource type="Script" path="res://src/world/map_props.gd" id="9_vja7m"]
+[ext_resource type="Script" path="res://src/world/map_plants.gd" id="10_ps850"]
 
-[sub_resource type="BoxShape3D" id="s"]
-size = Vector3(200, 1, 200)
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_14ec1"]
+panorama = ExtResource("2_eko38")
 
-[sub_resource type="BoxMesh" id="m"]
-size = Vector3(200, 1, 200)
+[sub_resource type="Sky" id="Sky_4rc0f"]
+sky_material = SubResource("PanoramaSkyMaterial_14ec1")
+radiance_size = 2
 
-[sub_resource type="ProceduralSkyMaterial" id="k"]
-
-[sub_resource type="Sky" id="sky"]
-sky_material = SubResource("k")
-
-[sub_resource type="Environment" id="e"]
+[sub_resource type="Environment" id="Environment_24te5"]
 background_mode = 2
-sky = SubResource("sky")
+sky = SubResource("Sky_4rc0f")
+ambient_light_source = 2
+ambient_light_color = Color(0.7, 0.76, 0.9, 1)
+ambient_light_energy = 0.9
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_white = 5.0
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.02
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.78, 0.74, 0.72, 1)
+fog_density = 0.72
+fog_sky_affect = 0.0
+fog_depth_begin = 60.0
+fog_depth_end = 700.0
+adjustment_enabled = true
+adjustment_contrast = 1.04
 
-[node name="VilaTombo" type="Node3D"]
-script = ExtResource("1")
+[sub_resource type="PlaneMesh" id="PlaneMesh_haulh"]
+size = Vector2(1600, 700)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vv5g0"]
+size = Vector3(10, 3, 5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8m03b"]
+size = Vector3(5, 3.5, 7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s65cr"]
+size = Vector3(6, 3.5, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_isudt"]
+size = Vector3(5, 3.5, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kdcbf"]
+size = Vector3(7, 3.5, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tm8pu"]
+size = Vector3(6, 3.5, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_f32fk"]
+size = Vector3(7, 3.5, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_24xs0"]
+size = Vector3(5, 3.5, 7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y7oqi"]
+size = Vector3(3.4, 3.5, 6.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jp42j"]
+size = Vector3(40, 5.6, 12)
+
+[node name="VilaTombo" type="Node3D" unique_id=1615203966]
+script = ExtResource("1_v2qkf")
 map_id = "vila_tombo"
 
-[node name="Env" type="WorldEnvironment" parent="."]
-environment = SubResource("e")
+[node name="Env" type="WorldEnvironment" parent="." unique_id=1379205624]
+environment = SubResource("Environment_24te5")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.8, -0.35, 0.48, 0, 0.8, 0.6, -0.6, -0.48, 0.64, 0, 20, 0)
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=876486820]
+transform = Transform3D(0.66062796, 0.4137986, -0.6263716, 0, 0.8343684, 0.5512071, 0.75071347, -0.36414284, 0.5512071, 0, 40, 0)
+light_color = Color(1, 0.86, 0.66, 1)
+light_energy = 1.75
 shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.4
+shadow_blur = 1.2
+directional_shadow_blend_splits = true
 
-[node name="Floor" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+[node name="Sea" type="MeshInstance3D" parent="." unique_id=1015790921]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, 489)
+material_override = ExtResource("3_2dhh2")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_haulh")
 
-[node name="Mesh" type="MeshInstance3D" parent="Floor"]
-mesh = SubResource("m")
+[node name="Mesh" type="Node3D" parent="." unique_id=409199449 instance=ExtResource("4_8y8v2")]
 
-[node name="Shape" type="CollisionShape3D" parent="Floor"]
-shape = SubResource("s")
+[node name="Static" type="Node3D" parent="." unique_id=1687917206 instance=ExtResource("5_cc5dj")]
 
-[node name="SpawnPlayer" type="Marker3D" parent="." groups=["spawn_player"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+[node name="Points" type="Node3D" parent="." unique_id=835132368]
 
-[node name="SpawnVehicle" type="Marker3D" parent="." groups=["spawn_vehicle"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.6, 0)
+[node name="spawn_ladeira_topo_1" type="Marker3D" parent="Points" unique_id=1604960902 groups=["spawn_ladeira_topo"]]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -80, 16.1, -92)
+
+[node name="spawn_escadaria_topo_1" type="Marker3D" parent="Points" unique_id=1975985352 groups=["spawn_escadaria_topo"]]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -38, 16.1, -50.5)
+
+[node name="spawn_player_1" type="Marker3D" parent="Points" unique_id=12974971 groups=["spawn_player"]]
+transform = Transform3D(0.52991927, 0, 0.8480481, 0, 1, 0, -0.8480481, 0, 0.52991927, -8, 0.2, 21.5)
+
+[node name="spawn_vehicle_1" type="Marker3D" parent="Points" unique_id=1356428762 groups=["spawn_vehicle"]]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 27, 0.1, 29.6)
+
+[node name="spawn_telhados_1" type="Marker3D" parent="Points" unique_id=1395708408 groups=["spawn_telhados"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -10.5, 4.2, 48.5)
+
+[node name="spawn_vehicle_2" type="Marker3D" parent="Points" unique_id=1257843265 groups=["spawn_vehicle"]]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 84.5, 0.2, 52.3)
+
+[node name="spawn_vehicle_3" type="Marker3D" parent="Points" unique_id=1032423950 groups=["spawn_vehicle"]]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 90.5, 0.2, 52.3)
+
+[node name="spawn_transito_1" type="Marker3D" parent="Points" unique_id=1250334663 groups=["spawn_transito"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -24, 0.08, 94.9)
+
+[node name="spawn_transito_2" type="Marker3D" parent="Points" unique_id=106050449 groups=["spawn_transito"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -12, 0.08, 98)
+
+[node name="spawn_transito_3" type="Marker3D" parent="Points" unique_id=795195304 groups=["spawn_transito"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0.08, 94.9)
+
+[node name="spawn_transito_4" type="Marker3D" parent="Points" unique_id=1390436161 groups=["spawn_transito"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 12, 0.08, 98)
+
+[node name="spawn_transito_5" type="Marker3D" parent="Points" unique_id=1384879347 groups=["spawn_transito"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 24, 0.08, 94.9)
+
+[node name="spawn_transito_6" type="Marker3D" parent="Points" unique_id=1301108455 groups=["spawn_transito"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 31, 0.08, 98)
+
+[node name="spawn_transito_7" type="Marker3D" parent="Points" unique_id=589184039 groups=["spawn_transito"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 45, 0.08, 94.9)
+
+[node name="spawn_transito_8" type="Marker3D" parent="Points" unique_id=1272436099 groups=["spawn_transito"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 52, 0.08, 98)
+
+[node name="spawn_avenida_1" type="Marker3D" parent="Points" unique_id=152281138 groups=["spawn_avenida"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -136, 0.08, 96.3)
+
+[node name="spawn_boliche_1" type="Marker3D" parent="Points" unique_id=1302682965 groups=["spawn_boliche"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3, 0.12, -86)
+
+[node name="spawn_martelos_1" type="Marker3D" parent="Points" unique_id=910032535 groups=["spawn_martelos"]]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 60, 1.45, -45)
+
+[node name="spawn_demolicao_1" type="Marker3D" parent="Points" unique_id=1966171188 groups=["spawn_demolicao"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 87.5, 0.12, -16)
+
+[node name="spawn_mega_rampa_1" type="Marker3D" parent="Points" unique_id=1589168289 groups=["spawn_mega_rampa"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -141.5, 15.08, 124)
+
+[node name="Zone_escadaria_fim" type="Area3D" parent="Points" unique_id=622566067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 1.6, -10.8)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"escadaria_fim"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_escadaria_fim" unique_id=1612058791]
+shape = SubResource("BoxShape3D_vv5g0")
+
+[node name="Zone_telhados_1" type="Area3D" parent="Points" unique_id=1535896929]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 6.9, 48.5)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"telhados_1"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_telhados_1" unique_id=462157545]
+shape = SubResource("BoxShape3D_8m03b")
+
+[node name="Zone_telhados_2" type="Area3D" parent="Points" unique_id=1990967541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 11.4, 48.5)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"telhados_2"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_telhados_2" unique_id=2043088300]
+shape = SubResource("BoxShape3D_s65cr")
+
+[node name="Zone_telhados_3" type="Area3D" parent="Points" unique_id=541565749]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.2, 10.4, 48.5)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"telhados_3"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_telhados_3" unique_id=814258328]
+shape = SubResource("BoxShape3D_isudt")
+
+[node name="Zone_telhados_4" type="Area3D" parent="Points" unique_id=1626074936]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 13.4, 50)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"telhados_4"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_telhados_4" unique_id=1247300990]
+shape = SubResource("BoxShape3D_kdcbf")
+
+[node name="Zone_telhados_5" type="Area3D" parent="Points" unique_id=692486785]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.5, 12.4, 70.5)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"telhados_5"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_telhados_5" unique_id=646510890]
+shape = SubResource("BoxShape3D_tm8pu")
+
+[node name="Zone_telhados_6" type="Area3D" parent="Points" unique_id=466686044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 9.9, 70.5)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"telhados_6"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_telhados_6" unique_id=343171403]
+shape = SubResource("BoxShape3D_f32fk")
+
+[node name="Zone_telhados_fim" type="Area3D" parent="Points" unique_id=1126300272]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 7.9, 70.5)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"telhados_fim"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_telhados_fim" unique_id=1304136110]
+shape = SubResource("BoxShape3D_24xs0")
+
+[node name="Zone_martelos_fim" type="Area3D" parent="Points" unique_id=1094181509]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 3.15, -45)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"martelos_fim"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_martelos_fim" unique_id=779008390]
+shape = SubResource("BoxShape3D_y7oqi")
+
+[node name="Zone_salto_pouso" type="Area3D" parent="Points" unique_id=609681510]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 2.6, 124)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_dqk1y")
+zone_id = &"salto_pouso"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_salto_pouso" unique_id=1589881907]
+shape = SubResource("BoxShape3D_jp42j")
+
+[node name="Ladder" type="Area3D" parent="Points" unique_id=1964387096]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 16, -85.13)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+height = 9.4
+
+[node name="@Area3D@1341" type="Area3D" parent="Points" unique_id=1084171403]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.86, 0.15, -18)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+height = 9.0
+
+[node name="@Area3D@1342" type="Area3D" parent="Points" unique_id=1034797542]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -14.12, 0.15, 46)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+height = 4.0
+
+[node name="@Area3D@1343" type="Area3D" parent="Points" unique_id=1484353737]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 26.86, 6.65, 54)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+
+[node name="@Area3D@1344" type="Area3D" parent="Points" unique_id=124736368]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 53.86, 8.65, 53.6)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+
+[node name="@Area3D@1345" type="Area3D" parent="Points" unique_id=1281089631]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 26.36, 4.15, 70.5)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+height = 4.0
+
+[node name="@Area3D@1346" type="Area3D" parent="Points" unique_id=1359820526]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 0.15, 57.14)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+height = 8.5
+
+[node name="@Area3D@1347" type="Area3D" parent="Points" unique_id=1139229218]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -7, 0.15, 60.86)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+height = 6.0
+
+[node name="@Area3D@1348" type="Area3D" parent="Points" unique_id=1426624578]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -137, -0.12, 119.7)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+height = 15.2
+
+[node name="@Area3D@1349" type="Area3D" parent="Points" unique_id=815900646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, -0.12, 133.62)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_fjg63")
+height = 2.5
+
+[node name="Door" type="Node3D" parent="." unique_id=2114879310]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.61, 0.17, 5.9)
+script = ExtResource("8_00jc8")
+
+[node name="Props" type="Node3D" parent="." unique_id=986617401]
+script = ExtResource("9_vja7m")
+entries = [{
+"id": "banco",
+"pos": [-58.0, 16.0, -42.2],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-50.0, 16.0, -42.2],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-46.0, 16.0, -42.2],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-30.0, 16.0, -42.2],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-26.0, 16.0, -42.2],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-19.0, 16.0, -42.2],
+"yaw": 180.0
+}, {
+"id": "poste",
+"pos": [-66.0, 16.0, -58.0],
+"yaw": 0.0
+}, {
+"id": "poste",
+"pos": [-38.0, 16.0, -58.0],
+"yaw": 0.0
+}, {
+"id": "poste",
+"pos": [-24.0, 16.0, -58.0],
+"yaw": 0.0
+}, {
+"id": "banco",
+"pos": [-47.0, 0.15, 1.5],
+"yaw": 0.0
+}, {
+"id": "banco",
+"pos": [-57.0, 0.15, 1.5],
+"yaw": 0.0
+}, {
+"id": "banco",
+"pos": [-29.0, 0.15, 1.5],
+"yaw": 0.0
+}, {
+"id": "banco",
+"pos": [-19.0, 0.15, 1.5],
+"yaw": 0.0
+}, {
+"id": "banco",
+"pos": [-47.0, 0.15, 12.8],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-57.0, 0.15, 12.8],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-29.0, 0.15, 12.8],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-19.0, 0.15, 12.8],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-43.4, 0.15, -6.0],
+"yaw": 90.0
+}, {
+"id": "banco",
+"pos": [-32.6, 0.15, -6.0],
+"yaw": -90.0
+}, {
+"id": "poste",
+"pos": [-43.5, 0.15, 2.0],
+"yaw": 90.0
+}, {
+"id": "poste",
+"pos": [-32.5, 0.15, 2.0],
+"yaw": -90.0
+}, {
+"id": "poste",
+"pos": [-43.5, 0.15, 14.0],
+"yaw": 90.0
+}, {
+"id": "poste",
+"pos": [-32.5, 0.15, 14.0],
+"yaw": -90.0
+}, {
+"id": "poste",
+"pos": [-60.0, 0.15, 24.5],
+"yaw": 90.0
+}, {
+"id": "poste",
+"pos": [-16.0, 0.15, 24.5],
+"yaw": -90.0
+}, {
+"id": "lixeira",
+"pos": [-43.6, 0.15, -1.0],
+"yaw": 0.0
+}, {
+"id": "lixeira",
+"pos": [-32.4, 0.15, 11.0],
+"yaw": 0.0
+}, {
+"id": "lixeira",
+"pos": [-60.5, 0.15, 13.0],
+"yaw": 0.0
+}, {
+"id": "orelhao",
+"pos": [-15.6, 0.15, 20.0],
+"yaw": 90.0
+}, {
+"id": "hidrante",
+"pos": [-40.0, 0.15, 26.2],
+"yaw": 0.0
+}, {
+"id": "vitrine",
+"pos": [6.32, 0.62, 5.85],
+"yaw": 0.0
+}, {
+"id": "vitrine",
+"pos": [9.12, 0.62, 5.85],
+"yaw": 0.0
+}, {
+"id": "vitrine",
+"pos": [17.62, 0.62, 5.85],
+"yaw": 0.0
+}, {
+"id": "vitrine",
+"pos": [20.42, 0.62, 5.85],
+"yaw": 0.0
+}, {
+"id": "vitrine",
+"pos": [6.32, 4.57, 5.85],
+"yaw": 0.0
+}, {
+"id": "vitrine",
+"pos": [9.12, 4.57, 5.85],
+"yaw": 0.0
+}, {
+"id": "vitrine",
+"pos": [14.12, 4.57, 5.85],
+"yaw": 0.0
+}, {
+"id": "vitrine",
+"pos": [17.62, 4.57, 5.85],
+"yaw": 0.0
+}, {
+"id": "vitrine",
+"pos": [20.42, 4.57, 5.85],
+"yaw": 0.0
+}, {
+"id": "cadeira",
+"pos": [9.2, 0.17, 0.2],
+"yaw": 180.0
+}, {
+"id": "cadeira",
+"pos": [9.4, 3.58, -6.2],
+"yaw": 180.0
+}, {
+"id": "cadeira",
+"pos": [9.95, 0.17, 0.2],
+"yaw": 180.0
+}, {
+"id": "cadeira",
+"pos": [11.0, 3.58, -6.2],
+"yaw": 180.0
+}, {
+"id": "cadeira",
+"pos": [10.7, 0.17, 0.2],
+"yaw": 180.0
+}, {
+"id": "cadeira",
+"pos": [12.6, 3.58, -6.2],
+"yaw": 180.0
+}, {
+"id": "vaso",
+"pos": [23.4, 0.17, 4.8],
+"yaw": 0.0
+}, {
+"id": "vaso",
+"pos": [5.0, 3.58, -7.4],
+"yaw": 0.0
+}, {
+"id": "mesa",
+"pos": [18.5, 3.58, -5.4],
+"yaw": 0.0
+}, {
+"id": "caixa_papelao",
+"pos": [22.6, 3.58, -7.2],
+"yaw": 14.0
+}, {
+"id": "caixa_papelao",
+"pos": [22.8, 0.17, -3.2],
+"yaw": 30.0
+}, {
+"id": "vaso",
+"pos": [7.0, 0.17, 8.0],
+"yaw": 0.0
+}, {
+"id": "vaso",
+"pos": [21.0, 0.17, 8.0],
+"yaw": 0.0
+}, {
+"id": "poste",
+"pos": [4.0, 0.15, 25.6],
+"yaw": 180.0
+}, {
+"id": "poste",
+"pos": [24.0, 0.15, 25.6],
+"yaw": 180.0
+}, {
+"id": "poste",
+"pos": [52.0, 0.15, 25.6],
+"yaw": 180.0
+}, {
+"id": "cadeira",
+"pos": [-8.6, 4.15, 41.3],
+"yaw": 200.0
+}, {
+"id": "mesa",
+"pos": [-7.2, 4.15, 41.2],
+"yaw": 0.0
+}, {
+"id": "cadeira",
+"pos": [-5.8, 4.15, 41.2],
+"yaw": 160.0
+}, {
+"id": "vaso",
+"pos": [-3.4, 4.15, 40.0],
+"yaw": 0.0
+}, {
+"id": "sofa",
+"pos": [60.4, 10.65, 74.0],
+"yaw": 90.0
+}, {
+"id": "caixa_papelao",
+"pos": [63.6, 10.65, 63.2],
+"yaw": 12.0
+}, {
+"id": "caixa_papelao",
+"pos": [22.6, 4.15, 70.1],
+"yaw": 10.0
+}, {
+"id": "caixa_papelao",
+"pos": [23.4, 4.15, 70.9],
+"yaw": 40.0
+}, {
+"id": "caixa_papelao",
+"pos": [22.0, 4.15, 71.1],
+"yaw": 70.0
+}, {
+"id": "vaso",
+"pos": [12.6, 8.15, 79.6],
+"yaw": 0.0
+}, {
+"id": "cadeira",
+"pos": [9.2, 8.15, 79.2],
+"yaw": 20.0
+}, {
+"id": "melancia",
+"pos": [-11.6, 6.15, 74.5],
+"yaw": 0.0
+}, {
+"id": "mesa",
+"pos": [-11.4, 6.15, 76.6],
+"yaw": 0.0
+}, {
+"id": "cadeira",
+"pos": [-12.8, 6.15, 76.6],
+"yaw": -90.0
+}, {
+"id": "cadeira",
+"pos": [-10.0, 6.15, 76.6],
+"yaw": 90.0
+}, {
+"id": "caixa_papelao",
+"pos": [-3.0, 0.15, 60.0],
+"yaw": 20.88
+}, {
+"id": "lixeira",
+"pos": [6.0, 0.15, 60.0],
+"yaw": 27.74
+}, {
+"id": "caixote",
+"pos": [20.0, 0.15, 60.0],
+"yaw": 30.79
+}, {
+"id": "caixote",
+"pos": [21.2, 0.15, 58.0],
+"yaw": 3.89
+}, {
+"id": "lixeira",
+"pos": [31.0, 0.15, 58.0],
+"yaw": 89.05
+}, {
+"id": "pneu",
+"pos": [39.0, 0.15, 58.0],
+"yaw": 41.22
+}, {
+"id": "caixote_g",
+"pos": [50.0, 0.15, 60.0],
+"yaw": 0.6
+}, {
+"id": "lixeira",
+"pos": [55.0, 0.15, 58.0],
+"yaw": 73.91
+}, {
+"id": "barril",
+"pos": [62.0, 0.15, 58.0],
+"yaw": 83.55
+}, {
+"id": "sofa",
+"pos": [-109.0, 0.15, 52.0],
+"yaw": 20.0
+}, {
+"id": "pneu",
+"pos": [-114.0, 0.15, 53.0],
+"yaw": 0.0
+}, {
+"id": "sofa",
+"pos": [-44.25, 0.15, 52.0],
+"yaw": 20.0
+}, {
+"id": "pneu",
+"pos": [-49.25, 0.15, 53.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-81.88, 0.0, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-81.88, 0.0, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-81.88, 0.0, 47.88],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.94, 0.0, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.94, 0.0, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.94, 0.0, 47.88],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.0, 0.0, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.0, 0.0, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.0, 0.0, 47.88],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.06, 0.0, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.06, 0.0, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.06, 0.0, 47.88],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-78.12, 0.0, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-78.12, 0.0, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-78.12, 0.0, 47.88],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-81.41, 0.905, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-81.41, 0.905, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-81.41, 0.905, 47.88],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.47, 0.905, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.47, 0.905, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.47, 0.905, 47.88],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.53, 0.905, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.53, 0.905, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.53, 0.905, 47.88],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-78.59, 0.905, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-78.59, 0.905, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-78.59, 0.905, 47.88],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.94, 1.81, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.94, 1.81, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.0, 1.81, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.0, 1.81, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.06, 1.81, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.06, 1.81, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.47, 2.715, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-80.47, 2.715, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.53, 2.715, 46.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixote",
+"pos": [-79.53, 2.715, 46.94],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixa_papelao",
+"pos": [-84.2, 0.0, 44.2],
+"yaw": 0.0
+}, {
+"id": "melancia",
+"pos": [-77.6, 0.0, 44.0],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "barril",
+"pos": [-83.2, 0.0, 50.6],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixa_papelao",
+"pos": [-83.54, 0.0, 44.2],
+"yaw": 5.0
+}, {
+"id": "melancia",
+"pos": [-77.1, 0.0, 44.0],
+"yaw": 40.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "barril",
+"pos": [-81.1, 0.0, 50.6],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixa_papelao",
+"pos": [-82.88, 0.0, 44.2],
+"yaw": 10.0
+}, {
+"id": "melancia",
+"pos": [-77.6, 0.0, 44.5],
+"yaw": 80.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "barril",
+"pos": [-79.0, 0.0, 50.6],
+"yaw": 0.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "caixa_papelao",
+"pos": [-82.22, 0.0, 44.2],
+"yaw": 15.0
+}, {
+"id": "melancia",
+"pos": [-77.1, 0.0, 44.5],
+"yaw": 120.0
+}, {
+"groups": ["pilha_ladeira"],
+"id": "barril",
+"pos": [-76.9, 0.0, 50.6],
+"yaw": 0.0
+}, {
+"id": "banco",
+"pos": [-89.4, 0.0, 52.0],
+"yaw": -90.0
+}, {
+"id": "banco",
+"pos": [-70.6, 0.0, 52.0],
+"yaw": 90.0
+}, {
+"id": "barreira_concreto",
+"pos": [-88.5, 0.0, 39.5],
+"yaw": 90.0
+}, {
+"id": "barreira_concreto",
+"pos": [-88.5, 0.0, 42.5],
+"yaw": 90.0
+}, {
+"id": "cone",
+"pos": [-87.3, 0.0, 38.4],
+"yaw": 0.0
+}, {
+"id": "barreira_concreto",
+"pos": [-71.5, 0.0, 39.5],
+"yaw": 90.0
+}, {
+"id": "barreira_concreto",
+"pos": [-71.5, 0.0, 42.5],
+"yaw": 90.0
+}, {
+"id": "cone",
+"pos": [-72.7, 0.0, 38.4],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [96.0, 0.16, 70.2],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [101.0, 0.16, 72.6],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [106.0, 0.16, 70.2],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [111.0, 0.16, 72.6],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [116.0, 0.16, 70.2],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [121.0, 0.16, 72.6],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [126.0, 0.16, 70.2],
+"yaw": 0.0
+}, {
+"id": "barreira_plastica",
+"pos": [134.0, 0.16, 50.0],
+"yaw": 0.0
+}, {
+"id": "barreira_plastica",
+"pos": [135.4, 0.16, 50.0],
+"yaw": 0.0
+}, {
+"id": "barreira_plastica",
+"pos": [136.8, 0.16, 50.0],
+"yaw": 0.0
+}, {
+"id": "lixeira",
+"pos": [-140.0, 0.15, 101.4],
+"yaw": 0.0
+}, {
+"id": "lixeira",
+"pos": [-84.0, 0.15, 101.4],
+"yaw": 0.0
+}, {
+"id": "lixeira",
+"pos": [-36.0, 0.15, 101.4],
+"yaw": 0.0
+}, {
+"id": "lixeira",
+"pos": [20.0, 0.15, 101.4],
+"yaw": 0.0
+}, {
+"id": "lixeira",
+"pos": [60.0, 0.15, 101.4],
+"yaw": 0.0
+}, {
+"id": "lixeira",
+"pos": [110.0, 0.15, 101.4],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [79.0, 0.04, -86.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [80.75, 0.04, -86.875],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [80.75, 0.04, -85.125],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [82.5, 0.04, -87.75],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [82.5, 0.04, -86.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [82.5, 0.04, -84.25],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [84.25, 0.04, -88.625],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [84.25, 0.04, -86.875],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [84.25, 0.04, -85.125],
+"yaw": 0.0
+}, {
+"groups": ["alvo_boliche"],
+"id": "pino_boliche",
+"pos": [84.25, 0.04, -83.375],
+"yaw": 0.0
+}, {
+"id": "bola_gigante",
+"pos": [6.0, 0.0, -76.0],
+"yaw": 0.0
+}, {
+"id": "bola_gigante",
+"pos": [3.0, 0.0, -96.5],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [1.5, 0.0, -91.8],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [3.9, 0.0, -91.8],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [6.3, 0.0, -91.8],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [8.7, 0.0, -91.8],
+"yaw": 0.0
+}, {
+"groups": ["prova_martelos"],
+"id": "pendulo",
+"mech": {
+"strength": 0.8,
+"time": 1.45
+},
+"pos": [53.0, 1.4, -46.72],
+"yaw": 90.0
+}, {
+"groups": ["prova_martelos"],
+"id": "pendulo",
+"mech": {
+"strength": 0.8,
+"time": 0.0
+},
+"pos": [53.0, 1.4, -43.28],
+"yaw": 90.0
+}, {
+"groups": ["prova_martelos"],
+"id": "pendulo",
+"mech": {
+"strength": 0.9,
+"time": 0.35
+},
+"pos": [46.5, 1.4, -46.72],
+"yaw": 90.0
+}, {
+"groups": ["prova_martelos"],
+"id": "pendulo",
+"mech": {
+"strength": 0.9,
+"time": 1.7999999999999998
+},
+"pos": [46.5, 1.4, -43.28],
+"yaw": 90.0
+}, {
+"groups": ["prova_martelos"],
+"id": "pendulo",
+"mech": {
+"strength": 1.0,
+"time": 2.15
+},
+"pos": [20.5, 1.4, -46.72],
+"yaw": 90.0
+}, {
+"groups": ["prova_martelos"],
+"id": "pendulo",
+"mech": {
+"strength": 1.0,
+"time": 0.7
+},
+"pos": [20.5, 1.4, -43.28],
+"yaw": 90.0
+}, {
+"groups": ["prova_martelos"],
+"id": "pendulo",
+"mech": {
+"strength": 1.1,
+"time": 1.0499999999999998
+},
+"pos": [14.5, 1.4, -46.72],
+"yaw": 90.0
+}, {
+"groups": ["prova_martelos"],
+"id": "pendulo",
+"mech": {
+"strength": 1.1,
+"time": 2.5
+},
+"pos": [14.5, 1.4, -43.28],
+"yaw": 90.0
+}, {
+"groups": ["prova_martelos"],
+"id": "martelo",
+"mech": {
+"strength": 0.75,
+"time": 0.0
+},
+"pos": [40.0, 1.4, -45.0],
+"yaw": 0.0
+}, {
+"groups": ["prova_martelos"],
+"id": "martelo",
+"mech": {
+"strength": 0.95,
+"time": 1.2
+},
+"pos": [25.4, 1.4, -45.0],
+"yaw": 0.0
+}, {
+"groups": ["prova_martelos"],
+"id": "plataforma_movel",
+"pos": [32.6, 1.16, -45.0],
+"yaw": 0.0
+}, {
+"id": "trampolim",
+"pos": [2.0, 0.16, -29.0],
+"yaw": 0.0
+}, {
+"id": "trampolim",
+"pos": [6.0, 0.16, -29.0],
+"yaw": 0.0
+}, {
+"id": "trampolim",
+"pos": [10.0, 0.16, -29.0],
+"yaw": 0.0
+}, {
+"id": "canhao",
+"mech": {
+"pitch": 50.0
+},
+"pos": [56.0, 0.16, -31.0],
+"yaw": 180.0
+}, {
+"id": "ventilador",
+"pos": [60.0, 0.16, -60.0],
+"yaw": 90.0
+}, {
+"id": "caixa_papelao",
+"pos": [55.0, 0.16, -60.0],
+"yaw": 0.0
+}, {
+"id": "caixa_papelao",
+"pos": [55.7, 0.16, -59.9],
+"yaw": 4.0
+}, {
+"id": "caixa_papelao",
+"pos": [55.0, 0.77, -60.0],
+"yaw": 8.0
+}, {
+"id": "caixa_papelao",
+"pos": [55.7, 0.77, -59.9],
+"yaw": 12.0
+}, {
+"id": "esteira",
+"pos": [46.0, 0.16, -61.0],
+"yaw": 90.0
+}, {
+"id": "rampa_m",
+"pos": [34.0, 0.16, -61.0],
+"yaw": 90.0
+}, {
+"id": "tubo_concreto",
+"pos": [25.0, 0.16, -61.0],
+"yaw": 90.0
+}, {
+"id": "tubo_concreto",
+"pos": [25.0, 0.16, -56.5],
+"yaw": 90.0
+}, {
+"id": "elevador",
+"pos": [16.0, 0.16, -66.0],
+"yaw": 0.0
+}, {
+"id": "bola_gigante",
+"pos": [8.0, 0.16, -62.0],
+"yaw": 0.0
+}, {
+"id": "sofa",
+"pos": [-4.0, 0.16, -58.0],
+"yaw": 200.0
+}, {
+"id": "pneu",
+"pos": [0.0, 0.16, -66.0],
+"yaw": 0.0
+}, {
+"id": "pneu",
+"pos": [0.05, 0.383, -66.0],
+"yaw": 20.0
+}, {
+"id": "pneu",
+"pos": [0.0, 0.606, -66.0],
+"yaw": 40.0
+}, {
+"id": "pneu",
+"pos": [0.05, 0.829, -66.0],
+"yaw": 60.0
+}, {
+"id": "pneu",
+"pos": [0.0, 1.052, -66.0],
+"yaw": 80.0
+}, {
+"id": "pneu",
+"pos": [0.05, 1.275, -66.0],
+"yaw": 100.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [101.0, 0.03, -18.1],
+"yaw": 90.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [101.0, 1.255, -18.1],
+"yaw": 90.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [101.0, 0.03, -16.06],
+"yaw": 90.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [101.0, 1.255, -16.06],
+"yaw": 90.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [101.0, 0.03, -14.02],
+"yaw": 90.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [101.0, 1.255, -14.02],
+"yaw": 90.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [112.0, 0.03, -9.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [112.0, 1.255, -9.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [114.05, 0.03, -9.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [114.05, 1.255, -9.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [110.9, 0.03, -7.85],
+"yaw": 90.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [110.9, 1.255, -7.85],
+"yaw": 90.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [115.2, 0.03, -7.85],
+"yaw": 90.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "muro_tijolo",
+"pos": [115.2, 1.255, -7.85],
+"yaw": 90.0
+}, {
+"id": "prancha",
+"pos": [113.0, 2.49, -8.8],
+"yaw": 0.0
+}, {
+"id": "prancha",
+"pos": [113.0, 2.49, -8.2],
+"yaw": 0.0
+}, {
+"id": "prancha",
+"pos": [113.0, 2.49, -7.6],
+"yaw": 0.0
+}, {
+"id": "prancha",
+"pos": [113.0, 2.49, -7.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "caixote_g",
+"pos": [121.0, 0.03, -17.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "caixote_g",
+"pos": [121.0, 0.03, -15.4],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "caixote_g",
+"pos": [122.6, 0.03, -16.2],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "caixote_g",
+"pos": [121.2, 1.535, -16.2],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "caixote_g",
+"pos": [122.4, 1.535, -16.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril_explosivo",
+"pos": [119.4, 0.03, -17.3],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril_explosivo",
+"pos": [119.5, 0.03, -15.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril_explosivo",
+"pos": [124.4, 0.03, -16.4],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril_explosivo",
+"pos": [104.5, 0.03, -10.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril_explosivo",
+"pos": [109.0, 0.03, -6.4],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril_explosivo",
+"pos": [128.0, 0.03, -28.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "geladeira",
+"pos": [106.0, 0.03, -30.0],
+"yaw": 180.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "sofa",
+"pos": [108.6, 0.03, -29.2],
+"yaw": 190.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "geladeira",
+"pos": [111.2, 0.03, -30.0],
+"yaw": 200.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "orelhao",
+"pos": [113.8, 0.03, -29.2],
+"yaw": 210.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "geladeira",
+"pos": [116.4, 0.03, -30.0],
+"yaw": 220.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "caixa_dagua",
+"pos": [119.0, 0.03, -29.2],
+"yaw": 230.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "janela_vidro",
+"pos": [107.0, 0.03, 4.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "janela_vidro",
+"pos": [109.0, 0.03, 4.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "janela_vidro",
+"pos": [111.0, 0.03, 4.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "janela_vidro",
+"pos": [113.0, 0.03, 4.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "janela_vidro",
+"pos": [115.0, 0.03, 4.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "caixa_dagua",
+"pos": [129.0, 0.03, -10.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "caixa_dagua",
+"pos": [129.0, 0.03, -7.6],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "caixa_dagua",
+"pos": [129.0, 0.03, -5.2],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril",
+"pos": [131.5, 0.03, -24.96],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril",
+"pos": [131.5, 0.03, -24.32],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril",
+"pos": [131.5, 0.03, -23.68],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril",
+"pos": [131.5, 0.03, -23.04],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril",
+"pos": [131.5, 0.93, -24.64],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril",
+"pos": [131.5, 0.93, -24.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril",
+"pos": [131.5, 0.93, -23.36],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril",
+"pos": [131.5, 1.83, -24.32],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "barril",
+"pos": [131.5, 1.83, -23.68],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "melancia",
+"pos": [104.0, 0.03, -5.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "melancia",
+"pos": [104.6, 0.03, -5.0],
+"yaw": 30.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "melancia",
+"pos": [105.2, 0.03, -5.0],
+"yaw": 60.0
+}, {
+"groups": ["alvo_demolicao"],
+"id": "melancia",
+"pos": [105.8, 0.03, -5.0],
+"yaw": 90.0
+}, {
+"id": "rampa_m",
+"pos": [96.0, 0.03, -29.0],
+"yaw": -90.0
+}, {
+"id": "rampa_g",
+"pos": [95.0, 0.03, 8.5],
+"yaw": -90.0
+}, {
+"id": "cone",
+"pos": [90.0, 0.03, -10.5],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [92.4, 0.03, -10.5],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [94.8, 0.03, -10.5],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [97.2, 0.03, -10.5],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [99.6, 0.03, -10.5],
+"yaw": 0.0
+}, {
+"id": "caixa_papelao",
+"pos": [-70.0, -0.12, 122.4],
+"yaw": 0.0
+}, {
+"id": "caixa_papelao",
+"pos": [-70.0, -0.12, 124.0],
+"yaw": 7.0
+}, {
+"id": "caixa_papelao",
+"pos": [-70.0, -0.12, 125.6],
+"yaw": 14.0
+}, {
+"id": "caixa_papelao",
+"pos": [-68.4, -0.12, 122.4],
+"yaw": 7.0
+}, {
+"id": "caixa_papelao",
+"pos": [-68.4, -0.12, 124.0],
+"yaw": 14.0
+}, {
+"id": "caixa_papelao",
+"pos": [-68.4, -0.12, 125.6],
+"yaw": 21.0
+}, {
+"id": "caixa_papelao",
+"pos": [-66.8, -0.12, 122.4],
+"yaw": 14.0
+}, {
+"id": "caixa_papelao",
+"pos": [-66.8, -0.12, 124.0],
+"yaw": 21.0
+}, {
+"id": "caixa_papelao",
+"pos": [-66.8, -0.12, 125.6],
+"yaw": 28.0
+}, {
+"id": "melancia",
+"pos": [-66.0, -0.12, 127.4],
+"yaw": 0.0
+}, {
+"id": "melancia",
+"pos": [-65.5, -0.12, 127.4],
+"yaw": 40.0
+}, {
+"id": "melancia",
+"pos": [-65.0, -0.12, 127.4],
+"yaw": 80.0
+}, {
+"id": "melancia",
+"pos": [-64.5, -0.12, 127.4],
+"yaw": 120.0
+}, {
+"id": "bola_gigante",
+"pos": [-63.5, -0.12, 121.6],
+"yaw": 0.0
+}, {
+"id": "bola_gigante",
+"pos": [-63.5, -0.12, 126.4],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-88.0, -0.12, 117.6],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-82.6, -0.12, 117.6],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-77.2, -0.12, 117.6],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-71.8, -0.12, 117.6],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-66.4, -0.12, 117.6],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-61.0, -0.12, 117.6],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-88.0, -0.12, 130.4],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-82.6, -0.12, 130.4],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-77.2, -0.12, 130.4],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-71.8, -0.12, 130.4],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-66.4, -0.12, 130.4],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [-61.0, -0.12, 130.4],
+"yaw": 0.0
+}, {
+"id": "cadeira",
+"pos": [-119.029, 0.15, 102.393],
+"yaw": 235.62
+}, {
+"id": "cadeira",
+"pos": [-122.818, 0.15, 101.084],
+"yaw": 166.87
+}, {
+"id": "cadeira",
+"pos": [-125.564, 0.15, 103.748],
+"yaw": 98.11
+}, {
+"id": "cadeira",
+"pos": [-17.029, 0.15, 102.393],
+"yaw": 235.62
+}, {
+"id": "cadeira",
+"pos": [-20.818, 0.15, 101.084],
+"yaw": 166.87
+}, {
+"id": "cadeira",
+"pos": [-23.564, 0.15, 103.748],
+"yaw": 98.11
+}, {
+"id": "cadeira",
+"pos": [40.971, 0.15, 102.393],
+"yaw": 235.62
+}, {
+"id": "cadeira",
+"pos": [37.182, 0.15, 101.084],
+"yaw": 166.87
+}, {
+"id": "cadeira",
+"pos": [34.436, 0.15, 103.748],
+"yaw": 98.11
+}, {
+"id": "cadeira",
+"pos": [114.971, 0.15, 102.393],
+"yaw": 235.62
+}, {
+"id": "cadeira",
+"pos": [111.182, 0.15, 101.084],
+"yaw": 166.87
+}, {
+"id": "cadeira",
+"pos": [108.436, 0.15, 103.748],
+"yaw": 98.11
+}, {
+"id": "banco",
+"pos": [-100.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-76.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-52.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-28.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [-4.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [20.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [44.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [68.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [92.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [116.0, 0.15, 106.6],
+"yaw": 180.0
+}, {
+"id": "banco",
+"pos": [140.0, 0.15, 106.6],
+"yaw": 180.0
+}]
+
+[node name="Plants" type="Node3D" parent="." unique_id=1349366063]
+script = ExtResource("10_ps850")
+plants = {
+"arbusto": PackedFloat32Array(-51.5, 4.112, -14.9, 12.208, 0.784, -34.2, 4.112, -14.9, 203.034, 0.838, -14.8, 4.112, -14.9, 359.002, 0.904, -51.5, 8.075, -23.34, 208.065, 0.821, -24.5, 8.075, -23.34, 78.909, 0.708, -51.5, 12.037, -31.78, 159.377, 0.702, -54.9, 0.39, -2.2, 104.342, 0.858, -49.1, 0.39, -2.2, 120.244, 0.816, -26.9, 0.39, -2.2, 240.987, 0.629, -21.1, 0.39, -2.2, 290.38, 0.867, -54.9, 0.39, 21.8, 46.149, 0.638, -49.1, 0.39, 21.8, 4.774, 0.643, -26.9, 0.39, 21.8, 325.593, 0.739, -21.1, 0.39, 21.8, 321.993, 0.693, -7.8, 0.39, 18, 109.692, 0.642, -5.48, 0.39, 18, 296.05, 0.701, -3.16, 0.39, 18, 118.389, 0.784, -0.84, 0.39, 18, 2.124, 0.692, 1.48, 0.39, 18, 345.853, 0.643, 3.8, 0.39, 18, 313.138, 0.58, 32.2, 0.39, 18, 270.004, 0.58, 34.92, 0.39, 18, 53.087, 0.662, 37.64, 0.39, 18, 106.909, 0.678, 40.36, 0.39, 18, 267.737, 0.687, 43.08, 0.39, 18, 21.24, 0.764, 45.8, 0.39, 18, 354.12, 0.698, -119.187, 0.15, 60.65, 336.098, 0.903, -91, 0, 56.5, 11.236, 0.9, -69, 0, 56.5, 102.404, 0.9, -7, 0.15, -71, 226.559, 0.896, 2, 0.15, -71, 327.77, 0.839, 11, 0.15, -71, 202.361, 0.892, 20, 0.15, -71, 261.351, 0.847, 29, 0.15, -71, 142.281, 0.962, 38, 0.15, -71, 36.671, 0.874, 47, 0.15, -71, 310.672, 0.787, 56, 0.15, -71, 82.2, 0.72, 65, 0.15, -71, 8.031, 0.73),
+"coqueiro": PackedFloat32Array(33.5, 0.35, 16.5, 105.802, 1.031, 39, 0.35, 16.5, 104.141, 1.056, 44.5, 0.35, 16.5, 29.793, 1.079, -110, 0.2, 92, 170.694, 0.95, -97, 0.2, 92, 11.831, 1.05, -52, 0.2, 92, 96.108, 0.95, -39, 0.2, 92, 346.327, 1.05, 26, 0.2, 92, 9.869, 0.95, 39, 0.2, 92, 264.261, 1.05, 100, 0.2, 92, 171.494, 0.95, 113, 0.2, 92, 254.492, 1.05, -143.144, -0.12, 112.472, 309.499, 1.243, -141.6, -0.12, 112.903, 105.96, 0.934, -128.787, -0.12, 110.333, 144.079, 0.971, -126.6, -0.12, 112.849, 310.239, 0.769, -114.362, -0.12, 111.114, 201.48, 1.181, -111.6, -0.12, 112.435, 71.771, 0.883, -99.503, -0.12, 111.695, 96.876, 1.073, -96.6, -0.12, 113.267, 98.585, 0.712, -84.385, -0.12, 112.309, 124.968, 0.918, -81.6, -0.12, 113.39, 20.677, 0.943, -68.273, -0.12, 111.87, 329.7, 0.976, -66.6, -0.12, 113.577, 164.178, 0.722, -53.988, -0.12, 112.352, 196.698, 1.193, -51.6, -0.12, 112.86, 358.378, 0.813, -38.639, -0.12, 111.172, 276.329, 1.028, -36.6, -0.12, 113.634, 156.707, 0.901, -23.579, -0.12, 111.155, 150.098, 0.95, -21.6, -0.12, 112.174, 297.027, 0.832, -9.593, -0.12, 111.402, 297.883, 1.243, 6.35, -0.12, 111.614, 216.445, 1.104, 8.4, -0.12, 112.721, 23.51, 0.772, 20.738, -0.12, 112.048, 59.036, 1.093, 35.083, -0.12, 112.435, 200.2, 1.128, 38.4, -0.12, 113.65, 5.729, 0.702, 51.041, -0.12, 110.913, 193.175, 1.041, 53.4, -0.12, 113.966, 35.602, 0.903, 66.477, -0.12, 111.479, 265.575, 1.14, 80.237, -0.12, 112.591, 72.339, 1.067, 83.4, -0.12, 112.729, 188.744, 0.969, 95.133, -0.12, 111.916, 293.257, 1.074, 98.4, -0.12, 113.73, 2.964, 0.968, 110.954, -0.12, 110.492, 32.11, 1.085, 125.367, -0.12, 111.804, 115.495, 1.129, 128.4, -0.12, 113.83, 91.484, 0.712, 140.653, -0.12, 111.602, 40.091, 1.029, 143.4, -0.12, 113.448, 176.252, 0.911),
+"ipe": PackedFloat32Array(-30, 16, -60, 270.808, 1.071, -56, 16, -62, 209.781, 0.959, -56.5, 0.35, -3.6, 106.501, 0.976, -28.5, 0.35, -3.6, 290.612, 0.864, -56.5, 0.35, 20.4, 312.858, 0.901, -28.5, 0.35, 20.4, 209.998, 0.897, -6.5, 0.35, 16.5, 26.587, 1.021, -2, 0.35, 16.5, 17.81, 0.999, 2.5, 0.35, 16.5, 66.764, 1.01, -123.053, 0.15, 64.599, 112.857, 0.936, -122.563, 0.15, 54.32, 180.086, 0.968, -106.468, 0.15, 64.578, 71.194, 0.912, -122.032, 0.15, 63.067, 133.449, 0.96, -31.623, 0.15, 59.728, 214.089, 0.77, -30.924, 0.15, 67.059, 147.788, 1.015, -33.835, 0.15, 65.58, 140.842, 0.998, -33.703, 0.15, 58.056, 203.933, 0.857, -41.499, 0.15, 53.553, 202.738, 0.843, -91, 0, 58.5, 182.751, 1, -69, 0, 58.5, 141.695, 1, 86, 0.3, 60.3, 17.669, 0.769, 104, 0.3, 60.3, 336.67, 0.841, 122, 0.3, 60.3, 343.336, 0.902, 140, 0.3, 60.3, 167.196, 0.94),
+"mangueira": PackedFloat32Array(-24, 16, -70, 289, 1.077, -92, 16, -84, 134.021, 0.981, -20, 16, -92, 294.439, 0.932, -52, 0.35, -6.4, 62.311, 1.014, -24, 0.35, -6.4, 136.464, 0.985, -52, 0.35, 17.6, 223.887, 1.069, -24, 0.35, 17.6, 154.522, 0.956, -100.884, 0.15, 54.888, 41.402, 0.849, -121.754, 0.15, 55.992, 41.199, 0.857, -1, 0.15, -34, 120.247, 0.764, 17, 0.15, -33.2, 245.026, 0.798, 35, 0.15, -33.2, 337.664, 0.869, 53, 0.15, -34, 20.52, 0.797),
+"primavera": PackedFloat32Array(-61.2, 4.112, -14.9, 46.838, 0.765, -41.8, 4.112, -14.9, 128.344, 0.839, -24.5, 4.112, -14.9, 292.628, 0.747, -61.2, 8.075, -23.34, 272.32, 0.909, -41.8, 8.075, -23.34, 228.975, 0.789, -34.2, 8.075, -23.34, 323.168, 0.988, -14.8, 8.075, -23.34, 114.498, 0.728, -61.2, 12.037, -31.78, 311.787, 0.773, -41.8, 12.037, -31.78, 112.084, 0.821, -34.2, 12.037, -31.78, 237.696, 0.829, -14.8, 12.037, -31.78, 6.601, 0.776, -24.5, 12.037, -31.78, 137.332, 0.862, -57.8, 0.39, -7.8, 167.54, 0.748, -52, 0.39, -7.8, 103.431, 0.841, -46.2, 0.39, -7.8, 333.313, 0.781, -29.8, 0.39, -7.8, 224.329, 0.678, -24, 0.39, -7.8, 353.079, 0.889, -18.2, 0.39, -7.8, 349.256, 0.653, -57.8, 0.39, 16.2, 104.623, 0.756, -52, 0.39, 16.2, 332.065, 0.84, -46.2, 0.39, 16.2, 48.398, 0.679, -29.8, 0.39, 16.2, 143.693, 0.687, -24, 0.39, 16.2, 258.72, 0.674, -18.2, 0.39, 16.2, 181.858, 0.718),
+"sibipiruna": PackedFloat32Array(-66, 16, -90, 59.737, 1.047, -30, 16, -100, 48.632, 1.145, -60, 16, -106, 264.127, 1.063, -92, 16, -96, 247.198, 1.063, -68, 16, -100, 36.465, 1.177, -47.5, 0.35, -3.6, 345.629, 1.077, -19.5, 0.35, -3.6, 24.988, 0.938, -47.5, 0.35, 20.4, 72.153, 0.98, -19.5, 0.35, 20.4, 239.252, 0.901, -123.864, 0.15, 67.811, 124.662, 1.047, -47.526, 0.15, 56.153, 275.951, 0.707, -39.685, 0.15, 66.551, 85.333, 0.754, -53.414, 0.15, 55.446, 330.992, 1.005, -55.586, 0.15, 55.948, 93.625, 0.793, -59.633, 0.15, 65.437, 159.828, 0.761, 95, 0.3, 60.3, 116.68, 0.885, 113, 0.3, 60.3, 291.835, 0.875, 131, 0.3, 60.3, 138.291, 0.763, -10, 0.15, -34, 75.002, 0.747, 8, 0.15, -34, 302.425, 0.808, 26, 0.15, -33.2, 116.033, 0.736, 44, 0.15, -33.2, 239.711, 0.851, 62, 0.15, -34, 293.465, 0.822)
+}
