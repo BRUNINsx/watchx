@@ -250,7 +250,7 @@ def caption(img, c, t):
     if not n or t >= c['end']: return img
     txt = ' '.join(c['words'][:n]); f = c['font']; size = c.get('size', 46); W, H = P['size']
     m, col = text_img(txt, f, size, c.get('cor', (255, 255, 255)), stretch=c.get('stretch', 1)); x, y = W / 2, H * c.get('y', .875)
-    pad = 24; bw, bh = m.shape[1] / 2 - pad + 14, m.shape[0] / 2 - pad + 2
+    pad = 24; bw, bh = m.shape[1] / 2 - pad + c.get('folga', 14), m.shape[0] / 2 - pad + 2
     if c.get('alto'):                                    # caixa de altura fixa, centrada no colchete
         r = np.flatnonzero(text_img('[', f, size, stretch=c.get('stretch', 1))[0].max(1) > .5); bh = c['alto']; ty = y + m.shape[0] / 2 - (r[0] + r[-1]) / 2
     else: ty = y
