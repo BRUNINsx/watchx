@@ -109,7 +109,7 @@ def _forma(ms, borda, seed, q):
     return o[g:g + h, g:g + w]
 
 
-def _chave(p): return hashlib.md5(repr((p['t'], p['dur'], p['x'], p['speed'], bool(P.get('amplia')), p['recorte'], p['apaga'])).encode()).hexdigest()[:12]
+def _chave(p, amplia=False): return hashlib.md5(repr((p['t'], p['dur'], p['x'], p['speed'], amplia, p['recorte'], p['apaga'])).encode()).hexdigest()[:12]
 
 
 def preparar(proj):
@@ -120,21 +120,21 @@ def preparar(proj):
     for i, c in enumerate(C): c['fim'] = C[i + 1]['ini'] if i + 1 < len(C) else P['end']; c['dur'] = c['fim'] - c['ini']
     ps = []; [ps.append(p) for c in C for p in [c['fundo']] + [b['p'] for b in c['bonecos']] + c.get('fotos', []) if isinstance(p, dict) and not any(p is q for q in ps)]; P['pecas'] = ps; k = P['cache'] + '/col_'
     for p in ps:
-        x0, x1 = p['x']; x0 = int(x0) // 2 * 2; x1 = x0 + int(x1 - x0) // 2 * 2; tudo, p['ts'] = E.sem_repetidos(E.decode(P['src'], p['t'], p['dur'] * p['speed'][0] + .15, None, 30), 30); p['fr0'] = tudo[:, :, x0:x1].copy(); p['k'] = k + _chave(p); p['cheio'] = tudo; p['lados'] = (x0, x1)
+        x0, x1 = p['x']; x0 = int(x0) // 2 * 2; x1 = x0 + int(x1 - x0) // 2 * 2; tudo, p['ts'] = E.sem_repetidos(E.decode(P['src'], p['t'], p['dur'] * p['speed'][0] + .15, None, 30), 30); p['fr0'] = tudo[:, :, x0:x1].copy(); p['k'] = k + _chave(p, bool(P.get('amplia'))); p['km'] = k + _chave(p); p['lados'] = (x0, x1); p['cheio'] = None if p['recorte'] in (None, 'folha') or os.path.exists(p['km'] + '_m.npy') else tudo; del tudo
         d = [cv2.absdiff(cv2.resize(a, (96, 54)), cv2.resize(b, (96, 54))).mean() for a, b in zip(p['fr0'][:-1], p['fr0'][1:])]
         if max(d) > 38: print(f"AVISO: corte dentro da peca t={p['t']} em {p['t'] + p['ts'][int(np.argmax(d)) + 1]:.2f}s")
-    with Pool(4) as po:
+    with Pool(P.get('nucleos', 3)) as po:
         jobs = []; dono = []
         for p in ps:                                     # recorte sempre na fonte pequena e no quadro inteiro (o modelo erra no quadro cortado)
-            if p['recorte'] in ('anime', 'branco', 'branco4') and not os.path.exists(p['k'] + '_m.npy'):
-                if p['recorte'] != 'anime': np.save(p['k'] + '_m.npy', np.stack(po.map(_branco, [(f, p['recorte'][-1] == '4', p['apaga']) for f in p['cheio']]))[:, :, p['lados'][0]:p['lados'][1]])
+            if p['recorte'] in ('anime', 'branco', 'branco4') and not os.path.exists(p['km'] + '_m.npy'):
+                if p['recorte'] != 'anime': np.save(p['km'] + '_m.npy', np.stack(po.map(_branco, [(f, p['recorte'][-1] == '4', p['apaga']) for f in p['cheio']]))[:, :, p['lados'][0]:p['lados'][1]])
                 else:
                     for i in range(0, len(p['cheio']), 6): jobs.append((P['model'], p['cheio'][i:i + 6])); dono.append(id(p))
         if jobs:
             r = po.map(E._matte, jobs, chunksize=1)
             for p in ps:
                 a = sum([x for x, d in zip(r, dono) if d == id(p)], [])
-                if a: np.save(p['k'] + '_m.npy', np.stack([_firme(x) for x in a])[:, :, p['lados'][0]:p['lados'][1]])
+                if a: np.save(p['km'] + '_m.npy', np.stack([_firme(x) for x in a])[:, :, p['lados'][0]:p['lados'][1]])
         for p in ps: del p['cheio']
         if P.get('amplia'):
             import upscale
@@ -148,7 +148,7 @@ def preparar(proj):
             p['flows'] = [x.astype(np.float32) for x in np.load(f)]
             if p['recorte'] == 'folha': p['folha'], p['forma'] = _folha(*p['frames'].shape[1:3], int(p['t'] * 10)) if P.get('amplia') else _folha(1080, int(p['frames'].shape[2] * 1080 / p['frames'].shape[1]), int(p['t'] * 10))
             elif p['recorte']:
-                m = np.load(p['k'] + '_m.npy'); m = np.stack([cv2.GaussianBlur(m[max(0, i - 1):i + 2].mean(0).astype(np.float32), (0, 0), .6) for i in range(len(m))]).astype(np.uint8)
+                m = np.load(p['km'] + '_m.npy'); m = np.stack([cv2.GaussianBlur(m[max(0, i - 1):i + 2].mean(0).astype(np.float32), (0, 0), .6) for i in range(len(m))]).astype(np.uint8)
                 p['mattes'] = m; p['forma'] = _forma(m, p['borda'], 1, 1080 / m.shape[1]).astype(np.float32) / 255
     return P
 
@@ -167,7 +167,7 @@ def _afim(img, Ms, borda=cv2.BORDER_CONSTANT):
 
 
 def _camera(c, tl):
-    x = np.clip(tl / c['dur'], -.3, 1.3); z = c['cam'][0] + (c['cam'][1] - c['cam'][0]) * x; g = c['ini'] + tl
+    x = np.clip(tl / c['dur'], -.3, 1.3); z = (c['cam'][0] + (c['cam'][1] - c['cam'][0]) * x) * (1 + .05 * sum(min(1, (tl - p) / .05) * math.exp(-(tl - p) / .20) for p in c.get('pulsos', []) if tl > p)); g = c['ini'] + tl
     return z, c['anda'][0] * (x - .5) * 1080 + 7 * math.sin(g * 1.9), c['anda'][1] * (x - .5) * 1080 + 6 * math.sin(g * 2.6 + 1), .35 * math.sin(g * 1.6 + .5)
 
 
@@ -180,7 +180,7 @@ def _trans(tl, c, i=0):
     return z
 
 
-def _passos(M, tl, lim=5, mx=28):
+def _passos(M, tl, lim=5, mx=44):
     """matrizes ao longo do obturador: desfoque de movimento so quando anda"""
     f = P['shutter'] / P['fps']; A, B = M(tl), M(tl - f); k = np.float32([[0, 0, 1], [1080, 0, 1], [0, 1080, 1], [1080, 1080, 1]]).T
     n = int(np.clip(np.abs(A @ k - B @ k).max() / lim, 1, mx)); return [A] if n == 1 else [M(tl - f * i / n) for i in range(n)]
@@ -204,26 +204,26 @@ def _fundo(c, tl, fundo_prof=0):
     return _afim(im, _passos(M, tl), cv2.BORDER_REFLECT_101)
 
 
-def traco(im, x, seed=1, folha=(224, 238, 244), nanquim=(58, 46, 48)):
+def traco(im, x, seed=1, escuro=.24, folha=(224, 238, 244), nanquim=(58, 46, 48)):
     """desenho a nanquim no papel; de x=0 a 1 a cor escorre para dentro"""
-    H, W = im.shape[:2]; g = cv2.GaussianBlur(cv2.cvtColor(im, 6), (0, 0), 1.1).astype(np.float32) / 255; li = E.FX['ink'].__globals__['_risco'](g)
-    d = cv2.morphologyEx((cv2.GaussianBlur(g, (0, 0), 2.5) < .17).astype(np.uint8) * 255, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)); n, l, st, _ = cv2.connectedComponentsWithStats(d)
-    d = cv2.GaussianBlur(np.where(np.isin(l, np.flatnonzero(st[:, 4] > .015 * H * W)[1:]), 255, 0).astype(np.uint8), (0, 0), 1.6).astype(np.float32) / 255; li = np.minimum(li, 1 - .85 * d)
+    H, W = im.shape[:2]; g = cv2.GaussianBlur(cv2.cvtColor(im, 6), (0, 0), 1.3).astype(np.float32) / 255
+    q = cv2.GaussianBlur(g, (0, 0), .8) - .985 * cv2.GaussianBlur(g, (0, 0), 5); li = np.clip(1 + np.tanh(q * 22), 0, 1)
+    l = cv2.GaussianBlur(cv2.morphologyEx(g, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)), (0, 0), 2.2); d = np.clip((escuro - l) / .035 + .5, 0, 1); li = np.minimum(li, 1 - .85 * d)      # massas escuras (cabelo) cheias de tinta, sem area minima: nao pisca
     p = li[..., None] * np.float32(folha) + (1 - li[..., None]) * np.float32(nanquim); m = np.clip((x * 1.5 - .15 - E.FX['ink'].__globals__['ruido'](W, H, 150, seed)) / .25, 0, 1); return E.over(p, im, m)
 
 
 def poe_boneco(im, c, b, tl):
-    """desliza para dentro (0,36 s: chega rapido e freia, sem passar do ponto), sombra e desenho vivo"""
-    W, H = P['size']; p = b['p']; a = tl - b['em']; DUR = b.get('leva', .36)
+    """desliza para dentro (0,46 s: chega rapido e freia, sem passar do ponto), sombra e desenho vivo"""
+    W, H = P['size']; p = b['p']; a = tl - b['em']; DUR = b.get('leva', .46)
     if a < 0: return im
     src = _quadro_peca(p, a); h, w = src.shape[:2]
     if p['tinta'] and a < p['tinta'] + p['tinta_em']: src = traco(src, max(a - p['tinta_em'], 0) / p['tinta'], int(p['t']))
     m = (p['folha'] * 255 if 'folha' in p else E.src_frame(p, min(a, p['dur']), True)).astype(np.float32) / 255; m = cv2.resize(m, (w, h), interpolation=1) if m.shape != (h, w) else m; fo = p['forma']; fo = cv2.resize(fo, (w, h), interpolation=1) if fo.shape != (h, w) else fo
     k = np.float32((226, 239, 245)); g = E.over(np.broadcast_to(k, src.shape).astype(np.uint8), src, m); v = DIR[b['vem']]
     def M(t):
-        q = float(np.clip((t - b['em']) / DUR, 0, 1)); e = (1 - q) ** 3.4; z, dx, dy, r = _camera(c, t); s = 1 + (z * _trans(t, c) - 1) * b['prof']
+        q = float(np.clip((t - b['em']) / DUR, 0, 1)); e = (1 - q) ** 2.8; z, dx, dy, r = _camera(c, t); s = 1 + (z * _trans(t, c) - 1) * b['prof']
         al = b['alt'] * H / h * s * (1 + .02 * max(t - b['em'], 0)); an = math.radians(b['rot'] + r * b['prof'] + 11 * e * (v[0] or .5) + 1.1 * math.sin((c['ini'] + t) * 1.7 + b['rot'])); q, d = al * math.cos(an), al * math.sin(an)
-        X = W / 2 + (b['x'] - .5) * W * s + dx * b['prof'] + v[0] * e * W * 1.05; Y = H / 2 + (b['y'] - .5) * H * s + dy * b['prof'] + v[1] * e * H * 1.05; cx, cy = w / 2, h / 2
+        X = W / 2 + (b['x'] - .5) * W * s + dx * b['prof'] + v[0] * e * W * 1.25; Y = H / 2 + (b['y'] - .5) * H * s + dy * b['prof'] + v[1] * e * H * 1.25; cx, cy = w / 2, h / 2
         return np.float64([[q, -d, X - q * cx + d * cy], [d, q, Y - d * cx - q * cy]])
     Ms = _passos(M, tl); fo = _afim(fo, Ms); g = _afim(g, Ms, cv2.BORDER_REPLICATE)
     return cola(im, g, fo, d=(8, 14), s=6, a=.38)
@@ -274,10 +274,12 @@ def quadro(n):
     t = n / P['fps']; C = P['cenas']; W, H = P['size']; i = max([j for j, c in enumerate(C) if t >= c['ini'] - 1e-6], default=0); c = C[i]; im = cena_img(c, min(t, P['end']) - c['ini'])
     if i + 1 < len(C):
         b = C[i + 1]; left = b['ini'] - t; e = b['entra']
-        if e[:5] == 'suave' and left < .165: im = cv2.addWeighted(im, 1 - macio((.165 - left) / .08), cena_img(b, -left), macio((.165 - left) / .08), 0)
+        if e[:5] == 'suave' and left < .165: x = macio((.12 - left) / .10); im = cv2.addWeighted(im, 1 - x, cena_img(b, -left), x, 0)
         if e[:5] == 'rasgo' and left < .34: im = rasgo(im, cena_img(b, -left), suave(1 - left / .34), 7 + i, e[5:] or 'R')
         if e == 'boneco' and left < .30: im = cena_img(b, -left)      # a cena nova e a antiga que desfoca, com o boneco ja entrando
         if e == 'mix' and left < .4: im = cv2.addWeighted(im, 1 - macio(1 - left / .4), cena_img(b, -left), macio(1 - left / .4), 0)
+    d = min([abs(t - k['ini'] + .07) for k in C if k['entra'][:5] == 'suave'], default=9)      # o zoom passa por um veu de papel: nunca um rosto em cima do outro
+    if d < .13: im = cv2.addWeighted(im, 1 - .72 * macio(1 - d / .13), papel('creme', 2), .72 * macio(1 - d / .13), 0)
     for f in P.get('camadas', []): im = f(im, t)
     return im
 

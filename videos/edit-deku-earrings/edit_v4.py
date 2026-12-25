@@ -17,21 +17,21 @@ F = lambda t, dur, x=(150, 886), **k: peca(t, dur, x, 'folha', **k)
 cenas = [
   # introducao: musica e imagem sobem juntas
   cena(-14, fundo=peca(26.0, 3.3, grade='noite', vel=.9), entra='corte', cam=(1.02, 1.12)),
-  cena(-8, boneco(peca(22.5, 2.5, (0, 760), 'anime', vel=.85), .47, .53, 1.14, -2, 'L', -.24), fundo='anterior', entra='boneco', cam=(1., 1.07), vaga=(.80, .30, 84, 0)),
+  cena(-8, boneco(peca(22.5, 2.5, (0, 760), 'anime', vel=.85), .47, .53, 1.14, -2, 'L', -.30), fundo='anterior', entra='boneco', cam=(1., 1.07), vaga=(.80, .30, 84, 0)),
   # o traco espera; no drop ganha cor e o sol de papel abre
-  cena(-4, boneco(peca(30.2, 3.6, (190, 1036), 'anime', vel=1., tinta=.42, tinta_em=4 * B + .18), .62, .60, .96, 2, 'R', -.24), fundo='creme', entra='rasgoL', cam=(1., 1.10), atras=[raios(4 * B - .02, 'verde', cx=.55, cy=.55)], frente=[confete(4 * B)]),
+  cena(-4, boneco(peca(30.2, 3.6, (190, 1036), 'anime', vel=1., tinta=.42, tinta_em=4 * B + .16), .62, .60, .96, 2, 'R', -.28), fundo='creme', entra='rasgoL', cam=(1., 1.10), atras=[raios(4 * B - .08, 'verde', cx=.55, cy=.55)], frente=[confete(4 * B)]),
   cena(4, fundo=peca(47.9, 2.4, vel=1.), entra='suaveI', cam=(1., 1.08), cx=.47),
-  cena(8, boneco(peca(189.2, 1.7, (250, 900), 'anime', vel=.62), .50, .61, .94, -3, 'L', -.24), fundo='anterior', entra='boneco', cam=(1., 1.08), vaga=(.80, .30, 92, 1)),
-  cena(12, boneco(F(102.0, 1.7), .37, .33, .56, -5, 'L', -.27), boneco(F(220.4, 1.7), .62, .68, .60, 4, 'R', 2 * B - .12), fundo='verde', seed=1, entra='rasgoR', cam=(1.04, 1.10)),
+  cena(8, boneco(peca(189.2, 1.7, (250, 900), 'anime', vel=.62), .50, .61, .94, -3, 'L', -.30), fundo='anterior', entra='boneco', cam=(1., 1.08), vaga=(.80, .30, 92, 1)),
+  cena(12, boneco(F(102.0, 1.7), .37, .33, .68, -5, 'L', -.30), boneco(F(220.4, 1.7), .62, .70, .60, 4, 'L', 2 * B - .30), fundo='verde', seed=1, entra='rasgoR', cam=(1.04, 1.10)),
   cena(16, fundo=peca(205.0, 2.2), entra='suaveO', cam=(1.10, 1.), cx=.55),
-  cena(19, boneco(peca(199.1, 1.8, (150, 960), 'anime', vel=.38), .50, .52, 1.12, 3, 'R', -.24), fundo='anterior', entra='boneco', cam=(1., 1.10)),
-  cena(23, boneco(F(229.0, 1.9, (300, 1036)), .34, .30, .50, 4, 'D', -.24), boneco(F(268.6, 1.5, (330, 980)), .68, .46, .50, -5, 'R', 2 * B - .12), boneco(F(118.6, 1.2, (100, 860)), .38, .74, .52, -2, 'L', 3.5 * B - .12), fundo='tinta', seed=4, entra='rasgoU', cam=(1.02, 1.08)),
+  cena(20, boneco(peca(199.1, 1.8, (150, 960), 'anime', vel=.38), .50, .53, 1.28, -4, 'R', -.30), fundo='anterior', entra='boneco', cam=(1., 1.10)),
+  cena(24, boneco(F(229.0, 1.9, (300, 1036)), .36, .32, .64, 4, 'D', -.32), boneco(F(268.6, 1.5, (330, 980)), .70, .50, .50, -5, 'L', B - .30), boneco(F(118.6, 1.2, (100, 860)), .38, .74, .52, -2, 'R', 2 * B - .30), fundo='tinta', seed=4, entra='rasgoU', cam=(1.02, 1.08)),
   # pausa da musica: folha limpa, so o traco; a cor volta com a batida
-  cena(28, boneco(peca(143.0, 3.2, (60, 900), 'branco', vel=.8, tinta=.7, tinta_em=4 * B + .02), .50, .52, 1.12, 0, 'U', -.20, leva=.6), fundo='caderno', entra='rasgoD', cam=(1., 1.08), atras=[raios(4 * B - .02, 'kraft', n=9, cy=.52)]),
-  cena(36, boneco(peca(126.4, 2.0, (150, 960), 'folha'), .50, .50, .74, -3, 'R', -.24), fundo='azul', seed=2, entra='rasgoR', cam=(1.02, 1.10)),
-  cena(40, boneco(peca(193.2, 1.8, (290, 900), 'anime', vel=.9), .56, .58, 1.02, 3, 'L', -.24), fundo='anterior', entra='boneco', cam=(1., 1.07), vaga=(.17, .34, 92, 1)),
-  cena(44, boneco(peca(293.6, 2.2, (60, 1010), 'branco', vel=.8), .50, .52, 1.12, -2, 'R', -.30), fundo='kraft', seed=3, entra='suaveO', cam=(1.06, 1.)),
-  cena(48, boneco(peca(301.6, 2.9, recorte='branco4', vel=.9), .28, .53, 1.06, 0, 'U', -.18, leva=.55), fundo='creme', seed=5, entra='rasgoL', cam=(1., 1.07), vaga=(.155, .40, 92, 1)),
+  cena(28, boneco(peca(143.0, 3.2, (60, 900), 'branco', vel=.8, tinta=.45, tinta_em=4 * B + .20), .50, .52, 1.12, 0, 'U', -.34, leva=.6), fundo='caderno', entra='rasgoD', cam=(1., 1.12), atras=[raios(4 * B - .08, 'kraft', n=9, cy=.52)], frente=[confete(4 * B - .02, ('kraft', 'verde', 'creme'), seed=6)], pulsos=[6 * B]),
+  cena(36, boneco(peca(126.4, 2.0, (150, 960), 'folha'), .50, .50, .76, -3, 'U', -.32), fundo='azul', seed=2, entra='rasgoU', cam=(1., 1.14), pulsos=[2 * B]),
+  cena(40, boneco(peca(193.2, 1.8, (290, 900), 'anime', vel=.9), .55, .52, 1.20, 3, 'L', -.27), fundo='anterior', entra='boneco', cam=(1., 1.07), vaga=(.17, .34, 92, 1)),
+  cena(44, boneco(peca(293.6, 2.2, (60, 1010), 'branco', vel=.8), .50, .52, 1.12, -2, 'R', -.32), fundo='kraft', seed=3, entra='rasgoR', cam=(1.13, 1.), anda=(.03, 0)),
+  cena(48, boneco(peca(301.6, 2.9, recorte='branco4', vel=.9), .28, .53, 1.06, 0, 'U', -.32, leva=.52), fundo='creme', seed=5, entra='rasgoL', cam=(1., 1.07), vaga=(.145, .40, 72, 1)),
 ]
 
 
