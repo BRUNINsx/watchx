@@ -7,8 +7,8 @@ const CHAIN_TIME := 4.0
 ## id -> [rótulo, pontos fixos, pontos por unidade do valor]. %d recebe o valor.
 const TABLE := {
 	&"flip": ["Mortal", 60.0, 280.0],
-	&"vault": ["Por cima!", 80.0, 0.0],
-	&"climb": ["Escalada", 90.0, 0.0],
+	&"vault": ["Por cima!", 70.0, 20.0],
+	&"climb": ["Escalada", 70.0, 25.0],
 	&"hang": ["Por um fio", 60.0, 12.0],
 	&"wallrun": ["Parede %d m", 90.0, 28.0],
 	&"walljump": ["Ricochete", 140.0, 0.0],
