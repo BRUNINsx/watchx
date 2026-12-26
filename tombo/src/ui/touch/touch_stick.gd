@@ -1,7 +1,7 @@
 class_name TouchStick
 extends TouchControl
-## Joystick flutuante: nasce onde o dedo encosta, dentro da zona. Passar do anel
-## trava a corrida até soltar ou voltar ao centro. `axis_only` vira volante.
+## Joystick flutuante: nasce onde o dedo encosta, dentro da zona. Com "Correr com
+## um toque" desligado, passar do anel segura a corrida até voltar ao centro. `axis_only` vira volante.
 
 const DEAD := 0.12
 const LOCK_AT := 1.45
@@ -75,7 +75,7 @@ func _apply(at: Vector2) -> void:
 	var amount := clampf((reach - DEAD) / (1.0 - DEAD), 0.0, 1.0)
 	value = raw / reach * amount if amount > 0.0 else Vector2.ZERO
 	if not axis_only:
-		if reach >= LOCK_AT and not sprint_lock:
+		if reach >= LOCK_AT and not sprint_lock and not Settings.get_value("controls/sprint_toggle"):
 			sprint_lock = true
 			Controls.vibrate(18)
 			hold("sprint")

@@ -25,9 +25,11 @@ const ROWS := {
 	"controls/scale": ["Tamanho dos botões", "slider", [0.7, 1.5, 0.05], ""],
 	"controls/opacity": ["Visibilidade dos botões", "slider", [0.2, 1.0, 0.05], ""],
 	"controls/vibration": ["Vibração", "switch", [], ""],
+	"controls/sprint_toggle": ["Correr com um toque", "switch", [], "Um toque liga a corrida e outro desliga. Desligado: segure para correr."],
 	"controls/auto_vault": ["Parkour automático", "switch", [], "Pula obstáculos baixos sozinho ao correr."],
 	"game/camera_shake": ["Tremor da câmera", "slider", [0.0, 1.0, 0.05], ""],
 	"game/seat_belt": ["Cinto de segurança", "switch", [], "Com cinto, a batida não arremessa você para fora."],
+	"game/car_explosions": ["Carros explodem", "switch", [], "Batida violenta demais termina em explosão."],
 	"game/show_damage_numbers": ["Mostrar força das batidas", "switch", [], "A velocidade do impacto aparece no ponto da batida."],
 }
 

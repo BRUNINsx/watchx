@@ -21,6 +21,7 @@ var _b := {}
 var _sway := Vector3.ZERO        # inclinação atual (direção no plano, módulo = ângulo)
 var _sway_v := Vector3.ZERO
 var _sway_goal := Vector3.ZERO
+var _accel := 0.0
 var _warp := 0.0
 var _warp_goal := 0.0
 var _dip := 0.0
@@ -79,8 +80,11 @@ func dip(amount: float) -> void:
 	_dip_v -= amount * 14.0
 
 
-func lean_turn(yaw_diff: float, speed: float, _delta: float) -> void:
-	_sway_goal = Vector3(clampf(yaw_diff * speed * 0.09, -0.3, 0.3), 0.0, 0.0)
+## Curva inclina para dentro; arrancada joga o tronco à frente e freada, para trás.
+func lean_turn(yaw_diff: float, speed: float, accel: float) -> void:
+	_accel = lerpf(_accel, clampf(accel, -24.0, 24.0), 0.2)
+	var ahead := _accel * 0.011 + clampf(speed - 5.0, 0.0, 4.5) * 0.02
+	_sway_goal = Vector3(clampf(yaw_diff * speed * 0.09, -0.34, 0.34), 0.0, clampf(ahead, -0.26, 0.3))
 
 
 func warp_to(angle: float) -> void:

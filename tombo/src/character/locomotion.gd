@@ -6,12 +6,13 @@ extends RefCounted
 enum Stance { STAND, CROUCH, PRONE, SLIDE, ROLL }
 
 const SPEED_SLOW := 1.3
-const SPEED_RUN := 4.6
-const SPEED_SPRINT := 7.3
+const SPEED_RUN := 5.4
+const SPEED_SPRINT := 9.0            # 32 km/h
 const SPEED_CROUCH := 1.7
 const SPEED_PRONE := 0.8
 const ACCEL := 22.0
 const BRAKE := 26.0
+const BRAKE_FAST := 19.0           # freada de quem vinha correndo: escorrega um pouco
 const AIR_ACCEL := 7.0
 const GRAVITY_UP := 15.5
 const GRAVITY_DOWN := 20.0
@@ -25,6 +26,7 @@ const TERMINAL := 45.0
 const LAND_SOFT := 7.5             # até ~1,4 m extra de altura: nem sente
 const LAND_HARD := 11.5            # acima: só rolando
 const LAND_ROLL_MAX := 16.5        # acima: nem rolando
+const LAND_AUTO_ROLL := 13.5       # até aqui quem vem correndo rola sozinho
 const WALL_STAGGER := 4.4
 const WALL_CRASH := 6.4
 const TRACTION := {"ice": 0.12, "snow": 0.55, "sand": 0.7, "grass": 0.9, "dirt": 0.85}
@@ -52,6 +54,8 @@ var _surface_tick := 0
 var _jump_origin := Vector3.ZERO
 var _slide_dir := Vector3.FORWARD
 var _blocked := false
+var _skidding := false
+var _last_speed := 0.0
 
 
 func _init(actor: Actor) -> void:
@@ -122,16 +126,18 @@ func _read_stance_input(delta: float, on_floor: bool) -> void:
 		if not on_floor:
 			_roll_armed = 0.45
 		elif stance == Stance.STAND:
-			if speed() > 5.4:
+			if speed() > 6.4:
 				_start_slide()
 			elif speed() > 3.0:
 				start_roll()
 			else:
+				intent.stop_sprint(a.is_player)
 				_set_stance(Stance.CROUCH)
 		elif stance in [Stance.CROUCH, Stance.PRONE]:
 			_stand_up()
 	if intent.prone_pressed or (_crouch_hold > 0.55 and stance == Stance.CROUCH and _stance_time > 0.5 and speed() < 0.5):
 		if on_floor and stance in [Stance.STAND, Stance.CROUCH]:
+			intent.stop_sprint(a.is_player)
 			_set_stance(Stance.PRONE)
 	if intent.sprint and intent.move.length() > 0.5 and stance == Stance.CROUCH:
 		_stand_up()
@@ -169,7 +175,7 @@ func _stand_up() -> void:
 
 func _start_slide() -> void:
 	_slide_dir = Vector3(a.velocity.x, 0, a.velocity.z).normalized()
-	var boost := minf(speed() + 1.4, 9.5)
+	var boost := minf(speed() + 1.4, 10.8)
 	a.velocity.x = _slide_dir.x * boost
 	a.velocity.z = _slide_dir.z * boost
 	_set_stance(Stance.SLIDE)
@@ -181,6 +187,8 @@ func _start_slide() -> void:
 
 func start_roll() -> void:
 	var dir := a.intent.move if a.intent.move.length() > 0.2 else a.forward()
+	if speed() > 4.5 and dir.dot(a.velocity) < 0.0:
+		dir = a.velocity                       # ninguém rola contra o próprio embalo
 	_slide_dir = Vector3(dir.x, 0, dir.z).normalized()
 	var v := clampf(speed(), 4.4, 6.5)
 	a.velocity.x = _slide_dir.x * v
@@ -246,10 +254,20 @@ func _move_horizontal(delta: float, on_floor: bool) -> void:
 		h = h.move_toward(Vector3.ZERO, 3.6 * delta)
 		h = h.limit_length(13.0).rotated(Vector3.UP, clampf(_signed_angle(h, a.intent.move), -0.9, 0.9) * delta * 1.5)
 	elif stance == Stance.ROLL:
-		h = h.move_toward(_slide_dir * 4.2, 3.0 * delta)
+		if on_floor and _ledge_ahead(0.35 + h.length_squared() / 60.0):
+			h = h.move_toward(Vector3.ZERO, 34.0 * delta)     # rolar não joga ninguém do telhado
+		else:
+			h = h.move_toward(_slide_dir * 4.2, 3.0 * delta)
 	elif on_floor:
 		var want := a.intent.move.normalized() * _target_speed()
-		var rate := (ACCEL if want.length() > h.length() - 0.2 else BRAKE) * _traction
+		var rate := ACCEL
+		if want.length() < h.length() - 0.2:
+			rate = BRAKE_FAST if h.length() > SPEED_RUN + 0.4 else BRAKE
+		elif h.length() > SPEED_RUN:
+			# A arrancada é forte; os últimos metros por segundo custam a chegar.
+			rate = lerpf(ACCEL, 6.0, (h.length() - SPEED_RUN) / (SPEED_SPRINT - SPEED_RUN))
+		rate *= _traction
+		_skid(want.length() < 0.5 and h.length() > SPEED_RUN + 1.0)
 		# Corrida rápida não dobra a esquina no ato: faz arco.
 		if h.length() > 5.0 and want.length() > 0.1:
 			rate *= 0.75
@@ -259,6 +277,21 @@ func _move_horizontal(delta: float, on_floor: bool) -> void:
 		h = h.move_toward(want, AIR_ACCEL * delta) if a.intent.move.length() > 0.1 else h.move_toward(Vector3.ZERO, 0.6 * delta)
 	a.velocity.x = h.x
 	a.velocity.z = h.z
+
+
+## Queda de mais de 1,5 m logo adiante, no sentido do rolamento.
+func _ledge_ahead(reach: float) -> bool:
+	var p := a.global_position + _slide_dir * (Actor.RADIUS + reach) + Vector3.UP * 0.3
+	var q := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 1.8, Layers.SOLID, [a.get_rid()])
+	return a.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## Freada forte: o corpo joga o peso para trás e o pé levanta poeira.
+func _skid(on: bool) -> void:
+	if on and not _skidding:
+		Fx.burst(&"dust", a.global_position + a.forward() * 0.3, Vector3.UP, 0.3)
+		Sfx.play_3d("deslize", a.global_position, 0.4)
+	_skidding = on
 
 
 func _can_jump() -> bool:
@@ -318,6 +351,9 @@ func _land(fall_speed: float) -> bool:
 		a.go_ragdoll(h * 0.15 + a.forward() * 1.0)
 		return true
 	var rolls := _roll_armed > 0.0 or (a.intent.crouch_held and fall_speed > LAND_SOFT)
+	# Com o analógico empurrado (até para trás, freando) o embalo vira rolamento mesmo sem apertar nada.
+	if fall_speed > LAND_SOFT + 1.5 and fall_speed < LAND_AUTO_ROLL and h.length() > 4.5 and a.intent.move.length() > 0.3:
+		rolls = true
 	if fall_speed > (LAND_ROLL_MAX if rolls else LAND_HARD):
 		a.velocity = h + Vector3.DOWN * fall_speed
 		a.go_ragdoll(Vector3.ZERO, a.global_position + a.forward() * -0.3)
@@ -435,7 +471,9 @@ func _face(delta: float) -> void:
 		rate = 3.0
 	var diff := wrapf(target - a.rotation.y, -PI, PI)
 	a.rotation.y += diff * minf(rate * delta, 1.0)
-	a.body_mod.lean_turn(diff, speed(), delta)
+	var now := speed()
+	a.body_mod.lean_turn(diff, now, (now - _last_speed) / maxf(delta, 0.001))
+	_last_speed = now
 
 
 func _animate(delta: float) -> void:

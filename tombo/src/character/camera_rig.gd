@@ -112,7 +112,12 @@ func _follow_actor(a: Actor, delta: float) -> void:
 	_focus.y = lerpf(_focus.y, goal.y, k_v)
 	var dist: float = v[0] + (1.2 if rag else 0.0) + clampf(speed - 6.0, 0.0, 14.0) * 0.12
 	_roll = lerpf(_roll, -(a.parkour.wall_side() if a.parkour else 0.0) * 0.12, 1.0 - exp(-7.0 * delta))
-	_place(dist, 0.0 if rag else v[2], v[3] + clampf(speed - 4.0, 0.0, 20.0) * 0.7, delta, [a.get_rid()])
+	_place(dist, 0.0 if rag else v[2], v[3] + _speed_fov(speed), delta, [a.get_rid()])
+
+
+## A corrida abre o campo de visão de verdade; a queda livre, mais ainda.
+static func _speed_fov(speed: float) -> float:
+	return clampf(speed - 5.0, 0.0, 4.5) * 2.2 + clampf(speed - 9.5, 0.0, 14.0) * 0.7
 
 
 func _follow_vehicle(v: Vehicle, delta: float) -> void:
@@ -170,7 +175,7 @@ func _fly(delta: float) -> void:
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
 	var m := Controls.move_vector()
 	var up := Input.get_action_strength("jump") - Input.get_action_strength("crouch")
-	var boost := 3.0 if Input.is_action_pressed("sprint") else 1.0
+	var boost := 3.0 if Controls.read_sprint() else 1.0
 	_focus += (b * Vector3(m.x, 0, m.y) + Vector3.UP * up) * FLY_SPEED * boost * delta
 	camera.global_transform = Transform3D(b, camera.global_position.lerp(_focus, 1.0 - exp(-14.0 * delta)))
 	_fov = lerpf(_fov, 66.0, 1.0 - exp(-4.0 * delta))
