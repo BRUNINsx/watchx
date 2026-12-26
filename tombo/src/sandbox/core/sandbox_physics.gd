@@ -75,6 +75,9 @@ func explode(center: Vector3, size: String) -> int:
 		if e is Actor:
 			(e as Actor).go_ragdoll(push, center)
 			continue
+		if e is Vehicle:
+			Explosion.push_vehicle(e as Vehicle, away, strength, {"pequena": 6.0e4, "media": 2.0e5, "grande": 5.0e5}[size])
+			continue
 		var body := e as RigidBody3D
 		SandboxItem.wake(body)
 		# Peso pesado anda menos, mas não a ponto de ignorar a explosão.

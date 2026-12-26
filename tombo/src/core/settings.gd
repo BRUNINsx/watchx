@@ -24,6 +24,7 @@ const DEFAULTS := {
 	"controls/layout": {},
 	"game/camera_shake": 1.0,
 	"game/seat_belt": false,
+	"game/car_explosions": true,
 	"game/show_damage_numbers": true,
 }
 

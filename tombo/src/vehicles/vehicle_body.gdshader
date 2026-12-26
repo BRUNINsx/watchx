@@ -8,6 +8,8 @@ render_mode cull_disabled;
 uniform vec3 paint : source_color = vec3(0.9, 0.6, 0.1);
 uniform vec3 accent : source_color = vec3(0.95, 0.95, 0.93);
 uniform vec3 rim : source_color = vec3(0.8);
+uniform float burn = 0.0;       // 1 = carcaça depois do fogo
+uniform float heat = 0.0;       // brasa e alerta de incêndio
 uniform float lamp[8];          // 0 = apagada; índice = UV2.y * 8
 
 varying float v_crush;
@@ -66,6 +68,21 @@ void fragment() {
 		base = mix(base, vec3(0.2, 0.2, 0.21), smoothstep(edge, edge + 0.05, n) * step(0.05, wear));
 		rough = mix(rough, 0.6, v_crush * 0.7);
 	}
+	vec3 glow = COLOR.rgb * v_lamp;
+	if (burn > 0.0) {
+		// Fuligem com manchas de ferrugem e cinza; a brasa apaga com o tempo.
+		float soot = grain(v_pos * vec3(5.0, 7.0, 5.0));
+		float ash = grain(v_pos * 34.0);
+		vec3 charred = mix(vec3(0.018, 0.016, 0.015), vec3(0.11, 0.062, 0.036), smoothstep(0.55, 0.85, soot));
+		charred = mix(charred, vec3(0.16, 0.155, 0.15), smoothstep(0.72, 0.95, ash) * 0.5);
+		base = mix(base, charred, burn);
+		rough = mix(rough, 0.92, burn);
+		metal *= 1.0 - burn;
+		glow = vec3(1.0, 0.24, 0.04) * heat * smoothstep(0.6, 0.9, soot * 0.7 + ash * 0.35) * 1.6;
+	} else {
+		// Pegando fogo: a frente pisca em laranja.
+		glow += vec3(1.0, 0.22, 0.03) * heat * 0.35 * is_body;
+	}
 	float ao = COLOR.a;
 	float shine = mix(0.5, 0.65, is_body);
 	if (!FRONT_FACING) {
@@ -81,5 +98,5 @@ void fragment() {
 	METALLIC = metal;
 	SPECULAR = shine;
 	AO = ao;
-	EMISSION = COLOR.rgb * v_lamp;
+	EMISSION = glow;
 }
