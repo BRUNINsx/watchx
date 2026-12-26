@@ -8,6 +8,7 @@ sys.path.insert(0, AQUI)
 import saida  # noqa: E402
 import vegetacao  # noqa: E402
 import vila_chao  # noqa: E402
+import vila_detalhes  # noqa: E402
 import vila_horizonte  # noqa: E402
 import vila_morro  # noqa: E402
 import vila_praca  # noqa: E402
@@ -30,7 +31,7 @@ def plantas():
 
 def main():
     c = Cena("vila_tombo")
-    for setor in (vila_chao, vila_morro, vila_praca, vila_telhados, vila_quadras, vila_provas, vila_praia):
+    for setor in (vila_chao, vila_morro, vila_praca, vila_telhados, vila_quadras, vila_provas, vila_praia, vila_detalhes):
         n0 = sum(len(p[6]) for p in c.b.partes + c.d.partes)
         setor.montar(c)
         print(setor.__name__, sum(len(p[6]) for p in c.b.partes + c.d.partes) - n0, "tri")
@@ -41,4 +42,5 @@ def main():
 
 if __name__ == "__main__":
     plantas()
-    main()
+    if "so_plantas" not in sys.argv:
+        main()

@@ -125,6 +125,48 @@ func do_sprint() -> void:
 	await _film()
 
 
+func do_stop() -> void:
+	await _dash_to(-6)
+	a.intent.move = Vector3.ZERO
+	await _film()
+
+
+func do_turn() -> void:
+	await _dash_to(-6)
+	a.intent.move = -FWD
+	await _film()
+
+
+func do_start() -> void:
+	await _wait(0.5)
+	a.intent.move = FWD
+	a.intent.sprint = true
+	await _film()
+
+
+func do_drop() -> void:
+	gym.block(Vector3(0, 1.0, 1.5), Vector3(4, 2.0, 4))
+	a.teleport(Transform3D(Basis(), Vector3(0, 2.05, 0.0)))
+	await _wait(0.4)
+	a.intent.move = FWD * 0.5
+	while a.is_on_floor():
+		await physics_frame
+	a.intent.move = Vector3.ZERO
+	await _wait(0.45)
+	await _film()
+
+
+func do_idle() -> void:
+	a.locomotion.style._idle = 0.1
+	await _wait(0.4)
+	await _film()
+
+
+func do_panting() -> void:
+	a.body_mod.effort = 1.0
+	await _film()
+
+
 func do_vault() -> void:
 	gym.block(Vector3(0, 0.5, -6), Vector3(4, 1.0, 0.4))
 	await _dash_to(-4.4)
@@ -212,6 +254,29 @@ func do_car() -> void:
 	while a.mode != 4 and car.global_position.z > -8.0:
 		await physics_frame
 	await _film()
+
+
+## Carro explode entre outro carro e uma pessoa; câmera parada e longe.
+func do_blast() -> void:
+	var cars: Array = []
+	for x: float in [0.0, 4.0]:
+		var v: Variant = (load("res://src/vehicles/vehicle.gd") as GDScript).call("create", "compacto", {})
+		gym.add_child(v)
+		v.teleport(Transform3D(Basis(), Vector3(x, 0.3, -8)))
+		cars.append(v)
+	a.teleport(Transform3D(Basis(), Vector3(-4, 0.05, -7)))
+	await _wait(0.6)
+	cars[0].explode()
+	for n in cols:
+		cam.global_position = Vector3(3, 5, 16)
+		cam.look_at(Vector3(3, 4, -8))
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var img := view.get_texture().get_image()
+		img.convert(Image.FORMAT_RGB8)
+		frames.append(img)
+		for i in every:
+			await physics_frame
 
 
 func do_fall() -> void:

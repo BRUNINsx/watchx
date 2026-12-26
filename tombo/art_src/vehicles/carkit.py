@@ -15,7 +15,8 @@ from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt
 
 # classe -> (cor linear, aspereza, metal, máscara de tinta, luz)
-# máscara: 1 carroceria, 0.66 segunda cor, 0.33 roda. luz: "head", "tail", "stop", "rev".
+# máscara: 1 carroceria, 0.66 segunda cor, 0.33 roda. luz: "head", "tail", "stop", "rev";
+# "tread" e "cloth" usam o mesmo canal para o desenho da banda e a costura no shader.
 MATS = {
     "paint": ((1, 1, 1), 0.17, 0.0, 1.0, None),
     "accent": ((1, 1, 1), 0.22, 0.0, 0.66, None),
@@ -26,11 +27,11 @@ MATS = {
     "plastic": ((0.022, 0.023, 0.026), 0.62, 0.0, 0, None),
     "gloss": ((0.008, 0.008, 0.01), 0.16, 0.0, 0, None),
     "rubber": ((0.012, 0.012, 0.013), 0.88, 0.0, 0, None),
-    "tread": ((0.02, 0.02, 0.021), 0.95, 0.0, 0, None),
-    "under": ((0.012, 0.012, 0.013), 0.9, 0.0, 0, None),
+    "tread": ((0.024, 0.024, 0.025), 0.95, 0.0, 0, "tread"),
+    "under": ((0.03, 0.03, 0.032), 0.9, 0.0, 0, None),
     "interior": ((0.045, 0.042, 0.042), 0.85, 0.0, 0, None),
     "interior2": ((0.16, 0.14, 0.12), 0.85, 0.0, 0, None),
-    "seat": ((0.25, 0.06, 0.03), 0.8, 0.0, 0, None),
+    "seat": ((0.25, 0.06, 0.03), 0.8, 0.0, 0, "cloth"),
     "head": ((0.95, 0.92, 0.82), 0.08, 0.0, 0, "head"),
     "lampcup": ((0.5, 0.51, 0.53), 0.2, 0.9, 0, None),
     "tail": ((0.55, 0.012, 0.012), 0.12, 0.0, 0, "tail"),
@@ -44,6 +45,12 @@ MATS = {
     "engine": ((0.12, 0.12, 0.13), 0.5, 0.5, 0, None),
     "wood": ((0.28, 0.15, 0.07), 0.7, 0.0, 0, None),
     "box": ((0.78, 0.78, 0.75), 0.5, 0.0, 0, None),
+    "chassis": ((0.085, 0.085, 0.09), 0.7, 0.2, 0, None),
+    "rust": ((0.2, 0.135, 0.095), 0.62, 0.55, 0, None),
+    "disc": ((0.42, 0.42, 0.44), 0.3, 0.9, 0, None),
+    "letter": ((0.2, 0.2, 0.2), 0.8, 0.0, 0, None),
+    "belt": ((0.07, 0.07, 0.075), 0.8, 0.0, 0, None),
+    "screen": ((0.03, 0.22, 0.2), 0.2, 0.0, 0, None),
     "glass": ((0.05, 0.08, 0.1), 0.05, 0.0, 0, None),
 }
 
@@ -718,12 +725,14 @@ class FlatSkin:
         return frame.to3(u, v), frame.d.copy()
 
 
-def tub(x0, x1, y0, y1, z0, z1, mat, open_top=True):
+def tub(x0, x1, y0, y1, z0, z1, mat, open_top=True, open_back=False):
     """Caixa vista por dentro (caçamba, porta-malas)."""
     bm = bmesh.new()
     v = [bm.verts.new((x, y, z)) for y in (y0, y1) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]
     c = Vector(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
     quads = [(0, 1, 2, 3), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)] + ([] if open_top else [(4, 5, 6, 7)])
+    if open_back:
+        quads.remove((2, 3, 7, 6))
     for q in quads:
         f = bm.faces.new([v[i] for i in q])
         f.normal_update()

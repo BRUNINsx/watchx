@@ -66,7 +66,7 @@ def _tronco(m, pts, raios, c):
         _bruto(m, P, N, [cor(c)] * len(P), [0.0] * len(P), [t[::-1] for t in I])
 
 
-def arvore(m, seed, c0, c1, h=5.6, copa=2.2, miolo="#1f3d1c", folhas=52, tronco="#6d5640"):
+def arvore(m, seed, c0, c1, h=5.6, copa=2.2, miolo="#1f3d1c", folhas=62, tronco="#6d5640"):
     r = np.random.default_rng(seed)
     topo = np.array([r.uniform(-0.3, 0.3), h * 0.5, r.uniform(-0.3, 0.3)])
     _tronco(m, [(0, -0.2, 0), (0.05, h * 0.25, 0.03), topo], [0.26, 0.19, 0.15], tronco)
@@ -76,14 +76,18 @@ def arvore(m, seed, c0, c1, h=5.6, copa=2.2, miolo="#1f3d1c", folhas=52, tronco=
         p = topo + np.array([math.cos(a) * copa * 0.72, copa * r.uniform(0.12, 0.42), math.sin(a) * copa * 0.72])
         bolas.append((p, copa * r.uniform(0.46, 0.6)))
         _tronco(m, [topo - UP * 0.3, p], [0.10, 0.05], tronco)
+    for k in range(3):                                      # andar de cima: copa em cúpula, não em prato
+        a = k * 2 * math.pi / 3 + 0.5
+        bolas.append((topo + np.array([math.cos(a) * copa * 0.42, copa * r.uniform(0.95, 1.2), math.sin(a) * copa * 0.42]), copa * r.uniform(0.40, 0.5)))
+    baixo = min(p[1] - ra for p, ra in bolas)
     for p, ra in bolas:
         a = Malha()
         a.bola(ra * 0.86, 8, 5)
         q = a.partes[0]
-        P = q[0] * np.array([1, 0.8, 1]) + p
+        P = q[0] * np.array([1, 0.92, 1]) + p
         k = np.clip((q[1][:, 1:2] + 0.6) * 0.6, 0, 1)
         _bruto(m, P, q[1], cor(miolo) * (1 - k * 0.7) + cor(c0) * k * 0.7, [0.3] * len(P), q[6])
-        _folhas(m, p, ra, folhas, 0.62, cor(c0), cor(c1), r)
+        _folhas(m, p, ra, folhas, 0.61, cor(c0), cor(c1), r)
 
 
 def mangueira(m):
@@ -95,7 +99,7 @@ def ipe(m):
 
 
 def sibipiruna(m):
-    arvore(m, 9, "#3a6b28", "#a3c24a", h=6.6, copa=2.5, folhas=56)
+    arvore(m, 9, "#3a6b28", "#a3c24a", h=6.6, copa=2.5, folhas=64)
 
 
 def coqueiro(m):
@@ -181,7 +185,8 @@ TODAS = {f.__name__: f for f in (mangueira, ipe, sibipiruna, coqueiro, arbusto, 
 
 
 def malhas():
-    for nome, f in TODAS.items():
+    import vegetacao2
+    for nome, f in {**TODAS, **vegetacao2.NOVAS}.items():
         m = Malha()
         f(m)
         yield nome, m.juntar()

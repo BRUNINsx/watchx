@@ -110,18 +110,36 @@ def glyph(ch):
               [(0, 0), (0.92, 0), (0.92, t * 0.6), (0, t * 0.6)], [(0, 0.42), (0.92, 0.42), (0.92, 0.58), (0, 0.58)],
               [(0, 1 - t * 0.6), (0.9, 1 - t * 0.6), (0.9, 1), (0, 1)]],
     }
+    k = t * 0.6
+    left, right = [(0, 0), (t, 0), (t, 1), (0, 1)], [(1 - t, 0), (1, 0), (1, 1), (1 - t, 1)]
+    bar = lambda y, x0=0, x1=1: [(x0, y), (x1, y), (x1, y + k), (x0, y + k)]
+    mid = 0.5 - k / 2
+    bars.update({
+        "I": [[(0.5 - t / 2, 0), (0.5 + t / 2, 0), (0.5 + t / 2, 1), (0.5 - t / 2, 1)]],
+        "P": [left, bar(1 - k), bar(0.4), [(1 - t, 0.4), (1, 0.4), (1, 1), (1 - t, 1)]],
+        "C": [left, bar(0), bar(1 - k)],
+        "A": [left, right, bar(1 - k), bar(0.38)],
+        "J": [right, bar(0), [(0, 0), (t, 0), (t, 0.36), (0, 0.36)]],
+        "E": [left, bar(0), bar(1 - k), bar(mid, 0, 0.82)],
+        "G": [left, bar(0), bar(1 - k), [(1 - t, 0), (1, 0), (1, 0.52), (1 - t, 0.52)], bar(0.38, 0.5, 1)],
+        "U": [left, right, bar(0)],
+        "R": [left, bar(1 - k), bar(0.4), [(1 - t, 0.4), (1, 0.4), (1, 1), (1 - t, 1)], [(0.4, 0.44), (1 - t, 0), (1, 0), (0.66, 0.44)]],
+        "V": [[(0, 1), (0.36, 0), (0.6, 0), (t, 1)], [(1 - t, 1), (0.4, 0), (0.64, 0), (1, 1)]],
+        "4": [right, bar(0.36), [(0, 0.36), (t, 0.36), (t, 1), (0, 1)]],
+        "X": [[(0, 0), (t, 0), (1, 1), (1 - t, 1)], [(1 - t, 0), (1, 0), (t, 1), (0, 1)]],
+    })
     return bars[ch]
 
 
-def round_lamp(centre, normal, r, bezel="chrome", lens="head", pod="paint", depth=0.12):
+def round_lamp(centre, normal, r, bezel="chrome", lens="head", pod="paint", depth=0.12, segs=20):
     """Farol redondo: carcaça pintada, aro e lente estufada."""
     f = Frame(centre, normal)
     m = Matrix((
         (f.u.x, f.v.x, f.d.x, f.o.x), (f.u.y, f.v.y, f.d.y, f.o.y), (f.u.z, f.v.z, f.d.z, f.o.z), (0, 0, 0, 1)))
     g = Geo()
     prof = [(-depth, r * 0.86), (-depth * 0.35, r * 1.12), (0.0, r * 1.14), (0.006, r * 1.1), (0.014, r * 1.04), (0.01, r * 0.94), (0.0, r * 0.9)]
-    g.add(lathe(prof, 20, [pod, pod, pod, bezel, bezel, bezel], axis="z", angle=55), m)
-    g.add(lathe([(0.0, r * 0.92), (0.008, r * 0.62), (0.016, r * 0.56), (0.03, 0.0)], 20, ["lampcup", "gloss", lens], axis="z", angle=80), m)
+    g.add(lathe(prof, segs, [pod, pod, pod, bezel, bezel, bezel], axis="z", angle=55), m)
+    g.add(lathe([(0.0, r * 0.92), (0.008, r * 0.62), (0.016, r * 0.56), (0.03, 0.0)], segs, ["lampcup", "gloss", lens], axis="z", angle=80), m)
     return g
 
 
@@ -155,11 +173,17 @@ def well(skin, z, y, r, x_in, segs=12):
     for i in range(segs + 1):
         a = math.radians(-10 + 200 * i / segs)
         p = _arch_point(skin, z, y, r, a)
-        rows.append((bm.verts.new((p.x - 0.012, p.y, p.z)), bm.verts.new((x_in, p.y, p.z))))
+        row = [bm.verts.new((p.x - 0.012, p.y, p.z))]
+        for x in ((p.x + x_in) / 2, x_in):
+            # O capô desce para o meio: a calha não pode furar a chapa.
+            roof, _ = skin.cast(TOP, x, -p.z)
+            row.append(bm.verts.new((x, min(p.y, roof.y - 0.02) if roof else p.y, p.z)))
+        rows.append(row)
     for i in range(segs):
-        (a0, a1), (b0, b1) = rows[i], rows[i + 1]
+        (a0, a1, a2), (b0, b1, b2) = rows[i], rows[i + 1]
         bm.faces.new((a0, a1, b1, b0))
-        bm.faces.new((a1, hub, b1))
+        bm.faces.new((a1, a2, b2, b1))
+        bm.faces.new((a2, hub, b2))
     bm.normal_update()
     if sum(f.normal.x for f in bm.faces) < 0:
         bmesh.ops.reverse_faces(bm, faces=bm.faces)

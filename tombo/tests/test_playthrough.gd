@@ -11,6 +11,7 @@ var bot: Variant
 var game: Node
 var profile: Node
 var _straight := true
+var _brains: Variant               ## fases dos mapas novos (tests/fakes/level_brains.gd)
 
 
 func t_whole_career_from_zero() -> bool:
@@ -18,7 +19,11 @@ func t_whole_career_from_zero() -> bool:
 	profile = root.get_node("Profile")
 	profile.call("reset")
 	bot = (load("res://tests/robot.gd") as GDScript).new(self)
-	var ids: Array = root.get_node("Catalog").call("ids", "levels")
+	_brains = (load("res://tests/fakes/level_brains.gd") as GDScript).new(bot)
+	var catalog := root.get_node("Catalog")
+	# Fase de mapa que ainda não entrou no jogo fica para quando ele entrar.
+	var ids: Array = (catalog.call("ids", "levels") as Array).filter(func(id: String) -> bool:
+		return catalog.call("has", "maps", catalog.call("get_def", "levels", id).map))
 	await game.call("goto_menu", "career")
 	for i in ids.size():
 		var id: String = ids[i]
@@ -28,7 +33,7 @@ func t_whole_career_from_zero() -> bool:
 		var price := int(root.get_node("Catalog").call("get_def", "levels", next).get("price", 0)) if next else 0
 		if not await _play_until_rich(id, price):
 			return true
-		var want := "Próximo ensaio" if next else "Menu"
+		var want := "Próximo ensaio" if next or catalog.call("ids", "levels").back() != id else "Menu"
 		check(await _press(bot.gp.hud.result, want), "%s: botão '%s' no resultado" % [id, want])
 		await _settle()
 		check(current_scene.name == "MainMenu", "%s: volta à carreira" % id)
@@ -60,7 +65,9 @@ func _play_until_rich(id: String, price: int) -> bool:
 		_straight = true
 		bot.attach()
 		var before: int = profile.call("money")
-		var r: Dictionary = await bot.play(Callable(self, "_" + id), 125.0)
+		_brains.reset()
+		var brain := Callable(_brains, id) if _brains.has(id) else Callable(self, "_" + id)
+		var r: Dictionary = await bot.play(brain, 145.0)      # a fase mais longa tem 120 s, mais o pouso
 		check(not r.is_empty(), "%s: a tentativa acaba sozinha (%.0f s)" % [id, bot.ended_at])
 		if r.is_empty():
 			return false

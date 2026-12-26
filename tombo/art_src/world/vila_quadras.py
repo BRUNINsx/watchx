@@ -18,7 +18,8 @@ def fileira(c, x0, x1, z, sentido, seed_pal, lojas=(), fundo=9.5, tipos=None):
         topo, n = tipos[(i + seed_pal) % len(tipos)]
         esc = c.em(x, Y, z) if sentido > 0 else c.em(x + w, Y, z, ry=180)
         with esc:
-            H = kc.casa(c, w - 0.02, fundo, n, (seed_pal + i * 5) % 12, topo, 0.3, tijolo=topo == "laje", loja=lojas[i] if i < len(lojas) else None)
+            H = kc.casa(c, w - 0.02, fundo, n, (seed_pal + i * 5) % 12, topo, 0.3, tijolo=topo == "laje", loja=lojas[i] if i < len(lojas) else None,
+                        vista=("w" if i == 0 else "") + ("e" if x + w > x1 - 0.1 else "") if sentido > 0 else ("e" if i == 0 else "") + ("w" if x + w > x1 - 0.1 else ""))
             laje_viva(c, w - 0.02, fundo, H, topo, i)
         x += w
         i += 1
@@ -27,9 +28,11 @@ def fileira(c, x0, x1, z, sentido, seed_pal, lojas=(), fundo=9.5, tipos=None):
 def quintal(c, x0, z0, x1, z1, n):
     """Miolo de quarteirão: muros baixos, árvores e galpãozinho."""
     r = c.r
+    c.suja(Y)
     for q in range(1, n):
         x = x0 + (x1 - x0) * q / n
         c.solido(x - 0.08, Y, z0, x + 0.08, Y + 1.9, z1, "tijolo" if q % 2 else "reboco", 0.98, "concrete", sem="d", div=3.0)
+    c.suja(None)
     for q in range(n * 2):
         c.planta(["mangueira", "sibipiruna", "ipe", "arbusto"][int(r.integers(4))], r.uniform(x0 + 2, x1 - 2), Y, r.uniform(z0 + 2, z1 - 2), r.uniform(0.7, 1.05))
     c.objeto("sofa", (x0 + x1) / 2 + 2, Y, z0 + 3, 20)
@@ -53,7 +56,9 @@ def largo(c):
         c.objeto("melancia", x + 2.4 + (q % 2) * 0.5, 0, 44.0 + (q // 2) * 0.5, 40 * q)
         c.objeto("barril", x - 3.2 + q * 2.1, 0, 50.6, 0, ("pilha_ladeira",))
     # Muro do fundo com o alvo enorme.
+    c.suja(0.0)
     c.solido(-92, 0, 61.4, -68, 5.2, 62, "reboco", "#f4efe2", "concrete", b=0.0, sem="d", div=2.2)
+    c.suja(None)
     c.b.caixa(-92.1, 5.2, 61.3, -67.9, 5.4, 62.1, "concreto", 1.0, sem="d")
     with c.em(x, 2.75, 61.38, ry=180):
         c.d.placa("alvo", 0, 0, 0, 4.9, 4.9)
@@ -93,7 +98,9 @@ def estacionamento(c):
                 c.d.caixa(s * 1.3 - 0.35, 7.28, -0.16, s * 1.3 + 0.35, 7.36, 0.16, "liso", "#fff2cc", brilho=0.8)
     k.outdoor(c, "estacionamento", 88, Y, 38.6, 8.0, 1.0, 180, 2.8)
     # Muro com mural nos fundos.
+    c.suja(Y)
     c.solido(147.0, Y, 38, 147.4, Y + 3.0, 83, "reboco", "#f4efe2", "concrete", sem="d", div=2.6)
+    c.suja(None)
     for i in range(6):
         with c.em(146.98, Y + 1.5, 42 + i * 7.2, ry=-90):
             u, v = (i % 2) * 0.5, ((i // 2) % 2) * 0.5

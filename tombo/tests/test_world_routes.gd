@@ -1,7 +1,7 @@
 extends TestBase
 ## Percursos de verdade: um ator e carros reais percorrem os lugares das fases.
 
-const LAYER_WORLD := 1
+const LAYER_WORLD := 3      # cenário e objetos
 
 var map: Node3D
 var zones: Array[String] = []
@@ -49,6 +49,7 @@ func _ray(a: Vector3, b: Vector3) -> Dictionary:
 ## jogador faria. Devolve false se empacar.
 func _run_to(a: Variant, x: float, z: float, limit := 9.0) -> bool:
 	var goal := Vector3(x, 0, z)
+	var slow := 0
 	for i in int(limit * 60):
 		var at: Vector3 = a.global_position
 		var to := Vector3(goal.x - at.x, 0, goal.z - at.z)
@@ -62,7 +63,10 @@ func _run_to(a: Variant, x: float, z: float, limit := 9.0) -> bool:
 			var ahead: Vector3 = at + dir * 0.45
 			var edge := _ray(ahead + Vector3.UP * 0.4, ahead + Vector3.DOWN * 1.0).is_empty()
 			var wall := not _ray(at + Vector3.UP * 0.55, at + Vector3.UP * 0.55 + dir * 1.15).is_empty()
-			if edge or wall:
+			# Ombro enganchado numa quina que o raio do centro não vê: pula, como uma pessoa.
+			slow = slow + 1 if a.locomotion.speed() < 0.6 else 0
+			if edge or wall or slow > 20:
+				slow = 0
 				a.intent.jump_held = true
 				a.intent.press_jump()
 		await physics_frame

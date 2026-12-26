@@ -19,8 +19,11 @@ uniform vec4 color_a : source_color = vec4(1.0);
 uniform vec4 color_b : source_color = vec4(1.0);
 uniform vec4 color_end : source_color = vec4(1.0);
 uniform float end_mix = 0.0;         // quanto a cor caminha para color_end
+uniform vec4 tint = vec4(1.0);        // cor do chão que levantou
 uniform float rainbow = 0.0;
 uniform float power = 1.0;           // força da batida
+uniform float bulk = 1.0;            // escala do efeito inteiro (explosão pequena ou grande)
+uniform float squash = 0.0;          // 1 = sai rente ao chão
 
 float rnd(uint n, uint s) {
 	n = (n + s * 7919u) * 1103515245u + 12345u;
@@ -41,12 +44,13 @@ void start() {
 	float around = rnd(n, 1u) * TAU;
 	float lean = sqrt(rnd(n, 2u)) * spread * PI * 0.5;
 	vec3 dir = vec3(cos(around) * sin(lean), cos(lean), sin(around) * sin(lean));
+	dir.y *= 1.0 - squash;
 	mat3 face = mat3(normalize(EMISSION_TRANSFORM[0].xyz), normalize(EMISSION_TRANSFORM[1].xyz), normalize(EMISSION_TRANSFORM[2].xyz));
-	VELOCITY = face * dir * mix(speed.x, speed.y, rnd(n, 3u)) * power;
-	vec3 off = (vec3(rnd(n, 4u), rnd(n, 5u), rnd(n, 6u)) - 0.5) * 2.0 * radius;
+	VELOCITY = face * dir * mix(speed.x, speed.y, rnd(n, 3u)) * power * bulk;
+	vec3 off = (vec3(rnd(n, 4u), rnd(n, 5u), rnd(n, 6u)) - 0.5) * 2.0 * radius * bulk;
 	TRANSFORM = mat4(1.0);
 	TRANSFORM[3].xyz = EMISSION_TRANSFORM[3].xyz + off;
-	COLOR = mix(color_a, color_b, rnd(n, 7u));
+	COLOR = mix(color_a, color_b, rnd(n, 7u)) * tint;
 	if (rainbow > 0.0) {
 		vec3 hue = clamp(abs(fract(rnd(n, 8u) + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
 		COLOR.rgb = mix(COLOR.rgb, mix(vec3(1.0), hue, 0.8), rainbow);
@@ -61,7 +65,7 @@ void process() {
 	float age = clamp(CUSTOM.y, 0.0, 1.0);
 	VELOCITY.y -= gravity * DELTA;
 	VELOCITY *= exp(-drag * DELTA);
-	float s = mix(size.x, size.y, USERDATA1.w);
+	float s = mix(size.x, size.y, USERDATA1.w) * bulk;
 	if (bounce >= 0.0 && TRANSFORM[3].y < floor_y + s * 0.3 && VELOCITY.y < 0.0) {
 		TRANSFORM[3].y = floor_y + s * 0.3;
 		VELOCITY.y *= -bounce;

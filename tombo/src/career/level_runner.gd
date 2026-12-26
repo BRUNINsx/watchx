@@ -101,6 +101,8 @@ func _should_end() -> bool:
 			return true
 	if String(def.get("end", "rest")) == "goal":
 		return goal_time >= 0.0 and time - goal_time >= GOAL_DELAY
+	if score.blast_pending():
+		return false
 	return _rest.had_action and _rest.quiet_time >= (REST_TIME if goal_time >= 0.0 else REST_TIME_PENDING)
 
 

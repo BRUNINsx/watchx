@@ -1,0 +1,801 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/world/game_map.gd" id="1_f7mhi"]
+[ext_resource type="Texture2D" path="res://assets/textures/ceu_arena.webp" id="2_i6jjj"]
+[ext_resource type="Script" path="res://src/world/map_air.gd" id="3_0g2v1"]
+[ext_resource type="PackedScene" path="res://src/world/maps/arena/arena.glb" id="4_kpyt6"]
+[ext_resource type="PackedScene" path="res://src/world/maps/arena/estatico.scn" id="5_k0kbj"]
+[ext_resource type="Script" path="res://src/world/zone_trigger.gd" id="6_xa50e"]
+[ext_resource type="Script" path="res://src/world/ladder_area.gd" id="7_4vjxn"]
+[ext_resource type="Script" path="res://src/world/turbo_track.gd" id="8_2dv8b"]
+[ext_resource type="Script" path="res://src/world/map_fire.gd" id="9_f5hj7"]
+[ext_resource type="Script" path="res://src/world/map_props.gd" id="10_ucios"]
+[ext_resource type="Script" path="res://src/world/map_plants.gd" id="11_ennlq"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_mp2mm"]
+panorama = ExtResource("2_i6jjj")
+
+[sub_resource type="Sky" id="Sky_4fgdl"]
+sky_material = SubResource("PanoramaSkyMaterial_mp2mm")
+radiance_size = 2
+
+[sub_resource type="Environment" id="Environment_125jl"]
+background_mode = 2
+sky = SubResource("Sky_4fgdl")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.56, 0.86, 1)
+ambient_light_energy = 0.75
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_white = 5.0
+glow_enabled = true
+glow_intensity = 0.75
+glow_bloom = 0.02
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.42, 0.33, 0.52, 1)
+fog_density = 0.7
+fog_sky_affect = 0.0
+fog_depth_begin = 120.0
+fog_depth_end = 620.0
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.08
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vvd5u"]
+size = Vector3(2.4, 7.2, 7.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hqnp0"]
+size = Vector3(44, 5, 16)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_o3y73"]
+size = Vector3(4, 2.6, 6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_30wt8"]
+size = Vector3(3, 3.2, 7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_buj85"]
+size = Vector3(4, 2, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_b4c5k"]
+size = Vector3(1.6, 2, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6xk54"]
+size = Vector3(4.4, 2, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hvvb3"]
+size = Vector3(3, 2, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_r6002"]
+size = Vector3(4, 2, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_27mlj"]
+size = Vector3(30, 12.963423, 12)
+
+[node name="Arena" type="Node3D" unique_id=89989000]
+script = ExtResource("1_f7mhi")
+map_id = "arena"
+bounds = AABB(-100, -6, -72, 200, 110, 144)
+
+[node name="Env" type="WorldEnvironment" parent="." unique_id=1192658373]
+environment = SubResource("Environment_125jl")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1995871598]
+transform = Transform3D(0.7739573, -0.51617694, 0.36681256, 0, 0.5792651, 0.8151392, -0.6332378, -0.6308829, 0.44832647, 0, 40, 0)
+light_color = Color(0.96, 0.97, 1, 1)
+light_energy = 1.7
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.4
+shadow_blur = 1.2
+directional_shadow_blend_splits = true
+
+[node name="Air" type="GPUParticles3D" parent="." unique_id=780473611]
+script = ExtResource("3_0g2v1")
+kind = &"confete"
+
+[node name="Mesh" type="Node3D" parent="." unique_id=1645454168 instance=ExtResource("4_kpyt6")]
+
+[node name="Static" type="Node3D" parent="." unique_id=929665752 instance=ExtResource("5_k0kbj")]
+
+[node name="Points" type="Node3D" parent="." unique_id=1479018034]
+
+[node name="spawn_arena_salto_1" type="Marker3D" parent="Points" unique_id=2013940653 groups=["spawn_arena_salto"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -75, 0.1, 0)
+
+[node name="spawn_loop_1" type="Marker3D" parent="Points" unique_id=1065131401 groups=["spawn_loop"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -68, 0.1, -24.2)
+
+[node name="spawn_parkour_1" type="Marker3D" parent="Points" unique_id=944375777 groups=["spawn_parkour"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -52, 0.06, 33)
+
+[node name="spawn_arena_1" type="Marker3D" parent="Points" unique_id=1139951068 groups=["spawn_arena"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -66, 0.1, 17.5)
+
+[node name="spawn_transito_1" type="Marker3D" parent="Points" unique_id=55110863 groups=["spawn_transito"]]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -34, 0.1, 13.5)
+
+[node name="spawn_transito_2" type="Marker3D" parent="Points" unique_id=1109978669 groups=["spawn_transito"]]
+transform = Transform3D(0.34202015, 0, -0.9396926, 0, 1, 0, 0.9396926, 0, 0.34202015, -24, 0.1, 21.5)
+
+[node name="spawn_transito_3" type="Marker3D" parent="Points" unique_id=1844313788 groups=["spawn_transito"]]
+transform = Transform3D(-0.1736482, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, -0.1736482, -10, 0.1, 13)
+
+[node name="spawn_transito_4" type="Marker3D" parent="Points" unique_id=935051564 groups=["spawn_transito"]]
+transform = Transform3D(0.9848077, 0, 0.17364818, 0, 1, 0, -0.17364818, 0, 0.9848077, 4, 0.1, 22)
+
+[node name="spawn_transito_5" type="Marker3D" parent="Points" unique_id=592021478 groups=["spawn_transito"]]
+transform = Transform3D(0.8660254, 0, -0.5, 0, 1, 0, 0.5, 0, 0.8660254, 20, 0.1, 14)
+
+[node name="spawn_transito_6" type="Marker3D" parent="Points" unique_id=108637974 groups=["spawn_transito"]]
+transform = Transform3D(0.17364822, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, 0.17364822, 30, 0.1, 21)
+
+[node name="spawn_transito_7" type="Marker3D" parent="Points" unique_id=1994298670 groups=["spawn_transito"]]
+transform = Transform3D(-0.8660254, 0, 0.50000006, 0, 1, 0, -0.50000006, 0, -0.8660254, -44, 0.1, 23)
+
+[node name="spawn_transito_8" type="Marker3D" parent="Points" unique_id=2114822747 groups=["spawn_transito"]]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 12, 0.1, 16.8)
+
+[node name="spawn_player_1" type="Marker3D" parent="Points" unique_id=1022203998 groups=["spawn_player"]]
+transform = Transform3D(0.4694716, 0, -0.88294756, 0, 1, 0, 0.88294756, 0, 0.4694716, -63, 0.06, 27)
+
+[node name="spawn_vehicle_1" type="Marker3D" parent="Points" unique_id=1145819145 groups=["spawn_vehicle"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -24, 0.1, -40.5)
+
+[node name="spawn_vehicle_2" type="Marker3D" parent="Points" unique_id=209026133 groups=["spawn_vehicle"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -17, 0.1, -40.5)
+
+[node name="spawn_vehicle_3" type="Marker3D" parent="Points" unique_id=1828615563 groups=["spawn_vehicle"]]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 6, 0.1, -40.5)
+
+[node name="Zone_aro_1" type="Area3D" parent="Points" unique_id=1359930878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 5.6, 0)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_xa50e")
+zone_id = &"aro_1"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_aro_1" unique_id=913376703]
+shape = SubResource("BoxShape3D_vvd5u")
+
+[node name="Zone_arena_pouso" type="Area3D" parent="Points" unique_id=2026841547]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 1.8, 0)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_xa50e")
+zone_id = &"arena_pouso"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_arena_pouso" unique_id=7705001]
+shape = SubResource("BoxShape3D_hqnp0")
+
+[node name="Zone_loop_topo" type="Area3D" parent="Points" unique_id=1386485249]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.378, 8.563, -27)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_xa50e")
+zone_id = &"loop_topo"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_loop_topo" unique_id=1100526097]
+shape = SubResource("BoxShape3D_o3y73")
+
+[node name="Zone_loop_fim" type="Area3D" parent="Points" unique_id=1795851368]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.757, 1.6, -29.8)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_xa50e")
+zone_id = &"loop_fim"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_loop_fim" unique_id=876858726]
+shape = SubResource("BoxShape3D_30wt8")
+
+[node name="Zone_park_1" type="Area3D" parent="Points" unique_id=205984545]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 4.2, 33)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_xa50e")
+zone_id = &"park_1"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_park_1" unique_id=1374462265]
+shape = SubResource("BoxShape3D_buj85")
+
+[node name="Zone_park_2" type="Area3D" parent="Points" unique_id=922470251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.8, 5.1, 32)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_xa50e")
+zone_id = &"park_2"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_park_2" unique_id=1141195732]
+shape = SubResource("BoxShape3D_b4c5k")
+
+[node name="Zone_park_3" type="Area3D" parent="Points" unique_id=1275519464]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 5.2, 33)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_xa50e")
+zone_id = &"park_3"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_park_3" unique_id=789655515]
+shape = SubResource("BoxShape3D_6xk54")
+
+[node name="Zone_park_4" type="Area3D" parent="Points" unique_id=1408714865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 7.6, 33)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_xa50e")
+zone_id = &"park_4"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_park_4" unique_id=1891604166]
+shape = SubResource("BoxShape3D_hvvb3")
+
+[node name="Zone_park_fim" type="Area3D" parent="Points" unique_id=146627875]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 7.6, 33)
+collision_layer = 64
+collision_mask = 28
+script = ExtResource("6_xa50e")
+zone_id = &"park_fim"
+
+[node name="Shape" type="CollisionShape3D" parent="Points/Zone_park_fim" unique_id=691541490]
+shape = SubResource("BoxShape3D_r6002")
+
+[node name="Ladder" type="Area3D" parent="Points" unique_id=2090981385]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 42.66, 0, 26)
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_4vjxn")
+height = 9.14
+
+[node name="Turbo" type="Area3D" parent="." unique_id=1559183115]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+script = ExtResource("8_2dv8b")
+centers = PackedVector3Array(4, 0.008, -24.2, 4.658, 0.016, -24.2, 5.316, 0.042, -24.2, 5.973, 0.083, -24.2, 6.629, 0.142, -24.2, 7.282, 0.219, -24.2, 7.934, 0.312, -24.2, 8.583, 0.425, -24.2, 9.228, 0.556, -24.201, 9.868, 0.707, -24.212, 10.504, 0.879, -24.237, 11.133, 1.072, -24.275, 11.754, 1.29, -24.325, 12.366, 1.533, -24.386, 12.965, 1.806, -24.459, 13.548, 2.111, -24.542, 14.11, 2.454, -24.635, 14.64, 2.843, -24.738, 15.126, 3.287, -24.849, 15.546, 3.793, -24.969, 15.882, 4.358, -25.096, 16.12, 4.971, -25.23, 16.252, 5.616, -25.37, 16.273, 6.273, -25.517, 16.184, 6.924, -25.668, 15.987, 7.551, -25.825, 15.687, 8.137, -25.985, 15.293, 8.663, -26.149, 14.816, 9.116, -26.315, 14.27, 9.482, -26.485, 13.67, 9.751, -26.655, 13.034, 9.916, -26.827, 12.378, 9.971, -27, 11.723, 9.916, -27.173, 11.087, 9.751, -27.345, 10.487, 9.482, -27.515, 9.941, 9.116, -27.685, 9.464, 8.663, -27.851, 9.07, 8.137, -28.015, 8.77, 7.551, -28.175, 8.573, 6.924, -28.332, 8.484, 6.273, -28.483, 8.505, 5.616, -28.63, 8.637, 4.971, -28.77, 8.875, 4.358, -28.904, 9.211, 3.793, -29.031, 9.631, 3.287, -29.151, 10.117, 2.843, -29.262, 10.647, 2.454, -29.365, 11.209, 2.111, -29.458, 11.792, 1.806, -29.541, 12.391, 1.533, -29.614, 13.003, 1.29, -29.675, 13.624, 1.072, -29.725, 14.253, 0.879, -29.763, 14.888, 0.707, -29.788, 15.529, 0.556, -29.799, 16.174, 0.425, -29.8, 16.823, 0.312, -29.8, 17.474, 0.219, -29.8, 18.128, 0.142, -29.8, 18.784, 0.083, -29.8, 19.441, 0.042, -29.8, 20.099, 0.016, -29.8, 20.757, 0.008, -29.8)
+ups = PackedVector3Array(0, 1, 0, -0.025, 1, 0, -0.051, 0.999, 0, -0.077, 0.997, 0, -0.103, 0.995, 0, -0.129, 0.992, 0, -0.157, 0.988, 0, -0.185, 0.983, 0, -0.214, 0.977, 0, -0.245, 0.97, 0, -0.277, 0.961, 0, -0.312, 0.95, 0, -0.35, 0.937, 0, -0.391, 0.92, 0, -0.438, 0.899, 0, -0.491, 0.871, 0, -0.554, 0.832, 0, -0.63, 0.776, 0, -0.72, 0.694, 0, -0.815, 0.579, 0, -0.899, 0.438, 0, -0.959, 0.282, 0, -0.993, 0.117, 0, -0.999, -0.052, 0, -0.976, -0.219, 0, -0.925, -0.379, 0, -0.848, -0.53, 0, -0.747, -0.664, 0, -0.625, -0.781, 0, -0.485, -0.875, 0, -0.331, -0.944, 0, -0.168, -0.986, 0, 0, -1, 0, 0.168, -0.986, 0, 0.331, -0.944, 0, 0.485, -0.875, 0, 0.625, -0.781, 0, 0.747, -0.664, 0, 0.848, -0.53, 0, 0.925, -0.379, 0, 0.976, -0.219, 0, 0.999, -0.052, 0, 0.993, 0.117, 0, 0.959, 0.282, 0, 0.899, 0.438, 0, 0.815, 0.579, 0, 0.72, 0.694, 0, 0.63, 0.776, 0, 0.554, 0.832, 0, 0.491, 0.871, 0, 0.438, 0.899, 0, 0.391, 0.92, 0, 0.35, 0.937, 0, 0.312, 0.95, 0, 0.277, 0.961, 0, 0.245, 0.97, 0, 0.214, 0.977, 0, 0.185, 0.983, 0, 0.157, 0.988, 0, 0.129, 0.992, 0, 0.103, 0.995, 0, 0.077, 0.997, 0, 0.051, 0.999, 0, 0.025, 1, 0, 0, 1, 0)
+
+[node name="@CollisionShape3D@624" type="CollisionShape3D" parent="Turbo" unique_id=1881860978]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.38, 4.9817114, -27)
+shape = SubResource("BoxShape3D_27mlj")
+
+[node name="Fire" type="Node3D" parent="." unique_id=1540145439]
+script = ExtResource("9_f5hj7")
+spots = PackedVector3Array(-4, 9.5, 0, -4, 8.76, 2.29, -4, 6.81, 3.71, -4, 4.39, 3.71, -4, 2.44, 2.29, -4, 1.7, 0, -4, 2.44, -2.29, -4, 4.39, -3.71, -4, 6.81, -3.71, -4, 8.76, -2.29)
+
+[node name="Props" type="Node3D" parent="." unique_id=141195815]
+script = ExtResource("10_ucios")
+entries = [{
+"groups": ["alvo_fila"],
+"id": "carcaca_b",
+"pos": [-12.4, 0.02, 0.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_fila"],
+"id": "carcaca",
+"pos": [-9.9, 0.02, 0.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_fila"],
+"id": "carcaca_b",
+"pos": [-7.4, 0.02, 0.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_fila"],
+"id": "carcaca",
+"pos": [-2.7, 0.02, 0.0],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [42.0, 0.02, -6.2],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [46.0, 0.02, -6.2],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [50.0, 0.02, -6.2],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [42.0, 0.02, 6.2],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [46.0, 0.02, 6.2],
+"yaw": 0.0
+}, {
+"id": "cone",
+"pos": [50.0, 0.02, 6.2],
+"yaw": 0.0
+}, {
+"id": "trampolim",
+"pos": [56.0, 0.42, -15.0],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [48.65, 0.05, 22.65],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [48.65, 0.05, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [48.65, 0.05, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [48.65, 0.05, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [48.65, 0.05, 28.01],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [48.65, 0.05, 29.35],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.05, 22.65],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.05, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.05, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.05, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.05, 28.01],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.05, 29.35],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.05, 22.65],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.05, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.05, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.05, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.05, 28.01],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.05, 29.35],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.05, 22.65],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.05, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.05, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.05, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.05, 28.01],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.05, 29.35],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.05, 22.65],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.05, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.05, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.05, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.05, 28.01],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.05, 29.35],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [55.35, 0.05, 22.65],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [55.35, 0.05, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [55.35, 0.05, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [55.35, 0.05, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [55.35, 0.05, 28.01],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [55.35, 0.05, 29.35],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.96, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.96, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.96, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [49.99, 0.96, 28.01],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.96, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.96, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.96, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [51.33, 0.96, 28.01],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.96, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.96, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.96, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [52.67, 0.96, 28.01],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.96, 23.99],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.96, 25.33],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.96, 26.67],
+"yaw": 0.0
+}, {
+"id": "bloco_espuma",
+"pos": [54.01, 0.96, 28.01],
+"yaw": 0.0
+}, {
+"id": "canhao",
+"pos": [31.6, 6.62, 33.0],
+"yaw": -90.0
+}, {
+"id": "bloco_espuma",
+"pos": [-30.0, 0.02, 36.2],
+"yaw": 10.0
+}, {
+"id": "bloco_espuma",
+"pos": [-28.9, 0.02, 36.3],
+"yaw": -8.0
+}, {
+"id": "bloco_espuma",
+"pos": [-16.0, 0.02, 36.2],
+"yaw": 10.0
+}, {
+"id": "bloco_espuma",
+"pos": [-14.9, 0.02, 36.3],
+"yaw": -8.0
+}, {
+"id": "bloco_espuma",
+"pos": [-5.0, 0.02, 36.2],
+"yaw": 10.0
+}, {
+"id": "bloco_espuma",
+"pos": [-3.9, 0.02, 36.3],
+"yaw": -8.0
+}, {
+"id": "bloco_espuma",
+"pos": [7.6, 0.02, 36.2],
+"yaw": 10.0
+}, {
+"id": "bloco_espuma",
+"pos": [8.7, 0.02, 36.3],
+"yaw": -8.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril_explosivo",
+"pos": [-37.5, 0.02, 17.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril",
+"pos": [-36.7, 0.02, 17.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril_explosivo",
+"pos": [-28.0, 0.02, 14.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril",
+"pos": [-27.2, 0.02, 15.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril_explosivo",
+"pos": [-16.0, 0.02, 17.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril",
+"pos": [-15.2, 0.02, 18.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril_explosivo",
+"pos": [-4.0, 0.02, 18.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril",
+"pos": [-3.2, 0.02, 19.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril_explosivo",
+"pos": [8.0, 0.02, 12.8],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril",
+"pos": [8.8, 0.02, 13.3],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril_explosivo",
+"pos": [24.5, 0.02, 18.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril",
+"pos": [25.3, 0.02, 19.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril_explosivo",
+"pos": [36.0, 0.02, 14.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "barril",
+"pos": [36.8, 0.02, 15.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-20.0, 0.02, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-20.0, 0.86, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-20.0, 1.7, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-19.08, 0.02, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-19.08, 0.86, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-19.08, 1.7, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-18.16, 0.02, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-18.16, 0.86, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-18.16, 1.7, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-17.24, 0.02, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-17.24, 0.86, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [-17.24, 1.7, 25.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [16.0, 0.02, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [16.0, 0.86, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [16.0, 1.7, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [16.92, 0.02, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [16.92, 0.86, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [16.92, 1.7, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [17.84, 0.02, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [17.84, 0.86, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [17.84, 1.7, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [18.76, 0.02, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [18.76, 0.86, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "caixote",
+"pos": [18.76, 1.7, 25.5],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "pino_boliche",
+"pos": [40.2, 0.02, 12.0],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "pino_boliche",
+"pos": [41.1, 0.02, 13.7],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "pino_boliche",
+"pos": [42.0, 0.02, 15.4],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "pino_boliche",
+"pos": [41.1, 0.02, 17.1],
+"yaw": 0.0
+}, {
+"groups": ["alvo_arena"],
+"id": "pino_boliche",
+"pos": [40.2, 0.02, 18.8],
+"yaw": 0.0
+}, {
+"id": "ventilador",
+"pos": [66.0, 0.02, 10.0],
+"yaw": 90.0
+}, {
+"id": "ventilador",
+"pos": [68.0, 0.02, -27.0],
+"yaw": 90.0
+}, {
+"id": "martelo",
+"pos": [-58.0, 0.02, -8.0],
+"yaw": 0.0
+}, {
+"id": "pendulo",
+"pos": [24.0, 0.02, -40.5],
+"yaw": 90.0
+}, {
+"id": "bola_gigante",
+"pos": [-64.0, 0.02, -34.0],
+"yaw": 0.0
+}, {
+"id": "bola_gigante",
+"pos": [-40.0, 0.02, -40.0],
+"yaw": 0.0
+}]
+
+[node name="Plants" type="Node3D" parent="." unique_id=679824209]
+script = ExtResource("11_ennlq")

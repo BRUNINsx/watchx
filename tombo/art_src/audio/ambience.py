@@ -1,4 +1,4 @@
-"""Ambiente da Vila Tombo: brisa, cidade ao longe, bem-te-vi e passarada.
+"""Ambiente da Vila Tombo: brisa, mar da praia, cidade ao longe, bem-te-vi e passarada.
 Estéreo, laço de 32 s montado em círculo (cauda volta para o começo)."""
 import numpy as np
 from dsp import *
@@ -58,6 +58,13 @@ def build():
         out[:, ch] += norm(breeze * gust) * .20 + norm(leaves) * .035
     city = norm(circ(noise(S, 1.6), band(60, 380, 1.5)))
     out += (city * .17)[:, None]
+    # Mar: uma onda a cada ~8 s; quebra grave e recua em chiado.
+    for at, g, pan in ((1.5, .9, -.5), (9.6, 1.0, -.3), (17.2, .8, -.6), (25.4, 1.0, -.4)):
+        s = 7.5
+        lift = points(s, [(0, 0), (2.4, 1), (3.2, .7), (s, 0)], 1.6)
+        surf = norm(circ(noise(s, 1.0), band(180, 1500, 1.1))) * lift
+        foam = norm(circ(noise(s, .2), band(1800, 7000, 1.0))) * points(s, [(0, 0), (2.5, .2), (3.6, 1), (s, 0)], 1.7)
+        place(out, surf + foam * .35, at, .13 * g, pan)
     # Dois carros passando longe.
     for at, pan in ((4.0, -.6), (19.5, .7)):
         s = 6.0

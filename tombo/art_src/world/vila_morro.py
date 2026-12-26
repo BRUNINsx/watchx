@@ -65,7 +65,8 @@ def casas(c):
             else:           # leste, olha para -X
                 esc = c.em(-73, y, z - w, ry=-90)
             with esc:
-                H = kc.casa(c, w - 0.02, 9.5, n, p, topo, baixo, tijolo=tij, loja=lojas.get(i) if lado == 1 else None)
+                H = kc.casa(c, w - 0.02, 9.5, n, p, topo, baixo, tijolo=tij, loja=lojas.get(i) if lado == 1 else None,
+                            vista="" if i else ("w" if lado == 0 else "e"))
                 for x, larg in c.ultimas_portas:
                     c.solido(x, -0.75, 0, x + larg, 0.0, 0.42, "concreto", 1.0, "concrete", sem="nd")
                     c.solido(x, -0.95, 0.42, x + larg, -0.2, 0.84, "concreto", 1.0, "concrete", sem="nd")

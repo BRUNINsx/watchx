@@ -28,6 +28,7 @@ SFX = {
     "borracha": (.75, .12, 45, 0, .05, ["rubber", "rubber_hit"]),
     "terra_batida": (.8, .10, 45, 0, .05, ["dirt_hit"]),
     "explosao": (1, .06, 320, 3, .12, ["explosion"]),
+    "explosao_carro": (1, .05, 420, 3, .25, ["car_explosion"]),
     "corpo_leve": (.75, .10, 40, 1, .06, ["body_soft"]),
     "corpo_forte": (1, .08, 70, 3, .08, ["body_hard"]),
     "osso": (.9, .08, 45, 3, .10, ["bone", "crec"]),
@@ -55,6 +56,8 @@ SFX = {
     "fisica_soltar": (.75, .04, 40, 1, .05, ["gun_release", "gun_drop"]),
     "fisica_lancar": (.95, .04, 60, 2, .05, ["gun_throw", "gun_launch"]),
     "fisica_congelar": (.8, .04, 40, 2, .05, ["gun_freeze"]),
+    "torcida_vibra": (1, .04, 400, 3, 4.0, ["cheer"]),
+    "zumbido": (1, 0, 30, 3, 1.5, ["ear_ring"]),
     "solda": (.8, .05, 40, 2, .08, ["weld"]),
     "criar": (.75, .05, 40, 1, .05, ["spawn"]),
     "apagar": (.75, .05, 40, 1, .05, ["delete", "undo"]),
@@ -70,7 +73,11 @@ UI = {
     "ui_buy": (1, 0, ["buy", "ui_purchase", "compra"]), "ui_star": (1, 0, ["star", "estrela"]), "ui_money": (.8, .02, ["money", "ui_coin", "dinheiro"]),
     "ui_win": (1, 0, ["win", "vitoria"]), "ui_lose": (1, 0, ["lose", "derrota"]),
 }
-MUSIC = {"menu": ("musica_menu", .9, ["music_menu", "tema"]), "danca": ("musica_danca", .9, ["dance", "music_dance"]), "cidade": ("ambiente_cidade", 1, ["city", "ambience"])}
+MUSIC = {"menu": ("musica_menu", .9, ["music_menu", "tema"]), "danca": ("musica_danca", .9, ["dance", "music_dance"]), "cidade": ("ambiente_cidade", 1, ["city", "ambience"]),
+         "vento_neve": ("ambiente_neve", 1, []), "vento_deserto": ("ambiente_deserto", 1, []), "torcida": ("ambiente_torcida", 1, []),
+         # Música de jogo fica embaixo da batida: volume menor que a do menu.
+         "sertao": ("musica_sertao", .5, []), "arena": ("musica_arena", .45, []), "serra_gelada": ("musica_serra", .55, [])}
+AMBIENCE = ("cidade", "vento_neve", "vento_deserto", "torcida")
 
 
 def files(stem):
@@ -84,7 +91,7 @@ def build():
     rows = []
     for name, (vol, var, reach, prio, gap, alias) in SFX.items():
         rows.append(dict(id=name, files=files(name), volume=vol, pitch_var=var, bus="SFX", reach=reach, priority=prio, gap=gap, aliases=alias))
-    for stem in ("asphalt", "concrete", "dirt", "grass", "sand", "wood", "metal", "tile", "snow", "ice"):
+    for stem in ("asphalt", "concrete", "dirt", "grass", "sand", "wood", "metal", "tile", "snow", "ice", "water"):
         rows.append(dict(id="passo_" + stem, files=files("passo_" + stem), volume=.7, pitch_var=.08, bus="SFX", reach=28, priority=0, gap=.05,
                          aliases=["step_" + stem, "footstep_" + stem]))
     for name, (vol, reach, alias) in LOOPS.items():
@@ -97,7 +104,7 @@ def build():
     for name, (vol, var, alias) in UI.items():
         rows.append(dict(id=name, files=files(name), volume=vol, pitch_var=var, bus="UI", priority=3, gap=.03, aliases=alias))
     for name, (stem, vol, alias) in MUSIC.items():
-        rows.append(dict(id=name, files=files(stem), volume=vol, pitch_var=0, bus="SFX" if name == "cidade" else "Music", loop=True, aliases=alias))
+        rows.append(dict(id=name, files=files(stem), volume=vol, pitch_var=0, bus="SFX" if name in AMBIENCE else "Music", loop=True, aliases=alias))
     with open(DATA, "w", encoding="utf-8") as f:
         f.write("[\n" + ",\n".join("\t" + json.dumps(r, ensure_ascii=False) for r in rows) + "\n]\n")
     print(len(rows), "sons,", sum(len(r["files"]) for r in rows), "arquivos")

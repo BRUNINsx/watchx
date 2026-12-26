@@ -52,8 +52,9 @@ func _on_impact(info: Impact) -> void:
 	set_process(true)
 
 
-func _is_mine(n: Node3D) -> bool:
-	return n != null and (n == game.player or (n is Vehicle and n == game.control_target))
+## Sem tipo no parâmetro: o que bateu pode já ter sido apagado neste quadro.
+func _is_mine(n: Variant) -> bool:
+	return is_instance_valid(n) and (n == game.player or (n is Vehicle and n == game.control_target))
 
 
 func _process(delta: float) -> void:

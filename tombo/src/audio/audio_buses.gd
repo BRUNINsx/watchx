@@ -4,14 +4,17 @@ extends RefCounted
 ## Master <- Music, SFX, UI. "SFXMacio" passa por um filtro grave e cai no SFX:
 ## batida fraca soa abafada, não só mais baixa.
 
-const VOLUMES := {"Master": "audio/master", "Music": "audio/music", "SFX": "audio/sfx", "UI": "audio/ui"}
+const VOLUMES := {"Master": "audio/master", "Music": "audio/music", "SFX": "audio/sfx", "UI": "audio/ui", "Ouvido": "audio/sfx"}
 const SOFT := &"SFXMacio"
+## Zumbido depois da explosão: fora do SFX, que nessa hora está abafado.
+const EAR := &"Ouvido"
 
 
 static func setup() -> void:
 	_add(&"Music", &"Master")
 	_add(&"SFX", &"Master")
 	_add(&"UI", &"Master")
+	_add(EAR, &"Master")
 	if _add(SOFT, &"SFX"):
 		var low := AudioEffectLowPassFilter.new()
 		low.cutoff_hz = 1500.0

@@ -189,3 +189,20 @@ func t_pile_is_stable() -> bool:
 	check(pile.size() == 30 and worst < 0.06, "pilha de 30 caixas parada por 5 s (maior desvio %.3f m)" % worst)
 	check(pile.all(func(p: RigidBody3D) -> bool: return p.sleeping), "a pilha dorme")
 	return true
+
+
+## Carro parado aguenta esbarrão e explode com batida de verdade.
+func t_parked_car_explodes() -> bool:
+	await _arena()
+	var car := _prop("carro_parado", Vector3(0, 0.05, 0))
+	var near := _prop("caixote", Vector3(2.6, 0.05, 0))
+	await sim(1.0)
+	check(car.global_position.y < 0.1 and car.linear_velocity.length() < 0.1, "apoia nas rodas (y %.2f)" % car.global_position.y)
+	car.take_hit(20000.0, car.global_position + Vector3.UP * 0.5, Vector3.LEFT)
+	await sim(0.2)
+	check(not car.is_broken, "esbarrão de 20 kJ não explode")
+	car.take_hit(120000.0, car.global_position + Vector3.UP * 0.5, Vector3.LEFT)
+	await sim(0.3)
+	check(not is_instance_valid(car) or car.is_broken, "batida de 120 kJ explode")
+	check(not is_instance_valid(near) or near.is_broken or near.global_position.distance_to(Vector3(2.6, 0.05, 0)) > 0.8, "explosão empurra o que está ao lado")
+	return true

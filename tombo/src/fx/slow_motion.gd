@@ -17,9 +17,10 @@ func active() -> bool:
 	return _since >= 0.0
 
 
-func trigger() -> bool:
+## `rest`: descanso desde a última. Quem zera o tremor não quer movimento extra.
+func trigger(rest := COOLDOWN) -> bool:
 	var now := _now()
-	if active() or now - _last < COOLDOWN or not is_equal_approx(Engine.time_scale, 1.0) or get_tree().paused:
+	if active() or now - _last < rest or not is_equal_approx(Engine.time_scale, 1.0) or get_tree().paused or float(Settings.get_value("game/camera_shake")) < 0.05:
 		return false
 	_since = now
 	_last = now
@@ -33,6 +34,12 @@ func cancel() -> void:
 	if active() and is_equal_approx(Engine.time_scale, _mine):
 		Engine.time_scale = 1.0
 	_since = -1.0
+
+
+## Partida nova: sem câmera lenta e sem descanso pendente.
+func reset() -> void:
+	cancel()
+	_last = -1000.0
 
 
 func _process(_delta: float) -> void:

@@ -6,17 +6,18 @@ extends Node
 signal action_finished(clip: StringName)
 
 const BASE_LIB := "res://assets/animations/base.res"
-## Clipes a mais: danças e poses do projeto, parkour gerado por IK.
-const EXTRA_LIBS := ["res://assets/animations/parkour.res", "res://assets/animations/emotes.res"]
+## Clipes a mais: danças, poses, parkour e corrida do projeto.
+const EXTRA_LIBS := ["res://assets/animations/parkour.res", "res://assets/animations/emotes.res",
+	"res://assets/animations/movimento.res"]
 
 ## Avanço por ciclo de passada (m): velocidade natural x duração, medidas nos clipes.
 const STRIDE_WALK := 1.42
-const STRIDE_JOG := 5.0
-const STRIDE_SPRINT := 5.9
+const STRIDE_JOG := 3.6
+const STRIDE_SPRINT := 4.7
 const STRIDE_CROUCH := 1.42
 const SPEED_WALK := 1.5
-const SPEED_JOG := 4.6
-const SPEED_SPRINT := 7.6
+const SPEED_JOG := 5.4
+const SPEED_SPRINT := 9.0
 
 var tree: AnimationTree
 var _player: AnimationPlayer
@@ -65,8 +66,8 @@ func _build_graph() -> void:
 	space.sync_mode = AnimationNodeBlendSpace1D.SYNC_MODE_CYCLIC_CONSTANT
 	space.set("cyclic_length", 1.0)
 	space.add_blend_point(_clip("Walk_Loop"), SPEED_WALK, -1, &"Walk_Loop")
-	space.add_blend_point(_clip("Jog_Fwd_Loop"), SPEED_JOG, -1, &"Jog_Fwd_Loop")
-	space.add_blend_point(_clip("Sprint_Loop"), SPEED_SPRINT, -1, &"Sprint_Loop")
+	space.add_blend_point(_clip("Trote_Loop"), SPEED_JOG, -1, &"Trote_Loop")
+	space.add_blend_point(_clip("Corrida_Loop"), SPEED_SPRINT, -1, &"Corrida_Loop")
 	_graph.add_node("gait", space)
 	_graph.add_node("gait_rate", AnimationNodeTimeScale.new())
 	_graph.connect_node("gait_rate", 0, "gait")

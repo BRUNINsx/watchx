@@ -20,10 +20,12 @@ const DEFAULTS := {
 	"controls/scale": 1.0,
 	"controls/vibration": true,
 	"controls/auto_vault": true,
+	"controls/sprint_toggle": true,
 	# Ajuste por botão: nome -> {"dx": px, "dy": px, "s": escala}
 	"controls/layout": {},
 	"game/camera_shake": 1.0,
 	"game/seat_belt": false,
+	"game/car_explosions": true,
 	"game/show_damage_numbers": true,
 }
 

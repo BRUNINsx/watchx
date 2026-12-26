@@ -147,7 +147,7 @@ func t_wallrun_and_walljump() -> bool:
 
 func t_vault_moving_body() -> bool:
 	var g: Variant = await _gym()
-	var car: RigidBody3D = g.crate(Vector3(-3, 0.55, -6), Vector3(4.0, 1.1, 1.6), 1000.0, 0.0)
+	var car: RigidBody3D = g.crate(Vector3(-2, 0.55, -6), Vector3(4.0, 1.1, 1.6), 1000.0, 0.0)
 	var a: Variant = g.actor(Vector3(0, 0.05, 0))
 	await sim(0.2)
 	car.linear_velocity = Vector3(1.5, 0, 0)

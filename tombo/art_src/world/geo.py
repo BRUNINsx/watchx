@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from camadas import CAMADAS, PLACAS
+from camadas import CAMADAS, PLACAS, PLACAS2
 
 FACES = {  # letra -> (normal, eixo u, eixo v)
     "u": ((0, 1, 0), (1, 0, 0), (0, 0, 1)), "d": ((0, -1, 0), (1, 0, 0), (0, 0, -1)),
@@ -46,10 +46,13 @@ def mover(x, y, z):
 
 
 class Malha:
+    pe = None                                  # altura local do chão ao pé das paredes, ou None
+
     def __init__(self):
         self.partes = []          # (pos, nrm, uv, cam, brilho, cor, idx)
         self.pilha = [np.eye(4)]
         self.uv_desloca = np.zeros(2)
+        self.uv_escala = 1.0         # >1 estica a textura em rochas e paredões grandes
 
     # --- transformação ---
     @property
@@ -81,6 +84,9 @@ class Malha:
         k = len(p)
         c = cor(c)
         cc = np.broadcast_to(c, (k, 3)) if c.ndim == 1 else c
+        if self.pe is not None and camada in ("reboco", "tijolo") and np.ndim(brilho) == 0 and brilho == 0:
+            # Parede de rua: o shader suja o pé e escorre umidade pela altura.
+            brilho = -np.clip(pos[:, 1] - self.pe + 0.08, 0.06, 60.0)
         self.partes.append((p.astype(np.float32), n.astype(np.float32), np.asarray(uv, np.float32),
                             np.full(k, CAMADAS[camada][0], np.float32), np.full(k, brilho, np.float32),
                             cc.astype(np.float32), idx))
@@ -189,12 +195,13 @@ class Malha:
 
     def placa(self, nome, x, y, z, w, h, dupla=False, brilho=0.0, c=1.0):
         """Recorte da camada de placas virado para +Z, centro em (x, y, z)."""
-        px, py, pw, ph = PLACAS[nome]
+        camada = "placas" if nome in PLACAS else "placas2"
+        px, py, pw, ph = (PLACAS if nome in PLACAS else PLACAS2)[nome]
         r = ((px + 1.5) / 1024, (py + 1.5) / 1024, (px + pw - 1.5) / 1024, (py + ph - 1.5) / 1024)
         a = [(x - w / 2, y + h / 2, z), (x + w / 2, y + h / 2, z), (x + w / 2, y - h / 2, z), (x - w / 2, y - h / 2, z)]
-        self.quad(*a, "placas", c, brilho, uv=r)
+        self.quad(*a, camada, c, brilho, uv=r)
         if dupla:
-            self.quad(*(a[i] for i in (1, 0, 3, 2)), "placas", c, brilho, uv=r)
+            self.quad(*(a[i] for i in (1, 0, 3, 2)), camada, c, brilho, uv=r)
 
     def torno(self, perfil, seg=12, camada="liso", c=1.0, brilho=0.0, suave=True, uv=None):
         """Sólido de revolução em Y. perfil = [(raio, y)...] de baixo para cima."""
@@ -327,7 +334,7 @@ class Malha:
         eixo = np.abs(nu).argmax(1)
         Q = P[I].reshape(-1, 3)
         E = np.repeat(eixo, 3)
-        t = CAMADAS[camada][1]
+        t = CAMADAS[camada][1] * self.uv_escala
         U = np.where((E == 1)[:, None], Q[:, [0, 2]], np.where((E == 0)[:, None], Q[:, [2, 1]], Q[:, [0, 1]])) / t
         U[:, 1] = np.where(E == 1, U[:, 1], -U[:, 1])
         N = nv[I].reshape(-1, 3) if suave else np.repeat(nu, 3, 0)

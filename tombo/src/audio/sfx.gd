@@ -14,6 +14,16 @@ const SURFACES := {
 	"telha": "tile", "neve": "snow", "gelo": "ice", "glass": "tile", "plastic": "wood", "rubber": "dirt", "mud": "dirt", "": "concrete",
 }
 
+## Alguém pisou: quem desenha poeira e pegada acompanha o som.
+signal stepped(surface: String, pos: Vector3, loud: float)
+
+## Som de fundo e música de cada mapa. Mapa sem música fica só com o ambiente.
+const AMBIENCE := {"sertao": "vento_deserto", "serra_gelada": "vento_neve", "arena": "torcida"}
+const DEFAULT_AMBIENCE := "cidade"
+const MAP_MUSIC := {"sertao": "sertao", "serra_gelada": "serra_gelada", "arena": "arena"}
+## Pontos numa tacada que levantam a arquibancada.
+const CHEER_POINTS := 700
+
 var library: SoundLibrary
 var pool: VoicePool
 
@@ -22,6 +32,7 @@ var _ui: Array[AudioStreamPlayer] = []
 var _music: MusicPlayer
 var _ambience: MusicPlayer
 var _impacts := ImpactSounds.new()
+var _ears: EarRing
 var _menu_music := false      # já começou nesta visita ao menu
 var _stars := 0
 var _last_star := 0
@@ -56,6 +67,9 @@ func _ready() -> void:
 	world.add_child(PlayerAudio.new())
 	Events.impact.connect(_on_impact)
 	Events.body_damaged.connect(_on_body_damaged)
+	Events.score_event.connect(_on_score)
+	_ears = EarRing.new()
+	world.add_child(_ears)
 	Events.control_target_changed.connect(func(_t: Node3D) -> void: _enter_match())
 
 
@@ -85,6 +99,8 @@ func play(id: String, volume := 1.0, pitch := 1.0) -> void:
 
 ## Som no mundo. `intensity` 0..1 muda volume e, embaixo, abafa o timbre.
 func play_3d(id: String, pos: Vector3, intensity := 1.0, pitch := 1.0) -> void:
+	if id.begins_with("passo_"):
+		stepped.emit(id.trim_prefix("passo_"), pos, intensity)
 	var def := library.get_def(id)
 	if def.is_empty() or intensity <= 0.02:
 		return
@@ -140,6 +156,15 @@ func footstep(surface: StringName, pos: Vector3, intensity := 1.0, pitch := 1.0)
 	play_3d("passo_" + (s if library.has("passo_" + s) else SURFACE_FALLBACK), pos, intensity, pitch)
 
 
+## Estouro perto do ouvido: zumbido e mundo abafado por uns segundos.
+## `strength` 0..1; 0 limpa.
+func deafen(strength: float) -> void:
+	if strength > 0.0:
+		_ears.trigger(strength)
+	else:
+		_ears.cancel()
+
+
 ## Laço preso a um nó (Physics Gun, fogo, máquina). Quem chama libera ou para.
 func loop_3d(id: String, parent: Node3D, volume := 1.0, offset := Vector3.ZERO) -> AudioStreamPlayer3D:
 	var def := library.get_def(id)
@@ -182,14 +207,27 @@ func _on_body_damaged(_region: StringName, _amount: float, fractured: bool) -> v
 		play_3d("osso", Game.gameplay.player.focus_point(), 1.0)
 
 
-## Primeira posse de controle numa partida: sai a música do menu, entra o bairro.
+## Primeira posse de controle numa partida: sai a música do menu, entra o mapa.
 func _enter_match() -> void:
 	_menu_music = false
-	if _music.current == "menu":
-		music("")
-	if _ambience.current == "":
-		var def := library.get_def("cidade")
-		_ambience.play("cidade", library.stream_at(def, 0), float(def.volume))
+	var map := String(Game.session.get("map", "")) if Game.is_playing() else ""
+	var tune: String = MAP_MUSIC.get(map, "")
+	if _music.current in ["menu", ""] or _music.current in MAP_MUSIC.values():
+		music(tune)
+	var id: String = AMBIENCE.get(map, DEFAULT_AMBIENCE)
+	if _ambience.current != id:
+		var def := library.get_def(id)
+		_ambience.play(id, library.stream_at(def, 0), float(def.volume))
+
+
+## Música que o mapa toca quando nada mais pede música.
+func map_music() -> String:
+	return MAP_MUSIC.get(String(Game.session.get("map", "")), "") if Game.is_playing() else ""
+
+
+func _on_score(_label: String, points: int) -> void:
+	if points >= CHEER_POINTS and _ambience.current == "torcida":
+		play("torcida_vibra", clampf(points / 2500.0, 0.45, 1.0))
 
 
 func _play_flat(players: Array[AudioStreamPlayer], id: String, volume: float, pitch: float) -> void:

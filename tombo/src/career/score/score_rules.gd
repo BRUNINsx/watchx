@@ -51,6 +51,9 @@ static func from_impact(info: Impact) -> Dictionary:
 				return {}
 			return _entry("prop", info, "Esbarrão", 4.0 * (v - 2.0))
 		Impact.Kind.PROP_BREAK:
+			if info.tag == &"explosao":
+				var car := is_instance_valid(info.source) and info.source is Vehicle
+				return _entry("blast", info, "Carro explodiu!" if car else "Bum!", 800.0 if car else 260.0)
 			return _entry("break", info, "Quebrou!", 90.0 + 4.0 * minf(v, 30.0))
 		Impact.Kind.GLASS:
 			return _entry("glass", info, "Vidraça", 70.0 + 3.0 * minf(v, 30.0))
