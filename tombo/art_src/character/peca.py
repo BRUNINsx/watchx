@@ -156,6 +156,8 @@ def so_faces(p, m):
     q.V, q.cor, q.uv2 = p.V[usados], p.cor[usados], p.uv2[usados]
     q.W = None if p.W is None else p.W[usados]
     q.T, q.N, q.UV, q.sup, q.DUV, q.TG, q.face_tipo = mapa[p.T[m]], p.N[m], p.UV[m], p.sup[m], p.DUV[m], p.TG[m], p.face_tipo[m]
+    if hasattr(p, "direcao"):
+        q.direcao = p.direcao[m]
     q.det = dict(p.det)
     q.morfos = {k: d[usados] for k, d in p.morfos.items()}
     return q

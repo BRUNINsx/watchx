@@ -27,12 +27,13 @@ def _unicos(p):
     n = np.round(p.N.reshape(-1, 3), 3)
     uv = np.round(p.UV.reshape(-1, 2), 6)
     duv, tg = p.DUV.reshape(-1, 2), p.TG.reshape(-1, 4)
-    ch = np.column_stack([idx, n, uv, np.round(duv, 6), tg[:, 3]])
+    dire = p.direcao.reshape(-1) if hasattr(p, "direcao") else np.zeros(len(idx))
+    ch = np.column_stack([idx, n, uv, np.round(duv, 6), tg[:, 3], dire])
     _, pri, inv = np.unique(ch, axis=0, return_index=True, return_inverse=True)
     v = idx[pri]
     nn = p.N.reshape(-1, 3)[pri]
     nn = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
-    return v, nn, p.UV.reshape(-1, 2)[pri], duv[pri], tg[pri], inv.reshape(m, 3)
+    return v, nn, p.UV.reshape(-1, 2)[pri], duv[pri], tg[pri], dire[pri], inv.reshape(m, 3)
 
 
 def _yup(a):
@@ -90,7 +91,7 @@ def exporta(pecas, saida):
         prims = []
         for s in sorted(set(p.sup.tolist())):
             q = _filtra(p, p.sup == s)
-            v, n, uv, duv, tg, T = _unicos(q)
+            v, n, uv, duv, tg, dire, T = _unicos(q)
             j, w = quatro(q.W[v])
             at = {
                 "POSITION": grava(_yup(q.V[v]).astype("<f4"), "VEC3", 5126, 34962, True),
@@ -102,7 +103,7 @@ def exporta(pecas, saida):
                 at |= {
                     "TANGENT": grava(np.column_stack([_yup(tg[:, :3]), tg[:, 3]]).astype("<f4"), "VEC4", 5126, 34962),
                     "TEXCOORD_0": grava(_u16(uv), "VEC2", None, 34962, norm=True),
-                    "TEXCOORD_1": grava(_u16(q.uv2[v]), "VEC2", None, 34962, norm=True),
+                    "TEXCOORD_1": grava(_u16(np.column_stack([q.uv2[v, 0], np.maximum(q.uv2[v, 1], dire)])), "VEC2", None, 34962, norm=True),
                     "COLOR_0": grava(np.round(np.clip(q.cor[v], 0, 1) * 255).astype("u1"), "VEC4", 5121, 34962, norm=True),
                 }
                 # Vira CUSTOM0 no Godot. O GL Compatibility some com malha de morfos que o traz;

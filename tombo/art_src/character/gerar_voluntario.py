@@ -14,6 +14,7 @@ import assar  # noqa: E402
 import comum  # noqa: E402
 import peca as pc  # noqa: E402
 import glb  # noqa: E402
+import porte  # noqa: E402
 import sombra  # noqa: E402
 
 pc.OSSOS[:] = glb.ossos_da_pele()
@@ -77,8 +78,10 @@ def main():
             forca = 0.30 if nome.startswith("pele") else 0.45
             prontas[nome].oclusao([prontas[nome]] + [prontas[s] for s in SOMBRA.get(nome, [])], forca, 0.10)
         pickle.dump(prontas[nome], open(arq, "wb"))
-    for p in prontas.values():
+    for nome, p in prontas.items():
         ajusta_cabeca(p)
+        porte.barras(p)
+        porte.tornozelo(nome, p)
     dest = os.path.join(comum.PROJETO, "assets/characters/voluntario.glb")
     leves = sombra.de_todas(prontas)
     n = glb.exporta({**prontas, **leves}, dest)

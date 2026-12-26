@@ -3,7 +3,7 @@ render_mode cull_back;
 // Um material só para o personagem inteiro. A cor de cada peça vem por instância,
 // então todos os personagens dividem o mesmo material e os mesmos dois atlas.
 //   COLOR.rgb = cor base com sombra de contato (sRGB); COLOR.a = quem tinge (1: A, 0,5: B, 0: ninguém)
-//   UV2.x = quanto o corpo engorda ali; UV2.y = desloca o atlas (0,5: boca, 1: olho)
+//   UV2.x = quanto o corpo engorda ali; UV2.y = desloca o atlas (0,5: boca, 1: olho) ou marca o forro (0,125)
 //   atlas.a = quanto a tinta vale naquele desenho
 //   CUSTOM0.xy = UV do atlas de detalhe, assado do modelo fino:
 //     detalhe.a, .g = normal tangente x, y; .r = claridade (0,5 = igual); .b = rugosidade (0,5 = igual)
@@ -23,7 +23,8 @@ varying float v_rough;
 varying float v_skin;
 
 void vertex() {
-	VERTEX += NORMAL * corpo.x * UV2.x;
+	bool forro = UV2.y > 0.05 && UV2.y < 0.2;   // olha para dentro, mas acompanha o pano
+	VERTEX += (forro ? -NORMAL : NORMAL) * corpo.x * UV2.x;
 	UV += UV2.y > 0.75 ? uv_sel.zw : (UV2.y > 0.25 ? uv_sel.xy : vec2(0.0));
 	v_det = CUSTOM0.x + CUSTOM0.y > 0.0 ? CUSTOM0.xy : vec2(0.9922, 0.9922);   // rosto não tem: célula neutra
 	bool a = COLOR.a > 0.75;
