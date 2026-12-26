@@ -51,11 +51,20 @@ func canion(t: float) -> void:
 		bot.release()
 
 
-# Arena e serra ainda não tinham mapa quando isto foi escrito: vão direto às
-# zonas combinadas. Se o percurso pedir curva entre elas, trocar por pontos.
+# A serra ainda não tinha mapa quando isto foi escrito: vai direto às zonas
+# combinadas. Se o percurso pedir curva entre elas, trocar por pontos.
 
+## Três barris e depois os carros parados, de pancada em pancada.
 func destruicao(_t: float) -> void:
-	bot.wreck("alvo_arena")
+	if not bot.gp.mode.runner.goal_time >= 0.0:
+		bot.wreck("alvo_arena")
+		return
+	for car: Node in bot.tree.get_nodes_in_group("vehicles"):
+		if car == bot.gp.vehicle or car.get("exploded") == true:
+			car.remove_from_group("presa")
+		else:
+			car.add_to_group("presa")
+	bot.wreck("presa")
 
 
 func aro_fogo(t: float) -> void:

@@ -134,9 +134,9 @@
 		"objectives": [
 			{"type": "targets", "group": "alvo_arena", "action": "break", "count": 3, "label": "Quebre 3 barris da arena"},
 			{"type": "score", "target": 30000, "label": "Faça 30.000 pontos"},
-			{"type": "metric", "id": "ferro_velho", "metric": "cars_exploded", "target": 2, "label": "Exploda 2 carros", "optional": true, "bonus": 1800},
+			{"type": "metric", "id": "ferro_velho", "metric": "explosions", "target": 4, "label": "Exploda 4 barris", "optional": true, "bonus": 1800},
 			{"type": "combo", "target": 5, "label": "Combo x5", "optional": true, "bonus": 1600},
-			{"type": "metric", "id": "carro_voador", "metric": "car_flight", "target": 25, "label": "Mande um carro voar 25 m", "secret": true, "bonus": 2500}
+			{"type": "metric", "id": "carro_bomba", "metric": "cars_exploded", "target": 1, "label": "Exploda um carro", "secret": true, "bonus": 2500}
 		],
 		"hints": [{"when": "start", "text": "Barril perto de carro parado: dois coelhos"}],
 		"stars": [0, 45000, 90000], "reward": 4400},
@@ -147,7 +147,7 @@
 			{"type": "zone", "zone": "aro_1", "who": "any", "label": "Passe pelo aro"},
 			{"type": "zone", "id": "pouso", "zone": "arena_pouso", "who": "any", "label": "Chegue à rampa de pouso"},
 			{"type": "metric", "id": "mortal_aro", "metric": "car_flips", "target": 1, "label": "Dê um mortal com o carro", "optional": true, "bonus": 2000},
-			{"type": "distance", "id": "salto_noite", "of": "car", "target": 35, "label": "Salte 35 metros", "optional": true, "bonus": 1900},
+			{"type": "metric", "id": "bis", "metric": "explosions", "target": 2, "label": "Bis: exploda 2 barris depois do pouso", "optional": true, "bonus": 1900},
 			{"type": "distance", "id": "homem_bala", "of": "body", "target": 25, "label": "Voe 25 m sem o carro", "secret": true, "bonus": 2800}
 		],
 		"hints": [{"when": "start", "text": "Alinhe com o aro antes da rampa: no ar não tem volante"}],
