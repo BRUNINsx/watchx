@@ -156,7 +156,7 @@ def sob_chapeu(f):
     def g(P):
         # Atrás a aba do capacete desce mais, então o cabelo só solta abaixo dela.
         solta = 1.712 - 0.052 * np.clip((P[:, 1] + 0.05) / 0.08, 0, 1)
-        lim = 0.004 + 0.12 * np.clip((solta - P[:, 2]) / 0.05, 0, 1) ** 1.3
+        lim = 0.0075 + 0.12 * np.clip((solta - P[:, 2]) / 0.085, 0, 1) ** 1.2
         return np.maximum(f(P), c(P) - lim)
     return g
 

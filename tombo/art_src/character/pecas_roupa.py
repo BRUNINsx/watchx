@@ -30,7 +30,7 @@ def _mangas(x):
     return [((s * x, 0, 0), (s, 0, 0), lambda c, s=s: c[0] * s > x - 0.06) for s in (1, -1)]
 
 
-def _det(p, nome, f, par, ao=0.42, **kw):
+def _det(p, nome, f, par, ao=0.36, **kw):
     fd, lum = par
     return detalha(p, nome, f, fd, lum=lum, sim=True, ao=ao, **kw)
 

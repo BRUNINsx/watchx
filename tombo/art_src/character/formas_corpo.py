@@ -84,7 +84,7 @@ def cabeca_detalhe():
 
     def g(P):
         d = -smin(-f(P), narina(P), 0.003)
-        d = d + dt.sulco(dt.poli(P, risco)[0], 0.0016, 0.0011) + dt.sulco(dt.poli(P, bigode)[0], 0.0070, 0.0006)
+        d = d + dt.sulco(dt.poli(P, risco)[0], 0.0016, 0.0003) + dt.sulco(dt.poli(P, bigode)[0], 0.0070, 0.0006)
         d = d + dt.sulco(dt.poli(P, queixo)[0], 0.0055, 0.0014) + dt.sulco(dt.poli(P, olheira)[0], 0.0050, 0.0007)
         d = d - dt.sulco(dt.poli(P, filtro)[0], 0.0022, 0.0007)
         return d

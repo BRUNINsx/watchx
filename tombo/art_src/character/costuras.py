@@ -40,7 +40,7 @@ def _pano(f, linhas, costuras, extra=None, lum=None, trama=0.0, passo=0.0085):
             d = d + dt.costura(c, 0.0021, 0.0016, 0.0009)
         if extra:
             d = d + extra(P)
-        return d + 0.00035 * dt.acaso(P, 95, 1.0) + trama * np.sin(2 * np.pi * (P[:, 0] + P[:, 1] + P[:, 2]) / passo)
+        return d + 0.00018 * dt.acaso(P, 95, 1.0) + trama * np.sin(2 * np.pi * (P[:, 0] + P[:, 1] + P[:, 2]) / passo)
 
     def claridade(P, n):
         c = 1 + _pesponto(P, linhas(P))[1] + 0.03 * dt.acaso(P, 60, 2.0)

@@ -10,7 +10,7 @@ render_mode cull_back;
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D detalhe : filter_linear_mipmap, repeat_disable;
-uniform float rim = 0.30;
+uniform float rim = 0.22;
 
 instance uniform vec4 tint_a : source_color = vec4(1.0);
 instance uniform vec4 tint_b : source_color = vec4(1.0);

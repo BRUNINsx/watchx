@@ -97,7 +97,7 @@ def palpebra(cima):
         fx = T // nc
         T = T[~((fx.min(1) == 3) & (fx.max(1) == 4))]
     p = Peca(V, T, N[T], "rigido")
-    p.pinta((0.95, 0.89, 0.87), TINTA_A, 0.0)
+    p.pinta((0.95, 0.89, 0.87) if cima else (0.98, 0.85, 0.81), TINTA_A, 0.0)
     if cima:
         p.cor[4 * nc:, :3] = CIL
         p.cor[4 * nc:, 3] = FIXA
