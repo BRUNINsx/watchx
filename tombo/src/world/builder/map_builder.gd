@@ -134,6 +134,11 @@ func _markers() -> void:
 		seat.get_child(0).owner = _scene
 
 
+	if _data.has("cable"):
+		var cable := _own(_scene, _named(CableCar.new(), "CableCar")) as CableCar
+		cable.points = _points(_data.cable.points)
+		cable.side = _data.cable.side
+		cable.cabins = _data.cable.cabins
 	if _data.has("turbo"):
 		var turbo := _own(_scene, _named(TurboTrack.new(), "Turbo")) as TurboTrack
 		turbo.centers = _points(_data.turbo.centers)
