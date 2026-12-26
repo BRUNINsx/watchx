@@ -2,6 +2,7 @@ extends SceneTree
 ## Mede o custo do jogo com números que valem em qualquer máquina. Use tools/perf.sh.
 ##  --mode=render  draw calls, triângulos e VRAM por ponto do mapa e por preset
 ##  --mode=cpu     milissegundos de CPU por quadro em situações de jogo, sem tela
+##  --map=arena  mede outro mapa, de todos os pontos de partida dele
 ##  --presets=low,medium  --only=praca,dirigindo  --dump=praca (o que está na tela)
 
 ## Proporção de um celular 20:9. A tela de medir é pequena (lavapipe é lento) e o
@@ -53,9 +54,9 @@ func _wanted(id: String) -> bool:
 func _start(sandbox := false) -> Variant:
 	var t := Time.get_ticks_msec()
 	if sandbox:
-		game.call("start_sandbox", "vila_tombo")
+		game.call("start_sandbox", opt.get("map", "vila_tombo"))
 	else:
-		game.call("start_free", "vila_tombo", "compacto")
+		game.call("start_free", opt.get("map", "vila_tombo"), "compacto")
 	while Time.get_ticks_msec() - t < 60000:
 		await process_frame
 		var gp: Variant = game.get("gameplay")
@@ -73,10 +74,10 @@ func _render() -> void:
 	var presets := String(opt.get("presets", "medium")).split(",")
 	settings.call("set_value", "gfx/preset", presets[0])
 	print("%-8s %-11s %6s %9s %7s %9s %6s %6s" % ["preset", "ponto", "draws", "triang.", "sombra", "tri.somb", "TOTAL", "hud"])
-	if SPOTS.keys().any(_wanted):
+	if opt.has("map") or SPOTS.keys().any(_wanted):
 		await _spots(presets)
 	for id: String in SCENES:
-		if not _wanted(id):
+		if not _wanted(id) or (opt.has("map") and not opt.has("only")):
 			continue
 		var gp: Variant = await _start(id == "pilha")
 		await call("_do_" + id, gp)
@@ -101,13 +102,20 @@ func _spots(presets: PackedStringArray) -> void:
 	cam.far = 900.0
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	gp.add_child(cam)
+	var spots := SPOTS
+	if opt.has("map"):
+		spots = {}
+		for m: Node in gp.map.find_children("*", "Marker3D", true, false):
+			for g in m.get_groups():
+				if String(g).begins_with("spawn_"):
+					spots[String(g).trim_prefix("spawn_")] = (m as Marker3D).global_position + Vector3.UP * 2.2
 	for preset in presets:
 		settings.call("set_value", "gfx/preset", preset)
 		await _frames(3)
-		for spot: String in SPOTS:
+		for spot: String in spots:
 			if not _wanted(spot):
 				continue
-			var at: Variant = SPOTS[spot]
+			var at: Variant = spots[spot]
 			var eye: Vector3 = at if at is Vector3 else (get_nodes_in_group(at)[0] as Marker3D).global_position + Vector3.UP * 2.2
 			var worst := {}
 			for i in 8:
