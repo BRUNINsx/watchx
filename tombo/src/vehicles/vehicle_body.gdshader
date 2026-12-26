@@ -37,6 +37,18 @@ float grain(vec3 p) {
 	return mix(n.x, n.y, f.y);
 }
 
+// Reflexo do cenário sem sonda: chão escuro embaixo, linha do horizonte e faixa clara de céu.
+// Entra na cor (não na emissão), então acompanha a luz do mapa.
+vec3 gloss(vec3 base, vec3 n, vec3 view, mat4 to_world, float facing, float force) {
+	vec3 r = (to_world * vec4(reflect(-view, n), 0.0)).xyz;
+	float line = 0.02 + 0.035 * sin(atan(r.x, r.z) * 5.0) + 0.02 * sin(atan(r.x, r.z) * 13.0);
+	float sky = smoothstep(line - 0.05, line + 0.05, r.y);
+	float band = sky * smoothstep(0.80, 0.10, r.y);
+	float fresnel = 0.20 + 0.80 * pow(1.0 - facing, 3.0);
+	base *= mix(1.0 - 0.42 * force, 1.0, sky);
+	return mix(base, vec3(0.86, 0.92, 1.0), band * fresnel * force);
+}
+
 void vertex() {
 	v_crush = 0.0;
 	v_pos = VERTEX + part_offset;
@@ -90,11 +102,18 @@ void fragment() {
 		}
 	}
 	if (is_body + is_accent > 0.5) {
-		// Verniz sobre tinta metálica: tom mais fundo de lado e flocos de perto.
+		// Verniz sobre tinta metálica: cor funda, flocos de perto e o mundo refletido.
 		float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		base *= mix(0.72, 1.06, facing);
+		float luma = dot(base, vec3(0.3, 0.59, 0.11));
+		base = max(mix(vec3(luma), base, 1.0 + 0.55 * is_body), vec3(0.0)) * mix(1.0, 0.76, is_body);
 		float fleck = hash(floor(v_pos * 420.0));
 		base *= 1.0 + (fleck - 0.45) * 0.24 * near * facing;
+		base = gloss(base, NORMAL, VIEW, INV_VIEW_MATRIX, facing, 0.8);
+		rough = mix(rough, 0.13, 0.8);
+		shine = 0.75;
+	} else if (metal > 0.5 && v_kind == 0) {
+		// Cromado e roda: contraste forte entre chão e céu.
+		base = gloss(base, NORMAL, VIEW, INV_VIEW_MATRIX, clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.0);
 	}
 	if (v_crush > 0.02) {
 		// Chapa amarrotada: normal por face e tinta lascada.

@@ -530,9 +530,6 @@ bones/64/rotation = Quaternion(-1.4901159e-08, -2.0430893e-08, -3.0444405e-16, 1
 bones/64/scale = Vector3(1, 1, 1)
 bones/64/skin_scale = Vector3(1, 1, 1)
 
-[node name="Cabeca" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=1874233159]
-skeleton = NodePath("..")
-
 [node name="Rosto" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=796755002]
 cast_shadow = 0
 skeleton = NodePath("..")

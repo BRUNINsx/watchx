@@ -12,7 +12,8 @@
 | Texturas painted_plaster_wall, concrete_wall_008, asphalt_04, cobblestone_square, concrete_tiles_02, clay_roof_tiles_02, wood_planks, blue_metal_plate, worn_corrugated_iron, large_red_bricks, leafy_grass, dirt_floor, coast_sand_01, rustic_stone_wall | Poly Haven | CC0 1.0 | Superfícies do cenário (`assets/textures/mundo_*.webp`) |
 | HDRI wasteland_clouds_puresky | Poly Haven | CC0 1.0 | Céu (`assets/textures/ceu_tarde.webp`) |
 | Mapas, casas, objetos e plantas | Equipe TOMBO | Próprio | Gerados por `art_src/world/` |
-| Voluntário do Instituto TOMBO: corpo, rosto, roupas, cabelos, chapéus, óculos e atlas (`assets/characters/`) | Projeto TOMBO, gerado por `art_src/character/` | Do projeto | Modelo do personagem |
+| Voluntário: corpo, rosto, expressões, roupas, calçados e cabelos base (`assets/characters/voluntario.glb`, `tex/`) | MakeHuman Community (makehuman_system) e autores dos pacotes: culturalibre, sonntag78, cortu, toigo, spamrakuen | CC0 1.0 | Corpo e peças adaptados por `art_src/humano/`; pacotes em https://static.makehumancommunity.org/assets/assetpacks.html |
+| Voluntário: capacete, cone, óculos de proteção, moicano (`acessorios.glb`) | Projeto TOMBO, gerado por `art_src/character/` | Do projeto | Peças do personagem |
 | Esqueleto e pose de descanso do voluntário (`art_src/character/base_ual2.glb`, `rest_ual2.json`) | Quaternius, Universal Animation Library 2 | CC0 1.0 | Compatibilidade com as animações |
 | Danças, gestos, poses e reações (`assets/animations/emotes.res`) | Projeto TOMBO, gerado por `art_src/character/gerar_emotes.py` | Do projeto | Emotes; passos originais ou tradicionais |
 | Trote, corrida, arrancada, freada, meia-volta, pousos, tropeço, levantar e paradas ociosas (`assets/animations/movimento.res`) | Projeto TOMBO, gerado por `art_src/character/gerar_movimento.py` | Do projeto | Locomoção; pontas encaixam no `Idle_Loop` (Quaternius, CC0) |

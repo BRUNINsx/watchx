@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/character/model/humano_fio.gdshader" id="1_5dxin"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/cabelo_curto_cor.png" id="2_ylasu"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/cabelo_curto_normal.png" id="3_dp1pp"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_5dxin")
+shader_parameter/tex_cor = ExtResource("2_ylasu")
+shader_parameter/tex_normal = ExtResource("3_dp1pp")
+shader_parameter/relevo = 1.0
+shader_parameter/rim = null

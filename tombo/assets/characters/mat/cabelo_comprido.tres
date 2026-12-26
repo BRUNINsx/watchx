@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/character/model/humano_fio.gdshader" id="1_1va34"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/cabelo_comprido_cor.png" id="2_vwurj"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/cabelo_comprido_normal.png" id="3_7bviu"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_1va34")
+shader_parameter/tex_cor = ExtResource("2_vwurj")
+shader_parameter/tex_normal = ExtResource("3_7bviu")
+shader_parameter/relevo = 1.0
+shader_parameter/rim = null

@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/character/model/humano_pele.gdshader" id="1_o2ohm"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/pele_rosto_cor.png" id="2_5qosm"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/pele_rosto_normal.png" id="3_25umu"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_o2ohm")
+shader_parameter/tex_cor = ExtResource("2_5qosm")
+shader_parameter/tex_normal = ExtResource("3_25umu")
+shader_parameter/relevo = 0.55
+shader_parameter/rim = null

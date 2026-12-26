@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/character/model/humano_pano.gdshader" id="1_214fu"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/sapato_bota_cor.png" id="2_u3f4u"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/sapato_bota_normal.png" id="3_mb6w5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_214fu")
+shader_parameter/tex_cor = ExtResource("2_u3f4u")
+shader_parameter/tex_normal = ExtResource("3_mb6w5")
+shader_parameter/relevo = 1.0
+shader_parameter/rim = null

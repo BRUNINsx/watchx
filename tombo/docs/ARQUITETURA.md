@@ -108,6 +108,9 @@ Scripts pequenos, uma responsabilidade. Acima de ~300 linhas, dividir.
   quem se adapta à medida é o movimento. Pontos ficam no espaço do corpo tocado: vale em carro andando.
 - Pose final, em ordem: `ActorAnimator` (AnimationTree) → `BodyModifier` (IK de pés e mãos, balanço de
   golpe, inclinação) → `RagdollModifier` (lê a pose como alvo dos músculos e escreve a física).
+- Modelo: `art_src/humano/baixar.sh` traz o acervo CC0, `gerar.py` veste no esqueleto UAL2 e escreve
+  `voluntario.glb` + `tex/`, `acessorios.py` ajusta as peças antigas, `montar_materiais.gd` cria `mat/`.
+  Cada superfície do GLB leva o nome do material; a cor entra por instância (`humano.gdshaderinc`).
 - `HitSensor`: o carro não enxerga a cápsula; o Actor vê o corpo rápido e vira ragdoll antes do contato.
 - Conferir: `tests/run.sh "character|parkour"` mede; `tools/action_sheet.gd` mostra quadro a quadro.
 
@@ -159,5 +162,5 @@ interpolação ligada: física e movimento em `_physics_process`; em `_process` 
 CC0 ou feita aqui. Modelos saem de scripts em `art_src/` com
 `/opt/blender-venv/bin/python -I art_src/x.py` (módulo `bpy` 5.3) para `.glb`. Texturas CC0 do Poly
 Haven (`dl.polyhaven.org`) a 1k no máximo. Registrar fonte e licença em `docs/CREDITOS.md`.
-Orçamento: personagem até 12 mil triângulos, veículo até 15 mil, objeto comum até 1,5 mil.
+Orçamento: personagem até 18 mil triângulos, veículo até 22 mil, objeto comum até 1,5 mil.
 Poucos materiais por objeto; repetido vai em MultiMesh ou malha única.

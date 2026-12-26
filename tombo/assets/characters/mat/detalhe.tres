@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/character/model/humano_fio.gdshader" id="1_esfgq"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/detalhe_cor.png" id="2_5vnum"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_esfgq")
+shader_parameter/tex_cor = ExtResource("2_5vnum")
+shader_parameter/relevo = 1.0
+shader_parameter/rim = null

@@ -5,8 +5,10 @@ extends Node3D
 ## A frente é -Z deste nó. Animação e ragdoll mexem em `skeleton()`.
 
 const SCENE := "res://assets/characters/voluntario.tscn"
-const PARTS := "res://assets/characters/voluntario.glb"
-const MATERIAL := "res://assets/characters/voluntario.tres"
+const PARTS := "res://assets/characters/voluntario.glb"          # superfície com o nome do material
+const MATERIALS := "res://assets/characters/mat/%s.tres"
+const EXTRAS := "res://assets/characters/acessorios.glb"         # peças antigas, com atlas próprio
+const EXTRAS_MATERIAL := "res://assets/characters/voluntario.tres"
 const DEFAULT_LOOK := {
 	"skin": "#b9774a", "hair": "cabelo_curto", "hair_color": "#3a2116", "hat": "sem_chapeu", "face": "sem_rosto",
 	"top": "colete", "top_color": "#ffb31a", "bottom": "calca", "bottom_color": "#3b5486",
@@ -18,18 +20,18 @@ const CLOTH_COLORS: Array[String] = ["#ffb31a", "#e5402f", "#1f9e8f", "#2f6fd6",
 const PANTS_COLORS: Array[String] = ["#3b5486", "#23262e", "#8a7350", "#5d6470", "#2f5d4a", "#7c3b36"]
 const SHOE_COLORS: Array[String] = ["#e5402f", "#23262e", "#f4f1e8", "#2f6fd6", "#ffb31a", "#7a4a26"]
 
-## Rosto por expressão: morfos do nó Rosto, célula da boca (0..9) e do olho (0..3).
+## Rosto por expressão: peso de cada morfo do nó Rosto.
 const FACES := {
-	"neutro": {"boca": 0},
-	"feliz": {"boca": 1, "sobr_alta": 0.45, "sorriso": 0.55},
-	"susto": {"boca": 2, "olho": 1, "sobr_alta": 1.0, "arregalado": 1.0},
-	"dor": {"boca": 3, "sobr_brava": 1.0, "piscar": 1.0},
-	"tonto": {"boca": 4, "olho": 2, "sobr_torta": 1.0, "semi": 0.35},
-	"riso": {"boca": 5, "sobr_alta": 0.7, "sorriso": 1.0},
-	"confiante": {"boca": 6, "sobr_torta": 0.9, "semi": 0.55},
-	"surpreso": {"boca": 7, "sobr_alta": 0.8, "arregalado": 0.4},
-	"triste": {"boca": 8, "sobr_triste": 1.0, "semi": 0.25},
-	"bravo": {"boca": 9, "sobr_brava": 1.0, "semi": 0.45},
+	"neutro": {},
+	"feliz": {"boca_feliz": 1.0, "sobr_alta": 0.35, "sorriso": 0.6},
+	"susto": {"boca_susto": 1.0, "sobr_alta": 1.0, "arregalado": 1.0},
+	"dor": {"boca_dor": 1.0, "sobr_brava": 1.0, "piscar": 1.0},
+	"tonto": {"boca_tonto": 1.0, "sobr_torta": 1.0, "semi": 0.7},
+	"riso": {"boca_riso": 1.0, "sobr_alta": 0.7, "sorriso": 1.0},
+	"confiante": {"boca_confiante": 1.0, "sobr_torta": 0.9, "semi": 0.3},
+	"surpreso": {"boca_surpreso": 1.0, "sobr_alta": 0.9, "arregalado": 0.6},
+	"triste": {"boca_triste": 1.0, "sobr_triste": 1.0, "semi": 0.35},
+	"bravo": {"boca_bravo": 1.0, "sobr_brava": 1.0, "semi": 0.25},
 }
 const LIDS: Array[String] = ["piscar", "semi", "arregalado", "sorriso"]
 const BLINK_TIME := 0.16
@@ -68,11 +70,9 @@ static func create(with_look := {}) -> CharacterModel:
 
 func _ready() -> void:
 	_load_parts()
-	_set_part("Cabeca", "pele_cabeca")
 	_set_part("Rosto", "rosto")
 	for i in _face.get_blend_shape_count():
 		_shape_index[String((_face.mesh as ArrayMesh).get_blend_shape_name(i))] = i
-	_face.set_instance_shader_parameter("corpo", Vector3(0.0, 0.62, 1.0))
 	apply_look(look)
 	set_expression("neutro")
 	set_process(alive)
@@ -115,11 +115,10 @@ func apply_look(new_look: Dictionary) -> void:
 
 	var skin := _color("skin")
 	var hair := _color("hair_color")
-	_paint("Cabeca", skin, skin, 0.58, 1.0)
-	_paint("Rosto", skin, hair, 0.62, 1.0)
-	_paint("Bracos", skin, skin, 0.60, 1.0)
-	_paint("Pernas", skin, skin, 0.60, 1.0)
-	_paint("Hair", hair, hair, 0.6)
+	_paint("Rosto", skin, hair, 0.52, 1.0)
+	_paint("Bracos", skin, skin, 0.55, 1.0)
+	_paint("Pernas", skin, skin, 0.55, 1.0)
+	_paint("Hair", hair, hair, 0.5)
 	_paint("Top", _color("top_color"), Color.WHITE, 0.85)
 	_paint("Bottom", _color("bottom_color"), Color.WHITE, 0.9)
 	_paint("Shoes", _color("shoes_color"), skin, 0.7, 2.0)   # chinelo mostra o pé
@@ -225,21 +224,16 @@ func _apply_face(blink: float) -> void:
 		elif shape in LIDS:
 			w *= 1.0 - blink
 		_face.set_blend_shape_value(_shape_index[shape], w)
-	var b := int(f.get("boca", 0))
-	_uv_sel.x = (b % 5) * 392.0 / 2048.0
-	_uv_sel.y = floorf(b / 5.0) * 264.0 / 2048.0
 	_look_at_cell(Vector2.ZERO)
 
 
-## Olhar em -1..1 dentro da célula do olho da expressão atual.
+## Olhar em -1..1: desliza a íris no globo do olho.
 func _look_at_cell(gaze: Vector2) -> void:
-	var cell := int(FACES[expression].get("olho", 0))
-	if cell == 2:
-		gaze = Vector2.ZERO   # espiral fica no centro
-	_uv_sel.z = cell * 328.0 / 2048.0 - gaze.x * 0.0125
-	_uv_sel.w = gaze.y * 0.0125
+	if expression == "tonto":
+		gaze = Vector2(0.9, -0.7)   # olho perdido
+	_uv_sel.z = -gaze.x * 0.012
+	_uv_sel.w = gaze.y * 0.009
 	_face.set_instance_shader_parameter("uv_sel", _uv_sel)
-	($Rig/Skeleton3D/Cabeca as MeshInstance3D).set_instance_shader_parameter("uv_sel", _uv_sel)
 
 
 # --- Peças ---------------------------------------------------------------------
@@ -247,14 +241,19 @@ func _look_at_cell(gaze: Vector2) -> void:
 static func _load_parts() -> void:
 	if not _parts.is_empty():
 		return
-	var mat: Material = load(MATERIAL)
-	var scene: Node = (load(PARTS) as PackedScene).instantiate()
-	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		if not mi.name.begins_with("sombra_"):
-			mi.mesh.surface_set_material(0, mat)   # a superfície 1, se houver, é a lente dos óculos
-		_parts[String(mi.name)] = mi.mesh
-		_skin = mi.skin
-	scene.free()
+	for path: String in [PARTS, EXTRAS]:
+		var scene: Node = (load(path) as PackedScene).instantiate()
+		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			if not mi.name.begins_with("sombra_"):
+				if path == EXTRAS:
+					mi.mesh.surface_set_material(0, load(EXTRAS_MATERIAL))   # a superfície 1, se houver, é a lente
+				else:
+					for i in mi.mesh.get_surface_count():
+						mi.mesh.surface_set_material(i, load(MATERIALS % mi.mesh.surface_get_material(i).resource_name))
+			_parts[String(mi.name)] = mi.mesh
+			if _skin == null:
+				_skin = mi.skin
+		scene.free()
 
 
 func _set_part(node: String, mesh_name: String) -> void:

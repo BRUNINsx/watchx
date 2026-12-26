@@ -1,7 +1,12 @@
 # TOMBO: o que está pronto e o que falta
 
-Versão 0.2.1, sobre a primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
+Versão 0.3.0, sobre a primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
 real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado em celular ainda.**
+
+## Novo na 0.3.0
+- Personagem trocado por um corpo humano esculpido (MakeHuman, CC0): rosto, olhos, dentes, 10 expressões, cabelos com
+  fios, roupas com textura e dobras. Mesmo esqueleto, então animações e ragdoll não mudam. `test_character_model*`
+- Carros com verniz, reflexo de céu e horizonte, cromados e vidros novos. `test_vehicles_detail`
 
 ## Novo na 0.2.1
 - Listas e faixas de categorias rolam com o dedo, com embalo (`TouchScroll`). `test_ui_scroll`, `test_sandbox_panel`

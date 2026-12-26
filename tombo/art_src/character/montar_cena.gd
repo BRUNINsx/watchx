@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --script res://art_src/character/montar_cena.gd
 ## Rodar só se o esqueleto ou a lista de encaixes mudar; trocar malha não precisa.
 
-const SLOTS := ["Cabeca", "Rosto", "Bracos", "Pernas", "Top", "Bottom", "Shoes", "Hair", "Hat", "Face"]
+const SLOTS := ["Rosto", "Bracos", "Pernas", "Top", "Bottom", "Shoes", "Hair", "Hat", "Face"]
 
 
 func _initialize() -> void:

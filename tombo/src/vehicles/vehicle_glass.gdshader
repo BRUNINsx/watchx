@@ -52,8 +52,11 @@ float web(vec2 p) {
 
 void fragment() {
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = tint;
-	ALPHA = mix(density, 0.88, edge);
+	// Céu refletido na metade de cima, com a linha do horizonte: o vidro ganha volume.
+	vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+	float sky = smoothstep(-0.02, 0.06, r.y + 0.03 * sin(atan(r.x, r.z) * 5.0)) * smoothstep(0.95, 0.10, r.y);
+	ALBEDO = mix(tint, vec3(0.62, 0.74, 0.84), sky * (0.16 + 0.6 * edge));
+	ALPHA = mix(density, 0.88, max(edge, sky * 0.35));
 	if (crack.w > 0.0) {
 		vec3 d = v_pos - crack.xyz;
 		float l = clamp(web(v_side > 0.6 ? d.zy : vec2(d.x, d.y * 1.35)), 0.0, 1.0) * crack.w;

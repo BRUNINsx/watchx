@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/character/model/humano_pano.gdshader" id="1_oqujk"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/palha_cor.png" id="2_s78ai"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/palha_normal.png" id="3_o1j50"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_oqujk")
+shader_parameter/tex_cor = ExtResource("2_s78ai")
+shader_parameter/tex_normal = ExtResource("3_o1j50")
+shader_parameter/relevo = 1.0
+shader_parameter/rim = null

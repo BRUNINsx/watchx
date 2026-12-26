@@ -1,4 +1,5 @@
-"""Monta o voluntário e todas as peças: assets/characters/voluntario.glb e voluntario_detalhe.png.
+"""Modelo da 0.2.1. Hoje só fornece capacete, cone, óculos de proteção e moicano (ver art_src/humano/acessorios.py).
+Escreve art_src/humano/antigo/voluntario.glb e assets/characters/voluntario_detalhe.png.
 /opt/blender-venv/bin/python -I gerar_voluntario.py [--so=peca1,peca2]   (as outras vêm do cache)
 """
 import os
@@ -82,7 +83,7 @@ def main():
         ajusta_cabeca(p)
         porte.barras(p)
         porte.tornozelo(nome, p)
-    dest = os.path.join(comum.PROJETO, "assets/characters/voluntario.glb")
+    dest = os.path.join(comum.PROJETO, "art_src/humano/antigo/voluntario.glb")
     leves = sombra.de_todas(prontas)
     n = glb.exporta({**prontas, **leves}, dest)
     print("sombra:", {k[7:]: len(s.T) for k, s in leves.items()})

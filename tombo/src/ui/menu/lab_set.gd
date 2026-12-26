@@ -134,7 +134,7 @@ func _light() -> void:
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, 38, 0)
+	sun.rotation_degrees = Vector3(-36, 32, 0)   # baixo o bastante para clarear o rosto
 	sun.light_color = Color("fff1d9")
 	sun.light_energy = 1.7
 	add_child(sun)

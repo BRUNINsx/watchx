@@ -13,14 +13,14 @@
   {"id": "cone", "slot": "hat", "name": "Cone de trânsito", "price": 3000, "mesh": "hat_cone", "roughness": 0.5},
 
   {"id": "sem_rosto", "slot": "face", "name": "Rosto livre", "price": 0, "mesh": ""},
-  {"id": "oculos", "slot": "face", "name": "Óculos redondos", "price": 200, "mesh": "face_oculos", "color": "#23262e", "roughness": 0.35},
+  {"id": "oculos", "slot": "face", "name": "Óculos de grau", "price": 200, "mesh": "face_oculos", "color": "#23262e", "roughness": 0.35},
   {"id": "oculos_escuros", "slot": "face", "name": "Óculos escuros", "price": 500, "mesh": "face_escuros", "color": "#101217", "roughness": 0.12},
   {"id": "oculos_protecao", "slot": "face", "name": "Óculos de proteção", "price": 700, "mesh": "face_protecao", "color": "#ff7a1f", "roughness": 0.45},
 
   {"id": "camiseta", "slot": "top", "name": "Camiseta TOMBO", "price": 0, "mesh": "top_camiseta", "arms": "pele_bracos"},
   {"id": "colete", "slot": "top", "name": "Colete do Instituto", "price": 0, "mesh": "top_colete", "arms": "pele_bracos"},
-  {"id": "moletom", "slot": "top", "name": "Moletom com capuz", "price": 400, "mesh": "top_moletom", "arms": "pele_maos"},
-  {"id": "camisa", "slot": "top", "name": "Camisa xadrez", "price": 450, "mesh": "top_camisa", "arms": "pele_bracos"},
+  {"id": "moletom", "slot": "top", "name": "Suéter de tricô", "price": 400, "mesh": "top_moletom", "arms": "pele_maos"},
+  {"id": "camisa", "slot": "top", "name": "Camisa listrada", "price": 450, "mesh": "top_camisa", "arms": "pele_bracos"},
   {"id": "jaqueta", "slot": "top", "name": "Jaqueta colegial", "price": 1200, "mesh": "top_jaqueta", "arms": "pele_maos"},
 
   {"id": "calca", "slot": "bottom", "name": "Calça jeans", "price": 0, "mesh": "bottom_calca"},
@@ -29,7 +29,7 @@
   {"id": "calca_cargo", "slot": "bottom", "name": "Calça cargo", "price": 500, "mesh": "bottom_cargo"},
 
   {"id": "tenis", "slot": "shoes", "name": "Tênis", "price": 0, "mesh": "shoes_tenis"},
-  {"id": "bota", "slot": "shoes", "name": "Bota de obra", "price": 300, "mesh": "shoes_bota"},
+  {"id": "bota", "slot": "shoes", "name": "Bota de couro", "price": 300, "mesh": "shoes_bota"},
   {"id": "cano_alto", "slot": "shoes", "name": "Tênis cano alto", "price": 350, "mesh": "shoes_cano_alto"},
   {"id": "chinelo", "slot": "shoes", "name": "Chinelo de dedo", "price": 200, "mesh": "shoes_chinelo"}
 ]

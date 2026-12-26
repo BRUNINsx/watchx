@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/character/model/humano_pano.gdshader" id="1_2sum2"]
+[ext_resource type="Texture2D" path="res://assets/characters/tex/sapato_tenis_cor.png" id="2_0rc6c"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_2sum2")
+shader_parameter/tex_cor = ExtResource("2_0rc6c")
+shader_parameter/relevo = 1.0
+shader_parameter/rim = null
