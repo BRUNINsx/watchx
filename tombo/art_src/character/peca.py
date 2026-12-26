@@ -1,4 +1,6 @@
 """Peça de malha com tudo que o jogo precisa por canto: normal, UV, cor, tinta e pesos."""
+import copy
+
 import bmesh
 import numpy as np
 from mathutils import Vector
@@ -7,6 +9,7 @@ from mathutils.bvhtree import BVHTree
 import comum
 import sdf
 import pesos as pz
+from assar import UV_NEUTRO
 from atlas import BRANCO
 
 FIXA, TINTA_A, TINTA_B = 0.0, 1.0, 0.5   # alfa da cor: quem pinta o vértice
@@ -28,6 +31,13 @@ class Peca:
         self.tipo = tipo
         self.morfos = {}
         self.sup = np.zeros(len(self.T), int)
+        self.DUV = np.tile(np.array(UV_NEUTRO, float), (len(self.T), 3, 1))   # UV do atlas de detalhe
+        self.TG = np.zeros((len(self.T), 3, 4))                               # tangente por canto
+        t = np.cross(self.N, [0.31, 0.17, 0.94])
+        self.TG[..., :3] = t / np.maximum(np.linalg.norm(t, axis=2, keepdims=True), 1e-9)
+        self.TG[..., 3] = 1.0
+        self.face_tipo = np.zeros(len(self.T), int)                           # 0 = tecido visto de fora
+        self.det = {}
 
     def _normais(self):
         a, b, c = (self.V[self.T[:, i]] for i in range(3))
@@ -75,6 +85,8 @@ class Peca:
     def espelhada(self):
         q = Peca(self.V * [-1, 1, 1], self.T[:, ::-1], (self.N * [-1, 1, 1])[:, ::-1], self.tipo)
         q.UV, q.cor, q.uv2, q.sup = self.UV[:, ::-1].copy(), self.cor.copy(), self.uv2.copy(), self.sup.copy()
+        q.DUV, q.face_tipo, q.det = self.DUV[:, ::-1].copy(), self.face_tipo.copy(), dict(self.det)
+        q.TG = (self.TG * [-1, 1, 1, -1])[:, ::-1]
         if self.W is not None:
             troca = [OSSOS.index(o[:-2] + {"_l": "_r", "_r": "_l"}[o[-2:]]) if o[-2:] in ("_l", "_r") else i for i, o in enumerate(OSSOS)]
             q.W = self.W[:, troca]
@@ -128,8 +140,34 @@ def junta(*ps):
         base += len(p.V)
     q = Peca(np.concatenate(V), np.concatenate(T), np.concatenate(N))
     q.UV, q.cor, q.uv2, q.sup = np.concatenate(UV), np.concatenate(cor), np.concatenate(uv2), np.concatenate(sup)
+    q.DUV, q.TG, q.face_tipo = (np.concatenate([getattr(p, a) for p in ps]) for a in ("DUV", "TG", "face_tipo"))
+    q.det = {k: d for p in ps for k, d in p.det.items()}
     q.W = np.concatenate(W) if all(w is not None for w in W) else None
     q.morfos = {k: np.concatenate(d) for k, d in morfos.items()}
+    return q
+
+
+def so_faces(p, m):
+    """Peça só com as faces da máscara (vértices sem uso somem)."""
+    q = copy.copy(p)
+    usados = np.unique(p.T[m])
+    mapa = np.full(len(p.V), -1)
+    mapa[usados] = np.arange(len(usados))
+    q.V, q.cor, q.uv2 = p.V[usados], p.cor[usados], p.uv2[usados]
+    q.W = None if p.W is None else p.W[usados]
+    q.T, q.N, q.UV, q.sup, q.DUV, q.TG, q.face_tipo = mapa[p.T[m]], p.N[m], p.UV[m], p.sup[m], p.DUV[m], p.TG[m], p.face_tipo[m]
+    q.det = dict(p.det)
+    q.morfos = {k: d[usados] for k, d in p.morfos.items()}
+    return q
+
+
+def solda(p):
+    """Une vértices na mesma posição (a emenda do espelho); normal e UV são por canto."""
+    _, pri, inv = np.unique(np.round(p.V, 5), axis=0, return_index=True, return_inverse=True)
+    q = copy.copy(p)
+    q.V, q.cor, q.uv2, q.T = p.V[pri], p.cor[pri], p.uv2[pri], inv.ravel()[p.T]
+    q.W = None if p.W is None else p.W[pri]
+    q.morfos = {k: d[pri] for k, d in p.morfos.items()}
     return q
 
 
@@ -205,8 +243,9 @@ def abre(ob, f, cortes, esp=0.006, fundo=0.035, tipo="corpo", planar=True):
     bmesh.ops.triangulate(bm, faces=bm.faces, quad_method="SHORT_EDGE")
     bm.verts.index_update()
     V = np.array([v.co for v in bm.verts])
-    T, N = [], []
+    T, N, tipos = [], [], []
     for q in bm.faces:
+        tipos.append(q[tp])
         T.append([v.index for v in q.verts])
         if q[tp] == 3:
             N.append([list(q[planos])] * 3)
@@ -217,6 +256,7 @@ def abre(ob, f, cortes, esp=0.006, fundo=0.035, tipo="corpo", planar=True):
             N.append([list(v[ng] * s) for v in q.verts])
     bm.free()
     p = Peca(V, T, np.array(N), tipo)
+    p.face_tipo[:] = tipos
     # Orientação: faces cuja normal geométrica discorda da normal de luz são viradas.
     a, b, c = (p.V[p.T[:, i]] for i in range(3))
     fn = np.cross(b - a, c - a)
