@@ -20,6 +20,7 @@ const DEFAULTS := {
 	"controls/scale": 1.0,
 	"controls/vibration": true,
 	"controls/auto_vault": true,
+	"controls/sprint_toggle": true,
 	# Ajuste por botão: nome -> {"dx": px, "dy": px, "s": escala}
 	"controls/layout": {},
 	"game/camera_shake": 1.0,

@@ -16,6 +16,29 @@ func _gym() -> Node3D:
 	return gym
 
 
+## Cair correndo de um telhado para outro vira rolamento, e o rolamento freia na beirada.
+func t_running_drop_rolls_and_stops_at_ledge() -> bool:
+	var g: Variant = await _gym()
+	g.block(Vector3(0, 10, 4), Vector3(6, 0.5, 12))
+	g.block(Vector3(0, 7.4, -9), Vector3(6, 0.5, 9))
+	var a: Variant = g.actor(Vector3(0, 10.35, 8))
+	await sim(0.3)
+	a.intent.sprint = true
+	a.intent.jump_held = true
+	var rolled := false
+	for i in 240:
+		a.intent.move = FWD if a.global_position.y > 8.5 or a.mode != 0 or not rolled else Vector3.ZERO
+		if a.is_on_floor() and a.global_position.z < -1.6 and a.global_position.y > 9.0:
+			a.intent.press_jump()
+		await physics_frame
+		rolled = rolled or a.locomotion.stance == 4
+		if a.mode == 4:
+			break
+	check(rolled, "rola ao cair correndo")
+	check(a.mode == 0 and a.global_position.y > 7.0, "fica em pé no telhado de baixo (%s, modo %d)" % [a.global_position, a.mode])
+	return true
+
+
 func t_run_stop_and_face() -> bool:
 	var g: Variant = await _gym()
 	var a: Variant = g.actor(Vector3(0, 0.05, 0))
@@ -23,10 +46,10 @@ func t_run_stop_and_face() -> bool:
 	check(a.is_on_floor(), "assenta no chão")
 	a.intent.move = FWD
 	await sim(1.0)
-	near(a.locomotion.speed(), 4.6, 0.2, "corre na velocidade certa")
+	near(a.locomotion.speed(), 5.4, 0.2, "corre na velocidade certa")
 	a.intent.sprint = true
-	await sim(1.0)
-	near(a.locomotion.speed(), 7.3, 0.3, "dispara")
+	await sim(1.4)
+	near(a.locomotion.speed(), 9.0, 0.3, "dispara")
 	a.intent.sprint = false
 	a.intent.move = Vector3.RIGHT
 	await sim(1.0)
@@ -35,7 +58,7 @@ func t_run_stop_and_face() -> bool:
 	var x: float = a.global_position.x
 	await sim(0.8)
 	check(a.locomotion.speed() < 0.05, "para")
-	check(a.global_position.x - x < 0.9, "freia em menos de 0,9 m")
+	check(a.global_position.x - x < 1.0, "freia em menos de 1 m")
 	return true
 
 

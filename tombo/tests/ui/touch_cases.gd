@@ -33,6 +33,7 @@ func t_two_fingers_hold_and_release() -> bool:
 	check(Input.is_action_pressed("jump") and Input.is_action_pressed("move_forward"), "segundo dedo pula sem soltar o joystick")
 	await touch(1, _at("jump"), false)
 	check(not Input.is_action_pressed("jump") and Input.is_action_pressed("move_forward"), "soltar o pulo mantém o andar")
+	Settings.set_value("controls/sprint_toggle", false)
 	await drag(0, base, base + Vector2(0, -165))
 	check(stick.sprint_lock and Input.is_action_pressed("sprint"), "passar do anel trava a corrida")
 	await drag(0, base, base + Vector2(0, -60))
@@ -41,7 +42,49 @@ func t_two_fingers_hold_and_release() -> bool:
 	check(not Input.is_action_pressed("sprint"), "voltar ao centro destrava")
 	await touch(0, base, false)
 	check(not Input.is_action_pressed("move_forward"), "soltar o dedo para")
+	Settings.set_value("controls/sprint_toggle", true)
 	return true
+
+
+## Pedido do dono do jogo: correr liga e desliga com um toque, sem segurar.
+func t_sprint_is_a_toggle() -> bool:
+	await _start()
+	var button: TouchButton = hud.pads.controls.sprint
+	var a: Actor = game_node.player
+	Controls.sprinting = false
+	var base := Vector2(180, 560)
+	await touch(0, base, true)
+	await drag(0, base, base + Vector2(0, -165))
+	await _physics(20)
+	check(not Controls.sprinting, "esticar o analógico não liga a corrida")
+	await touch(1, _at("sprint"), true)
+	await _physics(2)
+	await touch(1, _at("sprint"), false)
+	await _physics(30)
+	check(Controls.sprinting and a.intent.sprint and button.lit, "um toque liga, sem segurar, e o botão acende")
+	await touch(0, base, false)
+	await _physics(20)
+	check(Controls.sprinting, "parar de andar não desliga")
+	await touch(1, _at("crouch"), true)
+	await _physics(2)
+	await touch(1, _at("crouch"), false)
+	await _physics(5)
+	check(not Controls.sprinting and a.locomotion.stance == Locomotion.Stance.CROUCH, "agachar desliga")
+	await touch(1, _at("sprint"), true)
+	await _physics(2)
+	await touch(1, _at("sprint"), false)
+	await _physics(2)
+	await touch(1, _at("sprint"), true)
+	await _physics(2)
+	await touch(1, _at("sprint"), false)
+	await _physics(2)
+	check(not Controls.sprinting and not button.lit, "segundo toque desliga")
+	return true
+
+
+func _physics(n: int) -> void:
+	for i in n:
+		await tree.physics_frame
 
 
 func t_small_push_walks_slow() -> bool:
