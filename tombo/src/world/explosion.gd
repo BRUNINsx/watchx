@@ -29,18 +29,18 @@ static func blast(from: Node3D, pos: Vector3, energy: float, source: Node3D = nu
 	info.material = &"metal"
 	info.tag = &"explosao"
 	Events.impact.emit(info)
-	Events.camera_shake.emit(1.0)
 	_show(pos, style)
 
 
 static func _show(pos: Vector3, style: StringName) -> void:
-	if style == &"car" and FxLibrary.KINDS.has(&"car_explosion"):
-		Fx.burst(&"car_explosion", pos, Vector3.UP, 1.0)
+	# O efeito completo já traz tremor pela distância e câmera lenta.
+	var kind: StringName = &"car_explosion" if style == &"car" else &"explosion"
+	if FxLibrary.KINDS.has(kind):
+		Fx.burst(kind, pos, Vector3.UP, 1.0)
 	else:
-		if style == &"car":
-			Fx.burst(&"fire", pos, Vector3.UP, 1.0)
-		Fx.burst(&"smoke", pos, Vector3.UP, 1.0)
-		Fx.burst(&"sparks", pos, Vector3.UP, 1.0)
+		Events.camera_shake.emit(1.0)
+		for part: StringName in [&"fire", &"smoke", &"sparks"]:
+			Fx.burst(part, pos, Vector3.UP, 1.0)
 	Sfx.play_3d("explosao_carro" if style == &"car" and Sfx.library.has("explosao_carro") else "explosion", pos, 1.0)
 
 

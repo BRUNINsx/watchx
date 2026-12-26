@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carkit import *          # noqa: F401,F403,E402
 from carparts import *        # noqa: F401,F403,E402
+from cardetail import *       # noqa: F401,F403,E402
 from carexport import Car     # noqa: E402
 
 car = Car("esportivo")
@@ -95,15 +96,15 @@ for s in (1, -1):
     f = Frame((0, 0, 0), (0.62 * s, 0.35, -1))
     q = lambda x, y, z: f.to2(Vector((x * s, y, z)))
     lamp = rounded([q(0.47, 0.5, -2.02), q(0.86, 0.555, -1.72), q(0.86, 0.64, -1.68), q(0.52, 0.585, -1.94)], 0.025, 3)
-    car.put("body", patch(body, f, lamp, "gloss", offset=0.004, step=0.09))
+    car.put("body", patch(body, f, lamp, "gloss", offset=0.007, step=0.05))
     bar = rounded([q(0.52, 0.522, -1.99), q(0.83, 0.57, -1.735), q(0.83, 0.6, -1.72), q(0.54, 0.55, -1.96)], 0.01, 2)
     car.put("body", patch(body, f, bar, "head", offset=0.012, dome=0.008, step=0.07))
     m = rounded([(0.36 * s, 0.185), (0.8 * s, 0.2), (0.83 * s, 0.345), (0.45 * s, 0.33)], 0.035)
-    car.put("bumper_f", patch(body, FRONT, m, "gloss", offset=0.004, step=0.1))
+    car.put("bumper_f", patch(body, FRONT, m, "gloss", offset=0.007, step=0.06))
     pts = [body.cast(FRONT, x * s, y)[0] + Vector((0, 0, -0.012)) for x, y in ((0.42, 0.265), (0.6, 0.27), (0.78, 0.275))]
     car.put("bumper_f", tube(pts, 0.008, "plastic", segs=5))
 mouth = rounded([(-0.3, 0.175), (0.3, 0.175), (0.34, 0.3), (-0.34, 0.3)], 0.04)
-car.put("bumper_f", patch(body, FRONT, mouth, "gloss", offset=0.004, step=0.11))
+car.put("bumper_f", patch(body, FRONT, mouth, "gloss", offset=0.007, step=0.065))
 edge = [(-0.96, 1.7), (-0.86, 1.98), (-0.5, 2.2), (0, 2.27), (0.5, 2.2), (0.86, 1.98), (0.96, 1.7)]
 for a, b in zip(edge, edge[1:]):
     car.put("bumper_f", prism([a, b, (b[0] * 0.8, b[1] - 0.14), (a[0] * 0.8, a[1] - 0.14)], TOP, 0.105, 0.125, "plastic"))
@@ -147,11 +148,13 @@ for s, fr, tag in ((1, RIGHT, "r"), (-1, LEFT, "l")):
     scoop = rounded([(0.62, 0.42), (0.9, 0.5), (0.9, 0.7), (0.64, 0.66)], 0.04)
     car.put("body", patch(body, fr, [(-u * s, v) for u, v in scoop], "gloss", offset=0.004, step=0.1))
     car.put("body", tube([(x(0.66, 0.64) + 0.01 * s, 0.67, 0.62), (x(0.73, 0.9) + 0.012 * s, 0.725, 0.94)], 0.016, "paint", segs=5))
-    car.put("door_" + tag, box((0.02, 0.022, 0.14), (x(0.66, 0.38) + 0.008 * s, 0.66, 0.38), "gloss", bevel=0.006))
+    car.put("door_" + tag, handle(body, fr, -0.36 * s, 0.665, w=0.14, h=0.026, mat="gloss"))
     car.put("door_" + tag, target(body, fr, 0.1 * s, 0.5, 0.125))
     m = mirror((abs(x(0.74, -0.6)) - 0.05, 0.77, -0.6), "paint", size=(0.19, 0.095, 0.12), arm=0.09)
     car.put("mirror_" + tag, m if s > 0 else m.mirrored(), (0.95 * s, 0.82, -0.6))
     car.put("door_" + tag, box((0.03, 0.42, 1.08), (0.8 * s, 0.46, -0.12), "interior", bevel=0.01))
+    car.put("door_" + tag, box((0.012, 0.13, 0.72), (0.782 * s, 0.56, -0.1), "seat", bevel=0))
+    car.put("door_" + tag, box((0.06, 0.03, 0.34), (0.77 * s, 0.47, 0.0), "interior2", bevel=0.01))
 for z in (AF, AR):
     car.parts["body"][0].both(arch_flare(body, z, ACY, R, 0.035, 0.012, "paint", segs=18, a0=2, a1=178))
     car.parts["body"][0].both(well(body, z, ACY, R + 0.004, 0.52))
@@ -160,33 +163,47 @@ for a, b in ((-0.88, -0.2), (-0.2, 0.42), (0.42, 0.88)):
     xa, xb = body.cast(RIGHT, -a, 0.2)[0].x, body.cast(RIGHT, -b, 0.2)[0].x
     skirt.add(prism([(xa - 0.06, -a), (xb - 0.06, -b), (xb + 0.035, -b), (xa + 0.035, -a)], TOP, 0.12, 0.145, "plastic"))
 car.parts["body"][0].both(skirt)
-a, b = cabin.cast(FRONT, 0.1, 0.8)[0], cabin.cast(FRONT, 0.36, 0.95)[0]
-car.put("body", tube([a + Vector((0, 0.012, -0.012)), b + Vector((0, 0.01, -0.012))], 0.007, "plastic", segs=5))
+car.put("body", wiper(cabin, FRONT, 0.1, 0.8, 0.42, 0.94))
+car.put("body", fuel_door(body, LEFT, 1.02, 0.77, 0.06))
+p, n = body.cast(REAR, 0, 0.69)
+car.put("body", word("RAIO GT", Frame(p + n * 0.009, n), 0.52, 0.04, "chrome", lift=0.003, slant=0.25))
 
 # --- Interior e motor
 g = Geo()
 g.add(box((1.6, 0.04, 3.7), (0, 0.15, 0.0), "under", bevel=0))
 g.add(box((1.42, 0.42, 0.05), (0, 0.46, -0.98), "interior", bevel=0))
-g.add(box((1.42, 0.16, 0.36), (0, 0.7, -0.8), "interior", bevel=0.05, rot=(-8, 0, 0)))
+g.add(box((1.2, 0.16, 0.34), (0, 0.69, -0.79), "interior", bevel=0.05, rot=(-8, 0, 0)))
 g.add(box((0.36, 0.08, 0.14), (-0.38, 0.785, -0.68), "interior2", bevel=0.025))
 g.add(box((0.26, 0.26, 1.1), (0, 0.3, 0.0), "interior", bevel=0.05))
 g.add(tube([(0.0, 0.42, -0.12), (0.0, 0.52, -0.15)], 0.012, "chrome", segs=6))
 g.add(box((1.3, 0.5, 0.05), (0, 0.58, 0.62), "interior", bevel=0))
 car.put("body", g)
 cockpit(car, r=0.165, dash_z=-0.62, seat_w=0.48, tall=0.56)
-car.put("body", box((0.6, 0.3, 0.6), (0, 0.55, 1.15), "engine", bevel=0.04))
-car.parts["body"][0].both(box((0.2, 0.08, 0.5), (0.16, 0.74, 1.15), "red", bevel=0.03))
-for i in range(4):
-    car.parts["body"][0].both(tube([(0.08, 0.76, 0.98 + i * 0.12), (0.03, 0.82, 0.98 + i * 0.12)], 0.022, "steel", segs=6))
+car.put("body", Geo().add(engine_vee("red"), Matrix.Translation((0, 0.62, 1.12))))
+# Travessas do chassi por cima do motor
+car.parts["body"][0].both(tube([(0.62, 0.72, 0.72), (0.3, 0.77, 1.12), (0.62, 0.7, 1.52)], 0.016, "yellow", segs=6))
 car.put("body", box((1.1, 0.04, 0.9), (0, 0.32, -1.5), "under", bevel=0))
 car.put("body", box((0.8, 0.16, 0.5), (0, 0.42, -1.45), "interior2", bevel=0.04))
+for x in (-0.2, 0.2):
+    car.put("body", box((0.05, 0.17, 0.51), (x, 0.42, -1.45), "belt", bevel=0))
+# Por baixo: assoalho nervurado, transeixo, braços e escapes
+car.put("body", suspension(car, AF, 0.52, inner=0.36))
+car.put("body", suspension(car, AR, 0.56, inner=0.36))
+car.put("body", ribs((0.3, 0.62), 0.11, -0.85, 0.85, h=0.045))
+car.put("body", diff(AR, 0.2, 1.2))
+car.put("body", box((0.3, 0.1, 0.46), (0, 0.16, 1.0), "chassis", bevel=0.03))
+car.parts["body"][0].both(exhaust([(0.27, 0.36, 1.55), (0.24, 0.32, 1.7), (0.21, 0.36, 1.95), (0.21, 0.4, 2.05)], 0.034))
+car.put("body", exhaust([(-0.4, 0.34, 1.78), (0.4, 0.34, 1.78)], 0.075))
+# Cabine
+dash_kit(car, (-0.38, 0.79, -0.6), 0.036, centre=(0.64, -0.6), w=0.28, floor=(0.26, -0.9))
+car.put("body", mirror_in((0, 1.04, -0.12), 0.2))
+car.parts["body"][0].both(belt((0.72, 0.6), (0.56, 1.02), 0.44))
 
 # --- Rodas: cinco raios duplos com disco à mostra
 W = P["wheel_width"]
 rr, h = WR * 0.74, W / 2
 wheel = tyre(WR, W, rr, segs=26)
-wheel.add(lathe([(-h * 0.8, rr), (h * 0.0, rr * 0.92), (h * 0.02, rr * 0.7)], 22, "rim_dark"))
-wheel.add(lathe([(h * 0.02, rr * 0.72), (h * 0.12, rr * 0.7), (h * 0.12, rr * 0.3)], 18, "steel", angle=50))
+wheel.add(lathe([(-h * 0.8, rr), (h * 0.0, rr * 0.92), (h * 0.5, rr * 0.9)], 22, "rim_dark"))
 wheel.add(lathe([(h * 0.5, rr * 0.9), (h * 0.84, rr * 0.95), (h * 0.92, rr * 1.0), (h * 0.8, rr * 1.03)], 26, "rim", angle=50))
 for i in range(5):
     for d in (-0.16, 0.16):
@@ -194,5 +211,10 @@ for i in range(5):
         pts = [polar(rr * 0.12, a - 1.2), polar(rr * 0.94, a + d - 0.055), polar(rr * 0.94, a + d + 0.055), polar(rr * 0.12, a + 1.2)]
         wheel.add(prism(pts, RIGHT, h * 0.34, h * 0.72, "rim", bevel=0.007))
 wheel.add(lathe([(h * 0.6, rr * 0.2), (h * 0.8, rr * 0.17), (h * 0.84, rr * 0.1), (h * 0.84, 0)], 12, "yellow", angle=50))
+for i in range(5):
+    a = math.tau * (i + 0.5) / 5
+    wheel.add(prism(ellipse(rr * 0.24 * math.cos(a), rr * 0.24 * math.sin(a), 0.011, n=6), RIGHT, h * 0.6, h * 0.78, "chrome"))
+wheel.add(letters("TOMBO", lerp(rr, WR, 0.46), h + 0.001, WR * 0.13, "white"))
 car.put("wheel", wheel)
+car.put("hub", hub(rr * 0.8, 0.0, "yellow"))
 car.export()

@@ -38,6 +38,7 @@ var damage: VehicleDamage
 var visual: VehicleVisual
 var seats: VehicleSeats
 var explosion: VehicleExplosion
+var trail: VehicleTrail
 ## Já explodiu: carcaça, não dirige até `repair()`.
 var exploded: bool:
 	get: return explosion != null and explosion.exploded
@@ -91,6 +92,7 @@ func _build() -> void:
 	add_child(visual)
 	damage = VehicleDamage.new(self)
 	explosion = VehicleExplosion.new(self)
+	trail = VehicleTrail.new(self)
 	seats = VehicleSeats.new()
 	seats.name = "Seats"
 	seats.setup(self)
@@ -150,6 +152,7 @@ func _physics_process(delta: float) -> void:
 	damage.process(delta)
 	explosion.process(delta)
 	visual.process(delta)
+	trail.process(delta)
 
 
 ## No ar, o volante rola e o acelerador/freio levanta ou baixa o bico, de leve:

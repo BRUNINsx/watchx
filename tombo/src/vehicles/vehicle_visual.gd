@@ -8,7 +8,8 @@ extends Node3D
 
 const BODY_SHADER := preload("res://src/vehicles/vehicle_body.gdshader")
 const GLASS_SHADER := preload("res://src/vehicles/vehicle_glass.gdshader")
-const FIXED: Array[String] = ["intact", "intact_glass", "body", "wheel", "wheel_rear", "volante"]
+const FIXED: Array[String] = ["intact", "intact_glass", "body", "wheel", "wheel_rear", "hub", "hub_rear", "volante"]
+const CASTER := 0.16                 ## Pino-mestre inclinado: a roda deita ao esterçar.
 const SKID_SPEED := 1.6
 const FAR := 45.0
 
@@ -21,6 +22,7 @@ var wheel_material := ShaderMaterial.new()
 
 var _nodes := {}
 var _wheels: Array[MeshInstance3D] = []
+var _hubs: Array[MeshInstance3D] = []
 var _steering: MeshInstance3D
 var _steering_rest := Transform3D.IDENTITY
 var _skidding := PackedByteArray([0, 0, 0, 0])
@@ -78,15 +80,25 @@ func _make_wheels() -> void:
 		return
 	var rear: MeshInstance3D = _nodes.get(&"wheel_rear", front)
 	for w in vehicle.dynamics.wheels:
-		var mi := MeshInstance3D.new()
-		mi.name = "Wheel%d" % w.index
-		mi.mesh = front.mesh if w.axle == 0 else rear.mesh
-		mi.material_override = wheel_material
-		add_child(mi)
-		_wheels.append(mi)
-	front.visible = false
-	rear.visible = false
+		_wheels.append(_copy(front if w.axle == 0 else rear, "Wheel%d" % w.index))
+		var hub: MeshInstance3D = _nodes.get(&"hub_rear" if w.axle == 1 and _nodes.has(&"hub_rear") else &"hub")
+		if hub:
+			var disc := _copy(hub, "Hub%d" % w.index)
+			disc.visibility_range_end = 26.0
+			disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_hubs.append(disc)
+	for id: StringName in [&"wheel", &"wheel_rear", &"hub", &"hub_rear"]:
+		_show(id, false)
 	_pose_wheels()
+
+
+func _copy(source: MeshInstance3D, title: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = title
+	mi.mesh = source.mesh
+	mi.material_override = wheel_material
+	add_child(mi)
+	return mi
 
 
 func wheel_node(i: int) -> MeshInstance3D:
@@ -186,10 +198,16 @@ func process(_delta: float) -> void:
 func _pose_wheels() -> void:
 	for i in _wheels.size():
 		var w := vehicle.dynamics.wheels[i]
-		var b := Basis(Vector3.UP, -w.steer) * Basis(Vector3.BACK, w.camber) * Basis(Vector3.RIGHT, -w.angle)
+		var kingpin := Vector3(0, cos(CASTER), sin(CASTER)) if w.axle == 0 else Vector3.UP
+		var hub := Basis(kingpin, -w.steer) * Basis(Vector3.BACK, w.camber)
+		var b := hub * Basis(Vector3.RIGHT, -w.angle)
 		if w.side < 0.0:
 			b = b * Basis(Vector3.UP, PI)
-		_wheels[i].transform = Transform3D(b, w.anchor + Vector3(0, w.compression, 0))
+			hub = hub * Basis(Vector3.UP, PI)
+		var at := w.anchor + Vector3(0, w.compression, 0)
+		_wheels[i].transform = Transform3D(b, at)
+		if i < _hubs.size():
+			_hubs[i].transform = Transform3D(hub, at)
 	if _steering and _steering.visible:
 		_steering.transform = _steering_rest * Transform3D(Basis(Vector3.BACK, -vehicle.dynamics.steer_angle * 4.0), Vector3.ZERO)
 
@@ -220,9 +238,9 @@ func _update_lamps(force: bool) -> void:
 	var braking := (vehicle.throttle if reverse else vehicle.brake) > 0.05 or vehicle.handbrake > 0.1
 	var broken := vehicle.damage.lamps
 	var front := 1.6 if on else 0.15
-	var back := (2.6 if braking else 0.5) if on or braking else 0.08
+	var back := (2.0 if braking else 0.5) if on or braking else 0.08
 	var next := PackedFloat32Array([front * (1 - broken[0]), front * (1 - broken[1]), back * (1 - broken[2]), back * (1 - broken[3]),
-		2.6 if braking else 0.0, 1.6 if reverse and on else 0.0, 0.0, 0.0])
+		2.0 if braking else 0.0, 1.6 if reverse and on else 0.0, 0.0, 0.0])
 	if force or next != _lamp:
 		_lamp = next
 		body_material.set_shader_parameter(&"lamp", _lamp)

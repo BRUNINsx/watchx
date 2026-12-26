@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode cull_disabled;
 // Material único do carro: a cor e o tipo de superfície vêm dos vértices, então
 // lataria, borracha, cromado e luzes saem numa só chamada de desenho.
-// COLOR.rgb cor, COLOR.a oclusão | UV = aspereza, metal | UV2 = tinta, luz.
+// COLOR.rgb cor, COLOR.a oclusão | UV = aspereza, metal | UV2 = tinta, tipo.
+// Tipo: 1-2 farol, 3-4 lanterna, 5 freio, 6 ré, 7 banda do pneu, 8 tecido do banco.
 #include "vehicle_dents.gdshaderinc"
 
 uniform vec3 paint : source_color = vec3(0.9, 0.6, 0.1);
@@ -10,10 +11,13 @@ uniform vec3 accent : source_color = vec3(0.95, 0.95, 0.93);
 uniform vec3 rim : source_color = vec3(0.8);
 uniform float burn = 0.0;       // 1 = carcaça depois do fogo
 uniform float heat = 0.0;       // brasa e alerta de incêndio
+uniform float dirt = 0.0;       // 0 = lavado, 1 = coberto de terra
+uniform vec3 dirt_color : source_color = vec3(0.36, 0.25, 0.15);
 uniform float lamp[8];          // 0 = apagada; índice = UV2.y * 8
 
 varying float v_crush;
 varying flat float v_lamp;
+varying flat int v_kind;
 varying vec3 v_pos;
 
 float hash(vec3 p) {
@@ -39,8 +43,8 @@ void vertex() {
 	if (dent_count > 0) {
 		VERTEX += dent_offset(v_pos, v_crush);
 	}
-	int id = int(UV2.y * 8.0 + 0.5);
-	v_lamp = id > 0 ? lamp[id - 1] : 0.0;
+	v_kind = int(UV2.y * 8.0 + 0.5);
+	v_lamp = v_kind > 0 && v_kind < 7 ? lamp[v_kind - 1] : 0.0;
 }
 
 void fragment() {
@@ -54,6 +58,44 @@ void fragment() {
 	base = mix(base, rim * COLOR.rgb, is_rim);
 	float rough = UV.x;
 	float metal = UV.y;
+	vec3 glow = COLOR.rgb * v_lamp;
+	float shine = mix(0.5, 0.65, is_body);
+	float near = smoothstep(9.0, 2.5, -VERTEX.z);
+	if (v_kind > 0) {
+		if (v_kind == 7) {
+			// Banda: blocos em espinha e sulcos.
+			float a = atan(v_pos.y, v_pos.z) * 9.0;
+			float zig = fract(a + abs(v_pos.x) * 16.0);
+			float block = smoothstep(0.08, 0.16, abs(zig - 0.5)) ;
+			base *= mix(0.35, 1.5, block);
+		} else if (v_kind == 8) {
+			// Gomos do estofado com pesponto claro.
+			float u = v_pos.x * 17.0;
+			float seam = abs(fract(u) - 0.5);
+			base *= mix(0.55, 1.0, smoothstep(0.0, 0.12, seam));
+			float stitch = smoothstep(0.03, 0.015, abs(seam - 0.075)) * step(0.4, fract(v_pos.z * 75.0 + v_pos.y * 75.0));
+			base = mix(base, vec3(0.75, 0.66, 0.5), stitch * near * 0.8);
+			base *= 0.9 + 0.2 * mix(0.5, hash(floor(v_pos * 260.0)), near);
+		} else {
+			// Lente frisada sobre refletor facetado.
+			vec2 cell = v_kind < 3 ? vec2(46.0, 22.0) : vec2(62.0, 62.0);
+			vec2 f = fract(v_pos.xy * cell) - 0.5;
+			vec3 mx = (VIEW_MATRIX * MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz;
+			vec3 my = (VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+			NORMAL = normalize(NORMAL + (mx * f.x * 0.55 + my * f.y * 0.4) * near);
+			float cup = pow(clamp(1.0 - 2.4 * dot(f, f), 0.0, 1.0), 2.0);
+			base *= mix(0.72, 0.4 + 0.75 * cup, near);
+			glow *= mix(1.0, 0.7 + 0.6 * cup, near);
+			shine = 0.8;
+		}
+	}
+	if (is_body + is_accent > 0.5) {
+		// Verniz sobre tinta metálica: tom mais fundo de lado e flocos de perto.
+		float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		base *= mix(0.72, 1.06, facing);
+		float fleck = hash(floor(v_pos * 420.0));
+		base *= 1.0 + (fleck - 0.45) * 0.24 * near * facing;
+	}
 	if (v_crush > 0.02) {
 		// Chapa amarrotada: normal por face e tinta lascada.
 		vec3 nf = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
@@ -68,7 +110,6 @@ void fragment() {
 		base = mix(base, vec3(0.2, 0.2, 0.21), smoothstep(edge, edge + 0.05, n) * step(0.05, wear));
 		rough = mix(rough, 0.6, v_crush * 0.7);
 	}
-	vec3 glow = COLOR.rgb * v_lamp;
 	if (burn > 0.0) {
 		// Fuligem com manchas de ferrugem e cinza; a brasa apaga com o tempo.
 		float soot = grain(v_pos * vec3(5.0, 7.0, 5.0));
@@ -78,19 +119,29 @@ void fragment() {
 		base = mix(base, charred, burn);
 		rough = mix(rough, 0.92, burn);
 		metal *= 1.0 - burn;
-		glow = vec3(1.0, 0.24, 0.04) * heat * smoothstep(0.6, 0.9, soot * 0.7 + ash * 0.35) * 1.6;
+		glow = vec3(1.0, 0.24, 0.04) * heat * heat * smoothstep(0.66, 1.0, soot * 0.7 + ash * 0.35) * 1.5;
 	} else {
 		// Pegando fogo: a frente pisca em laranja.
 		glow += vec3(1.0, 0.22, 0.03) * heat * 0.35 * is_body;
 	}
+	if (dirt > 0.01) {
+		// Terra: sobe da saia, some no teto e respinga em manchas.
+		float up = clamp(v_pos.y * 0.75, 0.0, 1.0);
+		float mud = grain(v_pos * vec3(6.0, 9.0, 5.0)) * 0.6 + grain(v_pos * 31.0) * 0.4;
+		float cover = smoothstep(0.62, 0.3, mud * 0.55 + up * 0.75 + 0.42 - dirt * 0.85);
+		vec3 soil = dirt_color * (0.65 + 0.6 * mud);
+		base = mix(base, soil, cover * 0.94);
+		rough = mix(rough, 0.95, cover);
+		metal *= 1.0 - cover;
+		glow *= 1.0 - 0.5 * cover;
+	}
 	float ao = COLOR.a;
-	float shine = mix(0.5, 0.65, is_body);
 	if (!FRONT_FACING) {
 		// Avesso da chapa: aparece quando capô, porta ou vidro vão embora.
-		base = vec3(0.03, 0.03, 0.032);
+		base = mix(vec3(0.2, 0.195, 0.185), vec3(0.03), burn);
 		rough = 0.9;
 		metal = 0.0;
-		ao = 0.6;
+		ao = 0.8;
 		shine = 0.2;
 	}
 	ALBEDO = base * mix(0.25, 1.0, ao);

@@ -185,7 +185,7 @@ func _dress() -> void:
 	_clear_fire()
 	if burn < BURN_TIME:
 		_add_fire(vehicle.damage.engine_position(), 1.0)
-		_add_fire(Vector3(0, vehicle.spec.com.y + 0.1, vehicle.spec.size.z * 0.12), 1.0)
+		_add_fire(Vector3(0, vehicle.spec.com.y + 0.1, vehicle.spec.size.z * 0.12), 1.0, &"fire")
 	if burn < SMOKE_TIME and vehicle.is_inside_tree():
 		_smoke = Fx.attach(&"smoke", vehicle, Vector3(0, vehicle.spec.size.y * 0.7, 0))
 	vehicle.seats.refresh()
@@ -208,10 +208,10 @@ func _set_heat(value: float) -> void:
 		vehicle.visual.set_heat(value)
 
 
-func _add_fire(at: Vector3, strength: float) -> void:
+func _add_fire(at: Vector3, strength: float, kind := &"car_fire") -> void:
 	if not vehicle.is_inside_tree():
 		return
-	var p := Fx.attach(&"car_fire" if FxLibrary.STREAMS.has(&"car_fire") else &"fire", vehicle, at)
+	var p := Fx.attach(kind if FxLibrary.STREAMS.has(kind) else &"fire", vehicle, at)
 	if p:
 		p.amount_ratio = strength
 		_fires.append(p)
