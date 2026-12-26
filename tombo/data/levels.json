@@ -162,7 +162,7 @@
 			{"type": "metric", "id": "globo_de_neve", "metric": "car_flips", "target": 1, "label": "Uma volta inteira com o carro", "secret": true, "bonus": 3000}
 		],
 		"hints": [{"when": "start", "text": "Freie antes da curva, nunca dentro dela"}],
-		"stars": [0, 12000, 20000], "reward": 5600},
+		"stars": [0, 10500, 15500], "reward": 5600},
 	{"id": "trilha_gelo", "name": "Trilha do Pinguim", "map": "serra_gelada", "price": 14800, "difficulty": 5,
 		"desc": "Não há pinguins no Brasil. Este mapa não foi avisado.",
 		"vehicle": "", "spawn": "trilha", "start": "foot", "end": "goal", "time": 180, "time_points": 90,
@@ -173,5 +173,5 @@
 			{"type": "metric", "id": "corrente_fria", "metric": "parkour_chain", "target": 8, "label": "Parkour x8 sem parar", "secret": true, "bonus": 3500}
 		],
 		"hints": [{"when": "start", "text": "No gelo, curva fechada é tombo. Corra reto e pule cedo"}],
-		"stars": [0, 14000, 24000], "reward": 6200}
+		"stars": [0, 22000, 40000], "reward": 6200}
 ]
