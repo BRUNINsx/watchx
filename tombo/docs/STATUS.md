@@ -1,12 +1,23 @@
 # TOMBO: o que está pronto e o que falta
 
-Primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
+Versão 0.2.0, sobre a primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
 real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado em celular ainda.**
+
+## Novo na 0.2.0
+- Corrida em um toque (liga e desliga; dá para voltar a segurar nas Configurações), 9 m/s. `test_ui_touch`
+- Modelo do personagem refeito e 13 animações novas: trote, corrida, arrancada, freada, meia-volta, pousos,
+  tropeço, levantar e gestos parado. Pé patina no máximo 0,14 m/s. `test_character`, `test_character_model*`
+- Carros explodem, viram carcaça e jogam longe quem está perto (pode desligar). `test_vehicles_explosion`
+- Carros com motor, painel, suspensão, luzes de freio e ré e sujeira. `test_vehicles_detail`
+- Mapas Sertão, Arena Tombo e Serra Gelada, com 6 fases. `test_world_sertao`, `_arena`, `_serra`, `test_career_maps`
+- Vila Tombo com fachadas, ruas e carros estacionados detalhados.
+- Poeira, pegadas, vento, torcida e uma música por mapa novo. `test_audio`
 
 ## Pronto
 
 ### Personagem
 - Andar, correr, disparar, agachar, deitar, rolar, escorregar, pular, com aceleração e freada naturais. `test_character`
+- Rola sozinho ao cair correndo e freia antes da beirada.
 - Parkour que mede o obstáculo: salto por cima, escalada, agarrar e percorrer borda, pular da parede,
   escada de mão, deslizar por baixo, mortal com pouso certo ou errado. `test_parkour`
 - Ragdoll com 16 corpos, juntas com limite e massa por parte; 16 regiões de dano e fraturas; tropeço
@@ -26,11 +37,13 @@ real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado e
 ### Mapas
 - **Vila Tombo**: praça, morro, avenida, praia, mega-rampa, boliche, demolição, martelos e telhados.
 - **Campo Aberto**: pista oval, pátio e colinas. `test_world_maps`, `test_world_routes`
-- 49 objetos (47 no Sandbox) com massa, resistência e quebra próprias; 8 mecanismos. `test_world_props`
+- **Sertão**: rodovia, posto, ferro-velho, cânion. **Arena Tombo**: loop, aro de fogo, globo, contêineres.
+  **Serra Gelada**: descida em curvas, lago com placas, rampa de esqui, teleférico.
+- 62 objetos (60 no Sandbox) com massa, resistência e quebra próprias; 8 mecanismos. `test_world_props`
 
 ### Carreira
-- 8 fases com objetivos principais, extras e secretos, estrelas, medalhas e recordes. `test_career_levels`
-- Um robô começa do zero, vence as 8 e compra cada uma só com o dinheiro ganho. `test_playthrough`
+- 14 fases com objetivos principais, extras e secretos, estrelas, medalhas e recordes. `test_career_levels`
+- Um robô começa do zero, vence as 14 e compra cada uma só com o dinheiro ganho. `test_playthrough`
 - Pontos por batida, fratura, distância, manobra e combo; repetir a mesma batida vale cada vez menos. `test_career`
 - Loja e garagem; economia simulada para não travar o jogador. `test_economy`
 
@@ -46,8 +59,8 @@ real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado e
 - Toque com posição, tamanho e transparência editáveis; controle Bluetooth. `test_ui_touch`
 - Som e música próprios, sintetizados, que mudam com força e distância. `test_audio`
 - Presets baixo, médio, alto e ultra, resolução dinâmica e orçamento de corpos físicos. `test_quality`
-- Medido no preset médio: 192 a 272 desenhos por quadro nos pontos do mapa; 415 com uma pilha de 60
-  objetos no Sandbox. Física e script: até 1,8 ms por quadro na máquina de desenvolvimento.
+- Medido no preset médio (`tools/perf.sh render [--map=]`): 122 a 239 desenhos por quadro nos pontos dos 5
+  mapas (meta 250). Pilha de 60 objetos no Sandbox: 395; batida com motorista: 235. Física e script: até 1,8 ms por quadro na máquina de desenvolvimento.
 
 ## Só um aparelho confirma
 - FPS, aquecimento e memória. A máquina de desenvolvimento não tem placa de vídeo.
@@ -57,15 +70,18 @@ real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado e
 ## Frágil
 - **Primeiro Tombo**: quem desce entre 45 e 80 km/h não é arremessado e precisa repetir.
 - **Demolição** e **Engavetamento** com o compacto sem melhorias passam com pouca folga.
-- Objetivos extras e secretos: a regra tem teste, mas nem todos foram cumpridos jogando.
+- Objetivos extras que o robô ainda não cumpriu: Sertão (derrapagem de 40 m, segredo do posto), aro de fogo
+  ("Bis") e descida da Serra (derrapagem de 120 m, capotar, terceira estrela). Podem estar difíceis demais.
+- Neve e folhas atravessam telhados; água só respinga em superfícies de água.
 - O Jolt às vezes avisa "exceeded the maximum number of jobs" nos testes acelerados; em tempo real não apareceu.
 - Em aparelho sem Vulkan (GL Compatibility) o jogo roda, com contraste mais duro e sombra serrilhada nos martelos.
 - Multidão, pilhas grandes e 8 ragdolls juntos passam da meta de 250 desenhos.
 
 ## Falta (na ordem sugerida)
 1. **Base personalizável** (áreas, construções, elevador, bancada, pisos). Não há botão no menu até existir.
-2. **Editor de mapas** (terreno, estrada, clima, horário). Hoje o Sandbox salva objetos sobre os 2 mapas prontos.
-3. **Mais mapas** dos 10 pedidos: rodovia, montanha, indústria, deserto, neve, estádio e outros.
+2. **Editor de mapas** (terreno, estrada, clima, horário). Hoje o Sandbox salva objetos sobre os 5 mapas prontos.
+3. **Mais mapas** dos 10 pedidos: cidade grande, zona industrial, montanha sem neve, parque de obstáculos e
+   pista experimental. Já há pista (Campo Aberto), rodovia e deserto (Sertão), neve (Serra) e estádio (Arena).
 4. **Mais veículos**: moto, bicicleta, sedã, SUV, van, ônibus, especiais.
 5. Personalização visual do carro: adesivos, modelos de roda, acessórios.
 6. Trânsito e pedestres com vontade própria.
