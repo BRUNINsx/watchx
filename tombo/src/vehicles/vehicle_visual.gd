@@ -104,6 +104,16 @@ func apply_paint(paint: Dictionary) -> void:
 		m.set_shader_parameter(&"accent", accent)
 
 
+## Carcaça queimada (0..1) e brasa/alerta de fogo (0..1).
+func set_burn(value: float) -> void:
+	for m: ShaderMaterial in [body_material, wheel_material]:
+		m.set_shader_parameter(&"burn", value)
+
+
+func set_heat(value: float) -> void:
+	body_material.set_shader_parameter(&"heat", value)
+
+
 ## Escolhe entre a malha fundida e as peças separadas.
 func refresh_split(state: VehicleParts) -> void:
 	var broken_glass := false

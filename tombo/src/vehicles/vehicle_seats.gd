@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 func refresh() -> void:
 	var tipped := vehicle.is_inside_tree() and vehicle.global_basis.y.y < 0.35
 	for d in doors:
-		d.enabled = vehicle.driver == null and vehicle.linear_velocity.length_squared() < 9.0
+		d.enabled = not vehicle.exploded and not vehicle.explosion.is_burning() and vehicle.driver == null and vehicle.linear_velocity.length_squared() < 9.0
 		d.prompt = "Desvirar" if tipped else "Entrar"
 
 
@@ -142,3 +142,14 @@ func eject(launch: Vector3, dv: Vector3) -> void:
 	vehicle.damage.glass.shatter(pane, launch)
 	for who in riders:
 		who.exit_vehicle(launch)
+
+
+## Explosão: todo mundo voa, com ou sem cinto.
+func throw_out(center: Vector3) -> void:
+	for who in occupants():
+		var out := who.global_position - center
+		out.y = 0.0
+		var side := out.normalized() if out.length_squared() > 0.01 else vehicle.global_basis.x
+		who.exit_vehicle(Explosion.capped(vehicle.linear_velocity * 0.7 + Vector3.UP * randf_range(10.0, 13.0) + side * randf_range(5.0, 8.0)))
+	if vehicle.driver:
+		vehicle.set_driver(null)
