@@ -173,5 +173,5 @@
 			{"type": "metric", "id": "corrente_fria", "metric": "parkour_chain", "target": 8, "label": "Parkour x8 sem parar", "secret": true, "bonus": 3500}
 		],
 		"hints": [{"when": "start", "text": "No gelo, curva fechada é tombo. Corra reto e pule cedo"}],
-		"stars": [0, 22000, 40000], "reward": 6200}
+		"stars": [0, 24000, 40000], "reward": 6200}
 ]
