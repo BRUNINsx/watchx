@@ -75,6 +75,41 @@ func t_ski_jump() -> bool:
 	return true
 
 
+## O piso das cabines passa por cima da neve, da estrada e do que houver nela.
+func t_cable_car_clears_ground() -> bool:
+	await _load("serra_gelada")
+	var line: Node3D = root.find_children("CableCar", "Node3D", true, false)[0]
+	var pts: PackedVector3Array = line.points
+	var along := (pts[-1] - pts[0]) * Vector3(1, 0, 1)
+	var across := Vector3.UP.cross(along.normalized())
+	var masts: Array[RID] = []
+	for car: Node in line.get_children():
+		masts.append((car as CollisionObject3D).get_rid())
+	var worst := INF
+	var over_road := INF
+	for i in range(1, pts.size()):
+		var n := ceili(pts[i].distance_to(pts[i - 1]))
+		for k in n:
+			var c := pts[i - 1].lerp(pts[i], float(k) / n)
+			if minf(Vector2(c.x - pts[0].x, c.z - pts[0].z).length(), Vector2(c.x - pts[-1].x, c.z - pts[-1].z).length()) < 13.0:
+				continue                             # na estação a cabine encosta no piso
+			for s: float in [-3.5, -2.4, -1.3, 1.3, 2.4, 3.5]:
+				var floor_at := c + across * s + Vector3.DOWN * 6.9
+				var ray := PhysicsRayQueryParameters3D.create(floor_at + Vector3.UP * 2.4, floor_at + Vector3.DOWN * 40.0, 1, masts)
+				var hit: Dictionary = root.world_3d.direct_space_state.intersect_ray(ray)
+				if hit.is_empty():
+					continue
+				var gap: float = floor_at.y - hit.position.y
+				if gap < 0.8:
+					print("    folga %.1f m em %s" % [gap, floor_at.snappedf(0.1)])
+				worst = minf(worst, gap)
+				if absf(floor_at.z + 95.0) < 6.0:
+					over_road = minf(over_road, gap)
+	check(worst > 0.8, "cabine nunca encosta no chão (menor folga %.1f m)" % worst)
+	check(over_road > 5.0, "passa alto sobre a estrada (%.1f m)" % over_road)
+	return true
+
+
 func t_cable_car_carries() -> bool:
 	await _load("serra_gelada")
 	var line: Node3D = root.find_children("CableCar", "Node3D", true, false)[0]
