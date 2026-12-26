@@ -114,7 +114,7 @@
 			{"type": "metric", "id": "poeirao", "metric": "drift", "target": 40, "label": "40 m de derrapagem", "optional": true, "bonus": 1200},
 			{"type": "metric", "id": "posto", "metric": "explosions", "target": 3, "label": "Visite o posto. Com força", "secret": true, "bonus": 1700}
 		],
-		"hints": [{"when": "start", "text": "Siga os pontos. Na terra o carro sai de lado: solte o acelerador antes da curva"}],
+		"hints": [{"when": "start", "text": "Siga os pontos. Solte o acelerador antes da curva"}],
 		"stars": [0, 11000, 16500], "reward": 3400},
 	{"id": "canion", "name": "Pulo do Cânion", "map": "sertao", "price": 10000, "difficulty": 4,
 		"desc": "A ponte caiu em 1987. O Instituto preferiu uma rampa.",
@@ -127,7 +127,7 @@
 			{"type": "metric", "id": "cadeia", "metric": "explosion_chain", "target": 6, "label": "Seis explosões em cadeia", "secret": true, "bonus": 2200}
 		],
 		"hints": [{"when": "start", "text": "Acelerador no fundo até a beirada. Não vale olhar para baixo"}],
-		"stars": [0, 45000, 110000], "reward": 3900},
+		"stars": [0, 65000, 110000], "reward": 3900},
 	{"id": "destruicao", "name": "Último de Pé", "map": "arena", "price": 11500, "difficulty": 4,
 		"desc": "Arquibancada cheia, caminhão emprestado, seguro recusado.",
 		"vehicle": "caminhao", "spawn": "arena", "start": "seated", "end": "rest", "time": 120, "traffic": ["compacto", "picape", "compacto", "esportivo", "compacto", "picape"],
@@ -151,7 +151,7 @@
 			{"type": "distance", "id": "homem_bala", "of": "body", "target": 25, "label": "Voe 25 m sem o carro", "secret": true, "bonus": 2800}
 		],
 		"hints": [{"when": "start", "text": "Alinhe com o aro antes da rampa: no ar não tem volante"}],
-		"stars": [0, 14000, 30000], "reward": 5000},
+		"stars": [0, 16000, 30000], "reward": 5000},
 	{"id": "descida_gelada", "name": "Descida Gelada", "map": "serra_gelada", "price": 13800, "difficulty": 4,
 		"desc": "Freio existe. Aderência é que são elas.",
 		"vehicle": "compacto", "spawn": "pico", "start": "seated", "end": "goal", "time": 130, "time_points": 140,

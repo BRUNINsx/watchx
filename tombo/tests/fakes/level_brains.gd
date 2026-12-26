@@ -49,3 +49,35 @@ func canion(t: float) -> void:
 		bot.drive_to(Vector3(110, 0, -55))
 	else:
 		bot.release()
+
+
+# Arena e serra ainda não tinham mapa quando isto foi escrito: vão direto às
+# zonas combinadas. Se o percurso pedir curva entre elas, trocar por pontos.
+
+func destruicao(_t: float) -> void:
+	bot.wreck("alvo_arena")
+
+
+func aro_fogo(t: float) -> void:
+	var goal := _zones(["arena_pouso"])
+	if bot.gp.player.mode == 6 and t < 16.0 and not goal.is_empty():
+		bot.drive_to(Vector3(goal[0][0], 0, goal[0][1]))
+	else:
+		bot.release()
+
+
+func descida_gelada(_t: float) -> void:
+	_track(_zones(["neve_1", "neve_2", "neve_3", "neve_4", "neve_fim"]), 15.0)
+
+
+func trilha_gelo(_t: float) -> void:
+	bot.follow(_zones(["gelo_1", "gelo_2", "gelo_3", "gelo_4", "gelo_5", "gelo_6", "gelo_fim"]))
+
+
+## Centro [x, z] das zonas, na ordem pedida.
+func _zones(ids: Array) -> Array:
+	var spots := {}
+	for a: Node3D in bot.gp.map.find_children("*", "Area3D", true, false):
+		if a.get("zone_id") != null:
+			spots[String(a.get("zone_id"))] = [a.global_position.x, a.global_position.z]
+	return ids.filter(func(id: String) -> bool: return spots.has(id)).map(func(id: String) -> Array: return spots[id])
