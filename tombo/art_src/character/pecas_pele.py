@@ -2,6 +2,7 @@
 import numpy as np
 
 import detalhes as dt
+import formas_cabeca as fk
 import formas_corpo as fc
 import sdf
 from assar import detalha
@@ -26,6 +27,7 @@ def pele_cabeca():
     p.tinge((1.0, 0.82, 0.78), 0.45 * np.exp(-((P[:, 0] / 0.020) ** 2 + ((P[:, 1] + 0.166) / 0.020) ** 2 + ((P[:, 2] - 1.640) / 0.020) ** 2)))
     p.tinge((1.0, 0.82, 0.78), 0.35 * S(0.128, 0.150, ax))
     p.tinge((0.90, 0.80, 0.80), 0.35 * g(0.048, 1.683, 0.034, 0.034) * (P[:, 1] < -0.06))     # volta do olho
+    p.tinge((0.70, 0.63, 0.62), S(0.0, 0.030, -fk.nuca_abaixo(P)) * (ax < 0.134))      # raiz do cabelo raspado
     x0, y0, x1, y1 = REG["boca_0"]
     p.UV[:] = (x0 + 0.03 * (x1 - x0), y0 + 0.04 * (y1 - y0))
     c, n = p.centro_faces(), p.N.mean(1)

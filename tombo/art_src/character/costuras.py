@@ -129,7 +129,8 @@ def camisa(f):
     def relevo(P):
         b = botoes(P)
         furo = np.where(P[:, 1] < -0.02, np.hypot(np.abs(P[:, 0]) - 0.0018, np.min(np.abs(np.abs(P[:, 2:3] - casas) - 0.0018), 1)), 1)
-        return -0.0018 * suave(0.0072, 0.0060, b) + 0.0009 * np.exp(-(furo / 0.0011) ** 2) - 0.0012 * suave(0.0010, -0.0010, bolso(P))
+        vista = np.where((P[:, 1] < -0.02) & (P[:, 2] < 1.45), np.abs(P[:, 0]) - 0.0165, 1.0)
+        return -0.0014 * suave(0.0008, -0.0008, vista) - 0.0018 * suave(0.0072, 0.0060, b) + 0.0009 * np.exp(-(furo / 0.0011) ** 2) - 0.0012 * suave(0.0010, -0.0010, bolso(P))
 
     def xadrez(P, n):
         """Faixas largas cruzadas com fio claro: as faixas seguem a manga e o tronco."""
@@ -220,8 +221,8 @@ def calca(f, barra=0.088, desbota=1.0):
         fr = suave(0.0, -0.05, P[:, 1])
         c = 0.96 + desbota * (0.26 * fr * np.exp(-(ax / 0.040) ** 2) * (np.exp(-((P[:, 2] - 0.70) / 0.13) ** 2) + 0.7 * np.exp(-((P[:, 2] - 0.52) / 0.05) ** 2)))
         c = c + desbota * 0.16 * suave(0.05, 0.09, P[:, 1]) * np.exp(-((P[:, 2] - 0.80) / 0.08) ** 2)
-        return c * (1 + desbota * 0.05 * np.sin(2 * np.pi * (P[:, 0] + P[:, 2] * 1.0 + P[:, 1]) / 0.0085) + desbota * 0.06 * dt.acaso(P * [1, 1, 0.25], 160))
-    return _pano(f, linhas, costuras, lambda P: -0.0016 * suave(0.0010, -0.0010, _bolso_tras(P)), gasto, trama=0.00016)
+        return c * (1 + desbota * 0.07 * dt.acaso(P * [1, 1, 0.25], 160))
+    return _pano(f, linhas, costuras, lambda P: -0.0016 * suave(0.0010, -0.0010, _bolso_tras(P)), gasto)
 
 
 def bermuda(f):

@@ -57,7 +57,7 @@ def _corpo_solto(folga, barra, larg=0.0):
     saia = elipsoide((0, 0.004, 1.03), (0.152 + larg, 0.120 + larg, 0.30))
     f = uniao(f, saia, k=0.10)
     # Prolonga até a barra acompanhando o quadril; o corte vem depois.
-    quadril = membro(2, [(barra - 0.08, 0, 0.008, 0.176 + larg), (barra, 0, 0.008, 0.173 + larg), (0.96, 0, 0.006, 0.165 + larg),
+    quadril = membro(2, [(barra - 0.08, 0, 0.008, 0.181 + larg), (barra, 0, 0.008, 0.179 + larg), (0.96, 0, 0.006, 0.165 + larg),
                          (1.10, 0, 0.002, 0.142 + larg)], 1.0)
     esp = lambda P: quadril(np.column_stack([P[:, 0], 0.008 + (P[:, 1] - 0.008) / 0.82, P[:, 2]])) * 0.86
     return uniao(f, esp, k=0.06)
@@ -130,8 +130,7 @@ def camisa():
     f = _pregueia(uniao(f, espelha(manga), k=0.055), 1.1, MANGA_CURTA, 1.1)
     dobrada = espelha(membro(0, [(0.352, 0.0685, 1.436, 0.0705), (0.41, 0.0690, 1.436, 0.0715)]))
     f = uniao(f, inter(dobrada, lambda P: np.maximum(0.352 - np.abs(P[:, 0]), np.abs(P[:, 0]) - 0.45), k=0.006), k=0.004)
-    vista = inter(desloca(_corpo_solto(0.013, 0.86, 0.003), 0.0045), lambda P: np.maximum(np.abs(P[:, 0]) - 0.0165, np.maximum(P[:, 1], P[:, 2] - 1.42)), k=0.003)
-    return uniao(f, vista, k=0.002)
+    return f
 
 
 def gola_camisa():
@@ -172,7 +171,7 @@ def _quadril(folga):
 
 def _some_sob_barra(f):
     """A parte da calça que fica debaixo da blusa afina: não disputa espaço com a barra."""
-    return onda(f, lambda P: 0.010 * suave(0.880, 0.925, P[:, 2]))
+    return onda(f, lambda P: 0.014 * suave(0.870, 0.915, P[:, 2]))
 
 
 def dobra_perna(P, lista):
@@ -185,7 +184,7 @@ def dobra_perna(P, lista):
     return r
 
 
-VIRILHA = [(190, 0.835, 285, 0.880, 0.0203, 0.0040), (195, 0.800, 300, 0.840, 0.0203, 0.0036), (170, 0.810, 90, 0.845, 0.0217, 0.0044), (165, 0.770, 60, 0.800, 0.0203, 0.0032)]
+VIRILHA = [(190, 0.815, 285, 0.845, 0.0203, 0.0022), (195, 0.785, 300, 0.810, 0.0203, 0.0022), (170, 0.810, 90, 0.845, 0.0217, 0.0044), (165, 0.770, 60, 0.800, 0.0203, 0.0032)]
 JOELHO = [(40, 0.575, 140, 0.560, 0.0174, 0.0044), (50, 0.545, 150, 0.530, 0.0159, 0.0048), (35, 0.510, 135, 0.500, 0.0174, 0.0040), (120, 0.585, 215, 0.600, 0.0174, 0.0032),
           (330, 0.490, 400, 0.470, 0.0174, 0.0032), (210, 0.485, 280, 0.470, 0.0188, 0.0028), (60, 0.470, 160, 0.450, 0.0188, 0.0032)]
 BARRA = [(250, 0.185, 370, 0.165, 0.0126, 0.0059), (170, 0.170, 290, 0.150, 0.0126, 0.0059), (20, 0.155, 150, 0.140, 0.0126, 0.0063), (230, 0.130, 350, 0.118, 0.0115, 0.0054),
@@ -193,7 +192,7 @@ BARRA = [(250, 0.185, 370, 0.165, 0.0126, 0.0059), (170, 0.170, 290, 0.150, 0.01
 
 
 def _calca(larg=0.0, barra=0.0):
-    perna = membro(2, [(0.0, 0.0905, 0.024, 0.0740 + barra), (0.10, 0.0905, 0.025, 0.0715 + barra), (0.22, 0.0905, 0.026, 0.0665 + larg), (0.36, 0.091, 0.020, 0.0670 + larg),
+    perna = membro(2, [(0.0, 0.0905, 0.020, 0.0760 + barra), (0.10, 0.0905, 0.021, 0.0745 + barra), (0.22, 0.0905, 0.023, 0.0680 + larg), (0.36, 0.091, 0.020, 0.0670 + larg),
                        (0.53, 0.092, 0.000, 0.0680 + larg), (0.70, 0.0935, -0.002, 0.0795 + larg), (0.90, 0.090, 0.004, 0.0910)])
     return _some_sob_barra(uniao(espelha(perna), _quadril(0.005), k=0.045))
 

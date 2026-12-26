@@ -106,19 +106,19 @@ def boca(nome):
         im.paste(c, (0, 0), m)
         traco(ImageDraw.Draw(im), contorno + contorno[:2], 5, L)
     if nome == "neutro":
-        labios(84, 14, 7)
+        labios(100, 18, 8)
     elif nome == "confiante":
-        labios(80, 6, 4)
+        labios(98, 14, 6)
         im = im.transform(im.size, Image.AFFINE, (1, 0, 0, 0.16, 1, -0.16 * cx * E), Image.BICUBIC, fillcolor=(255, 255, 255, 255))
         traco(ImageDraw.Draw(im), curva((cx + 80, cy - 34), (cx + 95, cy - 26), (cx + 92, cy - 6)), 5, (150, 84, 76, 255))
     elif nome == "triste":
-        labios(72, -14, -12)
+        labios(86, -14, -12)
     elif nome in ("feliz", "riso"):
-        a = 0.96 if nome == "feliz" else 1.06
+        a = 1.10 if nome == "feliz" else 1.18
         top = curva((cx - 94 * a, cy - 34), (cx, cy - 14), (cx + 94 * a, cy - 34))
         fd = 56 if nome == "feliz" else 82
-        bot = curva((cx + 94 * a, cy - 34), (cx + 76, cy + fd), (cx, cy + fd)) + curva((cx, cy + fd), (cx - 76, cy + fd), (cx - 94 * a, cy - 34))
-        aberta(top + bot, (cx - 46, cy + 18, cx + 46, cy + 118), (cx - 80, cy - 60, cx + 80, cy - 1), 11)
+        bot = curva((cx + 94 * a, cy - 34), (cx + 88, cy + fd), (cx, cy + fd)) + curva((cx, cy + fd), (cx - 88, cy + fd), (cx - 94 * a, cy - 34))
+        aberta(top + bot, (cx - 46, cy + 18, cx + 46, cy + 118), (cx - 92, cy - 60, cx + 92, cy - 1), 11)
         for s in (-1, 1):
             traco(ImageDraw.Draw(im), curva((cx + s * 94 * a + s * 6, cy - 50), (cx + s * (94 * a + 17), cy - 38), (cx + s * (94 * a + 12), cy - 18)), 5, (150, 84, 76, 255))
     elif nome == "susto":

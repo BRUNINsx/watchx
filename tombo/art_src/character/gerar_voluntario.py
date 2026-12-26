@@ -35,7 +35,7 @@ PECAS = {
 }
 # Quem faz sombra de contato em quem (além de si mesma).
 SOMBRA = {
-    "pele_cabeca": ["hair_curto"], "pele_bracos": ["top_camiseta"], "pele_maos": ["top_moletom"], "pele_pernas": ["bottom_bermuda"],
+    "pele_bracos": ["top_camiseta"], "pele_maos": ["top_moletom"], "pele_pernas": ["bottom_bermuda"],
     "top_camiseta": ["pele_cabeca"], "top_moletom": ["pele_cabeca"], "top_colete": ["pele_cabeca"], "top_camisa": ["pele_cabeca"], "top_jaqueta": ["pele_cabeca"],
     "bottom_calca": ["top_camiseta"], "bottom_bermuda": ["top_camiseta"], "bottom_cargo": ["top_camiseta"], "bottom_moletom": ["top_camiseta"],
     "shoes_tenis": ["bottom_bermuda"], "shoes_bota": ["bottom_bermuda"], "shoes_cano_alto": ["bottom_bermuda"], "shoes_chinelo": ["bottom_bermuda"],

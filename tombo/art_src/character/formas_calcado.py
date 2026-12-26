@@ -43,23 +43,39 @@ def _sola(alt, esc, sobe=0.014, barriga=0.0, r=0.006):
     return f
 
 
-def _lacos(pares, w0, w1, r, laco=True):
-    """Cadarço cruzado: cada fio sai do ilhós, passa por cima da lingueta e desce no par seguinte."""
+def assenta(f, p, folga):
+    """Leva o ponto até a superfície de `f` e afasta `folga`."""
+    q = np.array([p], float)
+    for _ in range(12):
+        n = gradiente(f, q, 1e-3)
+        q = q - np.clip(f(q) - folga, -0.01, 0.01)[:, None] * n
+    return tuple(q[0])
+
+
+def _lacos(cab, pares, w, r, laco=True):
+    """Cadarço cruzado sobre o peito do pé: cada fio sai do ilhós e sobe para o par seguinte do outro lado."""
+    ponta = lambda s, y, z: assenta(cab, (0.0905 + s * w, y, z), r * 0.2)
     fios = []
-    for i, ((y0, z0), (y1, z1)) in enumerate(zip(pares[:-1], pares[1:])):
+    for (y0, z0), (y1, z1) in zip(pares[:-1], pares[1:]):
         for s in (1, -1):
-            a, b = (0.0905 + s * w0, y0, z0 - 0.002), (0.0905 - s * w1, y1, z1 - 0.002)
-            m = ((a[0] + b[0]) / 2, (y0 + y1) / 2 - 0.0015, (z0 + z1) / 2 + 0.0065 + 0.0015 * s)
-            fios.append(tubo([a, m, b], [r, r * 1.1, r], k=0.002))
+            m = assenta(cab, (0.0905, (y0 + y1) / 2, (z0 + z1) / 2), r * (1.0 + 0.7 * (s > 0)))
+            fios.append(tubo([ponta(s, y0, z0), m, ponta(-s, y1, z1)], [r] * 3, k=0.002))
     y, z = pares[0]
-    fios.append(tubo([(0.0905 - w0, y - 0.002, z - 0.003), (0.0905, y - 0.004, z + 0.0035), (0.0905 + w0, y - 0.002, z - 0.003)], [r, r * 1.1, r], k=0.002))
+    fios.append(tubo([ponta(-1, y, z), assenta(cab, (0.0905, y, z), r * 0.9), ponta(1, y, z)], [r] * 3, k=0.002))
     y, z = pares[-1]
-    for s in (1, -1) if laco else ():      # laço: alça e ponta de cada lado
-        fios.append(tubo([(0.0905, y - 0.006, z + 0.006), (0.0905 + s * 0.022, y - 0.013, z + 0.010), (0.0905 + s * 0.034, y - 0.020, z - 0.004),
-                          (0.0905 + s * 0.016, y - 0.017, z - 0.002)], [r, r * 1.1, r * 1.1, r], k=0.003))
-        fios.append(tubo([(0.0905, y - 0.007, z + 0.005), (0.0905 + s * 0.012, y - 0.024, z - 0.006), (0.0905 + s * 0.020, y - 0.038, z - 0.022)], [r, r, r * 0.9], k=0.003))
-    fios.append(elipsoide((0.0905, y - 0.007, z + 0.0065), (0.0070, 0.0060, 0.0055)))
+    no = assenta(cab, (0.0905, y, z), r * 1.8)
+    fios.append(elipsoide(no, (r * 1.9, r * 1.6, r * 1.5)))
+    for s in (1, -1) if laco else ():      # laço: alça e ponta caídas de cada lado
+        a = [assenta(cab, (0.0905 + s * dx, y + dy, z), r * k) for dx, dy, k in ((0.020, -0.004, 2.4), (0.033, -0.016, 1.4), (0.019, -0.017, 1.4))]
+        fios.append(tubo([no, *a, no], [r] * 5, k=0.002))
+        fios.append(tubo([no, assenta(cab, (0.0905 + s * 0.013, y - 0.022, z - 0.006), r * 1.6), assenta(cab, (0.0905 + s * 0.024, y - 0.036, z - 0.020), r)], [r, r, r * 0.9], k=0.002))
     return uniao(*fios)
+
+
+def _boca(f, z, r, y, fundo=0.012, x=0.089):
+    """Cano com borda plana e rebaixo raso: a perna atravessa o fundo do rebaixo num corte limpo."""
+    f = inter(f, lambda P: P[:, 2] - z, k=0.004)
+    return corta(f, lambda P: np.maximum(np.hypot(P[:, 0] - x, P[:, 1] - y) - r, z - fundo - P[:, 2]), k=0.003)
 
 
 def _ilhos(P, pares, w, r=0.0042):
@@ -80,24 +96,25 @@ def tenis_cabedal():
     bico = elipsoide((0.094, -0.142, 0.038), (0.0485, 0.074, 0.043))
     bola = elipsoide((0.096, -0.100, 0.050), (0.0490, 0.070, 0.044))
     meio = elipsoide((0.0905, -0.045, 0.066), (0.0415, 0.070, 0.054), rot(-20, 0, 0))
-    calc = elipsoide((0.089, 0.050, 0.060), (0.0415, 0.052, 0.058))
-    cano = tubo([(0.089, 0.018, 0.076), (0.089, 0.026, 0.106), (0.089, 0.034, 0.124)], [0.0440, 0.0425, 0.0440], k=0.02)
+    calc = elipsoide((0.089, 0.048, 0.060), (0.0450, 0.055, 0.060))
+    cano = tubo([(0.089, 0.018, 0.070), (0.089, 0.026, 0.100)], [0.0460, 0.0480], k=0.02)
     f = uniao(uniao(bico, bola, meio, k=0.03), uniao(calc, cano, k=0.025), k=0.03)
-    gola = tubo([(0.089, -0.020, 0.1235), (0.118, 0.004, 0.1160), (0.1235, 0.034, 0.1130), (0.112, 0.062, 0.1200), (0.089, 0.074, 0.1290)], [0.0065, 0.0080, 0.0085, 0.0080, 0.0070], k=0.01)
-    esp = lambda P: np.minimum(gola(P), gola(P * [-1, 1, 1] + [0.178, 0, 0]))
-    f = uniao(f, esp, k=0.010)
-    f = corta(f, tubo([(0.089, 0.022, 0.112), (0.089, 0.030, 0.16), (0.089, 0.036, 0.22)], [0.0340, 0.0400, 0.046]), k=0.006)
+    # Gola acolchoada: baixa nos lados e sobe atrás e na lingueta.
+    gola = espelha(tubo([(0.0, -0.022, 0.1200), (0.0330, 0.000, 0.1140), (0.0440, 0.032, 0.1110), (0.0290, 0.066, 0.1200), (0.0, 0.078, 0.1270)], [0.0060, 0.0075, 0.0080, 0.0075, 0.0065], k=0.01))
+    f = uniao(f, lambda P: gola(P - [0.089, 0, 0]), k=0.010)
+    f = corta(f, lambda P: np.maximum(np.hypot(P[:, 0] - 0.089, (P[:, 1] - 0.028) * 0.86) - 0.0375, 0.106 - P[:, 2]), k=0.004)
     lingua = elipsoide((0.0905, -0.030, 0.126), (0.0235, 0.0085, 0.036), rot(-32, 0, 0))
     aleta = elipsoide((0.089, 0.0755, 0.122), (0.0115, 0.0060, 0.018), rot(12, 0, 0))
     return uniao(f, lingua, aleta, k=0.007)
 
 
 def tenis_cadarco():
-    return _lacos(PEITO, 0.0225, 0.0215, 0.0042)
+    return _lacos(tenis_cabedal(), PEITO, 0.0225, 0.0040)
 
 
 def meia():
-    return tubo([(0.089, 0.030, 0.08), (0.089, 0.0345, 0.130), (0.089, 0.0345, 0.168)], [0.0375, 0.0395, 0.0410], k=0.01)
+    f = tubo([(0.089, 0.028, 0.09), (0.089, 0.0335, 0.130), (0.089, 0.0340, 0.175)], [0.0365, 0.0390, 0.0415], k=0.01)
+    return _boca(f, 0.172, 0.0385, 0.034, 0.004)
 
 
 def tenis_detalhe(cab, sola, resto):
@@ -155,8 +172,8 @@ def alto_cabedal():
     cano = tubo([(0.089, 0.020, 0.090), (0.089, 0.030, 0.150), (0.089, 0.032, 0.205)], [0.0450, 0.0480, 0.0520], k=0.02)
     f = uniao(base, cano, k=0.03)
     f = onda(f, lambda P: 0.0022 * np.sin(P[:, 2] * 190 + P[:, 1] * 45) * suave(0.10, 0.12, P[:, 2]) * suave(0.175, 0.155, P[:, 2]))
-    f = corta(f, tubo([(0.089, 0.030, 0.175), (0.089, 0.031, 0.27)], [0.0430, 0.0490]), k=0.005)
-    lingua = elipsoide((0.0905, -0.0165, 0.196), (0.0230, 0.0070, 0.032), rot(-4, 0, 0))
+    f = _boca(f, 0.222, 0.0465, 0.032)
+    lingua = elipsoide((0.0905, -0.0175, 0.198), (0.0230, 0.0075, 0.034), rot(-4, 0, 0))
     return uniao(f, lingua, k=0.004)
 
 
@@ -169,7 +186,7 @@ def tenis_base():
 
 
 def alto_cadarco():
-    return _lacos(PEITO_ALTO, 0.0225, 0.0215, 0.0034, False)
+    return _lacos(alto_cabedal(), PEITO_ALTO, 0.0225, 0.0034, False)
 
 
 def alto_detalhe(cab, sola, resto):
@@ -223,13 +240,13 @@ def bota_cabedal():
     f = onda(f, lambda P: 0.0022 * np.sin(P[:, 1] * 240 + P[:, 2] * 60) * suave(-0.120, -0.108, P[:, 1]) * suave(-0.062, -0.078, P[:, 1]))   # vinco da passada
     gola = uniao(toro((0.089, 0.029, 0.254), 0.0525, 0.0090), toro((0.089, 0.029, 0.240), 0.0525, 0.0080), k=0.002)
     f = uniao(f, gola, k=0.004)
-    f = corta(f, tubo([(0.089, 0.029, 0.225), (0.089, 0.029, 0.34)], [0.0430, 0.0500]), k=0.006)
+    f = _boca(f, 0.263, 0.0475, 0.0295)
     lingua = elipsoide((0.0905, -0.0200, 0.252), (0.0260, 0.0095, 0.036), rot(4, 0, 0))
     return uniao(f, lingua, elipsoide((0.089, 0.0850, 0.262), (0.0110, 0.0060, 0.018)), k=0.005)
 
 
 def bota_cadarco():
-    return _lacos(PEITO_BOTA, 0.0245, 0.0235, 0.0040, False)
+    return _lacos(bota_cabedal(), PEITO_BOTA, 0.0240, 0.0036, False)
 
 
 def bota_detalhe(cab, sola, resto):
