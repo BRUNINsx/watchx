@@ -2,13 +2,13 @@
 
 [ext_resource type="Script" path="res://src/character/model/character_model.gd" id="1_p6q16"]
 
-[node name="Voluntario" type="Node3D" unique_id=337429904]
+[node name="Voluntario" type="Node3D" unique_id=319191876]
 script = ExtResource("1_p6q16")
 
-[node name="Rig" type="Node3D" parent="." unique_id=543077843]
+[node name="Rig" type="Node3D" parent="." unique_id=1418696530]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
-[node name="Skeleton3D" type="Skeleton3D" parent="Rig" unique_id=1773699003]
+[node name="Skeleton3D" type="Skeleton3D" parent="Rig" unique_id=1501291050]
 bones/0/name = "root"
 bones/0/parent = -1
 bones/0/rest = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
@@ -530,34 +530,34 @@ bones/64/rotation = Quaternion(-1.4901159e-08, -2.0430893e-08, -3.0444405e-16, 1
 bones/64/scale = Vector3(1, 1, 1)
 bones/64/skin_scale = Vector3(1, 1, 1)
 
-[node name="Cabeca" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=1297894356]
+[node name="Cabeca" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=1874233159]
 skeleton = NodePath("..")
 
-[node name="Rosto" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=365586478]
+[node name="Rosto" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=796755002]
 cast_shadow = 0
 skeleton = NodePath("..")
 
-[node name="Bracos" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=467813618]
+[node name="Bracos" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=665043081]
 skeleton = NodePath("..")
 
-[node name="Pernas" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=1896696870]
+[node name="Pernas" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=1197407553]
 skeleton = NodePath("..")
 
-[node name="Top" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=815641585]
+[node name="Top" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=1064623836]
 skeleton = NodePath("..")
 
-[node name="Bottom" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=942448170]
+[node name="Bottom" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=965311901]
 skeleton = NodePath("..")
 
-[node name="Shoes" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=302471557]
+[node name="Shoes" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=265498455]
 skeleton = NodePath("..")
 
-[node name="Hair" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=301710625]
+[node name="Hair" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=993879378]
 skeleton = NodePath("..")
 
-[node name="Hat" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=1333264014]
+[node name="Hat" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=465354129]
 skeleton = NodePath("..")
 
-[node name="Face" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=1182479206]
+[node name="Face" type="MeshInstance3D" parent="Rig/Skeleton3D" unique_id=1172354957]
 cast_shadow = 0
 skeleton = NodePath("..")

@@ -16,17 +16,18 @@ LADO = 2048
 NEUTRO = (0.5, 0.5, 0.5, 0.5)
 # Retângulos quadrados em pixels: x, y, lado. Peça simétrica assa só a metade esquerda.
 CEL = {
-    "pele_cabeca": (0, 0, 512), "pele_bracos": (512, 0, 512), "pele_pernas": (1024, 0, 256), "pele_maos": (1280, 0, 256),
-    "neutro": (1024, 256, 32), "shoes_chinelo": (1280, 256, 256), "hat_cone": (1064, 296, 208),
-    "shoes_tenis": (1536, 0, 256), "shoes_bota": (1792, 0, 256), "shoes_cano_alto": (1536, 256, 256), "hat_bone": (1792, 256, 256),
+    "pele_cabeca": (0, 0, 512), "pele_bracos": (512, 0, 512),
+    **{n: (1024 + 256 * (i % 4), 256 * (i // 4), 256) for i, n in enumerate(
+        ["pele_pernas", "pele_maos", "hat_bone", "hair_curto", "hair_topete", "hair_cacheado", "hair_comprido", "hair_moicano"])},
     "top_camiseta": (0, 512, 512), "top_moletom": (512, 512, 512), "top_colete": (1024, 512, 512), "top_camisa": (1536, 512, 512),
     "top_jaqueta": (0, 1024, 512), "bottom_calca": (512, 1024, 512), "bottom_bermuda": (1024, 1024, 512), "bottom_cargo": (1536, 1024, 512),
     "bottom_moletom": (0, 1536, 512),
-    **{n: (512 + 256 * (i % 6), 1536 + 256 * (i // 6), 256) for i, n in enumerate(
-        ["hair_curto", "hair_topete", "hair_cacheado", "hair_comprido", "hair_moicano", "hat_capacete",
-         "hair_curto_chapeu", "hair_topete_chapeu", "hair_cacheado_chapeu", "hair_comprido_chapeu", "hair_moicano_chapeu", "hat_palha"])},
+    **{n: (512 + 384 * i, 1536, 384) for i, n in enumerate(["shoes_tenis", "shoes_bota", "shoes_cano_alto", "shoes_chinelo"])},
+    **{n: (512 + 128 * i, 1920, 128) for i, n in enumerate(
+        ["hair_curto_chapeu", "hair_topete_chapeu", "hair_cacheado_chapeu", "hair_comprido_chapeu", "hair_moicano_chapeu", "hat_capacete", "hat_palha", "hat_cone"])},
+    "neutro": (2016, 2016, 32),
 }
-UV_NEUTRO = ((1024 + 16) / LADO, (256 + 16) / LADO)
+UV_NEUTRO = ((2016 + 16) / LADO, (2016 + 16) / LADO)
 
 
 def _desdobra(V, T, margem):
@@ -90,7 +91,7 @@ def _texels(U, lado):
     return np.concatenate(L), np.concatenate(C), np.concatenate(F), np.concatenate(B)
 
 
-def detalha(p, nome, f, fd=None, lum=None, rug=None, sim=False, ao=0.75, eps=6e-4, escala_ao=1.0):
+def detalha(p, nome, f, fd=None, lum=None, rug=None, sim=False, ao=0.75, eps=6e-4, escala_ao=1.0, ss=None):
     """Desdobra, cria tangentes e assa. Com sim=True trabalha na metade esquerda e espelha."""
     from peca import junta, solda, so_faces
     if sim:
@@ -102,7 +103,8 @@ def detalha(p, nome, f, fd=None, lum=None, rug=None, sim=False, ao=0.75, eps=6e-
     U = _desdobra(p.V, p.T[fora], borda * 1.5) * (1 - 2 * borda) + borda
     p.DUV[fora] = np.stack([(x + U[..., 0] * lado) / LADO, (y + U[..., 1] * lado) / LADO], -1)
     tangentes(p, np.nonzero(fora)[0])
-    li, co, tr, B = _texels(U, lado)
+    ss = ss or (2 if lado < 512 else 1)      # peça pequena: amostra 2x e reduz, para o fio não serrilhar
+    li, co, tr, B = _texels(U, lado * ss)
     idx = np.nonzero(fora)[0][tr]
     mix = lambda A: (A[idx] * B[:, :, None]).sum(1)
     un = lambda A: A / np.maximum(np.linalg.norm(A, axis=1, keepdims=True), 1e-9)
@@ -126,12 +128,13 @@ def detalha(p, nome, f, fd=None, lum=None, rug=None, sim=False, ao=0.75, eps=6e-
     if lum is not None:
         c = c * lum(P, n)
     r = np.full(len(P), 0.5) if rug is None else 0.5 * rug(P, n)
-    im = np.zeros((lado, lado, 4), np.float32)
-    cheio = np.zeros((lado, lado), bool)
+    im = np.zeros((lado * ss, lado * ss, 4), np.float32)
+    cheio = np.zeros((lado * ss, lado * ss), bool)
     im[li, co] = np.stack([np.clip(c * 0.5, 0, 1), k[:, 1] * 0.5 + 0.5, np.clip(r, 0, 1), k[:, 0] * 0.5 + 0.5], 1)
     cheio[li, co] = True
     i, j = distance_transform_edt(~cheio, return_distances=False, return_indices=True)
-    p.det[nome] = np.round(im[i, j] * 255).astype(np.uint8)
+    im = im[i, j].reshape(lado, ss, lado, ss, 4).mean((1, 3))
+    p.det[nome] = np.round(im * 255).astype(np.uint8)
     p.cobertura = cheio.mean()
     return solda(junta(p, p.espelhada())) if sim else p
 

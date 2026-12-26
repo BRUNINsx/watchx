@@ -30,6 +30,7 @@ func _initialize() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://src/character/model/personagem.gdshader")
 	mat.set_shader_parameter("atlas", load("res://assets/characters/voluntario_atlas.png"))
+	mat.set_shader_parameter("detalhe", load("res://assets/characters/voluntario_detalhe.png"))
 	ResourceSaver.save(mat, "res://assets/characters/voluntario.tres")
 	for s: String in SLOTS:
 		var mi := MeshInstance3D.new()

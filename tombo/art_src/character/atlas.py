@@ -3,6 +3,7 @@ Uso: python -I atlas.py  -> assets/characters/voluntario_atlas.png"""
 import math
 import os
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -58,67 +59,94 @@ def traco(d, pts, larg, c):
 
 
 def boca(nome):
+    """Lábios e boca. O contorno usa tinta multiplicada pela pele (alfa alto): serve em todo tom."""
     w, h = PX["boca_0"][2:]
     im = tela(w, h)
     d = ImageDraw.Draw(im)
-    L, IN, LING, DENTE = cor((96, 38, 34)), cor((104, 22, 34)), cor((232, 98, 98)), cor((252, 250, 244))
-    cx, cy = w / 2, h / 2
+    L, LAB, LAB2 = (112, 52, 48, 255), (222, 138, 128, 255), (232, 156, 144, 255)
+    IN, LING, DENTE = cor((96, 20, 32)), cor((226, 96, 98)), cor((250, 247, 240))
+    cx, cy = w / 2, h / 2 - 3
 
-    def aberta(contorno, lingua=None, dentes=None, dentes_baixo=None):
-        """Desenha a cavidade com máscara, para dente e língua não vazarem do lábio."""
+    def pinta(pts, c, borra=5):
+        """Mancha de lábio com borda macia."""
+        m = Image.new("L", im.size, 0)
+        ImageDraw.Draw(m).polygon([(x * E, y * E) for x, y in pts], fill=255)
+        im.paste(Image.new("RGBA", im.size, c), (0, 0), m.filter(ImageFilter.GaussianBlur(borra * E / 2)))
+
+    def labios(larg, canto, meio):
+        """Boca fechada: a linha passa pelos cantos (subida `canto`) e pelo meio (descida `meio`)."""
+        linha = curva((cx - larg, cy - canto), (cx, cy + 2 * meio + canto), (cx + larg, cy - canto))
+        y = lambda x: linha[int(np.clip((x - cx + larg) / (2 * larg), 0, 1) * 40)][1]
+        t = [i / 24 * 2 - 1 for i in range(25)]
+        arco = [(cx + larg * k, y(cx + larg * k) - 27 * (1 - abs(k) ** 2.4) * (1 - 0.22 * math.exp(-(k / 0.13) ** 2))) for k in t]
+        base = [(cx + larg * 0.94 * k, y(cx + larg * k) + 39 * (1 - abs(k) ** 2.2)) for k in t]
+        pinta(arco + linha[::-1], LAB)
+        pinta(linha + base[::-1], LAB2)
+        pinta([(cx - 26, y(cx) + 13), (cx + 26, y(cx) + 13), (cx + 18, y(cx) + 23), (cx - 18, y(cx) + 23)], (255, 205, 196, 255), 9)
+        for i in range(40):
+            k = abs(i / 20 - 1)
+            traco(ImageDraw.Draw(im), linha[i:i + 2], 7 - 3.2 * k, L)
+
+    def aberta(contorno, lingua=None, dentes=None, labio=15):
+        """Cavidade recortada, com lábio em volta."""
+        gx = [(cx + (x - cx) * (1 + labio / 110), cy + (y - cy) * (1 + labio / 62)) for x, y in contorno]
+        pinta(gx, LAB)
         m = Image.new("L", im.size, 0)
         ImageDraw.Draw(m).polygon([(x * E, y * E) for x, y in contorno], fill=255)
         c = Image.new("RGBA", im.size, IN)
         cd = ImageDraw.Draw(c)
         if lingua:
             cd.ellipse([v * E for v in lingua], fill=LING)
+            traco(cd, [((lingua[0] + lingua[2]) / 2, lingua[1] + 10), ((lingua[0] + lingua[2]) / 2, lingua[3])], 4, cor((196, 72, 78)))
         if dentes:
             cd.rounded_rectangle([v * E for v in dentes], radius=14 * E, fill=DENTE)
-        if dentes_baixo:
-            cd.rounded_rectangle([v * E for v in dentes_baixo], radius=12 * E, fill=DENTE)
+            for k in range(1, 6):
+                x = dentes[0] + (dentes[2] - dentes[0]) * k / 6
+                traco(cd, [(x, dentes[1]), (x, dentes[3] - 5)], 2, cor((214, 206, 200)))
         im.paste(c, (0, 0), m)
-        traco(d, contorno + contorno[:2], 9, L)
+        traco(ImageDraw.Draw(im), contorno + contorno[:2], 5, L)
     if nome == "neutro":
-        traco(d, curva((cx - 78, cy - 6), (cx - 8, cy + 38), (cx + 80, cy - 14)), 11, L)
-        traco(d, curva((cx + 72, cy - 28), (cx + 90, cy - 18), (cx + 86, cy + 2)), 8, L)
-        traco(d, curva((cx - 24, cy + 40), (cx, cy + 46), (cx + 22, cy + 39)), 5, cor((150, 80, 66)))
+        labios(100, 18, 8)
+    elif nome == "confiante":
+        labios(98, 14, 6)
+        im = im.transform(im.size, Image.AFFINE, (1, 0, 0, 0.16, 1, -0.16 * cx * E), Image.BICUBIC, fillcolor=(255, 255, 255, 255))
+        traco(ImageDraw.Draw(im), curva((cx + 80, cy - 34), (cx + 95, cy - 26), (cx + 92, cy - 6)), 5, (150, 84, 76, 255))
+    elif nome == "triste":
+        labios(86, -14, -12)
     elif nome in ("feliz", "riso"):
-        a = 1.0 if nome == "feliz" else 1.12
-        top = curva((cx - 98 * a, cy - 38), (cx, cy - 16), (cx + 98 * a, cy - 38))
-        fd = 64 if nome == "feliz" else 90
-        bot = curva((cx + 98 * a, cy - 38), (cx + 78, cy + fd), (cx, cy + fd)) + curva((cx, cy + fd), (cx - 78, cy + fd), (cx - 98 * a, cy - 38))
-        aberta(top + bot, (cx - 46, cy + 22, cx + 46, cy + 120), (cx - 82, cy - 60, cx + 82, cy - 2))
+        a = 1.10 if nome == "feliz" else 1.18
+        top = curva((cx - 94 * a, cy - 34), (cx, cy - 14), (cx + 94 * a, cy - 34))
+        fd = 56 if nome == "feliz" else 82
+        bot = curva((cx + 94 * a, cy - 34), (cx + 88, cy + fd), (cx, cy + fd)) + curva((cx, cy + fd), (cx - 88, cy + fd), (cx - 94 * a, cy - 34))
+        aberta(top + bot, (cx - 46, cy + 18, cx + 46, cy + 118), (cx - 92, cy - 60, cx + 92, cy - 1), 11)
         for s in (-1, 1):
-            traco(d, curva((cx + s * 98 * a - 10, cy - 52), (cx + s * (100 * a + 10), cy - 44), (cx + s * (100 * a + 8), cy - 24)), 7, L)
+            traco(ImageDraw.Draw(im), curva((cx + s * 94 * a + s * 6, cy - 50), (cx + s * (94 * a + 17), cy - 38), (cx + s * (94 * a + 12), cy - 18)), 5, (150, 84, 76, 255))
     elif nome == "susto":
-        el = [(cx + 50 * math.cos(t) * (1 + 0.12 * math.sin(t)), cy + 4 + 82 * math.sin(t)) for t in [i * math.tau / 60 for i in range(61)]]
-        aberta(el, (cx - 36, cy + 36, cx + 36, cy + 130), (cx - 30, cy - 90, cx + 30, cy - 58))
+        el = [(cx + 46 * math.cos(t) * (1 + 0.12 * math.sin(t)), cy + 6 + 74 * math.sin(t)) for t in [i * math.tau / 60 for i in range(61)]]
+        aberta(el, (cx - 34, cy + 34, cx + 34, cy + 126), (cx - 30, cy - 90, cx + 30, cy - 50), 13)
     elif nome in ("dor", "bravo"):
-        k = 1 if nome == "dor" else 0.8
+        k = 0.96 if nome == "dor" else 0.8
         el = []
         for i in range(61):
             t = i * math.tau / 60
             c, s = math.cos(t), math.sin(t)
-            el.append((cx + 92 * k * math.copysign(abs(c) ** 0.45, c), cy + 4 + 38 * k * math.copysign(abs(s) ** 0.5, s) + 7 * math.sin(c * 5)))
-        aberta(el, None, (cx - 110, cy - 60, cx + 110, cy + 60))
+            el.append((cx + 90 * k * math.copysign(abs(c) ** 0.45, c), cy + 4 + 34 * k * math.copysign(abs(s) ** 0.5, s) + 7 * math.sin(c * 5)))
+        aberta(el, None, (cx - 110, cy - 60, cx + 110, cy + 60), 13)
+        d = ImageDraw.Draw(im)
         for x in range(-3, 4):
-            traco(d, [(cx + x * 26 * k, cy - 30 * k), (cx + x * 25 * k, cy + 36 * k)], 5, cor((190, 170, 165)))
-        traco(d, [(cx + 84 * k * (i / 10 - 1), cy + 5 + 6 * math.sin((i / 10 - 1) * 5)) for i in range(21)], 6, L)
-        traco(d, el + el[:2], 10, L)
+            traco(d, [(cx + x * 26 * k, cy - 26 * k), (cx + x * 25 * k, cy + 32 * k)], 3, cor((196, 180, 176)))
+        traco(d, [(cx + 82 * k * (i / 10 - 1), cy + 5 + 6 * math.sin((i / 10 - 1) * 5)) for i in range(21)], 4, cor((120, 70, 66)))
+        traco(d, el + el[:2], 5, L)
     elif nome == "tonto":
-        ling = curva((cx + 12, cy + 10), (cx + 10, cy + 84), (cx + 42, cy + 80)) + curva((cx + 42, cy + 80), (cx + 74, cy + 74), (cx + 62, cy + 4))
+        pinta([(cx - 90 + i * 4.5, cy - 20 + 12 * math.sin(i * 0.47)) for i in range(41)] + [(cx + 90 - i * 4.5, cy + 26 + 12 * math.sin((40 - i) * 0.47)) for i in range(41)], LAB, 7)
+        d = ImageDraw.Draw(im)
+        ling = curva((cx + 12, cy + 6), (cx + 10, cy + 80), (cx + 42, cy + 78)) + curva((cx + 42, cy + 78), (cx + 74, cy + 72), (cx + 62, cy + 2))
         d.polygon([(x * E, y * E) for x, y in ling], fill=LING)
-        traco(d, ling, 7, L)
-        traco(d, [(cx + 38, cy + 20), (cx + 40, cy + 54)], 5, cor((190, 66, 70)))
-        traco(d, [(cx - 96 + i * 4.8, cy + 14 * math.sin(i * 0.47)) for i in range(41)], 11, L)
-    elif nome == "confiante":
-        traco(d, curva((cx - 60, cy + 12), (cx + 20, cy + 30), (cx + 88, cy - 34)), 11, L)
-        traco(d, curva((cx + 76, cy - 48), (cx + 98, cy - 42), (cx + 98, cy - 18)), 8, L)
+        traco(d, ling, 5, L)
+        traco(d, [(cx + 38, cy + 20), (cx + 40, cy + 54)], 4, cor((190, 66, 70)))
+        traco(d, [(cx - 90 + i * 4.5, cy + 12 * math.sin(i * 0.47)) for i in range(41)], 8, L)
     elif nome == "o":
-        el = [(cx + 26 * math.cos(t), cy + 6 + 30 * math.sin(t)) for t in [i * math.tau / 50 for i in range(51)]]
-        aberta(el)
-    elif nome == "triste":
-        traco(d, curva((cx - 70, cy + 30), (cx, cy - 34), (cx + 70, cy + 30)), 11, L)
+        aberta([(cx + 26 * math.cos(t), cy + 4 + 30 * math.sin(t)) for t in [i * math.tau / 50 for i in range(51)]], None, None, 15)
     return im
 
 
