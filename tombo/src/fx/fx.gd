@@ -7,6 +7,8 @@ var slow_motion: SlowMotion
 var _bursts: BurstPool
 var _skids: SkidMarks
 var _blasts: BlastFx
+var _living: LivingFx
+var _air: AirFx
 var _impacts := ImpactFx.new()
 var _match_id := 0
 var _warned := {}
@@ -24,6 +26,14 @@ func _ready() -> void:
 	_blasts.name = "Blasts"
 	_blasts.pool = _bursts
 	add_child(_blasts)
+	_living = LivingFx.new()
+	_living.name = "Living"
+	_living.pool = _bursts
+	_living.skids = _skids
+	add_child(_living)
+	_air = AirFx.new()
+	_air.name = "Air"
+	add_child(_air)
 	slow_motion = SlowMotion.new()
 	slow_motion.name = "SlowMotion"
 	slow_motion.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -58,7 +68,7 @@ func burst(kind: StringName, pos: Vector3, normal := Vector3.UP, intensity := 1.
 
 ## Marca de pneu contínua. `wheel_id` identifica a roda; `strength` 0 encerra a marca.
 func skid(wheel_id: int, pos: Vector3, normal: Vector3, width: float, strength: float) -> void:
-	_skids.mark(wheel_id, pos, normal, width, clampf(strength, 0.0, 1.0))
+	_skids.mark(wheel_id, pos, normal, width, clampf(strength, 0.0, 1.0), _living.ground_of_wheel(wheel_id))
 
 
 ## Emissor contínuo preso a um nó ("smoke", "steam", "exhaust", "fire", "car_fire").
@@ -79,7 +89,9 @@ func clear() -> void:
 	_bursts.clear()
 	_skids.clear()
 	_blasts.clear()
-	slow_motion.cancel()
+	_living.reset()
+	slow_motion.reset()
+	Sfx.deafen(0.0)
 
 
 # --- Interno ------------------------------------------------------------------
@@ -89,6 +101,7 @@ func _watch_match() -> void:
 		return
 	_match_id = Game.gameplay.get_instance_id()
 	Game.gameplay.restarted.connect(clear)
+	_air.enter(String(Game.session.get("map", "")))
 	clear()
 
 

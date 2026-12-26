@@ -181,7 +181,8 @@ TODAS = {f.__name__: f for f in (mangueira, ipe, sibipiruna, coqueiro, arbusto, 
 
 
 def malhas():
-    for nome, f in TODAS.items():
+    import vegetacao2
+    for nome, f in {**TODAS, **vegetacao2.NOVAS}.items():
         m = Malha()
         f(m)
         yield nome, m.juntar()

@@ -11,6 +11,7 @@ const LIGHT_LIFE := 0.9
 const FEEL := 75.0           ## m; alcance do tremor
 const SLOW_NEAR := 16.0      ## m do jogador para a câmera lenta
 const SLOW_REST := 6.0
+const DEAF_NEAR := 13.0      ## m; mais perto que isto o ouvido zumbe
 const SAME_PLACE := 4.0      ## duas chamadas da mesma explosão contam uma
 const SAME_TIME := 0.3
 
@@ -173,6 +174,9 @@ func _shake(pos: Vector3, size: float) -> void:
 		var near := clampf(1.0 - cam.global_position.distance_to(pos) / (FEEL * size), 0.0, 1.0)
 		if near > 0.05:
 			Events.camera_shake.emit(clampf(near * (0.45 + 0.75 * size), 0.0, 1.0))
+		var ear := 1.0 - cam.global_position.distance_to(pos) / (DEAF_NEAR * size)
+		if ear > 0.1 and Game.is_playing():
+			Sfx.deafen(ear)
 	if size > 0.8 and Game.is_playing() and Game.mode != Game.Mode.SANDBOX and is_instance_valid(Game.gameplay.player) \
 			and Game.gameplay.player.focus_point().distance_to(pos) < SLOW_NEAR:
 		Fx.slow_motion.trigger(SLOW_REST)

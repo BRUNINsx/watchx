@@ -2,7 +2,7 @@
 
 Uso: python3 art_src/world/texturas.py <pasta com *_diff.jpg, *_nor_gl.jpg, *_rough.jpg>
 Saída: assets/textures/mundo_cor.webp (cor, 1k por camada) e mundo_nr.webp
-(normal XY + rugosidade, 512 por camada), em grade 5x4 lida pelo importador
+(normal XY + rugosidade, 512 por camada), em grade 5x5 lida pelo importador
 "Texture2DArray" do Godot.
 """
 import os
@@ -14,6 +14,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from camadas import CAMADAS, COLS, ROWS
 import desenhos
+import desenhos2
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures")
@@ -35,11 +36,14 @@ FOTOS = {
     "terra": ("dirt_floor", 0.58, 0.85, (1, 0.97, 0.93)),
     "areia": ("coast_sand_01", 0.74, 0.55, (1.10, 1.0, 0.82)),
     "pedra": ("rustic_stone_wall", 0.52, 0.7, (1, 1, 1)),
+    "rocha": ("cliff_side", 0.62, 0.62, (1.0, 0.98, 0.96)),
+    "neve": ("snow_02", 0.93, 0.3, (0.985, 1.0, 1.02)),
+    "seco": ("dry_ground_01", 0.62, 0.9, (1.06, 1.0, 0.92)),
 }
 # Quanto a normal de cada foto aparece.
 FORCA = {"asfalto": 0.8, "grama": 0.7, "areia": 0.6, "metal": 0.5, "telha": 1.3}
 # Contraste local em torno da média (abaixo de 1 disfarça a repetição).
-CONTRASTE = {"reboco": 1.15, "metal": 0.6, "grama": 0.85, "areia": 0.7, "terra": 0.75, "concreto": 1.1}
+CONTRASTE = {"reboco": 1.15, "metal": 0.6, "grama": 0.85, "areia": 0.7, "terra": 0.75, "concreto": 1.1, "neve": 0.45, "seco": 0.8, "rocha": 1.25}
 
 
 def foto(nome, mapa, lado):
@@ -72,7 +76,7 @@ def main():
             r = foto(f, "rough", SN)[..., 0]
             b = np.dstack([0.5 + (n[..., :2] - 0.5) * FORCA.get(nome, 1.0), r])
         else:
-            a, b = getattr(desenhos, nome)(S, SN)
+            a, b = getattr(desenhos if hasattr(desenhos, nome) else desenhos2, nome)(S, SN)
         cor[y * S:(y + 1) * S, x * S:(x + 1) * S] = a
         nr[y * SN:(y + 1) * SN, x * SN:(x + 1) * SN] = b
     os.makedirs(OUT, exist_ok=True)

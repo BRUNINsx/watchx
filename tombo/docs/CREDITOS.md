@@ -15,3 +15,5 @@
 | Esqueleto e pose de descanso do voluntário (`art_src/character/base_ual2.glb`, `rest_ual2.json`) | Quaternius, Universal Animation Library 2 | CC0 1.0 | Compatibilidade com as animações |
 | Danças, gestos, poses e reações (`assets/animations/emotes.res`) | Projeto TOMBO, gerado por `art_src/character/gerar_emotes.py` | Do projeto | Emotes; passos originais ou tradicionais |
 | Trote, corrida, arrancada, freada, meia-volta, pousos, tropeço, levantar e paradas ociosas (`assets/animations/movimento.res`) | Projeto TOMBO, gerado por `art_src/character/gerar_movimento.py` | Do projeto | Locomoção; pontas encaixam no `Idle_Loop` (Quaternius, CC0) |
+| Texturas cliff_side, snow_02, dry_ground_01 | Poly Haven | CC0 1.0 | Rocha, neve e barro seco (`assets/textures/mundo_*.webp`) |
+| HDRIs kloofendal_38d_partly_cloudy_puresky, qwantani_dusk_2_puresky, qwantani_morning_puresky | Poly Haven | CC0 1.0 | Céus dos mapas novos (`assets/textures/ceu_sertao.webp`, `ceu_arena.webp`, `ceu_serra.webp`) |

@@ -9,7 +9,6 @@ import numpy as np
 import saida
 from geo import Malha, cor
 
-CELULA = 50.0
 
 
 def _quat(m):
@@ -30,6 +29,8 @@ def arred(v, n=3):
 
 
 class Cena:
+    celula = 50.0                              # lado do setor (uma malha por setor)
+
     def __init__(self, nome):
         self.nome = nome
         self.b, self.d = Malha(), Malha()     # base (faz sombra) e detalhe (some de longe)
@@ -117,7 +118,7 @@ class Cena:
         if m is None:
             return
         cen = m["pos"][m["idx"]].mean(1)
-        cel = np.floor(cen[:, [0, 2]] / CELULA).astype(int)
+        cel = np.floor(cen[:, [0, 2]] / self.celula).astype(int)
         for cx, cz in np.unique(cel, axis=0):
             t = m["idx"][(cel[:, 0] == cx) & (cel[:, 1] == cz)]
             u, inv = np.unique(t.reshape(-1), return_inverse=True)

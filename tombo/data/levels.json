@@ -16,7 +16,7 @@
 			{"when": "rolling", "text": "Mire nas caixas"},
 			{"when": "ragdoll", "text": "Quanto mais longe, mais pontos"}
 		],
-		"stars": [0, 60000, 120000], "reward": 400},
+		"stars": [0, 80000, 170000], "reward": 400},
 
 	{"id": "escadaria", "name": "Escadaria", "map": "vila_tombo", "price": 800, "difficulty": 1,
 		"desc": "Cento e poucos degraus. Use todos, de preferência com a testa.",
@@ -25,7 +25,7 @@
 			{"type": "zone", "zone": "escadaria_fim", "who": "foot", "label": "Chegue ao pé da escada"},
 			{"type": "body_damage", "target": 200, "label": "Some 200% de dano"},
 			{"type": "fractures", "target": 5, "label": "Quebre 5 ossos", "optional": true, "bonus": 200},
-			{"type": "time_limit", "seconds": 18, "label": "Termine em 18 s", "optional": true, "bonus": 200},
+			{"type": "time_limit", "seconds": 14, "label": "Termine em 14 s", "optional": true, "bonus": 200},
 			{"type": "metric", "id": "piruetas", "metric": "body_flips", "target": 3, "label": "Três piruetas na descida", "secret": true, "bonus": 400}
 		],
 		"hints": [
@@ -50,11 +50,11 @@
 		"objectives": [
 			{"type": "zones", "zones": ["telhados_1", "telhados_2", "telhados_3", "telhados_4", "telhados_5", "telhados_6", "telhados_fim"], "who": "foot", "label": "Passe pelos pontos"},
 			{"type": "survive", "id": "sem_cair", "max_falls": 0, "label": "Sem cair nenhuma vez", "optional": true, "bonus": 450},
-			{"type": "time_limit", "seconds": 70, "label": "Termine em 70 s", "optional": true, "bonus": 450},
+			{"type": "time_limit", "seconds": 55, "label": "Termine em 55 s", "optional": true, "bonus": 450},
 			{"type": "metric", "id": "corrente", "metric": "parkour_chain", "target": 8, "label": "Parkour x8 sem parar", "secret": true, "bonus": 700}
 		],
 		"hints": [
-			{"when": "start", "text": "Siga os pontos marcados. Segure correr antes de pular"}
+			{"when": "start", "text": "Siga os pontos marcados. Toque em correr e pule já no embalo"}
 		],
 		"stars": [0, 18000, 45000], "reward": 1200},
 
@@ -79,7 +79,7 @@
 			{"type": "time_limit", "seconds": 45, "label": "Principal em 45 s", "optional": true, "bonus": 700},
 			{"type": "metric", "id": "patinacao", "metric": "drift", "target": 60, "label": "60 m de derrapagem", "secret": true, "bonus": 1000}
 		],
-		"stars": [0, 30000, 70000], "reward": 2000},
+		"stars": [0, 60000, 140000], "reward": 2000},
 
 	{"id": "martelos", "name": "Corredor dos Martelos", "map": "vila_tombo", "price": 5500, "difficulty": 4,
 		"desc": "Eles não param. Você também não devia.",
@@ -88,7 +88,7 @@
 			{"type": "zone", "zone": "martelos_fim", "who": "foot", "label": "Atravesse o corredor"},
 			{"type": "survive", "id": "inteiro", "max_fractures": 3, "label": "Quebre no máximo 3 ossos"},
 			{"type": "survive", "id": "intocado", "max_falls": 0, "label": "Sem levar martelada", "optional": true, "bonus": 1000},
-			{"type": "time_limit", "seconds": 25, "label": "Termine em 25 s", "optional": true, "bonus": 800},
+			{"type": "time_limit", "seconds": 20, "label": "Termine em 20 s", "optional": true, "bonus": 800},
 			{"type": "distance", "id": "tacada", "of": "body", "target": 12, "label": "Voe 12 m numa martelada só", "secret": true, "bonus": 1200}
 		],
 		"stars": [0, 4000, 9000], "reward": 2400},
@@ -104,5 +104,74 @@
 			{"type": "vehicle", "vehicle": "caminhao", "label": "Vença com o caminhão", "optional": true, "bonus": 1300},
 			{"type": "metric", "id": "rolou", "metric": "car_flips", "target": 2, "label": "Duas voltas inteiras com o carro", "secret": true, "bonus": 1500}
 		],
-		"stars": [0, 40000, 75000], "reward": 3000}
+		"stars": [0, 40000, 75000], "reward": 3000},
+	{"id": "racha_seco", "name": "Racha no Seco", "map": "sertao", "price": 8500, "difficulty": 3,
+		"desc": "Uma volta na poeira com o Jegue 4x4. Bode tem preferência.",
+		"vehicle": "picape", "spawn": "racha_sertao", "start": "seated", "end": "goal", "time": 150, "time_points": 120,
+		"objectives": [
+			{"type": "zones", "zones": ["racha_1", "racha_2", "racha_3", "racha_4", "racha_5", "racha_fim"], "who": "any", "label": "Passe pelos pontos"},
+			{"type": "time_limit", "seconds": 62, "label": "Termine em 62 s", "optional": true, "bonus": 1400},
+			{"type": "metric", "id": "poeirao", "metric": "drift", "target": 40, "label": "40 m de derrapagem", "optional": true, "bonus": 1200},
+			{"type": "metric", "id": "posto", "metric": "explosions", "target": 3, "label": "Visite o posto. Com força", "secret": true, "bonus": 1700}
+		],
+		"hints": [{"when": "start", "text": "Siga os pontos. Na terra o carro sai de lado: solte o acelerador antes da curva"}],
+		"stars": [0, 11000, 16500], "reward": 3400},
+	{"id": "canion", "name": "Pulo do Cânion", "map": "sertao", "price": 10000, "difficulty": 4,
+		"desc": "A ponte caiu em 1987. O Instituto preferiu uma rampa.",
+		"vehicle": "esportivo", "spawn": "canion", "start": "seated", "end": "rest", "time": 100,
+		"objectives": [
+			{"type": "distance", "of": "car", "target": 22, "label": "Salte 22 metros"},
+			{"type": "zone", "zone": "canion_pouso", "who": "any", "label": "Chegue do outro lado"},
+			{"type": "targets", "id": "barris", "group": "alvo_barris", "action": "break", "count": 3, "label": "Exploda 3 barris na chegada", "optional": true, "bonus": 1600},
+			{"type": "metric", "id": "mortal_canion", "metric": "car_flips", "target": 1, "label": "Dê um mortal com o carro", "optional": true, "bonus": 1500},
+			{"type": "metric", "id": "cadeia", "metric": "explosion_chain", "target": 6, "label": "Seis explosões em cadeia", "secret": true, "bonus": 2200}
+		],
+		"hints": [{"when": "start", "text": "Acelerador no fundo até a beirada. Não vale olhar para baixo"}],
+		"stars": [0, 45000, 110000], "reward": 3900},
+	{"id": "destruicao", "name": "Último de Pé", "map": "arena", "price": 11500, "difficulty": 4,
+		"desc": "Arquibancada cheia, caminhão emprestado, seguro recusado.",
+		"vehicle": "caminhao", "spawn": "arena", "start": "seated", "end": "rest", "time": 120, "traffic": ["compacto", "picape", "compacto", "esportivo", "compacto", "picape"],
+		"objectives": [
+			{"type": "targets", "group": "alvo_arena", "action": "break", "count": 3, "label": "Quebre 3 barris da arena"},
+			{"type": "score", "target": 30000, "label": "Faça 30.000 pontos"},
+			{"type": "metric", "id": "ferro_velho", "metric": "cars_exploded", "target": 2, "label": "Exploda 2 carros", "optional": true, "bonus": 1800},
+			{"type": "combo", "target": 5, "label": "Combo x5", "optional": true, "bonus": 1600},
+			{"type": "metric", "id": "carro_voador", "metric": "car_flight", "target": 25, "label": "Mande um carro voar 25 m", "secret": true, "bonus": 2500}
+		],
+		"hints": [{"when": "start", "text": "Barril perto de carro parado: dois coelhos"}],
+		"stars": [0, 45000, 90000], "reward": 4400},
+	{"id": "aro_fogo", "name": "Aro do Apresentador", "map": "arena", "price": 13000, "difficulty": 5,
+		"desc": "Número principal da noite. O ensaio foi cancelado.",
+		"vehicle": "esportivo", "spawn": "arena_salto", "start": "seated", "end": "rest", "time": 100,
+		"objectives": [
+			{"type": "zone", "zone": "aro_1", "who": "any", "label": "Passe pelo aro"},
+			{"type": "zone", "id": "pouso", "zone": "arena_pouso", "who": "any", "label": "Chegue à rampa de pouso"},
+			{"type": "metric", "id": "mortal_aro", "metric": "car_flips", "target": 1, "label": "Dê um mortal com o carro", "optional": true, "bonus": 2000},
+			{"type": "distance", "id": "salto_noite", "of": "car", "target": 35, "label": "Salte 35 metros", "optional": true, "bonus": 1900},
+			{"type": "distance", "id": "homem_bala", "of": "body", "target": 25, "label": "Voe 25 m sem o carro", "secret": true, "bonus": 2800}
+		],
+		"hints": [{"when": "start", "text": "Alinhe com o aro antes da rampa: no ar não tem volante"}],
+		"stars": [0, 14000, 30000], "reward": 5000},
+	{"id": "descida_gelada", "name": "Descida Gelada", "map": "serra_gelada", "price": 13800, "difficulty": 4,
+		"desc": "Freio existe. Aderência é que são elas.",
+		"vehicle": "compacto", "spawn": "pico", "start": "seated", "end": "goal", "time": 130, "time_points": 140,
+		"objectives": [
+			{"type": "zones", "zones": ["neve_1", "neve_2", "neve_3", "neve_4", "neve_fim"], "who": "any", "label": "Desça pelos pontos"},
+			{"type": "time_limit", "seconds": 65, "label": "Termine em 65 s", "optional": true, "bonus": 2200},
+			{"type": "metric", "id": "patins", "metric": "drift", "target": 120, "label": "120 m de derrapagem", "optional": true, "bonus": 2000},
+			{"type": "metric", "id": "globo_de_neve", "metric": "car_flips", "target": 1, "label": "Uma volta inteira com o carro", "secret": true, "bonus": 3000}
+		],
+		"hints": [{"when": "start", "text": "Freie antes da curva, nunca dentro dela"}],
+		"stars": [0, 12000, 20000], "reward": 5600},
+	{"id": "trilha_gelo", "name": "Trilha do Pinguim", "map": "serra_gelada", "price": 14800, "difficulty": 5,
+		"desc": "Não há pinguins no Brasil. Este mapa não foi avisado.",
+		"vehicle": "", "spawn": "trilha", "start": "foot", "end": "goal", "time": 180, "time_points": 90,
+		"objectives": [
+			{"type": "zones", "zones": ["gelo_1", "gelo_2", "gelo_3", "gelo_4", "gelo_5", "gelo_6", "gelo_fim"], "who": "foot", "label": "Passe pelos pontos"},
+			{"type": "survive", "id": "sem_escorregar", "max_falls": 0, "label": "Sem cair nenhuma vez", "optional": true, "bonus": 2600},
+			{"type": "time_limit", "seconds": 60, "label": "Termine em 60 s", "optional": true, "bonus": 2400},
+			{"type": "metric", "id": "corrente_fria", "metric": "parkour_chain", "target": 8, "label": "Parkour x8 sem parar", "secret": true, "bonus": 3500}
+		],
+		"hints": [{"when": "start", "text": "No gelo, curva fechada é tombo. Corra reto e pule cedo"}],
+		"stars": [0, 14000, 24000], "reward": 6200}
 ]
