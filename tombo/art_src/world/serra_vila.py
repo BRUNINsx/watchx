@@ -138,7 +138,7 @@ def vila(c):
             p = np.array(a) + (np.array(b) - np.array(a)) * u
             with c.em(p[0], p[1] - 0.2 * 4 * u * (1 - u) * 4 - 0.12, p[2]):
                 c.d.bola(0.07, 6, 4, "liso", "#ffd27a", brilho=4.0)
-    c.marca("spawn_player", 47, h(47, 79) + 0.06, 79, 20)
+    c.marca("spawn_player", 44, h(44, 76.5) + 0.06, 76.5, 20)
     for x, z, a in ((58, 90, 120), (57, 101, 0), (27, 102, 90)):
         c.marca("spawn_vehicle", x, max(h(x + i, z + j) for i in (-2, 0, 2) for j in (-2, 0, 2)) + 0.06, z, a)
 
@@ -179,10 +179,10 @@ def salto(c):
     a, b = sb.SX - 3.6, sb.SX + 3.6
     y0 = ys[0]
     c.solido(a - 1.0, y0 - 3.0, sb.SZ0 - 12, b + 1.0, y0, sb.SZ0, "madeira", MAD, "wood", div=3.0, sem="d")
-    c.b.quad((a - 1, y0 + 0.02, sb.SZ0 - 12), (b + 1, y0 + 0.02, sb.SZ0 - 12), (b + 1, y0 + 0.02, sb.SZ0), (a - 1, y0 + 0.02, sb.SZ0), "neve", (0.93, 0.96, 1.0), div=3.0)
+    c.b.quad((a - 1, y0 + 0.02, sb.SZ0 - 12), (b + 1, y0 + 0.02, sb.SZ0 - 12), (b + 1, y0 + 0.02, sb.SZ0), (a - 1, y0 + 0.02, sb.SZ0), "neve", (0.87, 0.89, 0.91), div=3.0)
     for i in range(len(zs) - 1):
         z0, z1, v0, v1 = zs[i], zs[i + 1], ys[i], ys[i + 1]
-        c.b.quad((a, v0, z0), (b, v0, z0), (b, v1, z1), (a, v1, z1), "neve", (0.90, 0.94, 1.0))
+        c.b.quad((a, v0, z0), (b, v0, z0), (b, v1, z1), (a, v1, z1), "neve", (0.86, 0.89, 0.92))
         c.b.quad((a, v1 - 0.3, z1), (b, v1 - 0.3, z1), (b, v0 - 0.3, z0), (a, v0 - 0.3, z0), "madeira", MAD2)
         c.convexo([(x, y - q, z) for x in (a, b) for y, z in ((v0, z0), (v1, z1)) for q in (0, 0.3)], "snow")
         for s, x in ((-1, a), (1, b)):
