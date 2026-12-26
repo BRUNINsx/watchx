@@ -41,7 +41,7 @@ func _initialize() -> void:
 	cam.position = Vector3((cols - 1) * cel.x * 0.5, -(rows - 1) * cel.y * 0.5 + float(cfg.get("centro_y", 0.95)), 30)
 	stage.add_child(cam)
 	var libs: Array[AnimationLibrary] = []
-	for p: String in ["res://assets/animations/base.res", "res://assets/animations/emotes.res"]:
+	for p: String in ["res://assets/animations/base.res", "res://assets/animations/emotes.res", "res://assets/animations/movimento.res"]:
 		if ResourceLoader.exists(p):
 			libs.append(load(p))
 	for i in cells.size():
