@@ -88,6 +88,6 @@ def pele_pernas():
     fd = lambda P: f(P) + sum(dt.sulco(dt.poli(P, d)[0], 0.004, 0.0012) for d in dobras)
     p = detalha(p, "pele_pernas", f, fd, ao=0.5)
     p.pinta((1, 1, 1), TINTA_A, 0.8)
-    p.tinge((1.0, 0.84, 0.80), 0.7 * np.exp(-(((p.V[:, 2] - 0.532) / 0.035) ** 2)) * (p.V[:, 1] < -0.02))
+    p.tinge((1.0, 0.84, 0.80), 0.3 * np.exp(-(((p.V[:, 2] - 0.532) / 0.035) ** 2)) * (p.V[:, 1] < -0.02))
     p.pesa()
     return junta(p, p.espelhada())

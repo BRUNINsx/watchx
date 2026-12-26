@@ -25,7 +25,7 @@ varying float v_skin;
 void vertex() {
 	VERTEX += NORMAL * corpo.x * UV2.x;
 	UV += UV2.y > 0.75 ? uv_sel.zw : (UV2.y > 0.25 ? uv_sel.xy : vec2(0.0));
-	v_det = CUSTOM0.x + CUSTOM0.y > 0.0 ? CUSTOM0.xy : vec2(0.5078, 0.1328);   // rosto não tem: célula neutra
+	v_det = CUSTOM0.x + CUSTOM0.y > 0.0 ? CUSTOM0.xy : vec2(0.9922, 0.9922);   // rosto não tem: célula neutra
 	bool a = COLOR.a > 0.75;
 	bool b = COLOR.a > 0.25 && !a;
 	v_tint = a ? tint_a.rgb : (b ? tint_b.rgb : vec3(1.0));

@@ -19,23 +19,26 @@ pc.OSSOS[:] = glb.ossos_da_pele()
 from pecas_cabeca import (CABELOS, bone, cabelo, capacete, cone, oculos, oculos_escuros, oculos_protecao,  # noqa: E402
                           palha)
 from pecas_pele import pele_bracos, pele_cabeca, pele_maos, pele_pernas  # noqa: E402
-from pecas_roupa import bermuda, bota, calca, camiseta, colete, moletom, tenis  # noqa: E402
+from pecas_roupa import (bermuda, bota, calca, calca_moletom, camisa, camiseta, cano_alto, cargo, chinelo,  # noqa: E402
+                         colete, jaqueta, moletom, tenis)
 import rosto  # noqa: E402
 
 PECAS = {
     "pele_cabeca": pele_cabeca, "pele_bracos": pele_bracos, "pele_maos": pele_maos, "pele_pernas": pele_pernas,
     "rosto": rosto.monta_rosto,
-    "top_camiseta": camiseta, "top_moletom": moletom, "top_colete": colete,
-    "bottom_calca": calca, "bottom_bermuda": bermuda, "shoes_tenis": tenis, "shoes_bota": bota,
+    "top_camiseta": camiseta, "top_moletom": moletom, "top_colete": colete, "top_camisa": camisa, "top_jaqueta": jaqueta,
+    "bottom_calca": calca, "bottom_bermuda": bermuda, "bottom_cargo": cargo, "bottom_moletom": calca_moletom,
+    "shoes_tenis": tenis, "shoes_bota": bota, "shoes_cano_alto": cano_alto, "shoes_chinelo": chinelo,
     **{"hair_" + n: cabelo(n, False) for n in CABELOS}, **{"hair_" + n + "_chapeu": cabelo(n, True) for n in CABELOS},
     "hat_bone": bone, "hat_capacete": capacete, "hat_palha": palha, "hat_cone": cone,
     "face_oculos": oculos, "face_escuros": oculos_escuros, "face_protecao": oculos_protecao,
 }
 # Quem faz sombra de contato em quem (além de si mesma).
 SOMBRA = {
-    "pele_cabeca": ["hair_curto"], "pele_bracos": ["top_camiseta"], "pele_maos": ["top_moletom"], "pele_pernas": ["bottom_bermuda", "shoes_tenis"],
-    "top_camiseta": ["pele_cabeca"], "top_moletom": ["pele_cabeca"], "top_colete": ["pele_cabeca"], "bottom_calca": ["top_camiseta"],
-    "bottom_bermuda": ["top_camiseta"], "shoes_tenis": ["bottom_bermuda"], "shoes_bota": ["bottom_bermuda"],
+    "pele_cabeca": ["hair_curto"], "pele_bracos": ["top_camiseta"], "pele_maos": ["top_moletom"], "pele_pernas": ["bottom_bermuda"],
+    "top_camiseta": ["pele_cabeca"], "top_moletom": ["pele_cabeca"], "top_colete": ["pele_cabeca"], "top_camisa": ["pele_cabeca"], "top_jaqueta": ["pele_cabeca"],
+    "bottom_calca": ["top_camiseta"], "bottom_bermuda": ["top_camiseta"], "bottom_cargo": ["top_camiseta"], "bottom_moletom": ["top_camiseta"],
+    "shoes_tenis": ["bottom_bermuda"], "shoes_bota": ["bottom_bermuda"], "shoes_cano_alto": ["bottom_bermuda"], "shoes_chinelo": ["bottom_bermuda"],
 }
 
 
@@ -79,9 +82,8 @@ def main():
     n = glb.exporta(prontas, dest)
     assar.compoe(prontas.values(), os.path.join(comum.PROJETO, "assets/characters/voluntario_detalhe.png"))
     print("GLB", n, "tri no total,", os.path.getsize(dest) // 1024, "KB")
-    veste = lambda *k: sum(len(prontas[x].T) for x in k)
-    print("vestido (pior caso):", veste("pele_cabeca", "rosto", "pele_maos", "top_moletom", "bottom_calca", "shoes_bota", "hair_comprido_chapeu", "hat_capacete", "face_protecao"),
-          "| básico:", veste("pele_cabeca", "rosto", "pele_bracos", "top_camiseta", "bottom_calca", "shoes_tenis", "hair_curto"))
+    tri = lambda prefixo: max(len(p.T) for n, p in prontas.items() if n.startswith(prefixo) and "chapeu" not in n)
+    print("maiores por espaço:", {k: tri(k) for k in ("pele_", "hair_", "hat_", "face_", "top_", "bottom_", "shoes_")})
 
 
 main()

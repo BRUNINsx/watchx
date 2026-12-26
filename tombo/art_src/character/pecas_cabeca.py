@@ -13,12 +13,15 @@ from peca import FIXA, TINTA_A, TINTA_B, Peca, junta
 from pesos import S
 
 
-def _cabelo(f, tris, lo=(-0.24, -0.24, 1.36), hi=(0.24, 0.26, 2.02), h=0.0045, canal=TINTA_A):
+def _cabelo(nome, f, corte, tris, lo=(-0.24, -0.24, 1.36), hi=(0.24, 0.26, 2.02), h=0.0045):
     p = fina("cabelo", f, lo, hi, h, tris, tipo="rigido")
-    p.pinta((1, 1, 1), canal, 0.0)
+    fios = fk.FIOS[corte]
+    fundo = 0.0010 if corte == "cacheado" else 0.0014
+    p = detalha(p, nome, f, lambda P: f(P) - fundo * fios(P), lum=lambda P, n: 1.04 + 0.20 * fios(P), ao=0.6, escala_ao=1.4)
+    p.pinta((1, 1, 1), TINTA_A, 0.0)
     # Raiz mais escura e ponta mais clara dão volume com uma cor só.
     d = fc.cranio()(p.V)
-    p.cor[:, :3] *= (0.70 + 0.30 * S(0.004, 0.045, d))[:, None]
+    p.cor[:, :3] *= (0.80 + 0.20 * S(0.004, 0.045, d))[:, None]
     q = 1 - S(1.40, 1.60, p.V[:, 2])
     p.pesa(W={"Head": 1 - q, "neck_01": q * 0.45, "spine_03": q * 0.55}, suave=1)
     return p
@@ -29,11 +32,29 @@ def _chapeu(p):
 
 
 def bone():
-    copa = fina("copa", fk.bone_copa(), (-0.2, -0.2, 1.70), (0.2, 0.22, 1.92), 0.005, 420, tipo="rigido").pinta((1, 1, 1), TINTA_A, 0.0)
+    copa = fina("copa", fk.bone_copa(), (-0.2, -0.2, 1.70), (0.2, 0.22, 1.92), 0.005, 520, tipo="rigido").pinta((1, 1, 1), TINTA_A, 0.0)
     c, n = copa.centro_faces(), copa.N.mean(1)
     copa.projeta_uv(REG["bone"], 0.5 + copa.V[:, 0] / 0.235, (copa.V[:, 2] - 1.735) / 0.17, (n[:, 1] < -0.2) & (c[:, 1] < -0.03) & (np.abs(c[:, 0]) < 0.115))
-    aba = fina("aba", fk.bone_aba(), (-0.13, -0.27, 1.69), (0.13, -0.06, 1.80), 0.0030, 170, tipo="rigido").pinta((1, 1, 1), TINTA_B, 0.0)
-    return _chapeu(junta(copa, aba))
+    aba = fina("aba", fk.bone_aba(), (-0.13, -0.27, 1.69), (0.13, -0.06, 1.80), 0.0030, 240, tipo="rigido").pinta((1, 1, 1), TINTA_B, 0.0)
+    f = sdf.uniao(fk.bone_copa(), fk.bone_aba())
+
+    def gomos(P):
+        """Seis gomos, ilhós de ventilação e seis pespontos na aba."""
+        a = np.arctan2(P[:, 0], P[:, 1] - 0.01)
+        g = np.abs(((a / (np.pi / 3) + 0.5) % 1) - 0.5) * (np.pi / 3) * np.hypot(P[:, 0], P[:, 1] - 0.01)
+        ar = np.hypot((((a / (np.pi / 3)) % 1) - 0.5) * 0.10, P[:, 2] - 1.850)
+        r = np.hypot(P[:, 0] / 0.108, (P[:, 1] + 0.118) / 0.128) * 0.105
+        naba = P[:, 1] < -0.150
+        return np.where(naba, 1.0, g), np.where(naba, 1.0, ar), np.where(naba & (r > 0.04), np.abs(((r / 0.0095) % 1) - 0.5) * 0.0095, 1.0)
+
+    def fd(P):
+        g, ar, aba_ = gomos(P)
+        return f(P) + dt.costura(g, 0.0018, 0.0014, 0.0008) + 0.0016 * np.exp(-(ar / 0.0035) ** 2) + dt.sulco(aba_, 0.0014, 0.0007) + 0.0001 * dt.acaso(P, 500)
+
+    def lum(P, n):
+        g, ar, aba_ = gomos(P)
+        return 1 - 0.18 * np.exp(-(g / 0.002) ** 2) - 0.5 * np.exp(-(ar / 0.003) ** 2) + 0.12 * np.exp(-(aba_ / 0.0014) ** 2)
+    return _chapeu(detalha(junta(copa, aba), "hat_bone", f, fd, lum=lum, ao=0.5))
 
 
 def capacete():
@@ -92,14 +113,14 @@ def oculos_protecao():
     return _chapeu(junta(ar, le))
 
 
-CABELOS = {"curto": (fk.curto, 1150, 710), "topete": (fk.topete, 1250, 710), "cacheado": (fk.cacheado, 1440, 710),
-           "comprido": (fk.comprido, 1410, 710), "moicano": (fk.moicano, 1100, 700)}
+CABELOS = {"curto": (fk.curto, 1700, 800), "topete": (fk.topete, 1700, 800), "cacheado": (fk.cacheado, 2300, 900),
+           "comprido": (fk.comprido, 2200, 1000), "moicano": (fk.moicano, 1500, 800)}
 
 
 def cabelo(nome, sob):
     def g():
         f, a, b = CABELOS[nome]
-        return _cabelo(fk.sob_chapeu(f()) if sob else f(), b if sob else a)
+        return _cabelo("hair_" + nome + ("_chapeu" if sob else ""), fk.sob_chapeu(f()) if sob else f(), nome, b if sob else a)
     return g
 
 

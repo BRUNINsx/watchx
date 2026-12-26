@@ -16,17 +16,18 @@ LADO = 2048
 NEUTRO = (0.5, 0.5, 0.5, 0.5)
 # Retângulos quadrados em pixels: x, y, lado. Peça simétrica assa só a metade esquerda.
 CEL = {
-    "pele_cabeca": (0, 0, 512), "pele_bracos": (512, 0, 512), "pele_pernas": (1024, 0, 256), "pele_maos": (1280, 0, 256),
-    "neutro": (1024, 256, 32), "shoes_chinelo": (1280, 256, 256), "hat_cone": (1064, 296, 208),
-    "shoes_tenis": (1536, 0, 256), "shoes_bota": (1792, 0, 256), "shoes_cano_alto": (1536, 256, 256), "hat_bone": (1792, 256, 256),
+    "pele_cabeca": (0, 0, 512), "pele_bracos": (512, 0, 512),
+    **{n: (1024 + 256 * (i % 4), 256 * (i // 4), 256) for i, n in enumerate(
+        ["pele_pernas", "pele_maos", "hat_bone", "hair_curto", "hair_topete", "hair_cacheado", "hair_comprido", "hair_moicano"])},
     "top_camiseta": (0, 512, 512), "top_moletom": (512, 512, 512), "top_colete": (1024, 512, 512), "top_camisa": (1536, 512, 512),
     "top_jaqueta": (0, 1024, 512), "bottom_calca": (512, 1024, 512), "bottom_bermuda": (1024, 1024, 512), "bottom_cargo": (1536, 1024, 512),
     "bottom_moletom": (0, 1536, 512),
-    **{n: (512 + 256 * (i % 6), 1536 + 256 * (i // 6), 256) for i, n in enumerate(
-        ["hair_curto", "hair_topete", "hair_cacheado", "hair_comprido", "hair_moicano", "hat_capacete",
-         "hair_curto_chapeu", "hair_topete_chapeu", "hair_cacheado_chapeu", "hair_comprido_chapeu", "hair_moicano_chapeu", "hat_palha"])},
+    **{n: (512 + 384 * i, 1536, 384) for i, n in enumerate(["shoes_tenis", "shoes_bota", "shoes_cano_alto", "shoes_chinelo"])},
+    **{n: (512 + 128 * i, 1920, 128) for i, n in enumerate(
+        ["hair_curto_chapeu", "hair_topete_chapeu", "hair_cacheado_chapeu", "hair_comprido_chapeu", "hair_moicano_chapeu", "hat_capacete", "hat_palha", "hat_cone"])},
+    "neutro": (2016, 2016, 32),
 }
-UV_NEUTRO = ((1024 + 16) / LADO, (256 + 16) / LADO)
+UV_NEUTRO = ((2016 + 16) / LADO, (2016 + 16) / LADO)
 
 
 def _desdobra(V, T, margem):

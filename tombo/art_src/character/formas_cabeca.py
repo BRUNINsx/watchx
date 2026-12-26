@@ -24,6 +24,38 @@ def couro(esp, dz=0.0, k=0.016):
     return lambda P: -smin(-(c(P) - esp), -nuca_abaixo(P, dz), k)
 
 
+def _fios(t, P, n, semente=0.0):
+    """Mechas finas: `t` corre atravessado ao fio. Várias larguras somadas, com o fio serpenteando."""
+    s = t * n + 0.9 * np.sin(P[:, 2] * 31 + semente) + 0.6 * np.sin(P[:, 1] * 27 + 2 * semente)
+    return 0.55 * np.sin(s) + 0.30 * np.sin(s * 2.3 + 1.1 + 0.7 * np.sin(P[:, 2] * 44)) + 0.25 * np.sin(s * 0.47 + 2.2)
+
+
+# Direção dos fios em cada corte: devolve a mesma ondulação -1..1 para o relevo e para a claridade.
+def _redemoinho(P):
+    return _fios(np.arctan2(P[:, 0] + 0.02, P[:, 1] - 0.05), P, 30)
+
+
+FIOS = {
+    "curto": _redemoinho,
+    "topete": lambda P: np.where(P[:, 2] > 1.835, _fios(P[:, 0] / 0.1, P, 26), _fios((P[:, 2] + 0.45 * P[:, 1]) / 0.1, P, 24, 1.0)),
+    "comprido": lambda P: _fios(np.arctan2(P[:, 0], P[:, 1] - 0.02), P, 28),
+    "moicano": lambda P: np.where(np.hypot(P[:, 1] - 0.014, P[:, 2] - 1.728) > 0.142, _fios(np.arctan2(P[:, 1] - 0.014, P[:, 2] - 1.72), P, 24), 0.35 * ruido(P, 700)),
+}
+
+
+def cachos(P):
+    """Cada bolinha do cacheado é um caracol: fio enrolado em volta de um eixo próprio."""
+    from scipy.spatial import cKDTree
+    c, eixo = _bolas_cacheado()
+    d, i = cKDTree(c).query(P)
+    q = P - c[i]
+    u = (q * eixo[i]).sum(1)
+    return np.sin(u * 2 * np.pi / 0.0105 + 1.5 * np.arctan2(q[:, 0], q[:, 1]))
+
+
+FIOS["cacheado"] = cachos
+
+
 def curto():
     base = couro(0.011)
     topo = elipsoide((0.006, -0.004, 1.802), (0.112, 0.126, 0.066))
@@ -69,7 +101,17 @@ def cacheado():
         r = rng.uniform(0.0235, 0.0315)
         bolas.append(esfera(tuple(c + d * raio * cresce + rng.normal(0, 0.003, 3)), r))
     caido = [esfera((x, -0.140, z), r) for x, z, r in ((-0.050, 1.800, 0.021), (-0.012, 1.808, 0.024), (0.030, 1.802, 0.022), (0.068, 1.790, 0.019))]
-    return uniao(couro(0.016), *bolas, *caido, k=0.010)
+    return uniao(couro(0.016), *bolas, *caido, k=0.007)
+
+
+def _bolas_cacheado():
+    c0, n = v(0, 0.012, 1.728), 150
+    z = 1 - 2 * (np.arange(n) + 0.5) / n
+    t = np.pi * (1 + 5 ** 0.5) * np.arange(n)
+    d = np.stack([np.sqrt(1 - z * z) * np.cos(t), np.sqrt(1 - z * z) * np.sin(t), z], 1)
+    e = np.random.default_rng(3).normal(size=(n, 3))
+    e -= (e * d).sum(1, keepdims=True) * d * 0.7      # eixo quase deitado na cabeça
+    return c0 + d * v(0.146, 0.150, 0.140) * (1 + 0.10 * np.maximum(d[:, 2:3], 0)), e / np.linalg.norm(e, axis=1, keepdims=True)
 
 
 def comprido():

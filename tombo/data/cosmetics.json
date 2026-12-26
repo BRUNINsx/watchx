@@ -20,10 +20,16 @@
   {"id": "camiseta", "slot": "top", "name": "Camiseta TOMBO", "price": 0, "mesh": "top_camiseta", "arms": "pele_bracos"},
   {"id": "colete", "slot": "top", "name": "Colete do Instituto", "price": 0, "mesh": "top_colete", "arms": "pele_bracos"},
   {"id": "moletom", "slot": "top", "name": "Moletom com capuz", "price": 400, "mesh": "top_moletom", "arms": "pele_maos"},
+  {"id": "camisa", "slot": "top", "name": "Camisa xadrez", "price": 450, "mesh": "top_camisa", "arms": "pele_bracos"},
+  {"id": "jaqueta", "slot": "top", "name": "Jaqueta colegial", "price": 1200, "mesh": "top_jaqueta", "arms": "pele_maos"},
 
   {"id": "calca", "slot": "bottom", "name": "Calça jeans", "price": 0, "mesh": "bottom_calca"},
   {"id": "bermuda", "slot": "bottom", "name": "Bermuda", "price": 0, "mesh": "bottom_bermuda", "legs": "pele_pernas"},
+  {"id": "calca_moletom", "slot": "bottom", "name": "Calça de moletom", "price": 250, "mesh": "bottom_moletom"},
+  {"id": "calca_cargo", "slot": "bottom", "name": "Calça cargo", "price": 500, "mesh": "bottom_cargo"},
 
   {"id": "tenis", "slot": "shoes", "name": "Tênis", "price": 0, "mesh": "shoes_tenis"},
-  {"id": "bota", "slot": "shoes", "name": "Bota de obra", "price": 300, "mesh": "shoes_bota"}
+  {"id": "bota", "slot": "shoes", "name": "Bota de obra", "price": 300, "mesh": "shoes_bota"},
+  {"id": "cano_alto", "slot": "shoes", "name": "Tênis cano alto", "price": 350, "mesh": "shoes_cano_alto"},
+  {"id": "chinelo", "slot": "shoes", "name": "Chinelo de dedo", "price": 200, "mesh": "shoes_chinelo"}
 ]
