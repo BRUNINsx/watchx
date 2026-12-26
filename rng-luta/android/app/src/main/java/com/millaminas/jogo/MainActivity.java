@@ -6,8 +6,11 @@ import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
+import android.os.SystemClock;
 import android.os.Vibrator;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -18,6 +21,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.TextView;
 import java.io.IOException;
 import java.util.Map;
 
@@ -26,6 +30,8 @@ public class MainActivity extends Activity {
     private static final String ORIGEM = "https://jogo.millaminas.local/";
     private static final Map<String, String> TIPOS = Map.of("html", "text/html", "css", "text/css", "js", "text/javascript", "woff2", "font/woff2");
     private WebView web;
+    private int quedas;
+    private long ultimaQueda;
 
     @Override
     protected void onCreate(Bundle estado) {
@@ -75,8 +81,13 @@ public class MainActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 // o Android encerrou o motor do jogo (pouca memória): reabre em vez de fechar o app
+                long agora = SystemClock.elapsedRealtime();
+                quedas = agora - ultimaQueda < 60000 ? quedas + 1 : 1;
+                ultimaQueda = agora;
+                ((ViewGroup) v.getParent()).removeView(v);
                 v.destroy();
-                abrir();
+                web = null;
+                if (quedas < 3) abrir(); else avisar();
                 return true;
             }
         });
@@ -84,6 +95,20 @@ public class MainActivity extends Activity {
         web.loadUrl(ORIGEM + "index.html");
         telaCheia();
     }
+
+    /** Depois de três quedas seguidas, explica em vez de ficar reabrindo sem parar. */
+    private void avisar() {
+        TextView t = new TextView(this);
+        t.setText("O jogo não conseguiu abrir.\n\nAtualize o \"Android System WebView\" e o Chrome na Play Store, reinicie o celular e toque aqui para tentar de novo.");
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(18);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(60, 60, 60, 60);
+        t.setOnClickListener(x -> { quedas = 0; abrir(); });
+        setContentView(t);
+    }
+
+    private void js(String codigo) { if (web != null) web.evaluateJavascript(codigo, null); }
 
     private void telaCheia() {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -99,13 +124,13 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void voltar() { web.evaluateJavascript("typeof goBack==='function'&&goBack()", null); }
+    private void voltar() { if (web == null) finish(); else js("typeof goBack==='function'&&goBack()"); }
 
     @Override public void onBackPressed() { voltar(); }
     @Override public void onWindowFocusChanged(boolean foco) { super.onWindowFocusChanged(foco); if (foco) telaCheia(); }
-    @Override protected void onPause() { web.evaluateJavascript("typeof flush==='function'&&flush()", null); web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); telaCheia(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onPause() { js("typeof flush==='function'&&flush()"); if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); telaCheia(); }
+    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
 
     /** O que o jogo pode pedir ao aparelho: vibrar, girar a tela e sair. */
     private class Ponte {
