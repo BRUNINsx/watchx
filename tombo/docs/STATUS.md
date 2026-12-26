@@ -6,6 +6,7 @@ real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado e
 ## Novo na 0.3.0
 - Personagem trocado por um corpo humano esculpido (MakeHuman, CC0): rosto, olhos, dentes, 10 expressões, cabelos com
   fios, roupas com textura e dobras. Mesmo esqueleto, então animações e ragdoll não mudam. `test_character_model*`
+- Ombros na altura certa (`IKMath.settle_shoulders`), corpo menos inflado e parado ereto e relaxado (`Parado_Loop`).
 - Carros com verniz, reflexo de céu e horizonte, cromados e vidros novos. `test_vehicles_detail`
 
 ## Novo na 0.2.1

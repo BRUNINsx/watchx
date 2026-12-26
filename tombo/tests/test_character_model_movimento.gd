@@ -6,11 +6,11 @@ const BASE := "res://assets/animations/base.res"
 ## clipe -> [duração mínima, máxima, pose em que começa, pose em que termina]
 const CLIPS := {
 	"Trote_Loop": [0.6, 0.75, "", ""], "Corrida_Loop": [0.45, 0.6, "", ""],
-	"Corrida_Inicio": [0.3, 0.4, "Idle_Loop", "Corrida_Loop"], "Corrida_Freada": [0.4, 0.5, "Corrida_Loop", "Idle_Loop"],
+	"Corrida_Inicio": [0.3, 0.4, "Parado_Loop", "Corrida_Loop"], "Corrida_Freada": [0.4, 0.5, "Corrida_Loop", "Parado_Loop"],
 	"Meia_Volta": [0.35, 0.5, "Trote_Loop", "Trote_Loop"], "Tropeco": [0.55, 0.7, "Trote_Loop", "Trote_Loop"],
-	"Ocioso_1": [3.0, 5.0, "Idle_Loop", "Idle_Loop"], "Ocioso_2": [3.0, 5.0, "Idle_Loop", "Idle_Loop"], "Ocioso_3": [3.0, 5.0, "Idle_Loop", "Idle_Loop"],
-	"Pouso_Leve": [0.25, 0.35, "", "Idle_Loop"], "Pouso_Pesado": [0.6, 0.8, "", "Idle_Loop"],
-	"Levantar_Frente": [1.0, 1.6, "", "Idle_Loop"], "Levantar_Costas": [1.0, 1.6, "", "Idle_Loop"],
+	"Ocioso_1": [3.0, 5.0, "Parado_Loop", "Parado_Loop"], "Ocioso_2": [3.0, 5.0, "Parado_Loop", "Parado_Loop"], "Ocioso_3": [3.0, 5.0, "Parado_Loop", "Parado_Loop"],
+	"Pouso_Leve": [0.25, 0.35, "", "Parado_Loop"], "Pouso_Pesado": [0.6, 0.8, "", "Parado_Loop"],
+	"Levantar_Frente": [1.0, 1.6, "", "Parado_Loop"], "Levantar_Costas": [1.0, 1.6, "", "Parado_Loop"],
 }
 ## clipe -> [velocidade no chão m/s, passada em metros por ciclo]
 const GAITS := {"Trote_Loop": [5.4, 3.6], "Corrida_Loop": [9.0, 4.7]}

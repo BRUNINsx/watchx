@@ -200,6 +200,7 @@ func _spring(delta: float) -> void:
 
 func _apply(delta: float) -> void:
 	var pelvis: int = _b.pelvis
+	IKMath.settle_shoulders(_skel)
 	# Pés: guarda onde a animação os quer antes de mexer no quadril.
 	var foot_l := _skel.get_bone_global_pose(_b.foot_l)
 	var foot_r := _skel.get_bone_global_pose(_b.foot_r)

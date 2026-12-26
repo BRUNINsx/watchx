@@ -17,7 +17,7 @@ MAT = {n: i for i, n in enumerate(MATERIAIS)}
 
 _M = "macrodetails/"
 MACRO = {_M + r + "-male-young": w for r, w in (("african", 0.30), ("asian", 0.25), ("caucasian", 0.45))}
-for _a, _w in (("averagemuscle", 0.55), ("maxmuscle", 0.45)):
+for _a, _w in (("averagemuscle", 0.85), ("maxmuscle", 0.15)):
     MACRO[_M + f"universal-male-young-{_a}-averageweight"] = _w
     MACRO[_M + f"proportions/male-young-{_a}-averageweight-idealproportions"] = _w * 0.8
 # Traços: olhos maiores, maçã do rosto e queixo marcados, canto da boca para cima.

@@ -71,7 +71,7 @@ func _build_graph() -> void:
 	_graph.add_node("gait", space)
 	_graph.add_node("gait_rate", AnimationNodeTimeScale.new())
 	_graph.connect_node("gait_rate", 0, "gait")
-	_graph.add_node("idle", _clip("Idle_Loop"))
+	_graph.add_node("idle", _clip("Parado_Loop"))
 	_blend2("stand", "idle", "gait_rate")
 
 	_graph.add_node("crouch_idle", _clip("Crouch_Idle_Loop"))
@@ -85,7 +85,7 @@ func _build_graph() -> void:
 	_blend2("air", "air_calm", "air_tuck")
 
 	for s: String in ["a", "b"]:
-		_graph.add_node("clip_" + s, _clip("Idle_Loop"))
+		_graph.add_node("clip_" + s, _clip("Parado_Loop"))
 		_graph.add_node("act_" + s, AnimationNodeTimeScale.new())
 		_graph.connect_node("act_" + s, 0, "clip_" + s)
 
@@ -109,7 +109,7 @@ func _build_graph() -> void:
 			"pinky_01", "pinky_02", "pinky_03", "thumb_01", "thumb_02", "thumb_03"]:
 		for side: String in ([""] if bone in ["spine_02", "spine_03", "neck_01", "Head"] else ["_l", "_r"]):
 			shot.set_filter_path(NodePath("Skeleton3D:" + bone + side), true)
-	_graph.add_node("upper_clip", _clip("Idle_Loop"))
+	_graph.add_node("upper_clip", _clip("Parado_Loop"))
 	_graph.add_node("upper", shot)
 	_graph.connect_node("upper", 0, "base")
 	_graph.connect_node("upper", 1, "upper_clip")

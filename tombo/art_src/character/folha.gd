@@ -71,6 +71,7 @@ func _initialize() -> void:
 					ap.play("l%d/%s" % [l, clip])
 					ap.seek(libs[l].get_animation(clip).length * float(c.get("t", 0)), true)
 			ap.pause()
+			(load("res://src/character/ik_math.gd") as GDScript).call("settle_shoulders", skel)
 		if cfg.get("chao", true):
 			var bar := MeshInstance3D.new()
 			bar.mesh = PlaneMesh.new()
