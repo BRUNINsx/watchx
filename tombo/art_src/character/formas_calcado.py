@@ -159,11 +159,11 @@ def bota_cabedal():
     f = uniao(uniao(bico, bola, meio, k=0.03), uniao(calc, cano, k=0.03), k=0.04)
     f = onda(f, lambda P: 0.0030 * np.sin(P[:, 2] * 170 + P[:, 1] * 60) * suave(0.095, 0.115, P[:, 2]) * suave(0.175, 0.150, P[:, 2]))
     f = onda(f, lambda P: 0.0022 * np.sin(P[:, 1] * 240 + P[:, 2] * 60) * suave(-0.120, -0.108, P[:, 1]) * suave(-0.062, -0.078, P[:, 1]))   # vinco da passada
-    gola = uniao(toro((0.089, 0.029, 0.254), 0.0525, 0.0090), toro((0.089, 0.029, 0.240), 0.0525, 0.0080), k=0.002)
+    gola = uniao(toro((0.089, 0.029, 0.254), 0.0500, 0.0085), toro((0.089, 0.029, 0.240), 0.0500, 0.0075), k=0.002)
     f = uniao(f, gola, k=0.004)
     f = _boca(f, 0.263, 0.0475, 0.0295)
     lingua = elipsoide((0.0905, -0.0200, 0.252), (0.0260, 0.0095, 0.036), rot(4, 0, 0))
-    return uniao(f, lingua, elipsoide((0.089, 0.0850, 0.262), (0.0110, 0.0060, 0.018)), k=0.005)
+    return uniao(f, lingua, elipsoide((0.089, 0.0815, 0.262), (0.0110, 0.0050, 0.018)), k=0.005)
 
 
 def bota_cadarco():
