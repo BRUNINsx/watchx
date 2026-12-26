@@ -56,6 +56,26 @@ func t_models_are_real() -> bool:
 	return true
 
 
+## Caminhão com a barriga em cima de um compacto sai insistindo no acelerador ou na ré.
+func t_beached_gets_free() -> bool:
+	for gas: bool in [true, false]:
+		await _rig()
+		var low: Variant = rig.car("compacto", Vector3(0, 0.3, 0))
+		await sim(0.5)
+		var v: Variant = rig.car("caminhao", Vector3(0, 1.7, 0.6))
+		await sim(1.2)
+		var stuck: bool = v.dynamics.on_ground <= 1
+		v.throttle = 1.0 if gas else 0.0
+		v.brake = 0.0 if gas else 1.0
+		var t := 0.0
+		while t < 12.0 and absf(v.global_position.z - low.global_position.z) < 6.0:
+			await physics_frame
+			t += 1.0 / Engine.physics_ticks_per_second
+		check(stuck, "começa encalhado (%d rodas no chão)" % v.dynamics.on_ground)
+		check(t < 12.0, "%s: sai em %.1f s" % ["acelerando" if gas else "de ré", t])
+	return true
+
+
 func t_idle_settles() -> bool:
 	await _rig()
 	var cars: Array = []

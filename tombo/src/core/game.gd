@@ -105,6 +105,7 @@ func _change_scene(path: String, needed: Array) -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	Controls.release_all()
+	Controls.sprinting = false
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	await create_tween().tween_property(_fade, "color:a", 1.0, FADE_TIME).finished
 	var held := await _load_all(needed)

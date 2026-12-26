@@ -67,7 +67,7 @@ func _play_until_rich(id: String, price: int) -> bool:
 		var before: int = profile.call("money")
 		_brains.reset()
 		var brain := Callable(_brains, id) if _brains.has(id) else Callable(self, "_" + id)
-		var r: Dictionary = await bot.play(brain, 125.0)
+		var r: Dictionary = await bot.play(brain, 145.0)      # a fase mais longa tem 120 s, mais o pouso
 		check(not r.is_empty(), "%s: a tentativa acaba sozinha (%.0f s)" % [id, bot.ended_at])
 		if r.is_empty():
 			return false

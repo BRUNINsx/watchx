@@ -91,8 +91,11 @@ func trilha_gelo(_t: float) -> void:
 	var p: Variant = bot.gp.player
 	var at: Vector3 = bot.foot()
 	if _at < GELO.size() and _wait == 0 and Vector2(GELO[_at][0] - at.x, GELO[_at][1] - at.z).length() < 0.8 and p.mode == 0 and p.is_on_floor():
-		_at += 1
+		_at = mini(_at + 1, GELO.size() - 1)       # a última placa vale até o jogo dizer que valeu
 		_wait = 21
+	# Caiu do último pulo: embaixo do deque não há chegada, volta para a pedra.
+	if _at == GELO.size() - 1 and at.y < 3.2 and p.mode == 0 and p.is_on_floor():
+		_at -= 1
 	if _wait > 0:
 		_wait -= 1
 		bot.push(Vector3.ZERO)
