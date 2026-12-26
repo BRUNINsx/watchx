@@ -11,7 +11,11 @@ from mathutils.bvhtree import BVHTree
 
 from carkit import MATS, Geo
 
-LAMPS = {"head": (1, 2), "tail": (3, 4), "stop": (5, 5), "rev": (6, 6)}
+LAMPS = {"head": (1, 2), "tail": (3, 4), "stop": (5, 5), "rev": (6, 6), "tread": (7, 7), "cloth": (8, 8)}
+# Peças que vivem no escuro: a oclusão não pode apagar o que o capô esconde.
+LIT = {"interior": 0.4, "interior2": 0.4, "seat": 0.45, "under": 0.35, "chassis": 0.5, "engine": 0.5, "steel": 0.45, "rust": 0.5,
+       "red": 0.45, "yellow": 0.45, "white": 0.45, "black": 0.4, "chrome": 0.4, "disc": 0.5, "belt": 0.4, "screen": 0.7, "box": 0.72}
+WHEELS = ("wheel", "hub")
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
 
@@ -40,7 +44,7 @@ class Car:
     def export(self, rays=40):
         occl = Geo()
         for name, (geo, _) in self.parts.items():
-            if "glass" not in name and not name.startswith("wheel"):
+            if "glass" not in name and not name.startswith(WHEELS):
                 occl.add(geo)
         p = self.phys
         for i, axle in enumerate(("axle_front", "axle_rear")):
@@ -54,12 +58,12 @@ class Car:
         dirs = _hemisphere(rays)
         meshes = []
         for name, (geo, origin) in self.parts.items():
-            tree = _bvh(geo) if name.startswith("wheel") else body
+            tree = _bvh(geo) if name.startswith(WHEELS) else body
             if "glass" in name:
                 tree = None
-            meshes.append((name, _pack(geo, origin, tree, dirs, not name.startswith("wheel") or tree is body), origin))
+            meshes.append((name, _pack(geo, origin, tree, dirs, tree is body), origin))
         merged = {m[0]: m for m in meshes}
-        opaque = [m for m in meshes if "glass" not in m[0] and m[0] not in ("wheel", "wheel_rear", "volante")]
+        opaque = [m for m in meshes if "glass" not in m[0] and m[0] not in ("wheel", "wheel_rear", "hub", "hub_rear", "volante")]
         glass = [m for m in meshes if "glass" in m[0]]
         meshes.append(("intact", _join(opaque), Vector()))
         meshes.append(("intact_glass", _join(glass), Vector()))
@@ -68,7 +72,7 @@ class Car:
         _write_glb(out, meshes)
         tri = {m[0]: len(m[1]["idx"]) // 3 for m in meshes}
         rear = tri.get("wheel_rear", tri["wheel"])
-        total = tri["intact"] + tri["intact_glass"] + tri["wheel"] * 2 + rear * 2 + tri.get("volante", 0)
+        total = tri["intact"] + tri["intact_glass"] + tri["wheel"] * 2 + rear * 2 + tri.get("volante", 0) + tri.get("hub", 0) * 2 + tri.get("hub_rear", tri.get("hub", 0)) * 2
         print(f"{self.id}: {total} triângulos na tela, {os.path.getsize(out) // 1024} KB")
         print("  ", {k: v for k, v in sorted(tri.items(), key=lambda kv: -kv[1])})
 
@@ -116,11 +120,12 @@ def _pack(geo, origin, tree, dirs, ground):
             key = (round(p.x, 4), round(p.y, 4), round(p.z, 4), round(n.x, 2), round(n.y, 2), round(n.z, 2), mat, lid)
             if key not in keys:
                 keys[key] = len(pos)
-                spot = key[:6]
+                spot = key[:7]
                 if spot not in ao:
                     # A lataria ignora enfeite colado nela: maçaneta não mancha a porta.
                     lift = 0.06 if mat in ("paint", "accent") and ground else 0.012
                     ao[spot] = _occlusion(tree, p, n, dirs, ground, lift) if tree else 1.0
+                    ao[spot] = max(ao[spot], LIT.get(mat, 0.0))
                 q = p - origin
                 pos.append((q.x, q.y, q.z))
                 nor.append((n.x, n.y, n.z))

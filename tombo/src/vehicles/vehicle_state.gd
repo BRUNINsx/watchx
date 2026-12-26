@@ -25,6 +25,7 @@ static func save(v: Vehicle) -> Dictionary:
 		"angular": [av.x, av.y, av.z],
 		"setup": v.setup_data.duplicate(true),
 		"damage": v.damage.to_json(),
+		"dirt": v.trail.dirt,
 	}
 
 
@@ -34,6 +35,7 @@ static func restore(v: Vehicle, s: Dictionary) -> void:
 	if s.has("transform"):
 		v.teleport(xf_from_json(s.transform))
 	v.damage.from_json(s.get("damage", {}))
+	v.trail.set_dirt(float(s.get("dirt", 0.0)))
 	if s.has("velocity"):
 		v.linear_velocity = VehicleSpec.vec(s.velocity)
 		v.angular_velocity = VehicleSpec.vec(s.get("angular", [0, 0, 0]))

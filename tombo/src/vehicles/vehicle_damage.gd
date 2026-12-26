@@ -238,6 +238,7 @@ func repair() -> void:
 		w.heal()
 	_set_health(1.0)
 	reapply()
+	vehicle.trail.set_dirt(0.0)
 
 
 func to_json() -> Dictionary:
