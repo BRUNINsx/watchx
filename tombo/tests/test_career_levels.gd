@@ -273,7 +273,7 @@ func t_level_data() -> bool:
 	var types: Dictionary = (load("res://src/career/objectives/objective.gd") as GDScript).get_script_constant_map().SCRIPTS
 	var next: GDScript = load("res://src/career/level_result.gd")
 	var levels: Array = catalog.call("all", "levels")
-	check(levels.size() == 8, "8 fases")
+	check(levels.size() == 14, "14 fases")
 	var last_price := -1
 	for def: Dictionary in levels:
 		var ok := def.has_all(["name", "desc", "map", "spawn", "reward", "stars", "objectives", "difficulty"])
@@ -294,5 +294,52 @@ func t_level_data() -> bool:
 				mains += 1
 		ok = ok and mains >= 1 and extras == 2 and secrets == 1 and ids.size() == (def.objectives as Array).size()
 		check(ok, "%s bem formada (%d principais)" % [def.id, mains])
-	check(next.call("next_level", "primeiro_tombo") == "escadaria" and next.call("next_level", "engavetamento") == "", "próxima fase em ordem")
+	check(next.call("next_level", "primeiro_tombo") == "escadaria" and next.call("next_level", "trilha_gelo") == "", "próxima fase em ordem")
+	return true
+
+
+## Cada nome que a fase pede existe no mapa. Fase de mapa que ainda não chegou
+## só é listada: o teste passa a valer sozinho quando o mapa entrar.
+func t_fases_cabem_nos_mapas() -> bool:
+	if current_scene:
+		current_scene.free()      # a partida do teste anterior não pode bater nestes mapas
+	var catalog: Node = root.get_node("Catalog")
+	var maps := {}
+	for def: Dictionary in catalog.call("all", "levels"):
+		var scene := String((catalog.call("get_def", "maps", def.map) as Dictionary).get("scene", ""))
+		if scene == "" or not ResourceLoader.exists(scene):
+			print("    aguardando o mapa '%s': fase %s" % [def.map, def.id])
+			continue
+		if not maps.has(def.map):
+			var map: Node = (load(scene) as PackedScene).instantiate()
+			root.add_child(map)
+			await sim(0.2)
+			var zones := {}
+			for a: Node in map.find_children("*", "Area3D", true, false):
+				if a.get("zone_id") != null:
+					zones[String(a.get("zone_id"))] = true
+			var spots := {}
+			for m: Node in map.find_children("*", "Marker3D", true, false):
+				for g: StringName in m.get_groups():
+					spots[String(g)] = int(spots.get(String(g), 0)) + 1
+			var targets := {}
+			for def2: Dictionary in catalog.call("all", "levels"):
+				for o: Dictionary in def2.objectives:
+					if o.type == "targets":
+						targets[o.group] = get_nodes_in_group(o.group).filter(func(n: Node) -> bool: return map.is_ancestor_of(n)).size()
+			maps[def.map] = [zones, spots, targets]
+			map.free()
+		var have: Array = maps[def.map]
+		var missing: Array[String] = []
+		if not have[1].has("spawn_" + String(def.spawn)):
+			missing.append("spawn_" + String(def.spawn))
+		if def.has("traffic") and not have[1].has("spawn_transito"):
+			missing.append("spawn_transito")
+		for o: Dictionary in def.objectives:
+			for z: String in o.get("zones", [o.zone] if o.has("zone") else []):
+				if not have[0].has(z):
+					missing.append(z)
+			if o.type == "targets" and int(have[2].get(o.group, 0)) < maxi(int(o.count), 1):
+				missing.append("%s (%d)" % [o.group, have[2].get(o.group, 0)])
+		check(missing.is_empty(), "%s: nomes no mapa %s %s" % [def.id, def.map, missing])
 	return true

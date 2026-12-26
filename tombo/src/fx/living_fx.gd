@@ -51,7 +51,7 @@ func _physics_process(delta: float) -> void:
 	_splash_wait -= delta
 	if is_instance_valid(gp.player) and gp.player.mode != Actor.Mode.SEATED:
 		_foot(gp.player, delta)
-	var car: Vehicle = gp.vehicle if is_instance_valid(gp.vehicle) else null
+	var car: Vehicle = gp.vehicle if is_instance_valid(gp.vehicle) and gp.vehicle.spec else null
 	_pipe(car)
 	if car and car.linear_velocity.length_squared() > RUT_SPEED * RUT_SPEED:
 		_tires(car)
