@@ -7,7 +7,7 @@ extends RefCounted
 const RECORDS := {
 	&"throw": "max_throw", &"fall": "max_fall", &"airtime": "max_airtime",
 	&"car_jump": "max_car_jump", &"speed": "max_speed", &"combo": "best_combo",
-	&"parkour_chain": "best_parkour",
+	&"parkour_chain": "best_parkour", &"car_flight": "max_car_flight", &"explosion_chain": "best_explosion_chain",
 }
 ## métrica -> estatística somada
 const TOTALS := {
@@ -15,6 +15,7 @@ const TOTALS := {
 	&"rollovers": "rollovers", &"body_flips": "body_flips", &"car_jumps": "car_jumps",
 	&"drift": "drift_meters", &"distance_foot": "distance_foot", &"distance_drive": "distance_drive",
 	&"parkour_moves": "parkour_moves", &"playtime": "playtime",
+	&"explosions": "explosions", &"cars_exploded": "cars_exploded",
 }
 
 ## Quanto de cada soma já foi gravado nesta tentativa.

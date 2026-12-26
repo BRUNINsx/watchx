@@ -159,6 +159,26 @@ def explosion(i):
     return room(drive(norm(y), 3.2), .8, .22, 3000)
 
 
+def car_explosion(i):
+    """Carro inteiro: estalo, soco grave, rugido do fogo, eco nas fachadas e a
+    lataria caindo depois."""
+    s = 5.2
+    crack = norm(hp(noise(.16), 700)) * decay(.16, .02, .0003)
+    n = noise(s, .7)
+    roar = norm(lp_env(n, 7000 * np.exp(-t_(s) / .22) + 420 * np.exp(-t_(s) / 1.6) + 110, .05)) * decay(s, .75, .004)
+    sub = sweep(74, 21, 2.2, .5) * decay(2.2, .62, .004)
+    gulp = norm(bp(noise(1.6), 60, 420)) * points(1.6, [(0, 0), (.10, .2), (.26, 1), (1.6, 0)], 1.6)
+    rumble = norm(lp(noise(s, 1.7), 130)) * points(s, [(0, 0), (.12, 1), (1.4, .6), (s, 0)], 1.4)
+    rain = norm(grains(3.2, 26, 1.1, lambda a: norm(modal([rng.uniform(500, 2600), rng.uniform(1200, 4200)], [.07, .04], [1, .7], .35)) * a))
+    dry = mix((crack, 1.0), (roar, 1.7), (sub, 1.7), (gulp, .9), (rumble, .8), (rain, .20, .75))
+    y = norm(drive(norm(dry), 3.0))
+    # Eco: cada fachada devolve mais tarde, mais fraca e mais abafada.
+    for delay, gain, cut in ((.31, .30, 1500), (.52, .21, 1000), (.86, .14, 700), (1.4, .08, 480)):
+        y = mix((y, 1.0), (lp(y[:int(2.2 * SR)], cut), gain, delay))
+    y = y[:int(s * SR)]
+    return room(y * tail(len(y)), 1.0, .26, 2400)
+
+
 def build():
     # nome, receita, variações, nível, inclinação para o médio
     jobs = [
@@ -166,7 +186,7 @@ def build():
         ("peca_solta", part_clank, 4, -17, 0), ("vidro_trinca", glass_crack, 4, -18, 0), ("vidro_estilhaca", glass_shatter, 4, -14, 0),
         ("madeira_batida", wood_hit, 4, -18, .35), ("madeira_quebra", wood_break, 4, -14, .15), ("concreto_batida", concrete_hit, 4, -17, .5),
         ("concreto_quebra", concrete_break, 4, -13, .65), ("plastico_batida", plastic_hit, 4, -19, 0), ("plastico_quebra", plastic_break, 3, -16, 0),
-        ("barril", barrel, 4, -15.5, 1.0), ("borracha", rubber_hit, 3, -18, .6), ("terra_batida", dirt_hit, 4, -18, .7), ("explosao", explosion, 3, -8.5, .75),
+        ("barril", barrel, 4, -15.5, 1.0), ("borracha", rubber_hit, 3, -18, .6), ("terra_batida", dirt_hit, 4, -18, .7), ("explosao", explosion, 3, -8.5, .75), ("explosao_carro", car_explosion, 2, -8.6, .6),
     ]
     for k, (name, make, count, level, tilt) in enumerate(jobs):
         seed(500 + k)

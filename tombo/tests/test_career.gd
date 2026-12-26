@@ -202,3 +202,37 @@ func t_money_by_mode() -> bool:
 	gp.call("restart")
 	check(profile.call("money") == before, "Sandbox não rende dinheiro")
 	return true
+
+
+func t_explosoes_e_carro_voador() -> bool:
+	await _play("free")
+	var fake: GDScript = load("res://tests/fakes/fake_vehicle.gd")
+	var cars: Array[Node3D] = []
+	for i in 3:
+		var c: Node3D = fake.new()
+		c.add_to_group("vehicles")
+		gp.get("world").add_child(c)
+		c.global_position = Vector3(i * 20, 0.6, 40)
+		cars.append(c)
+	for c in cars:
+		_hit(3, 30.0, c.global_position, &"explosao", c)
+		await sim(0.4)
+	check(labels.any(func(l: String) -> bool: return l.begins_with("Carro explodiu!")), "carro explodido pontua: %s" % [labels])
+	check(labels.has("Reação em cadeia x3"), "cadeia de três")
+	near(score.call("metric", &"cars_exploded"), 3, 0, "conta carros explodidos")
+	await sim(1.0)
+	labels.clear()
+	var car: Node3D = cars[0]
+	_hit(3, 30.0, car.global_position + Vector3(2, 0, 0), &"explosao")
+	var from := car.global_position
+	for i in 90:
+		var t := i / 89.0
+		car.global_position = from + Vector3(-40.0 * t, sin(t * PI) * 9.0, 0)
+		await physics_frame
+		if i == 45:
+			check(score.call("blast_pending"), "no ar, a tentativa espera")
+	await sim(0.3)
+	check(labels.any(func(l: String) -> bool: return l.begins_with("Carro voador")), "distância do carro pontua: %s" % [labels])
+	near(score.call("metric", &"car_flight"), 40.0, 3.0, "mediu o voo")
+	check(not score.call("blast_pending"), "pousou, acabou a espera")
+	return true

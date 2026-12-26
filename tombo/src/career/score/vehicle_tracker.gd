@@ -109,12 +109,19 @@ func _track_air(delta: float, pos: Vector3, vel: Vector3, grounded: bool) -> voi
 		if dist > 5.0:
 			score.metric_max(&"car_jump", dist)
 			score.metric_add(&"car_jumps", 1.0)
-			score.award("jump@" + ScoreRules.cell(_takeoff, 15.0), "Salto de %d m" % roundi(dist), 45.0 * dist)
+			score.award("jump@" + ScoreRules.cell(_takeoff, 15.0), ("Carro voador %d m" if _blown() else "Salto de %d m") % roundi(dist), 45.0 * dist)
+			if _blown():
+				score.metric_max(&"car_flight", dist)
 		elif vel.length() > 2.0:
 			score.award("drop@" + ScoreRules.cell(_takeoff, 15.0), "Tirou do chão", 80.0 * _air_time)
 	_air_time = 0.0
 	_air_flips = 0
 	_takeoff = pos
+
+
+## Quem jogou o carro longe foi a explosão, não a rampa.
+func _blown() -> bool:
+	return _vehicle.get(&"exploded") == true
 
 
 func _track_flips(vehicle: Vehicle, pos: Vector3, grounded: bool) -> void:

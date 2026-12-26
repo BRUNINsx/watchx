@@ -10,7 +10,7 @@ var _ends := {}       # emissor -> hora em que a última partícula morre
 var _clock := 0.0     # tempo de jogo: acompanha pausa e câmera lenta
 
 
-func fire(kind: StringName, pos: Vector3, normal: Vector3, intensity: float) -> void:
+func fire(kind: StringName, pos: Vector3, normal: Vector3, intensity: float, bulk := 1.0) -> void:
 	var recipe: Dictionary = FxLibrary.KINDS[kind]
 	var p := _take(kind, recipe)
 	var k := clampf(intensity, 0.0, 1.0)
@@ -18,12 +18,16 @@ func fire(kind: StringName, pos: Vector3, normal: Vector3, intensity: float) -> 
 	p.amount_ratio = lerpf(0.25, 1.0, k)
 	var move := p.process_material as ShaderMaterial
 	move.set_shader_parameter(&"power", lerpf(0.55, 1.25, k))
-	if recipe.has("bounce"):
-		move.set_shader_parameter(&"floor_y", _floor_under(pos + normal * 0.1))
+	if bulk != 1.0 or p.has_meta(&"bulk"):
+		p.set_meta(&"bulk", bulk)
+		move.set_shader_parameter(&"bulk", bulk)
+	if recipe.has("bounce") or recipe.has("floor"):
+		move.set_shader_parameter(&"floor_y", floor_under(pos + normal * 0.1))
 	p.visible = true
 	p.restart()
 	p.emitting = true
-	_ends[p] = _clock + float(recipe.life) * 1.1 + 0.1
+	# Quem solta aos poucos leva uma vida soltando e outra até o último sumir.
+	_ends[p] = _clock + float(recipe.life) * (2.1 if recipe.has("burn") else 1.1) + 0.1
 	set_process(true)
 
 
@@ -77,7 +81,11 @@ static func _facing(normal: Vector3) -> Basis:
 
 
 ## Piso plano para os cacos quicarem. Um raio por disparo.
-func _floor_under(pos: Vector3) -> float:
-	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.3, pos + Vector3.DOWN * 8.0, Layers.WORLD)
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+func floor_under(pos: Vector3) -> float:
+	var hit := ground(pos)
 	return (hit.position as Vector3).y if not hit.is_empty() else -10000.0
+
+
+func ground(pos: Vector3, reach := 8.0) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.3, pos + Vector3.DOWN * reach, Layers.WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(q)

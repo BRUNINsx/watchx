@@ -204,7 +204,7 @@ func t_fx_sem_vazar_nos() -> bool:
 	for n in 40:
 		for k: StringName in kinds:
 			fx.call("burst", k, Vector3(n, 1, 0), Vector3.RIGHT, 0.5)
-	check(bursts.get_child_count() == full and full <= kinds.size() * 4, "pool parou em %d emissores" % full)
+	check(bursts.get_child_count() == full and full <= kinds.size() * 5, "pool parou em %d emissores" % full)
 	var holder := Node3D.new()
 	root.add_child(holder)
 	var smoke: Node = fx.call("attach", &"smoke", holder, Vector3.UP)
@@ -213,6 +213,43 @@ func t_fx_sem_vazar_nos() -> bool:
 	check(not is_instance_valid(smoke), "emissor morre com o dono")
 	fx.call("clear")
 	check(bursts.call("active_count") == 0, "limpar apaga tudo")
+	return true
+
+
+func t_explosao_em_camadas() -> bool:
+	var fx := _fx()
+	fx.call("clear")
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(shape)
+	root.add_child(floor_body)
+	await sim(0.1)
+	var blasts := fx.get_node("Blasts")
+	var pool := fx.get_node("Bursts")
+	fx.call("burst", &"car_explosion", Vector3(0, 0.7, 0), Vector3.UP, 1.0)
+	var layers: int = pool.call("active_count")
+	check(layers >= 5, "%d camadas de partícula juntas" % layers)
+	fx.call("burst", &"explosion", Vector3(1, 0.7, 0), Vector3.UP, 1.0)
+	check(pool.call("active_count") == layers, "barril dentro da mesma explosão não soma")
+	check(blasts.call("mark_count") == 1, "deixa marca no chão")
+	await sim(0.5)
+	check(pool.call("active_count") > layers, "coluna de fumaça vem depois")
+	var nodes := blasts.get_child_count()
+	for i in 40:
+		fx.call("burst", &"car_explosion", Vector3(i * 9.0, 0.7, 0), Vector3.UP, 1.0)
+	check(blasts.get_child_count() == nodes and blasts.call("mark_count") <= 14, "40 explosões: nenhum nó novo, marcas com teto")
+	fx.call("clear")
+	check(blasts.call("mark_count") == 0, "reinício apaga as marcas")
+	var car := Node3D.new()
+	root.add_child(car)
+	var fire: GPUParticles3D = fx.call("attach", &"car_fire", car, Vector3.UP)
+	fire.emitting = false
+	await sim(0.1)
+	check(fire.get_children().all(func(c: Node) -> bool: return not (c is GPUParticles3D) or not (c as GPUParticles3D).emitting), "apagar o fogo apaga a fumaça junto")
+	car.free()
+	floor_body.free()
+	Engine.time_scale = 1.0
 	return true
 
 
