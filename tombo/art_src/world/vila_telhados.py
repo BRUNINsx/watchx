@@ -33,6 +33,7 @@ def predio(c, x0, z0, x1, z1, H, pal, andares, lojas):
     r, b, d = c.r, c.b, c.d
     cp, cm, cf, cb = kc.PALETAS[pal]
     pe = H / andares
+    c.suja(0.0)
     lados = {"s": (x0, z1, 0, x1 - x0), "n": (x1, z0, 180, x1 - x0), "e": (x1, z1, 90, z1 - z0), "w": (x0, z0, -90, z1 - z0)}
     for f, (ox, oz, ang, w) in lados.items():
         rua = f in lojas
@@ -77,12 +78,18 @@ def predio(c, x0, z0, x1, z1, H, pal, andares, lojas):
             d.caixa(0, H - 0.22, 0, w, H, 0.05, "liso", cm, sem="n")
             if not nomes and not rua:
                 d.caixa(0, 0, 0, w, 0.5, 0.02, "reboco", cb, sem="nd")
+            if not rua and m > 1:
+                for q in range(1, m):                       # cartazes colados entre as janelas
+                    if (int(x0) + q + ord(f)) % 3:
+                        with c.em(w * q / m, 1.35, 0.012, rz=((q * 37 + int(z0)) % 9) - 4):
+                            d.placa(("cartaz_d", "cartaz_e")[(q + int(x1)) % 2], 0, 0, 0, 0.74, 1.10)
             if not rua and r.random() < 0.8:
                 # Descida de água e ar-condicionado na lateral.
                 xx = w * r.uniform(0.12, 0.3)
                 d.tubo([(xx, 0.1, 0.09), (xx, H - 0.1, 0.09)], 0.055, 6, "metal", "#cfd4d6")
                 if andares > 1:
                     k.ar_condicionado(c, w * 0.5 + 1.4, pe + 0.4, 0.2)
+    c.suja(None)
     b.quad((x0, Y + H, z0), (x1, Y + H, z0), (x1, Y + H, z1), (x0, Y + H, z1), "concreto", 0.98, div=3.2)
     c.colisor(x0, -0.2, z0, x1, Y + H, z1, "concrete")
 
@@ -157,7 +164,7 @@ def montar(c):
     m(44.5, 39, 54, 39.16, y)
     m(44.5, 56.84, 54, 57, y)
     c.solido(51.6, y, 45.8, 54, y + 1.2, 49.2, "tijolo", 1.0, "concrete", sem="de")
-    k.ar_condicionado(c, 52.9, y + 1.2, 48.6, 90)
+    k.ar_condicionado(c, 45.6, y, 55.4, 90)                # fora da linha da corrida
     k.antena(c, 45.4, y, 40, 60, True)
     k.painel_solar(c, 46, y, 42, 3)
     alvo_chao(c, 48.2, y, 48.5)

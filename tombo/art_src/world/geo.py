@@ -46,6 +46,8 @@ def mover(x, y, z):
 
 
 class Malha:
+    pe = None                                  # altura local do chão ao pé das paredes, ou None
+
     def __init__(self):
         self.partes = []          # (pos, nrm, uv, cam, brilho, cor, idx)
         self.pilha = [np.eye(4)]
@@ -82,6 +84,9 @@ class Malha:
         k = len(p)
         c = cor(c)
         cc = np.broadcast_to(c, (k, 3)) if c.ndim == 1 else c
+        if self.pe is not None and camada in ("reboco", "tijolo") and np.ndim(brilho) == 0 and brilho == 0:
+            # Parede de rua: o shader suja o pé e escorre umidade pela altura.
+            brilho = -np.clip(pos[:, 1] - self.pe + 0.08, 0.06, 60.0)
         self.partes.append((p.astype(np.float32), n.astype(np.float32), np.asarray(uv, np.float32),
                             np.full(k, CAMADAS[camada][0], np.float32), np.full(k, brilho, np.float32),
                             cc.astype(np.float32), idx))
