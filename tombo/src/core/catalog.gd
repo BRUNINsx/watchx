@@ -28,6 +28,9 @@ func reload() -> void:
 			if id.is_empty() or _tables[table].has(id):
 				push_error("Catalog: id vazio ou repetido em %s: '%s'" % [path, id])
 				continue
+			# Fase de um mapa que não veio nesta versão não aparece para comprar.
+			if table == "levels" and not _tables.maps.has(entry.get("map", "")):
+				continue
 			_tables[table][id] = entry
 			_order[table].append(id)
 
