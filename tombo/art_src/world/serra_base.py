@@ -141,6 +141,66 @@ def curvatura():
     return np.gradient(a) / 2.5
 
 
+def tom_neve(x, z):
+    """Cor da neve do relevo em cada ponto; toda neve do chão usa esta para não haver emenda."""
+    return np.clip(NEVE * (0.90 + 0.12 * _ruido(x * 0.9, z * 0.9)), 0, 1)
+
+
+def _ponta_nevada(c, o, cota, lado, frente):
+    """Neve que cobre a ponta do asfalto e desce até o relevo, com colisão igual ao desenho."""
+    r = np.random.default_rng(4)
+    ts, vs = np.linspace(-LARG - 4.4, LARG + 4.4, 19), np.array([0.0, 0.25, 1.2, 2.5, 4.0, 5.6])
+    P = []
+    for j, v in enumerate(vs):
+        for k_, t in enumerate(ts):
+            dentro = abs(t) < LARG + 0.3
+            f = v if j else (r.uniform(-2.6, -0.5) if dentro else -0.4)   # borda rasgada sobre a pista
+            q = o + lado * t + frente * f
+            chao = float(np.ravel(altura(q[0], q[1]))[0]) - (0.06 if j == len(vs) - 1 or k_ in (0, len(ts) - 1) else -0.02)
+            w = (1 - _suave(0.25, 5.6, f)) * (1 - _suave(LARG, LARG + 4.4, abs(t)))
+            P.append((q[0], chao + (cota + 0.022 - chao) * w if j else (cota + 0.022 if dentro else chao + (cota - chao) * w), q[1]))
+    m, I = len(ts), []
+    for j in range(len(vs) - 1):
+        for k_ in range(m - 1):
+            a = j * m + k_
+            I += [(a, a + m, a + 1), (a + 1, a + m, a + m + 1)]
+    P = np.array(P)
+    nf = np.cross(P[I[0][1]] - P[I[0][0]], P[I[0][2]] - P[I[0][0]])
+    if nf[1] < 0:
+        I = [t[::-1] for t in I]
+    c.b.crua(P, I, "neve", np.array([tom_neve(a, b) for a, _, b in P]), suave=True)
+    c.triangulos(P, I, "snow")
+
+
+def _monte(c, s, n, altos):
+    """Monte do limpa-neve ao lado da pista. A última fileira usa a normal do relevo: sem emenda de luz."""
+    ts = np.array([LARG, LARG + 0.45, LARG + 0.9, LARG + 1.7, LARG + 2.9, LARG + 4.4])
+    ys = np.array([0.0, 0.40, 0.60, 0.58, 0.05, -0.75])
+    P, N, I, m = [], [], [], len(ts)
+    for i in range(len(EIXO)):
+        y = np.where(ys > 0, ys * altos[i], ys)
+        g = np.gradient(y, ts)
+        for k_ in range(m):
+            x, z = EIXO[i] + n[i] * s * ts[k_]
+            P.append((x, COTA[i] + y[k_], z))
+            if k_ < m - 2:
+                N.append((-g[k_] * n[i][0] * s, 1.0, -g[k_] * n[i][1] * s))
+            else:
+                e = [float(np.ravel(altura(x + a, z + b))[0]) for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1))]
+                N.append(((e[0] - e[1]) / 2, 1.0, (e[2] - e[3]) / 2))
+    for i in range(1, len(EIXO)):
+        for k_ in range(m - 1):
+            a, b = (i - 1) * m + k_, i * m + k_
+            I += [(a, a + 1, b), (b, a + 1, b + 1)]
+    P, N = np.array(P), np.array(N)
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    nf = np.cross(P[I[0][1]] - P[I[0][0]], P[I[0][2]] - P[I[0][0]])
+    if nf[1] < 0:
+        I = [t[::-1] for t in I]
+    c.b.add(P, N, c.b._uv(P, (1, 0, 0), (0, 0, 1), "neve"), I, "neve", np.array([tom_neve(a, b) for a, _, b in P]))
+    c.triangulos(P, I, "snow")
+
+
 def estrada(c):
     d, n = _normais()
     kk = np.convolve(curvatura(), np.ones(7) / 7, "same")
@@ -156,13 +216,11 @@ def estrada(c):
                 t = a + (b - a) * q / seg
                 v = EIXO[i] + n[i] * t
                 alt = ya + (yb - ya) * q / seg
-                if alt > 0.1:                              # monte irregular, que some nas pontas
-                    alt *= monte[i] * ponta[i]
                 P.append((v[0], COTA[i] + alt + y, v[1]))
                 U.append((COMP[i] / 4, t / 4))
                 nn = np.array([-(yb - ya) * n[i][0], b - a, -(yb - ya) * n[i][1]])
                 N.append(nn / np.linalg.norm(nn) * (1 if b > a else -1))
-                C.append(np.array(cc) * (0.95 + 0.05 * math.sin(COMP[i] * 0.21)))
+                C.append(tom_neve(v[0], v[1]) * cc if camada == "neve" else np.array(cc) * (0.95 + 0.05 * math.sin(COMP[i] * 0.21)))
         I = []
         for i in range(1, len(EIXO)):
             if onde is not None and not onde[i]:
@@ -182,10 +240,8 @@ def estrada(c):
     faixa(-LARG, 0, LARG, 0, "asfalto", (0.80, 0.84, 0.92), "asphalt", ~gelo, 4)
     faixa(-LARG, 0, LARG, 0, "gelo", (0.86, 0.96, 1.0), "ice", gelo, 4)
     for s in (-1, 1):
-        faixa(s * (LARG - 0.6), 0.015, s * (LARG + 0.1), 0.03, "neve", (0.93, 0.95, 1.0), None)          # neve invadindo a pista
-        faixa(s * LARG, 0.0, s * (LARG + 0.9), 0.62, "neve", (0.98, 0.99, 1.0), "snow", None, 1)          # monte do limpa-neve
-        faixa(s * (LARG + 0.9), 0.62, s * (LARG + 1.7), 0.60, "neve", (1.0, 1.0, 1.0), "snow", None, 1)
-        faixa(s * (LARG + 1.7), 0.60, s * (LARG + 4.4), -0.75, "neve", (0.95, 0.97, 1.0), "snow", None, 1)
+        faixa(s * (LARG - 0.6), 0.015, s * (LARG + 0.1), 0.03, "neve", 0.98, None)          # neve invadindo a pista
+        _monte(c, s, n, monte * ponta)
         faixa(s * (LARG * 0.42) - 0.3, 0.012, s * (LARG * 0.42) + 0.3, 0.012, "asfalto", (0.55, 0.57, 0.62), None, ~gelo)   # rodeiras
     faixa(-0.07, 0.016, 0.07, 0.016, "liso", (0.95, 0.72, 0.16), None, (~gelo) & ((COMP % 7) < 3.4), 1)
     # Guard-rail e setas por fora das curvas fechadas.
@@ -201,19 +257,8 @@ def estrada(c):
             if i % 8 == 0:
                 x, y, z, rumo = ponto_estrada(COMP[max(i - 4, 0)], s * (LARG + 1.6))
                 k.placa_rua(c, "curva", x, z, rumo + 180, y=y + 0.4, w=0.7, h=0.7, alt=1.5)
-    # Neve solta por cima das duas pontas do asfalto.
-    r = np.random.default_rng(4)
     for i, s in ((0, -1), (len(EIXO) - 1, 1)):
-        o, y = EIXO[i], COTA[i] + 0.022
-        B = [o + n[i] * t + d[i] * s * (r.uniform(-3.2, -0.8) if k_ % 2 else r.uniform(-1.8, -0.4)) for k_, t in enumerate(np.linspace(-LARG - 1, LARG + 1, 13))]
-        F = [o + n[i] * t + d[i] * s * 3.4 for t in np.linspace(-LARG - 1, LARG + 1, 13)]
-        for k_ in range(12):
-            q = [(B[k_][0], y, B[k_][1]), (B[k_ + 1][0], y, B[k_ + 1][1]), (F[k_ + 1][0], y - 0.45, F[k_ + 1][1]), (F[k_][0], y - 0.45, F[k_][1])]
-            m = [(B[k_][0], y, B[k_][1]), (B[k_ + 1][0], y, B[k_ + 1][1]), (o[0] + n[i][0] * (LARG + 1) * (k_ + 1 - 6) / 6 + d[i][0] * s * 0.1, y, o[1] + n[i][1] * (LARG + 1) * (k_ + 1 - 6) / 6 + d[i][1] * s * 0.1), (o[0] + n[i][0] * (LARG + 1) * (k_ - 6) / 6 + d[i][0] * s * 0.1, y, o[1] + n[i][1] * (LARG + 1) * (k_ - 6) / 6 + d[i][1] * s * 0.1)]
-            q[0], q[1] = m[3], m[2]
-            for z in (m, q):
-                nf = np.cross(np.array(z[3]) - np.array(z[0]), np.array(z[1]) - np.array(z[0]))
-                c.b.quad(*(z if nf[1] < 0 else z[::-1])[::-1], "neve", (0.96, 0.98, 1.0), dupla=True)
+        _ponta_nevada(c, EIXO[i], COTA[i], n[i], d[i] / np.linalg.norm(d[i]) * s)
     return gelo
 
 
@@ -260,7 +305,7 @@ def bloco_gelo(c, x, z, raio, alto, seed, neve=True):
         j = (i + 1) % n
         c.b.quad(T[i], T[j], B[j], B[i], "gelo", (0.66, 0.90, 1.0), 0.5)
     P = [(x, alto + 0.03, z)] + [(x + (p[0] - x) * 0.93, alto + 0.03, z + (p[2] - z) * 0.93) for p in T]
-    c.b.crua(P, [(0, (i + 1) % n + 1, i + 1) for i in range(n)], "neve", (0.98, 0.99, 1.0))
+    c.b.crua(P, [(0, (i + 1) % n + 1, i + 1) for i in range(n)], "neve", (0.90, 0.92, 0.94))
     c.b.crua([(x, alto, z)] + T, [(0, (i + 1) % n + 1, i + 1) for i in range(n)], "gelo", (0.8, 0.95, 1.0), 0.5)
     c.convexo(T + B, "snow" if neve else "ice")
 
