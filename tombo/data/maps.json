@@ -14,5 +14,13 @@
   "scene": "res://src/world/maps/campo_aberto.tscn",
   "desc": "Pista, grama e espaço de sobra para construir.",
   "thumb": "res://assets/textures/mapa_campo_aberto.webp"
+ },
+ {
+  "id": "sertao",
+  "name": "Sertão",
+  "price": 2500,
+  "scene": "res://src/world/maps/sertao.tscn",
+  "desc": "Rodovia reta, posto de gasolina, ferro-velho e um cânion sem ponte.",
+  "thumb": "res://assets/textures/mapa_sertao.webp"
  }
 ]

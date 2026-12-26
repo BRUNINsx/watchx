@@ -41,4 +41,5 @@ def main():
 
 if __name__ == "__main__":
     plantas()
-    main()
+    if "so_plantas" not in sys.argv:
+        main()
