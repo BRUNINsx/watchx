@@ -95,7 +95,7 @@ def _livre(a, b, vv):
 
 
 def vila(c):
-    chale(c, 80, 84, -130, 9.0, 7.0, True, 0)
+    chale(c, 78.6, 85.3, -130, 9.0, 7.0, True, 0)
     chale(c, 66, 97, -170, 7.0, 6.0, False, 1)
     chale(c, 48, 99, 178, 7.0, 6.0, False, 2)
     chale(c, 31, 90, 120, 7.0, 6.0, False, 3)
@@ -166,7 +166,7 @@ def mirante(c):
     for s, lado in ((300, -1), (440, 1), (585, -1)):
         x, y, z, rumo = sb.ponto_estrada(s, lado * 6.2)
         k.placa_rua(c, "gelo_fino", x, z, rumo + 180, y=y + 0.4, w=0.85, h=0.85, alt=1.7)
-    chale(c, -99, -110, 0, 7.0, 6.0, False, 7)
+    chale(c, -102.5, -106, 0, 7.0, 6.0, False, 7)
     for i in range(5):
         x = 44 + i * 2.6
         c.objeto("cerca_madeira", x, h(x, 106.5) + 0.04, 106.5, 0)
@@ -251,17 +251,23 @@ def travessia(c):
 
 def teleferico(c):
     """Linha com torres; as cabines andam (cable_car.gd)."""
-    A, B = np.array([100.0, h(100, 92) + 7.4, 92.0]), np.array([-92.0, h(-92, -110) + 8.4, -110.0])
+    A, B = np.array([100.0, h(100, 92) + 7.4, 92.0]), np.array([-92.0, h(-92, -110) + 10.2, -110.0])
     d = B - A
     d[1] = 0
     L = np.linalg.norm(d)
     d /= L
     n = np.array([-d[2], 0, d[0]])
     yaw = math.degrees(math.atan2(-d[0], -d[2]))
-    T = [A] + [A + (B - A) * t for t in (0.27, 0.52, 0.76)] + [B]
+    # As duas últimas torres ficam uma de cada lado da estrada: o piso da cabine
+    # passa a mais de 5 m do asfalto, com folga para o caminhão.
+    T = [A]
+    for t, y in ((0.27, 0), (0.52, 0), (0.76, 47.0), (0.843, 57.2), (0.959, 56.8)):
+        p = A + (B - A) * t
+        T.append(np.array([p[0], max(y, p[1] if y == 0 else y), p[2]]))
+    T.append(B)
     for i, p in enumerate(T):
         g = h(p[0], p[2])
-        topo = p[1] if i in (0, 4) else max(p[1], g + 13)
+        topo = p[1] if i in (0, len(T) - 1) else max(p[1], g + 13)
         p[1] = topo
         with c.em(p[0], 0, p[2], ry=yaw):
             c.b.cilindro(0.42, g - 1.5, topo + 0.2, 10, "metal", "#8a949c", r2=0.26, tampa="")
@@ -273,13 +279,14 @@ def teleferico(c):
                         c.d.cilindro(0.18, -0.06, 0.06, 10, "metal", "#2a2c34")
     for s in (-1, 1):
         for a, b in zip(T, T[1:]):
-            c.b.tubo([tuple(a + n * 2.4 * s), tuple((a + b) / 2 + n * 2.4 * s - np.array([0, 1.4, 0])), tuple(b + n * 2.4 * s)], 0.035, 4, "liso", "#23262c")
+            c.b.tubo([tuple(a + n * 2.4 * s), tuple(b + n * 2.4 * s)], 0.035, 4, "liso", "#23262c")
     for p, s in ((A, 1), (B, -1)):                        # estações
-        g = h(p[0], p[2])
+        alto = 0.0 if s > 0 else 1.8                        # a de cima fica sobre um deque, na altura do cabo
+        g, pe, longe = h(p[0], p[2]) + alto, -0.6 - alto, 7.0 + alto * 2.2
         with c.em(p[0], g, p[2], ry=yaw):
-            c.solido(-4.8, -2.2, -4.0, 4.8, 0.5, 4.0, "concreto", (0.8, 0.82, 0.88), "concrete", sem="d", div=3.0)
-            c.convexo([(-1.6, 0.5, 4.0 * s), (1.6, 0.5, 4.0 * s), (-1.6, -0.6, 7.0 * s), (1.6, -0.6, 7.0 * s), (-1.6, -0.8, 4.0 * s), (1.6, -0.8, 4.0 * s)], "wood")
-            q = [(-1.6, 0.5, 4.0 * s), (1.6, 0.5, 4.0 * s), (1.6, -0.6, 7.0 * s), (-1.6, -0.6, 7.0 * s)]
+            c.solido(-4.8, -2.2 - alto, -4.0, 4.8, 0.5, 4.0, "concreto", (0.8, 0.82, 0.88), "concrete", sem="d", div=3.0)
+            c.convexo([(-1.6, 0.5, 4.0 * s), (1.6, 0.5, 4.0 * s), (-1.6, pe, longe * s), (1.6, pe, longe * s), (-1.6, pe - 0.2, 4.0 * s), (1.6, pe - 0.2, 4.0 * s)], "wood")
+            q = [(-1.6, 0.5, 4.0 * s), (1.6, 0.5, 4.0 * s), (1.6, pe, longe * s), (-1.6, pe, longe * s)]
             c.b.quad(*(q if s > 0 else q[::-1]), "madeira", MAD)
             for sx in (-4.4, 4.4):
                 for sz in (-3.4, 3.4):
@@ -294,7 +301,7 @@ def teleferico(c):
 def floresta(c):
     r = np.random.default_rng(12)
     usados, n = [], 0
-    casas = [(80, 84), (66, 97), (48, 99), (31, 90), (34, 72), (-99, -110), (50, 88), (100, 92), (-92, -110), (47, 79), (60, 88), (27, 102), (44, 78), (8, 90), (70, 103)]
+    casas = [(78.6, 85.3), (66, 97), (48, 99), (31, 90), (34, 72), (-102.5, -106), (50, 88), (100, 92), (-92, -110), (47, 79), (60, 88), (27, 102), (44, 78), (8, 90), (70, 103)]
     X, Z = r.uniform(-147, 147, 2600), r.uniform(-127, 127, 2600)
     H, H2, H3 = sb.altura(X, Z), sb.altura(X + 1, Z), sb.altura(X, Z + 1)
     for x, z, y, a, b in zip(X, Z, H, H2, H3):
@@ -303,6 +310,8 @@ def floresta(c):
         if kn.dist_eixo(sb.EIXO, x, z) < 10.5 or abs(x - sb.SX) < 13 or math.hypot((x + 40) / 46, (z - 88) / 26) < 1.2:
             continue
         if math.hypot(a - y, b - y) > 0.75 or any(math.hypot(x - p, z - q) < 11 for p, q in casas) or (x < -84 and abs(z - 88) < 9):
+            continue
+        if abs((x - 100) * 0.7248 - (z - 92) * 0.6889) < 6.5:   # corredor do teleférico
             continue
         # Bosques: mais denso onde o ruído é alto.
         if sb._ruido(x * 0.5 + 9, z * 0.5) < 0.42 or any(math.hypot(x - p, z - q) < 3.4 for p, q in usados):
