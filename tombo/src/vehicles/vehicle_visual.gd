@@ -238,9 +238,9 @@ func _update_lamps(force: bool) -> void:
 	var braking := (vehicle.throttle if reverse else vehicle.brake) > 0.05 or vehicle.handbrake > 0.1
 	var broken := vehicle.damage.lamps
 	var front := 1.6 if on else 0.15
-	var back := (2.6 if braking else 0.5) if on or braking else 0.08
+	var back := (2.0 if braking else 0.5) if on or braking else 0.08
 	var next := PackedFloat32Array([front * (1 - broken[0]), front * (1 - broken[1]), back * (1 - broken[2]), back * (1 - broken[3]),
-		2.6 if braking else 0.0, 1.6 if reverse and on else 0.0, 0.0, 0.0])
+		2.0 if braking else 0.0, 1.6 if reverse and on else 0.0, 0.0, 0.0])
 	if force or next != _lamp:
 		_lamp = next
 		body_material.set_shader_parameter(&"lamp", _lamp)

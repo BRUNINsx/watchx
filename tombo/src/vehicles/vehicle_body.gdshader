@@ -119,7 +119,7 @@ void fragment() {
 		base = mix(base, charred, burn);
 		rough = mix(rough, 0.92, burn);
 		metal *= 1.0 - burn;
-		glow = vec3(1.0, 0.24, 0.04) * heat * smoothstep(0.6, 0.9, soot * 0.7 + ash * 0.35) * 1.6;
+		glow = vec3(1.0, 0.24, 0.04) * heat * heat * smoothstep(0.66, 1.0, soot * 0.7 + ash * 0.35) * 1.5;
 	} else {
 		// Pegando fogo: a frente pisca em laranja.
 		glow += vec3(1.0, 0.22, 0.03) * heat * 0.35 * is_body;
