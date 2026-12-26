@@ -43,6 +43,10 @@ class Cena:
     def em(self, *a, **k):
         return self.b.em(*a, **k)
 
+    def suja(self, pe):
+        """Paredes feitas daqui em diante têm o pé sujo a partir da altura pe (None desliga)."""
+        self.b.pe = self.d.pe = pe
+
     def ponto(self, x, y, z):
         return (self.b.m @ np.array([x, y, z, 1.0]))[:3]
 

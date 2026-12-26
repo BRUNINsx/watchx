@@ -195,12 +195,13 @@ def platibanda(c, w, d, y, alt, c_par, c_mold, r):
         c.colisor(x0, y, z0, x1, y + alt * 0.5, z1, "concrete")
 
 
-def casa(c, w, d=9.0, andares=1, paleta=None, topo="telhado", baixo=0.4, tijolo=False, sacadas=True, fundos=True, lados="ew", pe=3.0, loja=None):
+def casa(c, w, d=9.0, andares=1, paleta=None, topo="telhado", baixo=0.4, tijolo=False, sacadas=True, fundos=True, lados="ew", pe=3.0, loja=None, vista=""):
     """Casa geminada completa. baixo = quanto a fundação desce (ladeira)."""
     r, b, dd = c.r, c.b, c.d
     pal = PALETAS[int(r.integers(len(PALETAS)))] if paleta is None else (PALETAS[paleta] if isinstance(paleta, int) else paleta)
     cp, cm, cf, cb = pal
     H = andares * pe + 0.15
+    c.suja(0.0)
     portas = []
     for n in range(andares):
         y = n * pe + (0.0 if n == 0 else 0.15)
@@ -228,7 +229,7 @@ def casa(c, w, d=9.0, andares=1, paleta=None, topo="telhado", baixo=0.4, tijolo=
                 tipo.append("janela")
         else:
             nj = 2 if w < 6.6 else 3
-            alta = sacadas and not (tijolo and n == andares - 1) and r.random() < 0.6
+            alta = r.random() < 0.6 and sacadas and not (tijolo and n == andares - 1) and not (loja and n == 1)
             for k in range(nj):
                 cx = 0.4 + cheio * (k + 0.5) / nj + 0.1
                 vaos.append((cx - 0.5, y + (0.02 if alta else 0.85), 1.0, 2.25 if alta else 1.35))
@@ -240,8 +241,17 @@ def casa(c, w, d=9.0, andares=1, paleta=None, topo="telhado", baixo=0.4, tijolo=
         for (x, yy, ww, hh), t in zip(vaos, tipo):
             if t == "porta":
                 porta_falsa(b, dd, x, yy, ww, hh, cm, cf)
+                dd.caixa(x + ww + 0.16, 1.72, 0, x + ww + 0.40, 1.88, 0.02, "liso", "#2b4f94", sem="n")      # número da casa
+                dd.caixa(x + ww + 0.21, 1.76, 0.02, x + ww + 0.35, 1.84, 0.024, "liso", "#f4f1e6", sem="n")
+                dd.caixa(x + ww + 0.17, 1.15, 0, x + ww + 0.39, 1.42, 0.07, "metal", "#6d747c", b=0.01, sem="n")   # relógio de luz
             elif t == "janela":
                 janela(b, dd, r, x, yy, ww, hh, cm, cf, folhas=r.random() < 0.55 and w / max(len(vaos), 1) > 2.3)
+                conta = int(w * 100) + n * 7 + int(x * 10)          # sorteio próprio: não mexe no da cena
+                if n == 0 and conta % 3:
+                    ferro(dd, x, yy, ww, hh)
+                elif n and conta % 4 == 0 and not (loja and n == 1):
+                    import kit_rua
+                    kit_rua.ar_condicionado(c, x + ww / 2, yy - 0.62, 0.0)
             elif t == "alta":
                 janela(b, dd, r, x, yy, ww, hh, cm, cf, folhas=False)
             else:
@@ -265,6 +275,21 @@ def casa(c, w, d=9.0, andares=1, paleta=None, topo="telhado", baixo=0.4, tijolo=
             platibanda(c, w, d, H, 1.1, cp if not tijolo else "#cfc6b6", cm, r)
     # laterais e fundos
     cl = cor(cp) * 0.94
+    for f, (ox, oz, ang) in {"e": (w, 0, 90), "w": (0, -d, -90)}.items():
+        if f in vista:                                       # ponta de fileira: a lateral aparece da rua
+            with c.em(ox, 0, oz, ry=ang):
+                vl = [(d * q - 0.45, n * pe + 1.05, 0.9, 1.15) for n in range(andares) for q in (0.28, 0.72)]
+                parede(b, 0, -baixo, d, H, vl, "reboco", cl, c_vao=cm)
+                for v in vl:
+                    janela(b, dd, r, *v, cm, cf, folhas=False, simples=True)
+                    if v[1] < pe:
+                        ferro(dd, *v)
+                dd.caixa(0, 0, 0, d, 0.62, 0.02, "reboco", cb, sem="nd")
+                for n in range(1, andares):
+                    dd.caixa(0, n * pe + 0.06, 0, d, n * pe + 0.20, 0.05, "liso", cm, sem="n")
+                dd.tubo([(d * 0.5, 0.1, 0.08), (d * 0.5, H - 0.1, 0.08)], 0.05, 6, "metal", "#cfd4d6")
+                dd.placa(("cartaz_d", "cartaz_e")[andares % 2], d * 0.5 + 0.75, 1.5, 0.012, 0.74, 1.1)
+    lados = "".join(f for f in lados if f not in vista)
     if "e" in lados:
         b.quad((w, H, 0), (w, H, -d), (w, -baixo, -d), (w, -baixo, 0), "reboco", cl, div=3.0)
     if "w" in lados:
@@ -275,16 +300,36 @@ def casa(c, w, d=9.0, andares=1, paleta=None, topo="telhado", baixo=0.4, tijolo=
             parede(b, 0, -baixo, w, H, vf, "reboco", cl, c_vao=cm)
             for x, y, ww, hh in vf:
                 janela(b, dd, r, x, y, ww, hh, cm, cf, folhas=False, simples=True)
+    c.suja(None)
     c.colisor(0, -baixo, -d, w, H, 0, "concrete")
     c.ultimas_portas = [p for p in portas if p[1] < 1.6]
     return H
+
+
+def ferro(d, x, y, w, h):
+    """Grade de janela, afastada da parede."""
+    for k in range(6):
+        a = x + 0.05 + (w - 0.1) * k / 5
+        d.caixa(a - 0.011, y + 0.02, 0.07, a + 0.011, y + h - 0.02, 0.09, "liso", "#23262c", sem="n")
+    for yy in (y + 0.06, y + h * 0.5, y + h - 0.08):
+        d.caixa(x - 0.03, yy, 0.0, x + w + 0.03, yy + 0.025, 0.085, "liso", "#23262c", sem="n")
+
+
+VITRINES = {"farmacia": "vitrine_a", "barbearia": "vitrine_b", "padaria": "vitrine_a", "acai": "vitrine_b"}
 
 
 def _loja(c, x, w, h, placa, pal):
     """Térreo comercial: porta de enrolar meio aberta, balcão, toldo e letreiro."""
     b, d, r = c.b, c.d, c.r
     f = -0.16
-    if r.random() < 0.5:
+    fechada = r.random() < 0.5
+    if fechada and placa in VITRINES:
+        b.placa(VITRINES[placa], x + w / 2, h / 2 + 0.22, f, w, h - 0.44, brilho=1.12)
+        d.caixa(x, 0.0, f, x + w, 0.44, f + 0.06, "azulejo", 1.0, sem="n")
+        for a in (x, x + w / 2 - 0.025, x + w - 0.05):
+            d.caixa(a, 0.44, f, a + 0.05, h, f + 0.06, "metal", "#c9ced2", sem="n")
+        d.caixa(x, h - 0.06, f, x + w, h, f + 0.06, "metal", "#c9ced2", sem="n")
+    elif fechada:
         b.quad((x, h, f), (x + w, h, f), (x + w, 0, f), (x, 0, f), "ondulado", cor(pal[2]) * 1.05, gira=True)
         d.caixa(x, 0.0, f, x + w, 0.08, f + 0.05, "metal", "#6d747c", sem="n")
     else:

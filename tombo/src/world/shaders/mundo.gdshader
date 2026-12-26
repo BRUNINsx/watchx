@@ -14,25 +14,27 @@ uniform vec4 pintura : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 // Camadas metálicas (bit por índice): metal e chapa ondulada.
 const int METAIS = (1 << 9) | (1 << 10);
 // Chão natural mistura duas camadas em manchas: grama com terra (12+13), terra
-// e barro seco com areia (13, 23 + 14), areia com barro seco (14 + 23).
-const int MISTOS = (1 << 12) | (1 << 13) | (1 << 14) | (1 << 23);
+// e barro seco com areia (13, 23 + 14).
+const int MISTOS = (1 << 12) | (1 << 13) | (1 << 23);
 
 varying flat float camada;
 varying flat float metalico;
 varying flat float outra;
 varying float altura_muro;
 varying vec2 mundo_uv;
+varying float ao_longo;
 varying vec3 tinta;
 
 void vertex() {
 	camada = floor(UV2.x + 0.5);
 	metalico = (METAIS & (1 << int(camada))) != 0 ? 0.45 : 0.0;
 	int c = int(camada);
-	outra = (MISTOS & (1 << c)) == 0 ? -1.0 : (c == 12 ? 13.0 : (c == 14 ? 23.0 : 14.0));
+	outra = (MISTOS & (1 << c)) == 0 ? -1.0 : (c == 12 ? 13.0 : 14.0);
 	// Parede: o brilho negativo guarda a altura acima da calçada.
 	altura_muro = max(-UV2.y - 0.02, 0.0);   // folga: a malha comprimida arredonda o zero
 	tinta = COLOR.rgb * COLOR.rgb;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	ao_longo = (w.x + w.z) * 0.19;
 	mundo_uv = (w.xz + w.y * vec2(0.37, 0.61)) * 0.045;
 }
 
@@ -47,10 +49,10 @@ void fragment() {
 	}
 	if (altura_muro > 0.0) {
 		// Barro respingado e umidade no pé, escorrido mais acima.
-		float borra = texture(mancha_tex, vec2(mundo_uv.x + mundo_uv.y, altura_muro * 0.02) * 9.0).r;
+		float borra = texture(mancha_tex, vec2(ao_longo, altura_muro * 0.021 + m * 0.02)).r;
 		float pe = 1.0 - smoothstep(0.05, 0.55 + borra * 1.1, altura_muro);
 		a *= mix(vec3(1.0), vec3(0.60, 0.53, 0.44), pe * 0.8);
-		a *= 1.0 - smoothstep(0.56, 0.8, borra) * 0.22;
+		a *= 1.0 - smoothstep(0.54, 0.78, borra) * 0.26;
 	}
 	// Pintado: o desenho da textura fica, a cor vira a escolhida.
 	float luz = dot(a * tinta, vec3(0.3, 0.59, 0.11));
