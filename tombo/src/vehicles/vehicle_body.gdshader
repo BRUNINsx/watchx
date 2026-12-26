@@ -138,7 +138,7 @@ void fragment() {
 	float ao = COLOR.a;
 	if (!FRONT_FACING) {
 		// Avesso da chapa: aparece quando capô, porta ou vidro vão embora.
-		base = vec3(0.2, 0.195, 0.185);
+		base = mix(vec3(0.2, 0.195, 0.185), vec3(0.03), burn);
 		rough = 0.9;
 		metal = 0.0;
 		ao = 0.8;
