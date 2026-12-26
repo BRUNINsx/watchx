@@ -138,7 +138,7 @@ def junta(*ps):
         for k in nomes:
             morfos[k].append(p.morfos.get(k, np.zeros_like(p.V)))
         base += len(p.V)
-    q = Peca(np.concatenate(V), np.concatenate(T), np.concatenate(N))
+    q = Peca(np.concatenate(V), np.concatenate(T), np.concatenate(N), ps[0].tipo)
     q.UV, q.cor, q.uv2, q.sup = np.concatenate(UV), np.concatenate(cor), np.concatenate(uv2), np.concatenate(sup)
     q.DUV, q.TG, q.face_tipo = (np.concatenate([getattr(p, a) for p in ps]) for a in ("DUV", "TG", "face_tipo"))
     q.det = {k: d for p in ps for k, d in p.det.items()}

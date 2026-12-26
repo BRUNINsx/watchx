@@ -39,13 +39,15 @@ def pesos(P, tipo="corpo"):
     braco = S(0.130, 0.245, x) * np.maximum(S(1.27, 1.38, z), S(0.215, 0.275, x))
     if tipo == "colete":
         braco = braco * 0.10
+    if tipo == "cabeca":   # orelha e nuca ficam acima do ombro: nada de braço nem clavícula nelas
+        braco = np.zeros(n)
     resto = 1 - braco
     ante = S(0.4663 - 0.045, 0.4663 + 0.045, x)
     mao = S(0.7389 - 0.030, 0.7389 + 0.018, x)
     lado("upperarm", braco * (1 - ante))
     lado("lowerarm", braco * ante * (1 - mao))
     _mao(P, lado, braco * ante * mao)
-    clav = S(0.045, 0.140, x) * S(1.34, 1.46, z) * 0.75 * resto
+    clav = S(0.045, 0.140, x) * S(1.34, 1.46, z) * 0.75 * resto * (tipo != "cabeca")
     lado("clavicle", clav)
     resto = resto - clav
 

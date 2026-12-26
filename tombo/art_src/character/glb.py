@@ -89,6 +89,8 @@ def exporta(pecas, saida):
             }
             pr = {"attributes": at, "indices": grava(T.reshape(-1).astype("<u4"), "SCALAR", 5125, 34963), "material": s}
             if q.morfos:
+                # O GL Compatibility some com malha de morfos que traz CUSTOM0; o shader cai na célula neutra.
+                at.pop("TEXCOORD_2")
                 pr["targets"] = [{"POSITION": grava(_yup(d[v]).astype("<f4"), "VEC3", 5126, 34962, True)} for d in q.morfos.values()]
             prims.append(pr)
             total += len(T)

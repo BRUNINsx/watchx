@@ -7,13 +7,13 @@ from formas_corpo import OLHO, OLHO_R, cabeca
 from peca import FIXA, SEL_OLHO, TINTA_A, TINTA_B, Peca, junta
 
 GIRO = 9.0  # cada olho aponta um pouco para fora, acompanhando a curva do rosto
-CIL = (0.20, 0.13, 0.11)
+CIL = (0.17, 0.10, 0.08)
 
 # Borda das pálpebras em graus de elevação no globo; t = -1 (canto interno) .. 1 (externo).
 PALPEBRAS = {
-    "": (lambda t: 40 - 9 * t * t - 3 * t, lambda t: -47 + 9 * t * t),
+    "": (lambda t: 33 - 22 * t * t - 2 * t, lambda t: -40 + 12 * t * t),
     "piscar": (lambda t: -25 + 9 * t * t, lambda t: -27 + 9 * t * t),
-    "semi": (lambda t: 5 - 3 * t * t - 3 * t, lambda t: -38 + 6 * t * t),
+    "semi": (lambda t: 5 - 3 * t * t - 3 * t, lambda t: -34 + 6 * t * t),
     "arregalado": (lambda t: 66 - 12 * t * t, lambda t: -64 + 10 * t * t),
     "sorriso": (lambda t: 38 - 12 * t * t, lambda t: -9 - 20 * t * t),
 }
@@ -75,10 +75,10 @@ def palpebra(cima):
         s = 1 if cima else -1
         linhas = []
         for k in (0.0, 0.38, 0.72):
-            linhas.append((base + (borda + s * 6 - base) * k, 1.055))
-        linhas.append((borda + s * 6, 1.060))
+            linhas.append((base + (borda + s * 3.8 - base) * k, 1.055))
+        linhas.append((borda + s * 3.8, 1.060))
         if cima:  # linha dos cílios: faixa escura com aresta própria
-            linhas.append((borda + 6, 1.062))
+            linhas.append((borda + 3.8, 1.062))
             linhas.append((borda, 1.075))
         else:
             linhas.append((borda, 1.050))

@@ -1,10 +1,12 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://src/character/model/personagem.gdshader" id="1_l1k2t"]
-[ext_resource type="Texture2D" path="res://assets/characters/voluntario_atlas.png" id="2_13iyg"]
+[ext_resource type="Shader" path="res://src/character/model/personagem.gdshader" id="1_13iyg"]
+[ext_resource type="Texture2D" path="res://assets/characters/voluntario_atlas.png" id="2_s7roj"]
+[ext_resource type="Texture2D" path="res://assets/characters/voluntario_detalhe.png" id="3_lfmci"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_l1k2t")
-shader_parameter/atlas = ExtResource("2_13iyg")
+shader = ExtResource("1_13iyg")
+shader_parameter/atlas = ExtResource("2_s7roj")
+shader_parameter/detalhe = ExtResource("3_lfmci")
 shader_parameter/rim = null

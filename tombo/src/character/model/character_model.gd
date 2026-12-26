@@ -72,7 +72,7 @@ func _ready() -> void:
 	_set_part("Rosto", "rosto")
 	for i in _face.get_blend_shape_count():
 		_shape_index[String((_face.mesh as ArrayMesh).get_blend_shape_name(i))] = i
-	_face.set_instance_shader_parameter("corpo", Vector2(0.0, 0.7))
+	_face.set_instance_shader_parameter("corpo", Vector3(0.0, 0.62, 1.0))
 	apply_look(look)
 	set_expression("neutro")
 	set_process(alive)
@@ -115,14 +115,14 @@ func apply_look(new_look: Dictionary) -> void:
 
 	var skin := _color("skin")
 	var hair := _color("hair_color")
-	_paint("Cabeca", skin, skin, 0.62)
-	_paint("Rosto", skin, hair, 0.7)
-	_paint("Bracos", skin, skin, 0.62)
-	_paint("Pernas", skin, skin, 0.62)
+	_paint("Cabeca", skin, skin, 0.58, 1.0)
+	_paint("Rosto", skin, hair, 0.62, 1.0)
+	_paint("Bracos", skin, skin, 0.60, 1.0)
+	_paint("Pernas", skin, skin, 0.60, 1.0)
 	_paint("Hair", hair, hair, 0.6)
 	_paint("Top", _color("top_color"), Color.WHITE, 0.85)
 	_paint("Bottom", _color("bottom_color"), Color.WHITE, 0.9)
-	_paint("Shoes", _color("shoes_color"), Color.WHITE, 0.7)
+	_paint("Shoes", _color("shoes_color"), skin, 0.7, 2.0)   # chinelo mostra o pé
 	for slot: String in ["hat", "face"]:
 		var def: Dictionary = defs[slot]
 		var c := Color.from_string(String(look.get(slot + "_color", def.get("color", ""))), Color.WHITE)
@@ -265,13 +265,14 @@ func _set_part(node: String, mesh_name: String) -> void:
 		push_error("CharacterModel: malha '%s' não existe em %s" % [mesh_name, PARTS])
 
 
-func _paint(node: String, a: Color, b: Color, roughness: float) -> void:
+## `skin`: 1 = a tinta A é pele, 2 = a tinta B é pele (sombra quente no shader).
+func _paint(node: String, a: Color, b: Color, roughness: float, skin := 0.0) -> void:
 	var mi: MeshInstance3D = _skeleton.get_node(node)
 	mi.set_instance_shader_parameter("tint_a", a)
 	mi.set_instance_shader_parameter("tint_b", b)
 	# `build` engorda pela normal no shader: os ossos (e o ragdoll) não mudam.
 	var fat := (clampf(float(look.build), 0.9, 1.15) - 1.0) * 0.11
-	mi.set_instance_shader_parameter("corpo", Vector2(fat, roughness))
+	mi.set_instance_shader_parameter("corpo", Vector3(fat, roughness, skin))
 
 
 func _color(key: String) -> Color:
