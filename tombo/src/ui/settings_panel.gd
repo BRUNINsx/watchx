@@ -80,6 +80,8 @@ func _fill() -> void:
 		c.queue_free()
 	_scroll.scroll_vertical = 0
 	for key: String in ROWS:
+		if key == "gfx/dynamic_resolution" and not Quality.has_dynamic_resolution():
+			continue
 		if key.begins_with(_section + "/"):
 			_rows.add_child(_row(ROWS[key][0], ROWS[key][3], _control(key)))
 	var restore := UiKit.button("Restaurar", "", Vector2(200, 64))

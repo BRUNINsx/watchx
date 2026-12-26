@@ -52,11 +52,17 @@ func apply() -> void:
 ## Taxa de quadros e resolução dinâmica: não mexem em malhas nem sombras.
 func _apply_pace() -> void:
 	Engine.max_fps = int(Settings.get_value("gfx/fps_cap"))
-	var on: bool = Settings.get_value("gfx/dynamic_resolution") and DisplayServer.get_name() != "headless"
+	var on: bool = has_dynamic_resolution() and Settings.get_value("gfx/dynamic_resolution") and DisplayServer.get_name() != "headless"
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on)
 	set_process(on)
 	dynamic.reset()
 	_apply_size()
+
+
+## No GL Compatibility cada mudança de escala apaga as cores por instância por um
+## quadro: carros e pessoas piscariam em preto.
+func has_dynamic_resolution() -> bool:
+	return RenderingServer.get_current_rendering_method() != "gl_compatibility"
 
 
 func _apply_size() -> void:

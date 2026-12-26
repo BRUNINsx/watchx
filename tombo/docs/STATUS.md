@@ -74,7 +74,7 @@ real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado e
   ("Bis") e descida da Serra (derrapagem de 120 m, capotar, terceira estrela). Podem estar difíceis demais.
 - Neve e folhas atravessam telhados; água só respinga em superfícies de água.
 - O Jolt às vezes avisa "exceeded the maximum number of jobs" nos testes acelerados; em tempo real não apareceu.
-- Em aparelho sem Vulkan (GL Compatibility) o jogo roda, com contraste mais duro e sombra serrilhada nos martelos.
+- Em aparelho sem Vulkan (GL Compatibility) o jogo roda sem resolução dinâmica, com contraste mais duro e sombra serrilhada nos martelos.
 - Multidão, pilhas grandes e 8 ragdolls juntos passam da meta de 250 desenhos.
 
 ## Falta (na ordem sugerida)
