@@ -125,6 +125,11 @@ func do_sprint() -> void:
 	await _film()
 
 
+func do_panting() -> void:
+	a.body_mod.effort = 1.0
+	await _film()
+
+
 func do_vault() -> void:
 	gym.block(Vector3(0, 0.5, -6), Vector3(4, 1.0, 0.4))
 	await _dash_to(-4.4)

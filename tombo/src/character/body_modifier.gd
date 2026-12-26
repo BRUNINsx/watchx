@@ -37,6 +37,9 @@ var _feet_w := 0.0
 var _look := Vector2.ZERO
 var _look_goal := Vector2.ZERO
 var _time := 0.0
+var _breath := 0.0
+## 0 = descansado, 1 = sem fôlego. Sobe correndo e desce parado.
+var effort := 0.0
 
 var _tracked_idx: PackedInt32Array
 var _pose: Array[Transform3D] = []
@@ -183,6 +186,9 @@ func _spring(delta: float) -> void:
 	_dip = clampf(_dip + _dip_v * delta, -0.4, 0.06)
 	_warp = lerp_angle(_warp, _warp_goal, 1.0 - exp(-10.0 * delta))
 	_roll = lerpf(_roll, roll_target, 1.0 - exp(-9.0 * delta))
+	var sprinting := actor.mode == Actor.Mode.CONTROLLED and actor.locomotion.speed() > Locomotion.SPEED_RUN + 1.0
+	effort = move_toward(effort, 1.0 if sprinting else 0.0, delta * (0.09 if sprinting else 0.11))
+	_breath += delta * lerpf(1.6, 6.5, effort)
 	_look = _look.lerp(_look_goal, 1.0 - exp(-6.0 * delta))
 	_feet_w = move_toward(_feet_w, 1.0 if _feet_on else 0.0, delta * 5.0)
 	for s: String in ["l", "r"]:
@@ -211,6 +217,14 @@ func _apply(delta: float) -> void:
 		for n: String in ["spine_01", "spine_02", "spine_03"]:
 			_turn(_b[n], axis, _sway.length() * 0.28)
 		_turn(_b.neck_01, axis, -_sway.length() * 0.3)
+	if effort > 0.08 and actor.mode == Actor.Mode.CONTROLLED and actor.locomotion.speed() < 2.0:
+		# Ofegante: tronco curvado, peito e ombros sobem e descem.
+		var puff := effort * (0.5 + 0.5 * sin(_breath))
+		_turn(_b.spine_01, Vector3.RIGHT, 0.16 * effort)
+		_turn(_b.spine_03, Vector3.RIGHT, -0.09 * puff)
+		_turn(_b.neck_01, Vector3.RIGHT, -0.10 * effort + 0.05 * puff)
+		_turn(_b.clavicle_l, Vector3.BACK, 0.10 * puff)
+		_turn(_b.clavicle_r, Vector3.BACK, -0.10 * puff)
 	if plant:
 		var drop := minf(minf(_foot_h.l, _foot_h.r), 0.0) * _feet_w + _dip
 		_move_hip(Vector3.UP * drop)

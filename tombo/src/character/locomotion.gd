@@ -40,6 +40,7 @@ var aiming := false
 var aim_yaw := 0.0
 var air_time := 0.0
 var flip := FlipTrick.new()
+var style: GaitStyle
 
 var _stance_time := 0.0
 var _coyote := 0.0
@@ -55,11 +56,13 @@ var _jump_origin := Vector3.ZERO
 var _slide_dir := Vector3.FORWARD
 var _blocked := false
 var _skidding := false
+var _turning := false
 var _last_speed := 0.0
 
 
 func _init(actor: Actor) -> void:
 	a = actor
+	style = GaitStyle.new(actor)
 
 
 func reset() -> void:
@@ -69,6 +72,7 @@ func reset() -> void:
 	_stagger_left = 0.0
 	_step_smooth = 0.0
 	flip.cancel(a)
+	style.reset()
 	a.body_mod.reset()
 
 
@@ -113,6 +117,7 @@ func step(delta: float) -> void:
 		_jump_origin = a.global_position      # voo se mede do último chão
 		_sample_surface(delta)
 	_face(delta)
+	style.step(delta)
 	_animate(delta)
 	a.body_mod.sample_feet(a.is_on_floor() and speed() < 3.2 and stance in [Stance.STAND, Stance.CROUCH])
 
@@ -215,6 +220,8 @@ func stagger(dv: Vector3, time := 0.6) -> void:
 	_stagger_left = time
 	a.emotes.cancel()
 	a.set_mode(Actor.Mode.STAGGER)
+	if speed() > 2.0 and stance == Stance.STAND:
+		style.stumble()
 	a.animator.play_upper(&"Hit_Head" if dv.dot(a.forward()) > 0.0 else &"Hit_Chest")
 	a.body_mod.kick(dv, Vector3.INF)
 
@@ -268,6 +275,15 @@ func _move_horizontal(delta: float, on_floor: bool) -> void:
 			rate = lerpf(ACCEL, 6.0, (h.length() - SPEED_RUN) / (SPEED_SPRINT - SPEED_RUN))
 		rate *= _traction
 		_skid(want.length() < 0.5 and h.length() > SPEED_RUN + 1.0)
+		# Meia-volta correndo: planta o pé, derrapa e sai para o outro lado.
+		if h.length() > 3.4 and want.length() > 3.0 and h.normalized().dot(want.normalized()) < -0.6:
+			rate *= 1.5
+			if not _turning:
+				_turning = true
+				style.turn_back()
+				Fx.burst(&"dust", a.global_position, Vector3.UP, 0.25)
+		elif h.length() > 1.0 or want.length() < 0.5:
+			_turning = false
 		# Corrida rápida não dobra a esquina no ato: faz arco.
 		if h.length() > 5.0 and want.length() > 0.1:
 			rate *= 0.75
@@ -289,6 +305,7 @@ func _ledge_ahead(reach: float) -> bool:
 ## Freada forte: o corpo joga o peso para trás e o pé levanta poeira.
 func _skid(on: bool) -> void:
 	if on and not _skidding:
+		style.skid()
 		Fx.burst(&"dust", a.global_position + a.forward() * 0.3, Vector3.UP, 0.3)
 		Sfx.play_3d("deslize", a.global_position, 0.4)
 	_skidding = on
@@ -365,11 +382,12 @@ func _land(fall_speed: float) -> bool:
 	elif fall_speed > LAND_SOFT:
 		a.velocity.x *= 0.25
 		a.velocity.z *= 0.25
-		a.animator.play_action(&"Jump_Land", 0.05, 1.3)
+		style.land(fall_speed, false)
 		_stance_time = 0.0
 		_stagger_left = 0.35
 		a.body_mod.dip(0.32)
 	else:
+		style.land(fall_speed, speed() > 1.0)
 		a.body_mod.dip(clampf(fall_speed * 0.022, 0.0, 0.16))
 	return false
 
@@ -491,7 +509,7 @@ func _animate(delta: float) -> void:
 		return
 	match stance:
 		Stance.STAND:
-			if not (anim.current_action() == &"Jump_Land" and _stance_time < 0.5 and speed() < 2.0):
+			if not style.playing():
 				anim.set_state("stand", 0.2)
 		Stance.CROUCH:
 			anim.set_state("crouch", 0.22)
