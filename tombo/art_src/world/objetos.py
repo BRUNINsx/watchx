@@ -13,6 +13,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import objetos_a
 import objetos_b
+import objetos_c
 import saida
 from geo import Malha
 
@@ -21,7 +22,7 @@ AUX = {"faixa", "tabuas", "rampa", "vidraca", "cor", "rot", "mover"}
 
 
 def modelos():
-    for mod in (objetos_a, objetos_b):
+    for mod in (objetos_a, objetos_b, objetos_c):
         for nome, f in vars(mod).items():
             if callable(f) and getattr(f, "__module__", "") == mod.__name__ and nome not in AUX and not nome.startswith("_"):
                 yield nome, f
