@@ -38,6 +38,7 @@ var damage: VehicleDamage
 var visual: VehicleVisual
 var seats: VehicleSeats
 var explosion: VehicleExplosion
+var beached := Beached.new()
 var trail: VehicleTrail
 ## Já explodiu: carcaça, não dirige até `repair()`.
 var exploded: bool:
@@ -133,6 +134,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if driver == null and gas < 0.01 and absf(dynamics.forward_speed) < 1.0:
 		hand = 1.0
 	dynamics.step(state, gas, stop, steer, hand)
+	beached.step(state, dynamics, throttle - brake)
 	if driver and dynamics.on_ground == 0 and state.get_contact_count() == 0:
 		_air_assist(state)
 	state.linear_velocity = state.linear_velocity.limit_length(MAX_SPEED)
