@@ -73,6 +73,26 @@ func t_feet_do_not_skate() -> bool:
 	return true
 
 
+## Meia-volta correndo: o corpo gira uma vez só, sem hesitar no meio.
+func t_turn_back_is_one_motion() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	await sim(0.3)
+	a.intent.sprint = true
+	a.intent.move = FWD
+	await sim(1.6)
+	a.intent.move = -FWD
+	var worst := 0.0
+	var best := 0.0
+	for i in 50:
+		await physics_frame
+		var turned: float = absf(wrapf(a.rotation.y, -PI, PI))
+		best = maxf(best, turned)
+		worst = maxf(worst, best - turned)
+	check(best > 2.9 and worst < 0.15, "vira %.0f graus e volta atrás %.0f" % [rad_to_deg(best), rad_to_deg(worst)])
+	return true
+
+
 func t_run_stop_and_face() -> bool:
 	var g: Variant = await _gym()
 	var a: Variant = g.actor(Vector3(0, 0.05, 0))

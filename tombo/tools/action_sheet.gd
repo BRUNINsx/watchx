@@ -125,6 +125,43 @@ func do_sprint() -> void:
 	await _film()
 
 
+func do_stop() -> void:
+	await _dash_to(-6)
+	a.intent.move = Vector3.ZERO
+	await _film()
+
+
+func do_turn() -> void:
+	await _dash_to(-6)
+	a.intent.move = -FWD
+	await _film()
+
+
+func do_start() -> void:
+	await _wait(0.5)
+	a.intent.move = FWD
+	a.intent.sprint = true
+	await _film()
+
+
+func do_drop() -> void:
+	gym.block(Vector3(0, 1.0, 1.5), Vector3(4, 2.0, 4))
+	a.teleport(Transform3D(Basis(), Vector3(0, 2.05, 0.0)))
+	await _wait(0.4)
+	a.intent.move = FWD * 0.5
+	while a.is_on_floor():
+		await physics_frame
+	a.intent.move = Vector3.ZERO
+	await _wait(0.45)
+	await _film()
+
+
+func do_idle() -> void:
+	a.locomotion.style._idle = 0.1
+	await _wait(0.4)
+	await _film()
+
+
 func do_panting() -> void:
 	a.body_mod.effort = 1.0
 	await _film()

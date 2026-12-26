@@ -3,11 +3,10 @@ extends RefCounted
 ## Levantar do ragdoll: descobre como o corpo caiu, põe o Actor embaixo dele e
 ## cruza a pose física com o clipe de levantar.
 
-const HIP_BEHIND := 0.24      # no clipe LayToIdle o quadril fica atrás da raiz
+const RATE := 1.2              # os clipes de levantar foram feitos com calma demais para um jogo
 
 var a: Actor
 var _left := 0.0
-var _phase := 0
 var _face_up := true
 
 
@@ -32,7 +31,7 @@ func start() -> void:
 	var ground := space.intersect_ray(q)
 	var y: float = ground.position.y if not ground.is_empty() else hip.y - 0.12
 	a.ragdoll.deactivate(0.4)
-	a.global_position = _room(Vector3(hip.x, y + 0.02, hip.z) + facing * (HIP_BEHIND if _face_up else 0.0), hip)
+	a.global_position = _room(Vector3(hip.x, y + 0.02, hip.z), hip)
 	a.rotation = Vector3(0, atan2(-facing.x, -facing.z), 0)
 	a.velocity = Vector3.ZERO
 	a.model.position = Vector3.ZERO
@@ -42,13 +41,10 @@ func start() -> void:
 	a.body_mod.reset()
 	a.locomotion.reset()
 	a.set_mode(Actor.Mode.RECOVERING)
-	_phase = 0
-	if _face_up:
-		a.animator.play_action(&"LayToIdle", 0.0, 1.35)
-		_left = a.animator.clip_length(&"LayToIdle") / 1.35 - 0.12
-	else:
-		a.animator.play_action(&"Prone_Idle_Loop", 0.0)
-		_left = 0.95
+	# Nos dois clipes o quadril começa em cima da raiz: o corpo levanta de onde caiu.
+	var clip := &"Levantar_Costas" if _face_up else &"Levantar_Frente"
+	a.animator.play_action(clip, 0.0, RATE)
+	_left = a.animator.clip_length(clip) / RATE - 0.12
 
 
 ## Lugar mais perto onde a cápsula cabe. O corpo mole escorrega para vãos de um
@@ -95,13 +91,6 @@ func step(delta: float) -> void:
 		if a.intent.ragdoll_pressed:
 			a.go_ragdoll()
 		return
-	if not _face_up:
-		if _phase == 0 and _left < 0.62:
-			_phase = 1
-			a.animator.set_state("crouch", 0.32)
-		elif _phase == 1 and _left < 0.26:
-			_phase = 2
-			a.animator.set_state("stand", 0.26)
 	if _left <= 0.0:
 		a.set_mode(Actor.Mode.CONTROLLED)
 		if a.locomotion.has_headroom(Actor.HEIGHT):

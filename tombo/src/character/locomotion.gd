@@ -282,7 +282,7 @@ func _move_horizontal(delta: float, on_floor: bool) -> void:
 				_turning = true
 				style.turn_back()
 				Fx.burst(&"dust", a.global_position, Vector3.UP, 0.25)
-		elif h.length() > 1.0 or want.length() < 0.5:
+		elif want.length() < 0.5 or (h.length() > 1.0 and h.dot(want) > 0.0):
 			_turning = false
 		# Corrida rápida não dobra a esquina no ato: faz arco.
 		if h.length() > 5.0 and want.length() > 0.1:
@@ -481,7 +481,10 @@ func _face(delta: float) -> void:
 		if speed() > 0.5:
 			target = atan2(-a.velocity.x, -a.velocity.z)
 	elif a.is_on_floor():
-		if a.intent.move.length() > 0.08 and speed() > 0.15:
+		if _turning and a.intent.move.length() > 0.3:
+			target = atan2(-a.intent.move.x, -a.intent.move.z)     # gira enquanto derrapa
+			rate = 11.0
+		elif a.intent.move.length() > 0.08 and speed() > 0.15:
 			target = atan2(-a.velocity.x, -a.velocity.z)
 			rate = lerpf(14.0, 8.0, speed() / SPEED_SPRINT)
 	elif a.intent.move.length() > 0.3 and speed() > 1.0:
