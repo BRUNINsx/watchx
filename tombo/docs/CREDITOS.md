@@ -14,3 +14,4 @@
 | Voluntário do Instituto TOMBO: corpo, rosto, roupas, cabelos, chapéus, óculos e atlas (`assets/characters/`) | Projeto TOMBO, gerado por `art_src/character/` | Do projeto | Modelo do personagem |
 | Esqueleto e pose de descanso do voluntário (`art_src/character/base_ual2.glb`, `rest_ual2.json`) | Quaternius, Universal Animation Library 2 | CC0 1.0 | Compatibilidade com as animações |
 | Danças, gestos, poses e reações (`assets/animations/emotes.res`) | Projeto TOMBO, gerado por `art_src/character/gerar_emotes.py` | Do projeto | Emotes; passos originais ou tradicionais |
+| Trote, corrida, arrancada, freada, meia-volta, pousos, tropeço, levantar e paradas ociosas (`assets/animations/movimento.res`) | Projeto TOMBO, gerado por `art_src/character/gerar_movimento.py` | Do projeto | Locomoção; pontas encaixam no `Idle_Loop` (Quaternius, CC0) |
