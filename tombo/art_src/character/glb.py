@@ -5,6 +5,7 @@ import struct
 import numpy as np
 
 from comum import BASE_GLB
+from peca import so_faces
 from pesos import quatro
 
 
@@ -25,12 +26,13 @@ def _unicos(p):
     idx = p.T.reshape(-1)
     n = np.round(p.N.reshape(-1, 3), 3)
     uv = np.round(p.UV.reshape(-1, 2), 6)
-    ch = np.column_stack([idx, n, uv])
+    duv, tg = p.DUV.reshape(-1, 2), p.TG.reshape(-1, 4)
+    ch = np.column_stack([idx, n, uv, np.round(duv, 6), tg[:, 3]])
     _, pri, inv = np.unique(ch, axis=0, return_index=True, return_inverse=True)
     v = idx[pri]
     nn = p.N.reshape(-1, 3)[pri]
     nn = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
-    return v, nn, p.UV.reshape(-1, 2)[pri], inv.reshape(m, 3)
+    return v, nn, p.UV.reshape(-1, 2)[pri], duv[pri], tg[pri], inv.reshape(m, 3)
 
 
 def _yup(a):
@@ -72,13 +74,15 @@ def exporta(pecas, saida):
         prims = []
         for s in sorted(set(p.sup.tolist())):
             q = _filtra(p, p.sup == s)
-            v, n, uv, T = _unicos(q)
+            v, n, uv, duv, tg, T = _unicos(q)
             j, w = quatro(q.W[v])
             at = {
                 "POSITION": grava(_yup(q.V[v]).astype("<f4"), "VEC3", 5126, 34962, True),
                 "NORMAL": grava(_yup(n).astype("<f4"), "VEC3", 5126, 34962),
+                "TANGENT": grava(np.column_stack([_yup(tg[:, :3]), tg[:, 3]]).astype("<f4"), "VEC4", 5126, 34962),
                 "TEXCOORD_0": grava(uv.astype("<f4"), "VEC2", 5126, 34962),
                 "TEXCOORD_1": grava(q.uv2[v].astype("<f4"), "VEC2", 5126, 34962),
+                "TEXCOORD_2": grava(duv.astype("<f4"), "VEC2", 5126, 34962),   # vira CUSTOM0 no Godot
                 "COLOR_0": grava(np.clip(q.cor[v], 0, 1).astype("<f4"), "VEC4", 5126, 34962),
                 "JOINTS_0": grava(j.astype("<u2"), "VEC4", 5123, 34962),
                 "WEIGHTS_0": grava(w.astype("<f4"), "VEC4", 5126, 34962),
@@ -125,14 +129,7 @@ def exporta(pecas, saida):
 def _filtra(p, m):
     if m.all():
         return p
-    import copy
-    q = copy.copy(p)
-    usados = np.unique(p.T[m])
-    mapa = np.full(len(p.V), -1)
-    mapa[usados] = np.arange(len(usados))
-    q.V, q.cor, q.uv2, q.W = p.V[usados], p.cor[usados], p.uv2[usados], p.W[usados]
-    q.T, q.N, q.UV, q.sup = mapa[p.T[m]], p.N[m], p.UV[m], p.sup[m]
-    q.morfos = {k: d[usados] for k, d in p.morfos.items()}
+    q = so_faces(p, m)
     if all(np.abs(d).max() < 1e-9 for d in q.morfos.values()):
         q.morfos = {}
     return q

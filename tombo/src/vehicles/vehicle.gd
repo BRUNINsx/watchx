@@ -6,6 +6,7 @@ extends RigidBody3D
 
 signal health_changed(value: float)
 signal part_lost(part: StringName)
+signal exploded_now()
 
 const SLEEP_SPEED := 0.12
 const SLEEP_DELAY := 0.7
@@ -13,6 +14,9 @@ const SLEEP_DELAY := 0.7
 const AIR_PITCH := 1.1
 const AIR_ROLL := 1.3
 const AIR_SPIN_MAX := 1.4
+## Nada passa disto: acima, a colisão começaria a atravessar parede.
+const MAX_SPEED := 95.0
+const MAX_SPIN := 16.0
 
 var vehicle_id := ""
 var def: Dictionary = {}
@@ -33,6 +37,10 @@ var crash: VehicleCrash
 var damage: VehicleDamage
 var visual: VehicleVisual
 var seats: VehicleSeats
+var explosion: VehicleExplosion
+## Já explodiu: carcaça, não dirige até `repair()`.
+var exploded: bool:
+	get: return explosion != null and explosion.exploded
 
 ## Velocidade antes do último passo: o que valia no instante da batida.
 var pre_velocity := Vector3.ZERO
@@ -82,6 +90,7 @@ func _build() -> void:
 	visual.setup(self)
 	add_child(visual)
 	damage = VehicleDamage.new(self)
+	explosion = VehicleExplosion.new(self)
 	seats = VehicleSeats.new()
 	seats.name = "Seats"
 	seats.setup(self)
@@ -124,6 +133,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	dynamics.step(state, gas, stop, steer, hand)
 	if driver and dynamics.on_ground == 0 and state.get_contact_count() == 0:
 		_air_assist(state)
+	state.linear_velocity = state.linear_velocity.limit_length(MAX_SPEED)
+	state.angular_velocity = state.angular_velocity.limit_length(MAX_SPIN)
 	_older_velocity = pre_velocity
 	_older_angular = pre_angular
 	_pre_tick = Engine.get_physics_frames()
@@ -137,6 +148,7 @@ func _physics_process(delta: float) -> void:
 	if sleeping and (throttle > 0.01 or brake > 0.01 or absf(steer) > 0.01):
 		sleeping = false
 	damage.process(delta)
+	explosion.process(delta)
 	visual.process(delta)
 
 
@@ -238,6 +250,23 @@ func set_driver(actor: Actor) -> void:
 		brake = 0.0
 		steer = 0.0
 		handbrake = 0.0
+
+
+func occupied() -> bool:
+	return not seats.occupants().is_empty()
+
+
+func is_player_inside() -> bool:
+	return seats.occupants().any(func(a: Actor) -> bool: return a.is_player)
+
+
+## Pega fogo e explode em `time` segundos.
+func ignite(time := VehicleExplosion.FUSE) -> void:
+	explosion.ignite(time)
+
+
+func explode() -> void:
+	explosion.explode()
 
 
 ## Conserta tudo e devolve as peças.

@@ -38,6 +38,9 @@ func _ready() -> void:
 		if key.begins_with("controls/"):
 			arrange())
 	Controls.device_changed.connect(func(pad: bool) -> void: visible = not pad)
+	var sprint := controls.sprint as TouchButton
+	sprint.lit = Controls.sprinting
+	Controls.sprint_changed.connect(sprint.set_lit)
 	visible = not Controls.using_gamepad
 	arrange()
 

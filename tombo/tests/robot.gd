@@ -14,6 +14,7 @@ var _held := {}
 var _stuck := 0
 var _reverse := 0
 var _blink := 0
+var _slow := 0
 var _step := 0
 var _go := false
 var _arm_last := 0.0
@@ -176,7 +177,8 @@ func walk_to(target: Vector3, sprint := true) -> float:
 	var to := target - foot()
 	to.y = 0.0
 	push(to.normalized() if to.length() > 0.05 else Vector3.ZERO)
-	hold("sprint", 1.0 if sprint else 0.0)
+	# A corrida é de um toque: aperta só quando o estado não é o desejado.
+	hold("sprint", 1.0 if sprint != tree.root.get_node("Controls").get("sprinting") else 0.0)
 	return to.length()
 
 
@@ -200,11 +202,13 @@ func follow(path: Array) -> void:
 	var ahead := at + dir * 0.45
 	var edge := _ray(ahead + Vector3.UP * 0.4, ahead + Vector3.DOWN).is_empty()
 	var wall := not _ray(at + Vector3.UP * 0.55, at + Vector3.UP * 0.55 + dir * 1.15).is_empty()
-	hold("jump", 1.0 if (edge or wall) and _blink % 4 != 0 else 0.0)
+	# Ombro enganchado numa quina que o raio do centro não vê: pula, como uma pessoa.
+	_slow = _slow + 1 if a.locomotion.speed() < 0.6 else 0
+	hold("jump", 1.0 if (edge or wall or _slow > 20) and _blink % 4 != 0 else 0.0)
 
 
 func _ray(a: Vector3, b: Vector3) -> Dictionary:
-	return gp.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
+	return gp.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 3))
 
 
 ## Corredor dos martelos, de +X para -X: espera antes de cada golpe e passa logo

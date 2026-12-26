@@ -8,6 +8,8 @@ var action := ""
 var icon_name := "": set = set_icon
 var shape := "round"
 var text := "": set = set_text
+## Ligado sem o dedo em cima (corrida travada).
+var lit := false: set = set_lit
 
 var _tex: Texture2D
 var _font: Font
@@ -43,6 +45,12 @@ func set_text(t: String) -> void:
 		queue_redraw()
 
 
+func set_lit(on: bool) -> void:
+	if on != lit:
+		lit = on
+		queue_redraw()
+
+
 func _touch_down(_at: Vector2) -> void:
 	if not action.is_empty():
 		hold(action)
@@ -52,7 +60,7 @@ func _touch_down(_at: Vector2) -> void:
 
 
 func _draw() -> void:
-	var on := is_held()
+	var on := is_held() or lit
 	var r := Rect2(Vector2.ZERO, size)
 	var k := minf(size.x, size.y)
 	var radius := k * 0.5

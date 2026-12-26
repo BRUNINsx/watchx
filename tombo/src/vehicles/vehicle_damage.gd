@@ -24,6 +24,7 @@ var _smoke: GPUParticles3D
 var _spark_wait := 0.0
 var _air_time := 0.0
 var _fall := 0.0
+var _fall_velocity := Vector3.ZERO
 var _engine_pos := Vector3.ZERO
 
 
@@ -78,8 +79,32 @@ func _apply(hit: VehicleCrash.Hit) -> void:
 	_hurt_lamps(hit)
 	parts.on_hit(hit)
 	glass.on_hit(hit)
-	_set_health(vehicle.health - amount)
+	_set_health(vehicle.explosion.spare(vehicle.health, amount, hit.full))
 	vehicle.seats.check_ejection(hit.local_dir * hit.full, hit.before)
+	vehicle.explosion.on_hit(hit.full, hit.speed)
+
+
+func engine_position() -> Vector3:
+	return _engine_pos
+
+
+## Onda de choque de uma explosão vizinha: `dv` já aplicado, `strength` 0..1.
+func on_blast(dv: Vector3, strength: float) -> void:
+	if strength < 0.08:
+		return
+	var local := vehicle.global_basis.inverse() * dv
+	_set_health(vehicle.health - 1.5 * strength / sqrt(vehicle.spec.armor))
+	for pane: StringName in glass.states:
+		if randf() < strength * 1.3:
+			glass.shatter(pane, dv)
+	for id: StringName in parts.states:
+		if randf() < strength * 0.45:
+			parts.detach(id, dv * 0.3)
+	reapply()
+	vehicle.seats.check_ejection(local, vehicle.linear_velocity)
+	if vehicle.health <= 0.0:
+		# Cadeia: o vizinho explode pouco depois, muitas vezes ainda no ar.
+		vehicle.ignite(randf_range(0.35, 1.3))
 
 
 func _report(hit: VehicleCrash.Hit) -> void:
@@ -146,10 +171,13 @@ func _check_landing(delta: float) -> void:
 	if vehicle.dynamics.on_ground == 0:
 		_air_time += delta
 		_fall = maxf(-vehicle.linear_velocity.y, 0.0)
+		_fall_velocity = vehicle.linear_velocity
 	elif _air_time > 0.0:
 		if _air_time > 0.25 and _fall > LANDING_SPEED:
 			var info := Impact.make(Impact.Kind.LANDING, vehicle.global_position, _fall, _fall * vehicle.mass, vehicle)
 			info.material = &"metal"
+			var closing := -_fall_velocity.dot(_ground_normal())
+			vehicle.explosion.on_hit(closing, closing)
 			info.intensity = clampf(_fall / 18.0, 0.0, 1.0)
 			Events.impact.emit(info)
 		_air_time = 0.0
@@ -157,6 +185,13 @@ func _check_landing(delta: float) -> void:
 		if w.grounded and w.load > vehicle.spec.static_load[w.axle] * 6.5:
 			hurt_wheel(w.index, 0.05 / vehicle.spec.armor)
 			reapply()
+
+
+func _ground_normal() -> Vector3:
+	for w in vehicle.dynamics.wheels:
+		if w.grounded:
+			return w.normal
+	return Vector3.UP
 
 
 func _set_health(value: float) -> void:
@@ -184,12 +219,13 @@ func reapply() -> void:
 	if smoking and _smoke == null:
 		_smoke = Fx.attach(&"smoke", vehicle, _engine_pos)
 	if _smoke:
-		_smoke.emitting = smoking
+		_smoke.emitting = smoking and not vehicle.exploded
 		_smoke.amount_ratio = clampf(engine, 0.2, 1.0)
 	vehicle.visual.update_damage()
 
 
 func repair() -> void:
+	vehicle.explosion.reset()
 	dents.clear()
 	parts.restore()
 	glass.restore()
@@ -200,8 +236,8 @@ func repair() -> void:
 		zones[z] = 0.0
 	for w in vehicle.dynamics.wheels:
 		w.heal()
-	reapply()
 	_set_health(1.0)
+	reapply()
 
 
 func to_json() -> Dictionary:
@@ -209,7 +245,8 @@ func to_json() -> Dictionary:
 	for key: StringName in zones:
 		z[String(key)] = zones[key]
 	return {"health": vehicle.health, "engine": engine, "zones": z, "wheels": Array(wheels), "toe": Array(_toe_sign),
-		"lamps": Array(lamps), "dents": dents.to_json(), "parts": parts.to_json(), "glass": glass.to_json()}
+		"lamps": Array(lamps), "dents": dents.to_json(), "parts": parts.to_json(), "glass": glass.to_json(),
+		"fire": vehicle.explosion.to_json()}
 
 
 func from_json(d: Dictionary) -> void:
@@ -227,3 +264,4 @@ func from_json(d: Dictionary) -> void:
 	glass.from_json(d.get("glass", {}))
 	_set_health(d.get("health", 1.0))
 	reapply()
+	vehicle.explosion.from_json(d.get("fire", {}))

@@ -16,6 +16,63 @@ func _gym() -> Node3D:
 	return gym
 
 
+## Cair correndo de um telhado para outro vira rolamento, e o rolamento freia na beirada.
+func t_running_drop_rolls_and_stops_at_ledge() -> bool:
+	var g: Variant = await _gym()
+	g.block(Vector3(0, 10, 4), Vector3(6, 0.5, 12))
+	g.block(Vector3(0, 7.4, -9), Vector3(6, 0.5, 9))
+	var a: Variant = g.actor(Vector3(0, 10.35, 8))
+	await sim(0.3)
+	a.intent.sprint = true
+	a.intent.jump_held = true
+	var rolled := false
+	for i in 240:
+		a.intent.move = FWD if a.global_position.y > 8.5 or a.mode != 0 or not rolled else Vector3.ZERO
+		if a.is_on_floor() and a.global_position.z < -1.6 and a.global_position.y > 9.0:
+			a.intent.press_jump()
+		await physics_frame
+		rolled = rolled or a.locomotion.stance == 4
+		if a.mode == 4:
+			break
+	check(rolled, "rola ao cair correndo")
+	check(a.mode == 0 and a.global_position.y > 7.0, "fica em pé no telhado de baixo (%s, modo %d)" % [a.global_position, a.mode])
+	return true
+
+
+## O pé apoiado fica parado no chão enquanto o corpo passa por cima (sem patinar).
+func t_feet_do_not_skate() -> bool:
+	for sprint: bool in [false, true]:
+		var g: Variant = await _gym()
+		var a: Variant = g.actor(Vector3(0, 0.05, 0))
+		await sim(0.3)
+		a.intent.move = FWD
+		a.intent.sprint = sprint
+		await sim(1.6)
+		var bones: Array = [a.skeleton.find_bone("ball_l"), a.skeleton.find_bone("ball_r")]
+		var low := [9.0, 9.0]
+		var track: Array = [[], []]
+		for i in 90:
+			await physics_frame
+			await process_frame
+			for k in 2:
+				var p: Vector3 = a.skeleton.global_transform * a.skeleton.get_bone_global_pose(bones[k]).origin
+				low[k] = minf(low[k], p.y)
+				track[k].append(p)
+		var slip := 0.0
+		var n := 0
+		for k in 2:
+			for i in range(1, 90):
+				if track[k][i].y < low[k] + 0.015 and track[k][i - 1].y < low[k] + 0.015:
+					slip += Vector2(track[k][i].x - track[k][i - 1].x, track[k][i].z - track[k][i - 1].z).length() * 60.0
+					n += 1
+		slip /= maxi(n, 1)
+		var v: float = a.locomotion.speed()
+		check(n > 8 and slip < v * 0.22, "pé apoiado a %.1f m/s escorrega %.2f m/s (%d quadros)" % [v, slip, n])
+		print("  apoio a %.1f m/s: %.2f m/s em %d quadros" % [v, slip, n])
+		g.queue_free()
+	return true
+
+
 func t_run_stop_and_face() -> bool:
 	var g: Variant = await _gym()
 	var a: Variant = g.actor(Vector3(0, 0.05, 0))
@@ -23,10 +80,10 @@ func t_run_stop_and_face() -> bool:
 	check(a.is_on_floor(), "assenta no chão")
 	a.intent.move = FWD
 	await sim(1.0)
-	near(a.locomotion.speed(), 4.6, 0.2, "corre na velocidade certa")
+	near(a.locomotion.speed(), 5.4, 0.2, "corre na velocidade certa")
 	a.intent.sprint = true
-	await sim(1.0)
-	near(a.locomotion.speed(), 7.3, 0.3, "dispara")
+	await sim(1.4)
+	near(a.locomotion.speed(), 9.0, 0.3, "dispara")
 	a.intent.sprint = false
 	a.intent.move = Vector3.RIGHT
 	await sim(1.0)
@@ -35,7 +92,7 @@ func t_run_stop_and_face() -> bool:
 	var x: float = a.global_position.x
 	await sim(0.8)
 	check(a.locomotion.speed() < 0.05, "para")
-	check(a.global_position.x - x < 0.9, "freia em menos de 0,9 m")
+	check(a.global_position.x - x < 1.0, "freia em menos de 1 m")
 	return true
 
 

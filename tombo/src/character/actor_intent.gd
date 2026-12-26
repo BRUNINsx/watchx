@@ -61,11 +61,18 @@ func clear() -> void:
 	clear_presses()
 
 
+## Agachar ou deitar desliga a corrida travada; senão o corpo levantaria sozinho.
+func stop_sprint(is_player: bool) -> void:
+	sprint = false
+	if is_player:
+		Controls.sprinting = false
+
+
 ## Lê a entrada unificada. `cam_yaw` gira o analógico para o mundo.
 func read_player(cam_yaw: float) -> void:
 	var v := Controls.move_vector()
 	move = Vector3(v.x, 0.0, v.y).rotated(Vector3.UP, cam_yaw)
-	sprint = Input.is_action_pressed("sprint")
+	sprint = Controls.read_sprint()
 	walk = Input.is_action_pressed("walk")
 	jump_held = Input.is_action_pressed("jump")
 	crouch_held = Input.is_action_pressed("crouch")

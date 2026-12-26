@@ -3,6 +3,8 @@ extends Node
 ## ações do InputMap; quem joga lê só `Input` e `Controls`.
 
 signal device_changed(is_gamepad: bool)
+## A corrida travada ligou ou desligou (o botão acende).
+signal sprint_changed(on: bool)
 
 ## ação -> [teclas, botões de controle, eixos [eixo, sinal]]
 const ACTIONS := {
@@ -39,6 +41,8 @@ const LOOK_STICK_SPEED := 3.0      # rad/s com o analógico no fim do curso
 const DEADZONE := 0.18
 
 var using_gamepad := false
+## Modo corrida: um toque liga, outro desliga. No modo "segurar" segue o botão.
+var sprinting := false: set = set_sprinting
 var _look := Vector2.ZERO
 ## Inclinação do aparelho como volante, -1..1 (só no modo "tilt").
 var _tilt_steer := 0.0
@@ -86,6 +90,21 @@ func _process(delta: float) -> void:
 ## Direção do analógico esquerdo: x = direita, y = trás. Comprimento 0..1.
 func move_vector() -> Vector2:
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back", DEADZONE)
+
+
+## Quem anda chama uma vez por passo. Devolve se é para correr.
+func read_sprint() -> bool:
+	if not Settings.get_value("controls/sprint_toggle"):
+		sprinting = Input.is_action_pressed("sprint")
+	elif Input.is_action_just_pressed("sprint"):
+		sprinting = not sprinting
+	return sprinting
+
+
+func set_sprinting(on: bool) -> void:
+	if on != sprinting:
+		sprinting = on
+		sprint_changed.emit(on)
 
 
 ## Volante: -1 esquerda, +1 direita.

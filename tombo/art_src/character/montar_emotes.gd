@@ -1,10 +1,12 @@
 extends SceneTree
-## JSON assado por gerar_emotes.py -> assets/animations/emotes.res
-##   godot --headless --path . --script res://art_src/character/montar_emotes.gd -- /caminho/emotes.json
+## JSON assado por gerar_emotes.py ou gerar_movimento.py -> assets/animations/<nome>.res
+##   godot --headless --path . --script res://art_src/character/montar_emotes.gd -- /caminho/arquivo.json [emotes|movimento]
 
 
 func _initialize() -> void:
-	var data: Array = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+	var args := OS.get_cmdline_user_args()
+	var out_name := args[1] if args.size() > 1 else "emotes"
+	var data: Array = JSON.parse_string(FileAccess.get_file_as_string(args[0]))
 	var lib := AnimationLibrary.new()
 	for c: Dictionary in data:
 		var a := Animation.new()
@@ -27,7 +29,7 @@ func _initialize() -> void:
 				a.rotation_track_insert_key(t, float(c.length) * i / (n - 1), Quaternion(q[0], q[1], q[2], q[3]).normalized())
 		a.optimize(0.0015, 0.004, 4)
 		lib.add_animation(c.name, a)
-	var out := "res://assets/animations/emotes.res"
-	print("emotes: ", error_string(ResourceSaver.save(lib, out, ResourceSaver.FLAG_COMPRESS)), " ", lib.get_animation_list().size(),
+	var out := "res://assets/animations/%s.res" % out_name
+	print(out_name, ": ", error_string(ResourceSaver.save(lib, out, ResourceSaver.FLAG_COMPRESS)), " ", lib.get_animation_list().size(),
 		" clipes, ", FileAccess.get_file_as_bytes(out).size() / 1024, " KB")
 	quit()
