@@ -10,7 +10,7 @@ var _ends := {}       # emissor -> hora em que a última partícula morre
 var _clock := 0.0     # tempo de jogo: acompanha pausa e câmera lenta
 
 
-func fire(kind: StringName, pos: Vector3, normal: Vector3, intensity: float, bulk := 1.0) -> void:
+func fire(kind: StringName, pos: Vector3, normal: Vector3, intensity: float, bulk := 1.0, tint := Color.WHITE) -> void:
 	var recipe: Dictionary = FxLibrary.KINDS[kind]
 	var p := _take(kind, recipe)
 	var k := clampf(intensity, 0.0, 1.0)
@@ -21,6 +21,9 @@ func fire(kind: StringName, pos: Vector3, normal: Vector3, intensity: float, bul
 	if bulk != 1.0 or p.has_meta(&"bulk"):
 		p.set_meta(&"bulk", bulk)
 		move.set_shader_parameter(&"bulk", bulk)
+	if tint != Color.WHITE or p.has_meta(&"tint"):
+		p.set_meta(&"tint", true)
+		move.set_shader_parameter(&"tint", tint)
 	if recipe.has("bounce") or recipe.has("floor"):
 		move.set_shader_parameter(&"floor_y", floor_under(pos + normal * 0.1))
 	p.visible = true

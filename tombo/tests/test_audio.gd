@@ -253,6 +253,65 @@ func t_explosao_em_camadas() -> bool:
 	return true
 
 
+func t_detalhes_do_chao() -> bool:
+	var table: Dictionary = (load("res://src/fx/surface_fx.gd") as GDScript).get_script_constant_map().TABLE
+	var kinds: Dictionary = (load("res://src/fx/fx_library.gd") as GDScript).get_script_constant_map().KINDS
+	for s: String in table:
+		check(not (root.get_node("Sfx").get("library").call("get_def", "passo_" + s) as Dictionary).is_empty(), "chão %s tem passo" % s)
+		check(table[s].bits == 0.0 or table[s].has("bit"), "chão %s: torrão tem cor" % s)
+	for k: String in ["step", "step_bits", "splash", "mist", "breath"]:
+		check(kinds.has(StringName(k)), "receita " + k)
+	(load("res://tests/fakes/match_stub.gd") as GDScript).call("arena", true)
+	await root.get_node("Game").call("start_free", "vila_tombo", "compacto")
+	var gp: Node = root.get_node("Game").get("gameplay")
+	var fx := _fx()
+	fx.call("clear")
+	var skids := fx.get_node("Skids")
+	var pool := fx.get_node("Bursts")
+	var who: Node3D = gp.get("player")
+	await sim(0.3)
+	var head: int = skids.get("_head")
+	var sfx := root.get_node("Sfx")
+	sfx.call("play_3d", "passo_asphalt", who.global_position, 1.0)
+	check(skids.get("_head") == head, "asfalto seco não guarda pegada")
+	sfx.call("play_3d", "passo_sand", who.global_position, 1.0)
+	sfx.call("play_3d", "passo_snow", who.global_position, 1.0)
+	check(int(skids.get("_head")) == head + 2, "areia e neve guardam pegada")
+	check(int(pool.call("active_count")) >= 2, "correr levanta poeira")
+	sfx.call("play_3d", "passo_water", who.global_position, 1.0)
+	sfx.call("play_3d", "passo_asphalt", who.global_position, 1.0)
+	check(int(skids.get("_head")) == head + 3, "saiu da água, deixa pegada molhada")
+	sfx.call("play_3d", "passo_sand", who.global_position + Vector3(9, 0, 0), 1.0)
+	check(int(skids.get("_head")) == head + 3, "passo de outro personagem não gasta nada")
+	var nodes := pool.get_child_count()
+	for i in 200:
+		sfx.call("play_3d", "passo_sand", who.global_position, 1.0)
+	check(pool.get_child_count() <= nodes + 8, "200 passos: emissores com teto")
+	fx.call("clear")
+	return true
+
+
+func t_zumbido_abafa_e_volta() -> bool:
+	var sfx := root.get_node("Sfx")
+	var bus := AudioServer.get_bus_index("SFX")
+	var slot := AudioServer.get_bus_effect_count(bus) - 1
+	check(not AudioServer.is_bus_effect_enabled(bus, slot), "filtro desligado em repouso")
+	sfx.call("deafen", 1.0)
+	check(AudioServer.is_bus_effect_enabled(bus, slot), "estouro perto abafa")
+	await sim(3.4)
+	check(not AudioServer.is_bus_effect_enabled(bus, slot), "ouvido volta ao normal")
+	return true
+
+
+func t_mapa_tem_som_proprio() -> bool:
+	var consts: Dictionary = (load("res://src/audio/sfx.gd") as GDScript).get_script_constant_map()
+	var lib: Object = root.get_node("Sfx").get("library")
+	for map: String in consts.AMBIENCE:
+		check(not (lib.call("get_def", consts.AMBIENCE[map]) as Dictionary).is_empty(), "ambiente de " + map)
+		check(not (lib.call("get_def", consts.MAP_MUSIC[map]) as Dictionary).is_empty(), "música de " + map)
+	return true
+
+
 func t_marca_de_pneu() -> bool:
 	var fx := _fx()
 	var skids := fx.get_node("Skids")

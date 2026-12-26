@@ -36,6 +36,12 @@ func cancel() -> void:
 	_since = -1.0
 
 
+## Partida nova: sem câmera lenta e sem descanso pendente.
+func reset() -> void:
+	cancel()
+	_last = -1000.0
+
+
 func _process(_delta: float) -> void:
 	if not active():
 		return

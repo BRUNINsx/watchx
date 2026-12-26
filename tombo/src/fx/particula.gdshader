@@ -19,6 +19,7 @@ uniform vec4 color_a : source_color = vec4(1.0);
 uniform vec4 color_b : source_color = vec4(1.0);
 uniform vec4 color_end : source_color = vec4(1.0);
 uniform float end_mix = 0.0;         // quanto a cor caminha para color_end
+uniform vec4 tint = vec4(1.0);        // cor do chão que levantou
 uniform float rainbow = 0.0;
 uniform float power = 1.0;           // força da batida
 uniform float bulk = 1.0;            // escala do efeito inteiro (explosão pequena ou grande)
@@ -49,7 +50,7 @@ void start() {
 	vec3 off = (vec3(rnd(n, 4u), rnd(n, 5u), rnd(n, 6u)) - 0.5) * 2.0 * radius * bulk;
 	TRANSFORM = mat4(1.0);
 	TRANSFORM[3].xyz = EMISSION_TRANSFORM[3].xyz + off;
-	COLOR = mix(color_a, color_b, rnd(n, 7u));
+	COLOR = mix(color_a, color_b, rnd(n, 7u)) * tint;
 	if (rainbow > 0.0) {
 		vec3 hue = clamp(abs(fract(rnd(n, 8u) + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
 		COLOR.rgb = mix(COLOR.rgb, mix(vec3(1.0), hue, 0.8), rainbow);
