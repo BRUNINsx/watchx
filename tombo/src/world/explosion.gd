@@ -24,7 +24,9 @@ static func blast(from: Node3D, pos: Vector3, energy: float, source: Node3D = nu
 	info.material = &"metal"
 	info.tag = &"explosao"
 	Events.impact.emit(info)
-	Fx.burst(&"explosion", pos, Vector3.UP, 1.0)     # o tremor vem junto, pela distância
+	Events.camera_shake.emit(1.0)
+	Fx.burst(&"smoke", pos, Vector3.UP, 1.0)
+	Fx.burst(&"sparks", pos, Vector3.UP, 1.0)
 	Sfx.play_3d("explosion", pos, 1.0)
 
 

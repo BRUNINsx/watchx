@@ -41,6 +41,7 @@ var _flush_left := 0.0
 var _clock := 0.0
 var _banked := 0
 var _chains: ChainWatcher
+var _blasts: BlastWatcher
 var _stunts: StuntScorer
 var _stats := ScoreStats.new()
 
@@ -61,6 +62,7 @@ func _init() -> void:
 	body = BodyTracker.new(self)
 	car = VehicleTracker.new(self)
 	_chains = ChainWatcher.new(self)
+	_blasts = BlastWatcher.new(self)
 	_stunts = StuntScorer.new(self)
 
 
@@ -100,6 +102,7 @@ func begin() -> void:
 		d.clear()
 	_stats.reset()
 	_chains.reset()
+	_blasts.reset()
 	_stunts.reset()
 	body.reset()
 	car.reset()
@@ -125,6 +128,11 @@ func bank() -> int:
 
 func combo_count() -> int:
 	return _combo
+
+
+## Carro alheio ainda no ar por causa de uma explosão.
+func blast_pending() -> bool:
+	return _blasts.busy()
 
 
 ## 0..1 do tempo que falta para o combo cair (barra do HUD).
@@ -182,9 +190,10 @@ func _physics_process(delta: float) -> void:
 	body.step(delta, player)
 	car.step(delta, vehicle)
 	_chains.step(delta)
+	_blasts.step(delta)
 	_stunts.step(delta, player)
 	# No ar o combo espera: um voo longo não pode matar a sequência que o criou.
-	if _combo > 0 and not body.airborne() and not car.airborne():
+	if _combo > 0 and not body.airborne() and not car.airborne() and not _blasts.busy():
 		_combo_left -= delta
 		if _combo_left <= 0.0:
 			_combo = 0
@@ -207,7 +216,10 @@ func _on_impact(info: Impact) -> void:
 	metric_max(&"hardest_hit", info.speed)
 	if info.other == game.vehicle and info.other or info.source == game.vehicle and info.source:
 		metric_max(&"car_hit", info.speed)
-	_chains.on_impact(info)
+	if info.tag == &"explosao":
+		_blasts.on_blast(info)
+	else:
+		_chains.on_impact(info)
 	var hit := ScoreRules.from_impact(info)
 	if not hit.is_empty():
 		award(hit.key, hit.label, hit.points)

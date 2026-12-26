@@ -35,6 +35,13 @@ func _is_quiet(game: Gameplay) -> bool:
 		if game.player.focus_velocity().length() > BODY_SPEED or game.player.mode == Actor.Mode.RECOVERING:
 			return false
 	if is_instance_valid(game.vehicle):
+		if _fuse_lit(game.vehicle):
+			return false          # pegou fogo: a explosão ainda vem
 		if game.vehicle.linear_velocity.length() > CAR_SPEED or game.vehicle.angular_velocity.length() > CAR_SPIN:
 			return false
 	return true
+
+
+static func _fuse_lit(car: Vehicle) -> bool:
+	var e: Variant = car.get(&"explosion")
+	return e is Object and float((e as Object).get(&"fuse")) >= 0.0
