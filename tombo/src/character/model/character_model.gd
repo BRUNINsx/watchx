@@ -139,8 +139,8 @@ func _dress_shadow() -> void:
 		if mi == null or mi == _shadow:
 			continue
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if mi.mesh and mi.name != &"Face":      # óculos não mudam a silhueta
-			worn.append(mi.mesh)
+		if mi.mesh and _parts.has("sombra_" + String(mi.get_meta(&"part", ""))):   # rosto e óculos não têm
+			worn.append(_parts["sombra_" + String(mi.get_meta(&"part"))])
 	if _shadow == null:
 		_shadow = MeshInstance3D.new()
 		_shadow.name = "Sombra"
@@ -250,7 +250,8 @@ static func _load_parts() -> void:
 	var mat: Material = load(MATERIAL)
 	var scene: Node = (load(PARTS) as PackedScene).instantiate()
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		mi.mesh.surface_set_material(0, mat)   # a superfície 1, se houver, é a lente dos óculos
+		if not mi.name.begins_with("sombra_"):
+			mi.mesh.surface_set_material(0, mat)   # a superfície 1, se houver, é a lente dos óculos
 		_parts[String(mi.name)] = mi.mesh
 		_skin = mi.skin
 	scene.free()
@@ -259,6 +260,7 @@ static func _load_parts() -> void:
 func _set_part(node: String, mesh_name: String) -> void:
 	var mi: MeshInstance3D = _skeleton.get_node(node)
 	mi.mesh = _parts.get(mesh_name)
+	mi.set_meta(&"part", mesh_name)
 	mi.skin = _skin
 	mi.visible = mi.mesh != null
 	if mi.mesh == null and mesh_name != "":

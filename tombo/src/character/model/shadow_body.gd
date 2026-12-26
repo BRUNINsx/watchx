@@ -1,13 +1,9 @@
 class_name ShadowBody
 extends RefCounted
-## Corpo simplificado que só projeta sombra: junta as peças vestidas numa malha
-## só, com o LOD que o importador já gerou. Sem isto cada voluntário custa oito
-## desenhos e ~10 mil triângulos por cascata de sombra.
+## Corpo simplificado que só projeta sombra: junta numa malha só as cascas leves
+## de cada peça vestida (malhas "sombra_*" do GLB, feitas em art_src/character/sombra.py).
+## Sem isto cada voluntário custa oito desenhos e ~17 mil triângulos por cascata de sombra.
 
-## Erro aceito na silhueta (m) e quanto o corpo encolhe para não sombrear a
-## própria roupa.
-const ERROR := 0.042
-const SHRINK := 0.014
 const CACHE_MAX := 24
 
 static var _parts := {}      # Mesh -> {v, b, w, i}
@@ -58,40 +54,10 @@ static func release() -> void:
 
 
 static func _part(m: Mesh) -> Dictionary:
-	if _parts.has(m):
-		return _parts[m]
-	var a := m.surface_get_arrays(0)
-	var src: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var bones := PackedInt32Array(a[Mesh.ARRAY_BONES])
-	var weights := PackedFloat32Array(a[Mesh.ARRAY_WEIGHTS])
-	var v := PackedVector3Array()
-	var b := PackedInt32Array()
-	var w := PackedFloat32Array()
-	var index := PackedInt32Array()
-	var renamed := {}
-	for i in _lod_index(m, a[Mesh.ARRAY_INDEX], src.size()):
-		if not renamed.has(i):
-			renamed[i] = renamed.size()
-			v.append(src[i] - normals[i] * SHRINK)
-			b.append_array(bones.slice(i * 4, i * 4 + 4))
-			w.append_array(weights.slice(i * 4, i * 4 + 4))
-		index.append(renamed[i])
-	_parts[m] = {"v": v, "b": b, "w": w, "i": index}
+	if not _parts.has(m):
+		var a := m.surface_get_arrays(0)
+		_parts[m] = {
+			"v": a[Mesh.ARRAY_VERTEX], "b": PackedInt32Array(a[Mesh.ARRAY_BONES]),
+			"w": PackedFloat32Array(a[Mesh.ARRAY_WEIGHTS]), "i": a[Mesh.ARRAY_INDEX],
+		}
 	return _parts[m]
-
-
-## O LOD mais leve dentro do erro aceito.
-static func _lod_index(m: Mesh, full: PackedInt32Array, vertex_count: int) -> PackedInt32Array:
-	var best := PackedByteArray()
-	for lod: Dictionary in RenderingServer.mesh_get_surface(m.get_rid(), 0).get("lods", []):
-		if float(lod.edge_length) <= ERROR:
-			best = lod.index_data
-	if best.is_empty():
-		return full
-	if vertex_count > 65535:
-		return best.to_int32_array()
-	var out := PackedInt32Array()
-	for i in best.size() / 2:
-		out.append(best.decode_u16(i * 2))
-	return out

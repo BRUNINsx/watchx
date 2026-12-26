@@ -14,6 +14,7 @@ import assar  # noqa: E402
 import comum  # noqa: E402
 import peca as pc  # noqa: E402
 import glb  # noqa: E402
+import sombra  # noqa: E402
 
 pc.OSSOS[:] = glb.ossos_da_pele()
 from pecas_cabeca import (CABELOS, bone, cabelo, capacete, cone, oculos, oculos_escuros, oculos_protecao,  # noqa: E402
@@ -79,7 +80,9 @@ def main():
     for p in prontas.values():
         ajusta_cabeca(p)
     dest = os.path.join(comum.PROJETO, "assets/characters/voluntario.glb")
-    n = glb.exporta(prontas, dest)
+    leves = sombra.de_todas(prontas)
+    n = glb.exporta({**prontas, **leves}, dest)
+    print("sombra:", {k[7:]: len(s.T) for k, s in leves.items()})
     assar.compoe(prontas.values(), os.path.join(comum.PROJETO, "assets/characters/voluntario_detalhe.png"))
     print("GLB", n, "tri no total,", os.path.getsize(dest) // 1024, "KB")
     tri = lambda prefixo: max(len(p.T) for n, p in prontas.items() if n.startswith(prefixo) and "chapeu" not in n)

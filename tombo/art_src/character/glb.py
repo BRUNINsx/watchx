@@ -39,19 +39,35 @@ def _yup(a):
     return np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
 
 
+def _u16(a):
+    """0..1 em 16 bits; fora disso fica em ponto flutuante."""
+    return np.round(a * 65535).astype("<u2") if a.min() >= 0 and a.max() <= 1 else a.astype("<f4")
+
+
+def _pesos16(w):
+    """Pesos em 16 bits que ainda somam exatamente 1."""
+    q = np.round(w * 65535).astype(int)
+    q[np.arange(len(q)), q.argmax(1)] += 65535 - q.sum(1)
+    return q.astype("<u2")
+
+
 def exporta(pecas, saida):
-    """pecas: {nome: Peca}. Superfícies: p.sup (0 = material opaco, 1 = lente)."""
+    """pecas: {nome: Peca}. Superfícies: p.sup (0 = material opaco, 1 = lente).
+    Peças "sombra_*" levam só posição, normal e pesos."""
     g, binario = le_base()
     out = bytearray()
     vistas, acs = [], []
 
-    def grava(arr, tipo, comp, alvo=None, limites=False):
+    def grava(arr, tipo, comp=None, alvo=None, limites=False, norm=False):
+        comp = comp or {"f": 5126, "u2": 5123, "u1": 5121, "u4": 5125}[arr.dtype.str[1:].replace("f4", "f")]
         while len(out) % 4:
             out.append(0)
         arr = np.ascontiguousarray(arr)
         vistas.append({"buffer": 0, "byteOffset": len(out), "byteLength": arr.nbytes, **({"target": alvo} if alvo else {})})
         out.extend(arr.tobytes())
         a = {"bufferView": len(vistas) - 1, "componentType": comp, "count": len(arr) if arr.ndim > 1 else arr.size, "type": tipo}
+        if norm and comp != 5126:
+            a["normalized"] = True
         if limites:
             a["min"], a["max"] = arr.min(0).tolist(), arr.max(0).tolist()
         acs.append(a)
@@ -79,18 +95,22 @@ def exporta(pecas, saida):
             at = {
                 "POSITION": grava(_yup(q.V[v]).astype("<f4"), "VEC3", 5126, 34962, True),
                 "NORMAL": grava(_yup(n).astype("<f4"), "VEC3", 5126, 34962),
-                "TANGENT": grava(np.column_stack([_yup(tg[:, :3]), tg[:, 3]]).astype("<f4"), "VEC4", 5126, 34962),
-                "TEXCOORD_0": grava(uv.astype("<f4"), "VEC2", 5126, 34962),
-                "TEXCOORD_1": grava(q.uv2[v].astype("<f4"), "VEC2", 5126, 34962),
-                "TEXCOORD_2": grava(duv.astype("<f4"), "VEC2", 5126, 34962),   # vira CUSTOM0 no Godot
-                "COLOR_0": grava(np.clip(q.cor[v], 0, 1).astype("<f4"), "VEC4", 5126, 34962),
-                "JOINTS_0": grava(j.astype("<u2"), "VEC4", 5123, 34962),
-                "WEIGHTS_0": grava(w.astype("<f4"), "VEC4", 5126, 34962),
+                "JOINTS_0": grava(j.astype("u1"), "VEC4", 5121, 34962),
+                "WEIGHTS_0": grava(_pesos16(w), "VEC4", 5123, 34962, norm=True),
             }
-            pr = {"attributes": at, "indices": grava(T.reshape(-1).astype("<u4"), "SCALAR", 5125, 34963), "material": s}
+            if not nome.startswith("sombra_"):
+                at |= {
+                    "TANGENT": grava(np.column_stack([_yup(tg[:, :3]), tg[:, 3]]).astype("<f4"), "VEC4", 5126, 34962),
+                    "TEXCOORD_0": grava(_u16(uv), "VEC2", None, 34962, norm=True),
+                    "TEXCOORD_1": grava(_u16(q.uv2[v]), "VEC2", None, 34962, norm=True),
+                    "COLOR_0": grava(np.round(np.clip(q.cor[v], 0, 1) * 255).astype("u1"), "VEC4", 5121, 34962, norm=True),
+                }
+                # Vira CUSTOM0 no Godot. O GL Compatibility some com malha de morfos que o traz;
+                # nela o shader cai na célula neutra.
+                if not q.morfos:
+                    at["TEXCOORD_2"] = grava(_u16(duv), "VEC2", None, 34962, norm=True)
+            pr = {"attributes": at, "indices": grava(T.reshape(-1).astype("<u2"), "SCALAR", 5123, 34963), "material": s}
             if q.morfos:
-                # O GL Compatibility some com malha de morfos que traz CUSTOM0; o shader cai na célula neutra.
-                at.pop("TEXCOORD_2")
                 pr["targets"] = [{"POSITION": grava(_yup(d[v]).astype("<f4"), "VEC3", 5126, 34962, True)} for d in q.morfos.values()]
             prims.append(pr)
             total += len(T)
