@@ -219,6 +219,29 @@ func do_car() -> void:
 	await _film()
 
 
+## Carro explode entre outro carro e uma pessoa; câmera parada e longe.
+func do_blast() -> void:
+	var cars: Array = []
+	for x: float in [0.0, 4.0]:
+		var v: Variant = (load("res://src/vehicles/vehicle.gd") as GDScript).call("create", "compacto", {})
+		gym.add_child(v)
+		v.teleport(Transform3D(Basis(), Vector3(x, 0.3, -8)))
+		cars.append(v)
+	a.teleport(Transform3D(Basis(), Vector3(-4, 0.05, -7)))
+	await _wait(0.6)
+	cars[0].explode()
+	for n in cols:
+		cam.global_position = Vector3(3, 5, 16)
+		cam.look_at(Vector3(3, 4, -8))
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var img := view.get_texture().get_image()
+		img.convert(Image.FORMAT_RGB8)
+		frames.append(img)
+		for i in every:
+			await physics_frame
+
+
 func do_fall() -> void:
 	gym.block(Vector3(0, 2.5, 0), Vector3(3, 5, 3))
 	a.teleport(Transform3D(Basis(), Vector3(0, 5.02, 0.6)))

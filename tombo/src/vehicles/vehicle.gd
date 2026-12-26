@@ -40,7 +40,7 @@ var seats: VehicleSeats
 var explosion: VehicleExplosion
 ## Já explodiu: carcaça, não dirige até `repair()`.
 var exploded: bool:
-	get: return explosion.exploded
+	get: return explosion != null and explosion.exploded
 
 ## Velocidade antes do último passo: o que valia no instante da batida.
 var pre_velocity := Vector3.ZERO
