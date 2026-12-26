@@ -92,9 +92,8 @@ func _burst(info: Impact) -> void:
 			if v > 4.0:
 				Fx.burst(chips if v > 8.0 else &"dust", info.position, info.normal, k * 0.6)
 		Impact.Kind.PROP_BREAK:
-			if info.tag == &"explosao":
-				Fx.burst(&"fire", info.position + Vector3.UP * 0.5, Vector3.UP, 1.0)
-			else:
+			# Quem explode chama o próprio efeito (Fx.burst "explosion").
+			if info.tag != &"explosao":
 				Fx.burst(chips, info.position, info.normal, clampf(0.55 + k * 0.5, 0.0, 1.0))
 		Impact.Kind.GLASS:
 			# O vidro do carro já solta os próprios cacos.

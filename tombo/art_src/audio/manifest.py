@@ -28,6 +28,7 @@ SFX = {
     "borracha": (.75, .12, 45, 0, .05, ["rubber", "rubber_hit"]),
     "terra_batida": (.8, .10, 45, 0, .05, ["dirt_hit"]),
     "explosao": (1, .06, 320, 3, .12, ["explosion"]),
+    "explosao_carro": (1, .05, 420, 3, .25, ["car_explosion"]),
     "corpo_leve": (.75, .10, 40, 1, .06, ["body_soft"]),
     "corpo_forte": (1, .08, 70, 3, .08, ["body_hard"]),
     "osso": (.9, .08, 45, 3, .10, ["bone", "crec"]),

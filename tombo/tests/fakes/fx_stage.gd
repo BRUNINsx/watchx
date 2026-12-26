@@ -33,6 +33,8 @@ func _ready() -> void:
 	mesh.mesh = plane
 	body.add_child(mesh)
 	add_child(body)
+	if _fired:
+		return
 	var x := -4.5
 	for kind: StringName in [&"smoke", &"steam", &"exhaust", &"fire"]:
 		var holder := Node3D.new()
