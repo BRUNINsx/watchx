@@ -134,6 +134,18 @@ func _markers() -> void:
 		seat.get_child(0).owner = _scene
 
 
+	if _data.has("turbo"):
+		var turbo := _own(_scene, _named(TurboTrack.new(), "Turbo")) as TurboTrack
+		turbo.centers = _points(_data.turbo.centers)
+		turbo.ups = _points(_data.turbo.ups)
+		var box := BoxShape3D.new()
+		box.size = _v(_data.turbo.size)
+		_shape(_scene, turbo, box, Transform3D(Basis(), _v(_data.turbo.at)))
+	if _data.has("fire"):
+		var fire := _own(_scene, _named(MapFire.new(), "Fire")) as MapFire
+		fire.spots = _points(_data.fire)
+
+
 func _props() -> void:
 	var node := _own(_scene, _named(MapProps.new(), "Props")) as MapProps
 	node.entries = _data.props
