@@ -54,10 +54,19 @@ def aro(c):
         c.b.caixa(ax - 0.15, ay - 0.2, min(s * R, s * (R + 0.5)), ax + 0.15, ay + 0.2, max(s * R, s * (R + 0.5)), "metal", "#5a6168")
     c.extras["fire"] = [[ax, round(float(ay + math.cos(t) * R), 2), round(float(math.sin(t) * R), 2)] for t in np.linspace(0, 2 * math.pi, 11)[:-1]]
     c.zona("aro_1", ax, ay, 0, 2.4, 2 * R - 0.6, 2 * R - 0.6)
-    for i in range(5):                                   # fila de carros debaixo do salto
+    for i in range(4):                                   # fila de carros debaixo do salto
         c.objeto("carcaca" if i % 2 else "carcaca_b", -12.4 + i * 2.5 + (2.2 if i > 2 else 0), 0.02, 0, 0, ("alvo_fila",))
     # Aterrissagem em descida, comprida e larga.
-    _rampa(c, 37, 3, 0, 11.0, 2.6, exp=1.15)
+    _rampa(c, 37, 4.6, 0, 11.0, 2.4, exp=1.15)
+    # Nariz inclinado: quem chega curto raspa e sobe, em vez de bater numa parede.
+    bico = [(0.6, 1.0), (4.6, 2.4)]
+    for za, zb in ((-5.5, 0), (0, 5.5)):
+        c.b.quad((0.6, 1.0, zb), (4.6, 2.4, zb), (4.6, 2.4, za), (0.6, 1.0, za), "madeira", (0.84, 0.68, 0.50), gira=True, dupla=True)
+    c.convexo([(x, y, z) for x, t in bico for y in (t, 0) for z in (-5.5, 5.5)], "wood")
+    c.b.quad((0.6, 1.0, -5.5), (0.6, 1.0, 5.5), (0.6, 0, 5.5), (0.6, 0, -5.5), "ondulado", "#9aa2c4", dupla=True)
+    for z in (-5.5, 5.5):
+        c.b.quad((0.6, 1.0, z), (4.6, 2.4, z), (4.6, 0, z), (0.6, 0, z), "ondulado", "#c23a2c" if z > 0 else "#3a6fb0", dupla=True)
+    c.d.caixa(0.55, 0.92, -5.5, 0.62, 1.04, 5.5, "liso", AMARELO, brilho=1.8)
     c.zona("arena_pouso", 32, 1.8, 0, 44, 5.0, 16)
     for s in (-1, 1):
         for i in range(3):
@@ -223,9 +232,9 @@ def parkour(c):
     bloco(13.6, z, 3, 3, 6.6, azul)
     c.zona("park_4", 13.6, 7.6, z, 3, 2, 3)
     c.solido(15.2, 6.42, z - 0.4, 21.0, 6.6, z + 0.4, "madeira", "#d8b584", "wood")
-    bloco(24, z, 6, 4, 6.6, verde)
+    bloco(27, z, 12, 5, 6.6, verde)                        # chegada comprida: quem vem a 9 m/s ainda freia
     c.zona("park_fim", 25, 7.6, z, 4, 2, 4)
-    c.objeto("canhao", 24.9, 6.62, z, -90)
+    c.objeto("canhao", 31.6, 6.62, z, -90)
     for x in (-30, -16, -5, 7.6):                          # queda macia
         c.objeto("bloco_espuma", x, 0.02, z + 3.2, 10)
         c.objeto("bloco_espuma", x + 1.1, 0.02, z + 3.3, -8)
