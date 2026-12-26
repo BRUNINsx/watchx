@@ -108,11 +108,7 @@ func make_risky(icon: String, text: String, min_size: Vector2, run: Callable, lo
 
 ## Lista que rola com o dedo.
 func make_scroll() -> ScrollContainer:
-	var s := ScrollContainer.new()
-	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	s.scroll_deadzone = 12
-	return s
+	return TouchScroll.make()
 
 
 func heading(text: String) -> Label:

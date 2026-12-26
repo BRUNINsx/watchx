@@ -8,8 +8,10 @@ static func detect() -> String:
 	if not OS.has_feature("mobile"):
 		return "high"
 	var ram := float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
-	return preset_for(RenderingServer.get_video_adapter_name(), ram, OS.get_processor_count(),
+	var best := preset_for(RenderingServer.get_video_adapter_name(), ram, OS.get_processor_count(),
 		RenderingServer.get_current_rendering_method() == "gl_compatibility")
+	# Aguentar o alto não é aguentar meia hora sem esquentar: alto só por escolha.
+	return "medium" if best == "high" else best
 
 
 ## `fallback_gl`: o Vulkan não abriu, sinal de GPU antiga.

@@ -282,6 +282,14 @@ func t_catalog_by_touch() -> bool:
 	await drag(from, from + Vector2(0, -90))
 	await touch(from + Vector2(0, -90), false)
 	check(panel._drawer != null, "arrastar para rolar não escolhe o cartão")
+	var tabs: Variant = d.body.find_children("*", "ScrollContainer", true, false)[0]
+	from = tabs.get_global_rect().get_center()
+	await touch(from, true)
+	await drag(from, from + Vector2(-120, 0))
+	await touch(from + Vector2(-120, 0), false)
+	var room: float = tabs.get_child(0).size.x - tabs.size.x
+	check(tabs.scroll_horizontal >= minf(room, 100.0) - 1.0, "categorias correm para o lado (%d de %d)" % [tabs.scroll_horizontal, room])
+	check(d._category == "", "e correr não troca de categoria")
 	d._scroll.scroll_vertical = 0
 	await process_frame
 	await process_frame

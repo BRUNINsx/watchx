@@ -9,7 +9,7 @@ signal changed()
 const PRESETS := {
 	"low": {"height": 600, "msaa": Viewport.MSAA_DISABLED, "shadow": 1024, "shadow_dist": 38.0, "splits": 0, "soft": 0,
 		"prop_shadow": 13.0, "aniso": 1, "glow": false, "particles": 0.4, "debris": 24, "bodies": 120, "ragdolls": 3, "lod": 3.5},
-	"medium": {"height": 810, "msaa": Viewport.MSAA_DISABLED, "shadow": 2048, "shadow_dist": 65.0, "splits": 1, "soft": 1,
+	"medium": {"height": 720, "msaa": Viewport.MSAA_DISABLED, "shadow": 2048, "shadow_dist": 65.0, "splits": 1, "soft": 1,
 		"prop_shadow": 24.0, "aniso": 2, "glow": true, "particles": 0.7, "debris": 48, "bodies": 200, "ragdolls": 5, "lod": 1.6},
 	"high": {"height": 1080, "msaa": Viewport.MSAA_2X, "shadow": 2048, "shadow_dist": 100.0, "splits": 1, "soft": 2,
 		"prop_shadow": 45.0, "aniso": 2, "glow": true, "particles": 1.0, "debris": 90, "bodies": 320, "ragdolls": 8, "lod": 0.8},
@@ -21,6 +21,7 @@ const LOD_WIDTH := 1280.0
 var preset := "medium"
 var values: Dictionary = PRESETS["medium"]
 var dynamic := DynamicResolution.new()
+var heat := HeatGuard.new()
 var _last_frame := 0
 
 
@@ -32,6 +33,8 @@ func _ready() -> void:
 		elif key.begins_with("gfx/"):
 			_apply_pace())
 	get_viewport().size_changed.connect(_apply_size)
+	heat.changed.connect(_apply_size)
+	add_child(heat)
 	apply()
 
 
@@ -67,7 +70,7 @@ func has_dynamic_resolution() -> bool:
 
 func _apply_size() -> void:
 	var vp := get_viewport()
-	vp.scaling_3d_scale = render_scale(vp.get_window().size) * dynamic.factor
+	vp.scaling_3d_scale = render_scale(vp.get_window().size) * dynamic.factor * heat.scale()
 	vp.mesh_lod_threshold = lod_threshold(vp.get_window().size.x)
 
 

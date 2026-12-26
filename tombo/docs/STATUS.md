@@ -1,7 +1,12 @@
 # TOMBO: o que está pronto e o que falta
 
-Versão 0.2.0, sobre a primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
+Versão 0.2.1, sobre a primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
 real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado em celular ainda.**
+
+## Novo na 0.2.1
+- Listas e faixas de categorias rolam com o dedo, com embalo (`TouchScroll`). `test_ui_scroll`, `test_sandbox_panel`
+- Menos calor: menu e pausa parados a 30 quadros, qualidade automática até a média, média em 720 linhas, e alívio
+  quando o Android avisa que esquentou (`HeatGuard`; a leitura da temperatura só roda em aparelho). `test_quality`
 
 ## Novo na 0.2.0
 - Corrida em um toque (liga e desliga; dá para voltar a segurar nas Configurações), 9 m/s. `test_ui_touch`

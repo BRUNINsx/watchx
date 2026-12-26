@@ -8,6 +8,7 @@ const DEFAULTS := {
 	"gfx/preset": "auto",          # auto | low | medium | high | ultra
 	"gfx/fps_cap": 60,             # 30 | 60 | 90 | 120 | 0 (sem limite)
 	"gfx/dynamic_resolution": true,
+	"gfx/cool": true,
 	"gfx/show_fps": false,
 	"audio/master": 1.0,
 	"audio/music": 0.6,

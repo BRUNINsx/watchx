@@ -39,7 +39,6 @@ static func create(icon_name: String, label: String, min_size: Vector2, kind := 
 
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
 	button_down.connect(_on_down)
 	button_up.connect(_on_up)
 	mouse_exited.connect(queue_redraw)

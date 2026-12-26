@@ -52,12 +52,9 @@ func side_slab(width: float, padding := 18, bottom := 0.0) -> VBoxContainer:
 
 ## Lista rolável que ocupa o resto da coluna. Devolve o miolo.
 func scroll_into(parent: Control, gap := 8) -> VBoxContainer:
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sc := TouchScroll.make()
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.follow_focus = true
-	sc.scroll_deadzone = 10
 	parent.add_child(sc)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL

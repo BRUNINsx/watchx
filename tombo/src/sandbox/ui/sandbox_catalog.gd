@@ -79,10 +79,7 @@ func _build_tabs() -> void:
 			tabs.append([item.category, String(item.category).capitalize()])
 	if not tabs.any(func(t: Array) -> bool: return t[0] == _category):
 		_category = ""
-	var strip := ScrollContainer.new()
-	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	strip.scroll_deadzone = 12
+	var strip := TouchScroll.make(true)
 	strip.custom_minimum_size.y = 64
 	var row := make_choice(tabs, _category, func(id: String) -> void:
 		_category = id

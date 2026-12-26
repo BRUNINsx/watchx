@@ -31,7 +31,7 @@ func t_presets_change_things() -> bool:
 		last = now
 	settings.call("set_value", "gfx/preset", "medium")
 	near(720.0 * float(q.call("render_scale", Vector2i(1600, 720))), 720.0, 0.5, "tela de 720 linhas não é ampliada nem reduzida no médio")
-	near(1080.0 * float(q.call("render_scale", Vector2i(2400, 1080))), 810.0, 1.0, "tela de 1080 linhas desenha 810 no médio")
+	near(1080.0 * float(q.call("render_scale", Vector2i(2400, 1080))), 720.0, 1.0, "tela de 1080 linhas desenha 720 no médio")
 	return true
 
 
@@ -131,4 +131,23 @@ func t_life_cycle() -> bool:
 	check(int(root.get_node("Fx/Bursts").call("active_count")) == 0, "nenhum efeito do aquecimento sobra na partida")
 	await game.call("goto_menu")
 	check(not paused and not game.get("_busy"), "volta ao menu solto")
+	return true
+
+
+func t_heat_guard() -> bool:
+	var h: Variant = (load("res://src/core/heat_guard.gd") as GDScript).new()
+	check(h.frame_cap(60, false) == 60 and h.frame_cap(60, true) == 30 and h.frame_cap(0, true) == 30, "menu parado anda a 30 quadros")
+	h.report(1, 8.0)
+	check(h.level == 0, "calor leve não muda nada")
+	h.report(2, 8.0)
+	check(h.level == 1 and h.scale() < 1.0 and h.frame_cap(60, false) == 60, "moderado baixa só a nitidez")
+	h.report(4, 8.0)
+	check(h.level == 2 and h.frame_cap(120, false) == 30, "grave baixa também os quadros")
+	for i in 4:
+		h.report(0, 8.0)
+	check(h.level == 2, "não devolve antes de esfriar de verdade")
+	for i in 6:
+		h.report(0, 8.0)
+	check(h.level < 2, "devolve qualidade aos poucos (%d)" % h.level)
+	h.free()
 	return true

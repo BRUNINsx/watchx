@@ -13,6 +13,7 @@ const ROWS := {
 	"gfx/preset": ["Qualidade", "options", [["auto", "Automática"], ["low", "Baixa"], ["medium", "Média"], ["high", "Alta"], ["ultra", "Ultra"]], ""],
 	"gfx/fps_cap": ["Quadros por segundo", "options", [[30, "30"], [60, "60"], [90, "90"], [120, "120"], [0, "Livre"]], "Menos quadros gastam menos bateria."],
 	"gfx/dynamic_resolution": ["Resolução dinâmica", "switch", [], "Baixa a nitidez por um instante quando o jogo pesa."],
+	"gfx/cool": ["Evitar aquecimento", "switch", [], "Alivia o desenho quando o celular avisa que esquentou."],
 	"gfx/show_fps": ["Mostrar quadros por segundo", "switch", [], ""],
 	"audio/master": ["Volume geral", "slider", [0.0, 1.0, 0.05], ""],
 	"audio/music": ["Música", "slider", [0.0, 1.0, 0.05], ""],
@@ -63,9 +64,7 @@ func _build() -> void:
 		_section = id
 		_fill())
 	col.add_child(_tabs)
-	_scroll = ScrollContainer.new()
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll = TouchScroll.make()
 	_scroll.follow_focus = true
 	col.add_child(_scroll)
 	_rows = UiKit.box(true, 0) as VBoxContainer
