@@ -218,7 +218,7 @@ def palha_chapeu():
         r = np.hypot(P[:, 0], (P[:, 1] - 0.010) / 1.04)
         zc = 1.774 - 0.30 * np.maximum(r - 0.13, 0) + 0.010 * np.sin(a * 3 + 0.8) * np.clip((r - 0.14) / 0.09, 0, 1) + 0.030 * np.clip((r - 0.16) / 0.08, 0, 1) ** 2 * np.sin(a) ** 2
         esp = np.abs(P[:, 2] - zc) - 0.0035
-        d2 = r - (0.236 + 0.004 * np.sin(a * 11))
+        d2 = r - (0.224 + 0.004 * np.sin(a * 11))
         return (np.hypot(np.maximum(esp, 0), np.maximum(d2, 0)) + np.minimum(np.maximum(esp, d2), 0) - 0.004) * 0.85
     return uniao(copa, aba, k=0.016)
 
@@ -230,8 +230,9 @@ def palha_fita():
 
 
 def cone_transito():
-    corpo = lambda P: (np.hypot(P[:, 0], P[:, 1] - 0.012) - (0.150 - 0.36 * (P[:, 2] - 1.765))) * 0.92
-    f = lambda P: np.maximum(np.maximum(corpo(P), 1.765 - P[:, 2]), P[:, 2] - 2.110)
+    # Baixo de propósito: um cone de altura real atravessa o teto dos carros.
+    corpo = lambda P: (np.hypot(P[:, 0], P[:, 1] - 0.012) - (0.150 - 0.54 * (P[:, 2] - 1.765))) * 0.85
+    f = lambda P: np.maximum(np.maximum(corpo(P), 1.765 - P[:, 2]), P[:, 2] - 1.990)
     base = caixa((0, 0.012, 1.763), (0.196, 0.196, 0.011), 0.006)
     return uniao(f, base, k=0.010)
 

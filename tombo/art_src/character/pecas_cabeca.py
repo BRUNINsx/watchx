@@ -71,7 +71,7 @@ def palha():
     a = np.arctan2(P[:, 0], -P[:, 1])
     r = np.hypot(P[:, 0], P[:, 1] - 0.01)
     # Trama: ângulo por raio na aba, ângulo por altura na copa; face que cruza as costas fica sem emenda.
-    v = np.where(P[:, 2] > 1.80, (P[:, 2] - 1.80) / 0.12, np.clip((0.25 - r) / 0.12, 0, 1))
+    v = np.where(P[:, 2] > 1.80, (P[:, 2] - 1.80) / 0.12, np.clip((0.238 - r) / 0.11, 0, 1))
     u = np.abs(a) / np.pi
     x0, y0, x1, y1 = REG["palha"]
     ch.UV[:] = np.stack([x0 + (0.02 + 0.96 * u) * (x1 - x0), y0 + (0.03 + 0.94 * np.clip(v, 0, 1)) * (y1 - y0)], 1)[ch.T]
@@ -80,9 +80,9 @@ def palha():
 
 
 def cone():
-    p = fina("cone", fk.cone_transito(), (-0.21, -0.2, 1.74), (0.21, 0.22, 2.12), 0.0055, 330, tipo="rigido").pinta((1, 1, 1), FIXA, 0.0)
+    p = fina("cone", fk.cone_transito(), (-0.21, -0.2, 1.74), (0.21, 0.22, 2.01), 0.0055, 330, tipo="rigido").pinta((1, 1, 1), FIXA, 0.0)
     x0, y0, x1, y1 = REG["cone"]
-    v = np.clip((p.V[:, 2] - 1.775) / 0.335, 0.01, 0.99)
+    v = np.clip((p.V[:, 2] - 1.775) / 0.215, 0.01, 0.99)
     p.UV[:] = np.stack([np.full(len(v), (x0 + x1) / 2), y1 - v * (y1 - y0)], 1)[p.T]
     return _chapeu(p)
 

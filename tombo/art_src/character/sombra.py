@@ -13,7 +13,7 @@ import peca as pc
 ENCOLHE = 0.017   # m para dentro: a sombra do corpo não mancha a própria roupa
 # Triângulos por peça; quem dá o tamanho é a silhueta (dedos e mechas pedem mais).
 ALVO = {"pele_cabeca": 320, "pele_bracos": 520, "pele_maos": 400, "pele_pernas": 240, "top": 660, "bottom": 560,
-        "shoes": 320, "hair": 440, "hat": 220}
+        "shoes": 320, "hair": 440, "hat": 320}
 SEM_SOMBRA = ("rosto", "face")   # não mudam a silhueta
 
 
@@ -30,35 +30,22 @@ def _casca(p):
     return bm, q
 
 
-def _sem_miudos(bm):
-    """Tira cadarço e ilhós: somem na sombra e gastam o orçamento do sapato."""
-    area = lambda ilha: sum(f.calc_area() for f in ilha)
-    resta, ilhas = set(bm.faces), []
-    while resta:
-        pilha, ilha = [resta.pop()], []
-        while pilha:
-            f = pilha.pop()
-            ilha.append(f)
-            viz = {g for e in f.edges for g in e.link_faces} & resta
-            resta -= viz
-            pilha += viz
-        ilhas.append(ilha)
-    maior = max(map(area, ilhas))
-    fora = [f for i in ilhas if area(i) < maior * 0.15 for f in i]
-    bmesh.ops.delete(bm, geom=fora, context="FACES")
-
-
-def malha(p, alvo, miudos=True):
+def malha(p, alvo, funde=False):
+    """funde: várias ilhas que se cruzam (sola, cano, mechas) viram antes um volume só."""
     bm, q = _casca(p)
-    if not miudos:
-        _sem_miudos(bm)
     me = bpy.data.meshes.new("sombra")
     bm.to_mesh(me)
     bm.free()
     ob = bpy.data.objects.new("sombra", me)
     bpy.context.collection.objects.link(ob)
+    if funde:
+        r = ob.modifiers.new("r", "REMESH")
+        r.mode, r.voxel_size = "VOXEL", 0.006
+        ob.modifiers.new("t", "TRIANGULATE")
+    grau = bpy.context.evaluated_depsgraph_get()
+    n = len(ob.evaluated_get(grau).data.polygons)
     m = ob.modifiers.new("d", "DECIMATE")
-    m.ratio = min(1.0, alvo / len(me.polygons))
+    m.ratio = min(1.0, alvo / n)
     fino = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     fino.calc_loop_triangles()
     V = np.array([v.co for v in fino.vertices])
@@ -75,10 +62,10 @@ def malha(p, alvo, miudos=True):
     n = np.zeros_like(V)
     for k in range(3):
         n[T[:, k]] = s.N[:, k]
-    # Dedo e aba são finos: encolher o mesmo tanto viraria a malha do avesso.
+    # Braço, dedo e aba são finos: encolher o mesmo tanto os faria sumir na sombra.
     casca = s.bvh()
     fundo = [casca.ray_cast(Vector(v - m * 1e-4), Vector(-m), 0.2)[3] for v, m in zip(V, n)]
-    s.V = V - n * np.minimum(ENCOLHE, 0.36 * np.array([d or 0.2 for d in fundo]))[:, None]
+    s.V = V - n * np.minimum(ENCOLHE, 0.2 * np.array([d or 0.2 for d in fundo]))[:, None]
     s.W = W / W.sum(1, keepdims=True)
     return s
 
@@ -89,5 +76,5 @@ def de_todas(pecas):
         if nome.startswith(SEM_SOMBRA):
             continue
         alvo = ALVO.get(nome) or ALVO[nome.split("_")[0]]
-        out["sombra_" + nome] = malha(p, alvo, not nome.startswith("shoes"))
+        out["sombra_" + nome] = malha(p, alvo, nome.startswith(("shoes", "hair")))
     return out
