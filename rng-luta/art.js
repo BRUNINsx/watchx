@@ -113,6 +113,8 @@ function makeRig(look) {
   if (hat === 1) h.cyl('#d9b878', .08, 1.5, .8, 0, 1.45, 0, 0, 0, 0, 14).cyl('#b8924e', 1.5, 1.5, .08, 0, 1.06, 0, 0, 0, 0, 14).cyl(trim, .76, .84, .12, 0, 1.4, 0, 0, 0, 0, 14).box(trim, .07, .9, .07, -.62, .5, .3).box(trim, .07, .9, .07, .62, .5, .3);
   if (hat === 2) { h.box(cloth, 1.4, .55, 1.38, 0, 1.24, 0).cyl(cloth, .5, .75, .35, 0, 1.62, 0, 0, Math.PI / 4, 0, 4); for (let i = 0; i < 3; i++) h.box(i % 2 ? trim : cloth, 1.66 + i * .14, .2, .8, 0, .98 - i * .2, -.42 - i * .06); h.box('#e0b040', .13, 1, .1, -.42, 1.95, .68, 0, 0, .5).box('#e0b040', .13, 1, .1, .42, 1.95, .68, 0, 0, -.5).ball('#e0b040', .2, 0, 1.5, .72).box('#8a2a2a', 1.1, .4, .12, 0, .3, .62); }
   if (hat === 3) { h.box('#b8c0c8', 1.38, .75, 1.34, 0, 1.16, 0).box('#9aa2aa', 1.4, .5, .22, 0, .28, .56).box('#8a9098', .16, 1, .12, 0, .85, .7).box('#b8c0c8', .14, .9, 1.2, -.68, .6, 0).box('#b8c0c8', .14, .9, 1.2, .68, .6, 0); for (let i = 0; i < 5; i++) h.box(trim, .22, .5, .34, 0, 1.75 - i * i * .06, .4 - i * .32, -.2 * i); }
+  if (hat === 4) { h.box(hair, 1.34, .5, 1.3, 0, 1.26, -.04).box(hair, 1.34, .9, .32, 0, .82, -.56).box('#fbf6ea', 1.3, 1.1, .16, 0, .62, .64).cyl('#fbf6ea', 0, .3, .7, -.45, 1.5, .55, 0, 0, .2, 4).cyl('#fbf6ea', 0, .3, .7, .45, 1.5, .55, 0, 0, -.2, 4).cyl('#fbf6ea', .08, .32, .5, 0, .45, .85, H, 0, 0, 5).ball(dark, .1, 0, .46, 1.1); for (const i of [-1, 1]) h.box(trim, .36, .1, .06, i * .3, .8, .74, 0, 0, i * .35).box(trim, .3, .07, .06, i * .42, .42, .74, 0, 0, -i * .3).box(trim, .12, .3, .06, i * .45, 1.42, .68); }
+  if (hat === 5) { h.box(cloth, 1.38, .62, 1.34, 0, 1.12, 0).box(cloth, 1.38, .62, 1.34, 0, .26, 0).box(cloth, 1.38, .5, .5, 0, .7, -.44).box('#c8d0d6', .9, .3, .1, 0, 1.06, .7).box(trim, 1.42, .16, 1.38, 0, 1.06, 0).box(trim, .16, .9, .08, .2, .6, -.76, .3, 0, .25).box(trim, .16, .8, .08, -.1, .6, -.76, .3, 0, -.1); }
   head.add(h.inked());
   const arm = s => {
     const g = new THREE.Group(), e = new THREE.Group(), w = new THREE.Group(), pad = hat === 2 || hat === 3;
@@ -229,5 +231,6 @@ function makeWorld(scene) {
   };
   return { petals, live, sun: L };
 }
-const inWorld = (x, z) => Math.hypot(x, z) < ARENA || (Math.abs(x) < 20 && z > 40 && z < 98);
+let gateShut = false; // duelo e sobrevivência fecham o portal
+const inWorld = (x, z) => Math.hypot(x, z) < ARENA || (!gateShut && Math.abs(x) < 20 && z > 40 && z < 98);
 const isSafe = z => z > 62;

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<path android:fillColor="#F2B632" android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0"/>
+<path android:fillColor="#C3272B" android:pathData="M54,54m-23.500,0a23.5,23.5 0,1 1,47 0a23.5,23.5 0,1 1,-47 0"/>
+<group android:scaleX="0.8" android:scaleY="0.8" android:pivotX="54" android:pivotY="54">
+<group android:rotation="45" android:pivotX="54" android:pivotY="54">
+<path android:fillColor="#2A1518" android:pathData="M50.400,24 Q56.500,15.500 58,14 L58.600,69 H60.800 V74.500 H57.700 V94 H50.300 V74.500 H47.200 V69 H50.400 Z"/>
+<path android:fillColor="#FBF1DE" android:pathData="M52,25 Q55,19.500 56.500,18 L57,69.500 H52 Z"/>
+<path android:fillColor="#D9C79C" android:pathData="M52,25 L53.600,22.500 V69.500 H52 Z"/>
+<path android:fillColor="#F2B632" android:pathData="M48.500,70.200 H59.500 V73.400 H48.500 Z"/>
+<path android:fillColor="#C3272B" android:pathData="M51.600,74.500 H56.400 V92.600 H51.600 Z"/>
+<path android:fillColor="#F2B632" android:pathData="M51.600,78 L56.400,80.400 V82 L51.600,79.600 Z M51.600,84 L56.400,86.400 V88 L51.600,85.600 Z"/>
+</group>
+<group android:rotation="-45" android:pivotX="54" android:pivotY="54">
+<path android:fillColor="#2A1518" android:pathData="M50.400,24 Q56.500,15.500 58,14 L58.600,69 H60.800 V74.500 H57.700 V94 H50.300 V74.500 H47.200 V69 H50.400 Z"/>
+<path android:fillColor="#FBF1DE" android:pathData="M52,25 Q55,19.500 56.500,18 L57,69.500 H52 Z"/>
+<path android:fillColor="#D9C79C" android:pathData="M52,25 L53.600,22.500 V69.500 H52 Z"/>
+<path android:fillColor="#F2B632" android:pathData="M48.500,70.200 H59.500 V73.400 H48.500 Z"/>
+<path android:fillColor="#C3272B" android:pathData="M51.600,74.500 H56.400 V92.600 H51.600 Z"/>
+<path android:fillColor="#F2B632" android:pathData="M51.600,78 L56.400,80.400 V82 L51.600,79.600 Z M51.600,84 L56.400,86.400 V88 L51.600,85.600 Z"/>
+</group>
+</group>
+</vector>
