@@ -4,6 +4,7 @@ extends Control
 ## no meio, pontuação avulsa à direita, velocímetro embaixo, botões de sistema.
 
 var game: Gameplay
+var left: BoxContainer          ## Corpo, veículo, pontos e objetivos; some sob uma gaveta.
 
 var _doll: BodyDoll
 var _car: VehiclePanel
@@ -20,7 +21,7 @@ var _prompt := ""
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var left := UiKit.box(true, 10)
+	left = UiKit.box(true, 10)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(left)
 	var top := UiKit.box(false, 16)

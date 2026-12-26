@@ -252,6 +252,11 @@ func t_sandbox_scene_from_menu_to_menu() -> bool:
 	var m: Variant = _gp().mode
 	var item: GDScript = load("res://src/sandbox/core/sandbox_item.gd")
 	_no_dead_buttons(_gp().hud, "HUD do sandbox")
+	var info: Variant = _gp().hud.get("_info")
+	_gp().hud.set_pads_visible(false)
+	check(not info.left.visible, "sandbox: o boneco do HUD não cobre a gaveta aberta")
+	_gp().hud.set_pads_visible(true)
+	check(info.left.visible, "sandbox: e volta quando ela fecha")
 	var at: Vector3 = _gp().player.global_position + Vector3(6, 0.5, 0)
 	var made: Array = []
 	for i in 2:

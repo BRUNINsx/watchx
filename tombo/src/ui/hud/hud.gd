@@ -76,6 +76,7 @@ func bind(gameplay: Gameplay) -> void:
 ## O modo esconde os controles enquanto abre algo que cobre a tela.
 func set_pads_visible(on: bool) -> void:
 	_pads_wanted = on
+	_info.left.visible = on
 	_sync_pads()
 
 
