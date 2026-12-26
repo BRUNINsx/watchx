@@ -459,7 +459,7 @@ func _sample_surface(delta: float) -> void:
 			surface = String((r.collider as Node).get_meta("surface", "concrete"))
 			_traction = TRACTION.get(surface, 1.0)
 	_foot_dist += speed() * delta
-	var stride := 0.72 if speed() < 3.0 else (1.5 if speed() < 6.0 else 2.1)
+	var stride := 0.72 if speed() < 3.0 else (1.8 if speed() < 7.0 else 2.35)       # metade do ciclo da animação
 	if _foot_dist > stride and stance != Stance.SLIDE and stance != Stance.ROLL:
 		_foot_dist = 0.0
 		var loud := clampf(speed() / SPEED_SPRINT, 0.15, 1.0) * (0.4 if stance == Stance.CROUCH else 1.0)
