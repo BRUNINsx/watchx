@@ -27,19 +27,19 @@ def couro(esp, dz=0.0, k=0.016):
 def _fios(t, P, n, semente=0.0):
     """Mechas finas: `t` corre atravessado ao fio. Várias larguras somadas, com o fio serpenteando."""
     s = t * n + 0.9 * np.sin(P[:, 2] * 31 + semente) + 0.6 * np.sin(P[:, 1] * 27 + 2 * semente)
-    return 0.55 * np.sin(s) + 0.30 * np.sin(s * 2.3 + 1.1 + 0.7 * np.sin(P[:, 2] * 44)) + 0.25 * np.sin(s * 0.47 + 2.2)
+    return 0.60 * np.sin(s) + 0.18 * np.sin(s * 1.9 + 1.1 + 0.7 * np.sin(P[:, 2] * 44)) + 0.28 * np.sin(s * 0.47 + 2.2)
 
 
 # Direção dos fios em cada corte: devolve a mesma ondulação -1..1 para o relevo e para a claridade.
 def _redemoinho(P):
-    return _fios(np.arctan2(P[:, 0] + 0.02, P[:, 1] - 0.05), P, 30)
+    return _fios(np.arctan2(P[:, 0] + 0.02, P[:, 1] - 0.05), P, 24)
 
 
 FIOS = {
     "curto": _redemoinho,
     "topete": lambda P: np.where(P[:, 2] > 1.835, _fios(P[:, 0] / 0.1, P, 26), _fios((P[:, 2] + 0.45 * P[:, 1]) / 0.1, P, 24, 1.0)),
     "comprido": lambda P: _fios(np.arctan2(P[:, 0], P[:, 1] - 0.02), P, 28),
-    "moicano": lambda P: np.where(np.hypot(P[:, 1] - 0.014, P[:, 2] - 1.728) > 0.142, _fios(np.arctan2(P[:, 1] - 0.014, P[:, 2] - 1.72), P, 24), 0.35 * ruido(P, 700)),
+    "moicano": lambda P: np.where(np.hypot(P[:, 1] - 0.014, P[:, 2] - 1.728) > 0.142, _fios(np.arctan2(P[:, 1] - 0.014, P[:, 2] - 1.72), P, 24), 0.25 * ruido(P, 260)),
 }
 
 

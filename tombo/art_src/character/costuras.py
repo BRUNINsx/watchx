@@ -4,7 +4,7 @@ import numpy as np
 
 import detalhes as dt
 from detalhes import suave
-from formas_roupa import bolso_canguru
+from formas_roupa import GOLA_JAQUETA, bolso_canguru
 
 FIO = 0.55      # quanto o pesponto clareia
 
@@ -32,7 +32,7 @@ def _pesponto(P, linhas, passo=0.0085, forca=FIO):
     return r, c
 
 
-def _pano(f, linhas, costuras, extra=None, lum=None, trama=0.00010, passo=0.0060):
+def _pano(f, linhas, costuras, extra=None, lum=None, trama=0.0, passo=0.0085):
     """Monta o par: `linhas(P)` pespontos, `costuras(P)` sulcos, `extra(P)` relevo a mais."""
     def fd(P):
         d = f(P) + _pesponto(P, linhas(P))[0]
@@ -135,7 +135,7 @@ def camisa(f):
         """Faixas largas cruzadas com fio claro: as faixas seguem a manga e o tronco."""
         ax = np.abs(P[:, 0])
         m = suave(0.20, 0.215, ax)
-        u = np.where(m > 0.5, _ang(P), np.where(np.abs(n[:, 1]) > 0.55, P[:, 0], P[:, 1]))
+        u = np.where(m > 0.5, _ang(P), np.where(ax < 0.128, P[:, 0], P[:, 1] + 0.05))
         v = np.where(m > 0.5, ax, P[:, 2])
         faixa = lambda t: suave(-0.05, 0.05, np.cos(2 * np.pi * t / 0.066))
         fio = lambda t: np.exp(-((((t / 0.066 + 0.5) % 1) - 0.5) * 0.066 / 0.0022) ** 2)
@@ -151,14 +151,14 @@ def jaqueta(f):
     def rib(P):
         ax = np.abs(P[:, 0])
         barra, punho = suave(0.941, 0.936, P[:, 2]) * (ax < 0.25), suave(0.700, 0.705, ax)
-        gola = suave(1.482, 1.490, P[:, 2] - 0.32 * (P[:, 1] - 0.03)) * (ax < 0.12)
+        gola = suave(0.0040, 0.0015, GOLA_JAQUETA(P))
         return barra, punho, gola
 
     def relevo(P):
         barra, punho, gola = rib(P)
         r = 0.0012 * (barra + gola) * np.cos(dt.volta(P) * 2 * np.pi / 0.0085) + 0.0010 * punho * np.cos(_ang(P) * 2 * np.pi / 0.0085)
         z = np.min(np.abs(P[:, 2:3] - molas), 1)
-        b = np.where(P[:, 1] < -0.02, np.hypot(P[:, 0] - 0.008, z), 1.0)
+        b = np.where(P[:, 1] < -0.02, np.hypot(P[:, 0], z), 1.0)
         return r - 0.0022 * suave(0.0090, 0.0070, b) + 0.0010 * np.exp(-((b - 0.0045) / 0.001) ** 2) + 0.0035 * suave(0.0012, -0.0008, bolso(P))
 
     def bolso(P):
@@ -170,19 +170,19 @@ def jaqueta(f):
     def linhas(P):
         ax = np.abs(P[:, 0])
         fr = np.where((P[:, 1] < -0.02) & (P[:, 2] > 0.94), 0, 1.0)
-        return [(P[:, 0] - 0.024 + fr, P[:, 2]), (bolso(P) - 0.006, P[:, 2])]
+        return [(np.abs(P[:, 0]) - 0.0145 + fr, P[:, 2]), (bolso(P) - 0.006, P[:, 2])]
 
     def costuras(P):
         ax, lado, _, manga = _tronco(P)
         return [lado, np.where(manga < 0.9, manga, 1.0), np.where(ax < 0.25, P[:, 2] - 0.940, 1.0), ax - 0.702,
-                np.where((P[:, 1] < 0) & (P[:, 2] > 0.90), P[:, 0] + 0.012, 1.0)]
+                np.where((P[:, 1] < 0) & (P[:, 2] > 0.90), np.abs(P[:, 0]) - 0.0195, 1.0)]
 
     def lum(P, n):
         """Listras claras na ribana e metal das molas."""
         barra, punho, gola = rib(P)
         t = np.where(barra > 0.5, P[:, 2] - 0.917, np.where(punho > 0.5, np.abs(P[:, 0]) - 0.727, 1.0))
         z = np.min(np.abs(P[:, 2:3] - molas), 1)
-        b = np.where(P[:, 1] < -0.02, np.hypot(P[:, 0] - 0.008, z), 1.0)
+        b = np.where(P[:, 1] < -0.02, np.hypot(P[:, 0], z), 1.0)
         c = 1 - 0.28 * np.maximum(barra, gola)
         c = np.where(np.abs(np.abs(t) - 0.0065) < 0.0032, 1.7, c)
         return np.where(b < 0.0082, 1.8, c)
@@ -220,8 +220,8 @@ def calca(f, barra=0.088, desbota=1.0):
         fr = suave(0.0, -0.05, P[:, 1])
         c = 0.96 + desbota * (0.26 * fr * np.exp(-(ax / 0.040) ** 2) * (np.exp(-((P[:, 2] - 0.70) / 0.13) ** 2) + 0.7 * np.exp(-((P[:, 2] - 0.52) / 0.05) ** 2)))
         c = c + desbota * 0.16 * suave(0.05, 0.09, P[:, 1]) * np.exp(-((P[:, 2] - 0.80) / 0.08) ** 2)
-        return c * (1 + desbota * 0.05 * np.sin(2 * np.pi * (P[:, 0] + P[:, 2] * 1.0 + P[:, 1]) / 0.0065) + desbota * 0.06 * dt.acaso(P * [1, 1, 0.25], 160))
-    return _pano(f, linhas, costuras, lambda P: -0.0016 * suave(0.0010, -0.0010, _bolso_tras(P)), gasto, trama=0.00018, passo=0.0065)
+        return c * (1 + desbota * 0.05 * np.sin(2 * np.pi * (P[:, 0] + P[:, 2] * 1.0 + P[:, 1]) / 0.0085) + desbota * 0.06 * dt.acaso(P * [1, 1, 0.25], 160))
+    return _pano(f, linhas, costuras, lambda P: -0.0016 * suave(0.0010, -0.0010, _bolso_tras(P)), gasto, trama=0.00016)
 
 
 def bermuda(f):
@@ -257,7 +257,7 @@ def cargo(f):
     def costuras(P):
         joelho = np.where(P[:, 1] < -0.02, np.abs(P[:, 2] - 0.500) - 0.090, 1.0)
         return list(_perna(P)[1:]) + [_bolso_tras(P), joelho]
-    return _pano(f, linhas, costuras, relevo, trama=0.00014)
+    return _pano(f, linhas, costuras, relevo)
 
 
 def calca_moletom(f):

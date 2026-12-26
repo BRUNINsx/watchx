@@ -17,6 +17,11 @@ func _initialize() -> void:
 	var px := float(cfg.get("px", 200))
 	root.size = Vector2i(int(cols * px), int(rows * px * cel.y / cel.x))
 	root.msaa_3d = Viewport.MSAA_4X
+	# A resolução dinâmica cairia no meio da folha, e a cada mudança o GL desenha um quadro preto.
+	var quality := root.get_node_or_null("Quality")
+	if quality:
+		quality.set_process(false)
+	root.scaling_3d_scale = 1.0
 	var stage := Node3D.new()
 	root.add_child(stage)
 	var we := WorldEnvironment.new()
@@ -98,9 +103,6 @@ func _one_by_one(cfg: Dictionary, stage: Node3D, cam: Camera3D, cel: Vector2, px
 	# Afasta em vez de esconder: malha com morfos escondida demora a voltar no GL Compatibility.
 	for i in models.size():
 		(models[i] as Node3D).position = Vector3(i * 20.0, 0, 0)
-	# Nos primeiros quadros o GL por software às vezes desenha um quadro sem as cores por instância.
-	for i in 30:
-		await process_frame
 	for i in models.size():
 		var m: Node3D = models[i]
 		var c: Dictionary = cfg.cells[i]

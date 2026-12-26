@@ -106,7 +106,7 @@ def boca(nome):
         im.paste(c, (0, 0), m)
         traco(ImageDraw.Draw(im), contorno + contorno[:2], 5, L)
     if nome == "neutro":
-        labios(80, 6, 4)
+        labios(84, 14, 7)
     elif nome == "confiante":
         labios(80, 6, 4)
         im = im.transform(im.size, Image.AFFINE, (1, 0, 0, 0.16, 1, -0.16 * cx * E), Image.BICUBIC, fillcolor=(255, 255, 255, 255))

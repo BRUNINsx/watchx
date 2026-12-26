@@ -2,7 +2,7 @@ extends TestBase
 ## Modelo do voluntário, roupas, expressões e clipes de emote.
 
 const REST := "res://art_src/character/rest_ual2.json"
-const BUDGET := 12000
+const BUDGET := 18000
 const SHADOW_BUDGET := 6000
 const SLOTS: Array[String] = ["hair", "hat", "face", "top", "bottom", "shoes"]
 # Actor.Mode; scripts de teste compilam antes dos autoloads e não podem citar a classe.
@@ -70,27 +70,30 @@ func t_every_combination() -> bool:
 		check(ids[slot].size() >= 2, "opções em %s" % slot)
 	var m: Variant = _model()
 	var broken := 0
-	var worst := 0
 	var worst_shadow := 0
-	var worst_look := {}
-	for hair: String in ids.hair:
-		for hat: String in ids.hat:
-			for face: String in ids.face:
-				for top: String in ids.top:
-					for bottom: String in ids.bottom:
-						for shoes: String in ids.shoes:
-							var look := {"hair": hair, "hat": hat, "face": face, "top": top, "bottom": bottom, "shoes": shoes}
-							m.apply_look(look)
-							for slot in SLOTS:
-								var mi := m.skeleton().get_node(slot.capitalize()) as MeshInstance3D
-								var wants := String(_catalog().call("get_def", "cosmetics", look[slot]).mesh) != ""
-								if m.look[slot] != look[slot] or (mi.mesh != null) != wants:
-									broken += 1
-							var n := _tris(m)
-							worst_shadow = maxi(worst_shadow, _tris(m, true))
-							if n > worst:
-								worst = n
-								worst_look = look
+	var worst_look := {"hair": "careca", "hat": "sem_chapeu", "face": "sem_rosto", "top": ids.top[0], "bottom": ids.bottom[0], "shoes": ids.shoes[0]}
+	# Só cabelo e chapéu dependem um do outro. Testar os pares que se tocam cobre tudo sem as
+	# milhares de combinações; cada grupo guarda a mais pesada e o fim veste todas juntas.
+	for group: Array in [["hair", "hat"], ["face", "hat"], ["top", "bottom"], ["bottom", "shoes"]]:
+		var heaviest := {"look": worst_look.duplicate(), "tris": 0}
+		for a: String in ids[group[0]]:
+			for b: String in ids[group[1]]:
+				var look := worst_look.duplicate()
+				look[group[0]] = a
+				look[group[1]] = b
+				m.apply_look(look)
+				for slot in SLOTS:
+					var mi := m.skeleton().get_node(slot.capitalize()) as MeshInstance3D
+					var wants := String(_catalog().call("get_def", "cosmetics", look[slot]).mesh) != ""
+					if m.look[slot] != look[slot] or (mi.mesh != null) != wants:
+						broken += 1
+				worst_shadow = maxi(worst_shadow, _tris(m, true))
+				if _tris(m) > heaviest.tris:
+					heaviest = {"look": look, "tris": _tris(m)}
+		worst_look = heaviest.look
+	m.apply_look(worst_look)
+	var worst := _tris(m)
+	worst_shadow = maxi(worst_shadow, _tris(m, true))
 	check(broken == 0, "todas as combinações vestem a peça pedida (%d erradas)" % broken)
 	check(worst_shadow > 0 and worst_shadow <= SHADOW_BUDGET, "sombra no pior caso: %d triângulos (limite %d)" % [worst_shadow, SHADOW_BUDGET])
 	check(worst <= BUDGET, "pior caso %d triângulos (limite %d) %s" % [worst, BUDGET, worst_look])

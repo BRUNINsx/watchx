@@ -91,7 +91,7 @@ def _texels(U, lado):
     return np.concatenate(L), np.concatenate(C), np.concatenate(F), np.concatenate(B)
 
 
-def detalha(p, nome, f, fd=None, lum=None, rug=None, sim=False, ao=0.75, eps=6e-4, escala_ao=1.0):
+def detalha(p, nome, f, fd=None, lum=None, rug=None, sim=False, ao=0.75, eps=6e-4, escala_ao=1.0, ss=None):
     """Desdobra, cria tangentes e assa. Com sim=True trabalha na metade esquerda e espelha."""
     from peca import junta, solda, so_faces
     if sim:
@@ -103,7 +103,8 @@ def detalha(p, nome, f, fd=None, lum=None, rug=None, sim=False, ao=0.75, eps=6e-
     U = _desdobra(p.V, p.T[fora], borda * 1.5) * (1 - 2 * borda) + borda
     p.DUV[fora] = np.stack([(x + U[..., 0] * lado) / LADO, (y + U[..., 1] * lado) / LADO], -1)
     tangentes(p, np.nonzero(fora)[0])
-    li, co, tr, B = _texels(U, lado)
+    ss = ss or (2 if lado < 512 else 1)      # peça pequena: amostra 2x e reduz, para o fio não serrilhar
+    li, co, tr, B = _texels(U, lado * ss)
     idx = np.nonzero(fora)[0][tr]
     mix = lambda A: (A[idx] * B[:, :, None]).sum(1)
     un = lambda A: A / np.maximum(np.linalg.norm(A, axis=1, keepdims=True), 1e-9)
@@ -127,12 +128,13 @@ def detalha(p, nome, f, fd=None, lum=None, rug=None, sim=False, ao=0.75, eps=6e-
     if lum is not None:
         c = c * lum(P, n)
     r = np.full(len(P), 0.5) if rug is None else 0.5 * rug(P, n)
-    im = np.zeros((lado, lado, 4), np.float32)
-    cheio = np.zeros((lado, lado), bool)
+    im = np.zeros((lado * ss, lado * ss, 4), np.float32)
+    cheio = np.zeros((lado * ss, lado * ss), bool)
     im[li, co] = np.stack([np.clip(c * 0.5, 0, 1), k[:, 1] * 0.5 + 0.5, np.clip(r, 0, 1), k[:, 0] * 0.5 + 0.5], 1)
     cheio[li, co] = True
     i, j = distance_transform_edt(~cheio, return_distances=False, return_indices=True)
-    p.det[nome] = np.round(im[i, j] * 255).astype(np.uint8)
+    im = im[i, j].reshape(lado, ss, lado, ss, 4).mean((1, 3))
+    p.det[nome] = np.round(im * 255).astype(np.uint8)
     p.cobertura = cheio.mean()
     return solda(junta(p, p.espelhada())) if sim else p
 

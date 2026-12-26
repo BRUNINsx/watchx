@@ -43,7 +43,7 @@ def _sola(alt, esc, sobe=0.014, barriga=0.0, r=0.006):
     return f
 
 
-def _lacos(pares, w0, w1, r, achata=0.6):
+def _lacos(pares, w0, w1, r, laco=True):
     """Cadarço cruzado: cada fio sai do ilhós, passa por cima da lingueta e desce no par seguinte."""
     fios = []
     for i, ((y0, z0), (y1, z1)) in enumerate(zip(pares[:-1], pares[1:])):
@@ -54,7 +54,7 @@ def _lacos(pares, w0, w1, r, achata=0.6):
     y, z = pares[0]
     fios.append(tubo([(0.0905 - w0, y - 0.002, z - 0.003), (0.0905, y - 0.004, z + 0.0035), (0.0905 + w0, y - 0.002, z - 0.003)], [r, r * 1.1, r], k=0.002))
     y, z = pares[-1]
-    for s in (1, -1):      # laço: alça e ponta de cada lado
+    for s in (1, -1) if laco else ():      # laço: alça e ponta de cada lado
         fios.append(tubo([(0.0905, y - 0.006, z + 0.006), (0.0905 + s * 0.022, y - 0.013, z + 0.010), (0.0905 + s * 0.034, y - 0.020, z - 0.004),
                           (0.0905 + s * 0.016, y - 0.017, z - 0.002)], [r, r * 1.1, r * 1.1, r], k=0.003))
         fios.append(tubo([(0.0905, y - 0.007, z + 0.005), (0.0905 + s * 0.012, y - 0.024, z - 0.006), (0.0905 + s * 0.020, y - 0.038, z - 0.022)], [r, r, r * 0.9], k=0.003))
@@ -111,7 +111,7 @@ def tenis_detalhe(cab, sola, resto):
     def fc(P):
         d = cab(P)
         for k in (biq(P), ilhosera(P), calc(P)):
-            d = d + dt.costura(k, 0.0014, 0.0014, 0.0007) - 0.0006 * dt.ponto(k, P[:, 0] + P[:, 1] + P[:, 2], 0.0045, 0.0065, 0.0009)
+            d = d + dt.costura(k, 0.0020, 0.0018, 0.0009) - 0.0006 * dt.ponto(k, P[:, 0] + P[:, 1] + P[:, 2], 0.0060, 0.0090, 0.0014)
         i = _ilhos(P, PEITO, 0.0245)
         d = d + 0.0020 * suave(0.0036, 0.0020, i) - 0.0008 * np.exp(-((i - 0.0050) / 0.0010) ** 2)
         furo = np.sin(P[:, 0] * 2 * np.pi / 0.0085) * np.sin(P[:, 1] * 2 * np.pi / 0.0085)      # respiros da biqueira
@@ -124,13 +124,13 @@ def tenis_detalhe(cab, sola, resto):
         return d + dente
 
     def fd(P):
-        return np.minimum(np.minimum(fc(P), fs(P)), resto(P) + 0.0005 * np.sin((P[:, 0] + P[:, 1] + P[:, 2]) * 2 * np.pi / 0.0048))
+        return np.minimum(np.minimum(fc(P), fs(P)), resto(P))
 
     def lum(P, n):
         naco = cab(P) < 0.0025
         c = np.ones(len(P))
         for k in (biq(P), ilhosera(P), calc(P)):
-            c = c + naco * (0.45 * dt.ponto(k, P[:, 0] + P[:, 1] + P[:, 2], 0.0045, 0.0065, 0.0010) - 0.22 * np.exp(-(k / 0.0018) ** 2))
+            c = c + naco * (0.55 * dt.ponto(k, P[:, 0] + P[:, 1] + P[:, 2], 0.0060, 0.0090, 0.0014) - 0.22 * np.exp(-(k / 0.0018) ** 2))
         i = _ilhos(P, PEITO, 0.0245)
         c = c * np.where(naco, 1 - 0.75 * suave(0.0040, 0.0022, i) - 0.10 * suave(0.0, 0.003, -ilhosera(P)) - 0.12 * suave(0.0, 0.002, -biq(P)), 1.0)
         z = _bico(P)[:, 2]
@@ -169,7 +169,7 @@ def tenis_base():
 
 
 def alto_cadarco():
-    return _lacos(PEITO_ALTO[::2], 0.0215, 0.0205, 0.0042)
+    return _lacos(PEITO_ALTO, 0.0225, 0.0215, 0.0034, False)
 
 
 def alto_detalhe(cab, sola, resto):
@@ -178,12 +178,12 @@ def alto_detalhe(cab, sola, resto):
     tras = lambda P: np.where(P[:, 1] > 0.05, np.abs(P[:, 0] - 0.089) - 0.0110, 1.0)
 
     def fd(P):
-        d = cab(P) - 0.0012 * suave(0.0205, 0.0190, selo(P)) + 0.0004 * dt.acaso(P, 260)
+        d = cab(P) - 0.0012 * suave(0.0205, 0.0190, selo(P)) + 0.0003 * dt.acaso(P, 200)
         for k in (vista(P), tras(P)):
             d = d + dt.costura(k, 0.0013, 0.0012, 0.0006) - 0.0005 * dt.ponto(k, P[:, 1] + P[:, 2], 0.004, 0.0065, 0.0009, dois=True)
         d = d + 0.0018 * suave(0.0036, 0.0020, _ilhos(P, PEITO_ALTO, 0.0235)) - 0.0008 * np.exp(-((_ilhos(P, PEITO_ALTO, 0.0235) - 0.005) / 0.001) ** 2)
         s = sola(P) + dt.sulco(_bico(P)[:, 2] - 0.0220, 0.0011, 0.0012) + dt.sulco(_bico(P)[:, 2] - 0.0075, 0.0011, 0.0014)
-        return np.minimum(np.minimum(d, s), resto(P) + 0.0005 * np.sin((P[:, 0] + P[:, 1] + P[:, 2]) * 2 * np.pi / 0.0048))
+        return np.minimum(np.minimum(d, s), resto(P))
 
     def lum(P, n):
         naco, r = cab(P) < 0.002, selo(P)
@@ -229,7 +229,7 @@ def bota_cabedal():
 
 
 def bota_cadarco():
-    return _lacos(PEITO_BOTA, 0.0235, 0.0225, 0.0046)
+    return _lacos(PEITO_BOTA, 0.0245, 0.0235, 0.0040, False)
 
 
 def bota_detalhe(cab, sola, resto):
@@ -238,7 +238,7 @@ def bota_detalhe(cab, sola, resto):
     calc = lambda P: np.where(P[:, 2] < 0.18, 0.036 - P[:, 1] - 0.35 * (P[:, 2] - 0.05), 1.0)
 
     def fd(P):
-        d = cab(P) + 0.00030 * dt.acaso(P, 700) + 0.0004 * dt.acaso(P, 160, 2.0)
+        d = cab(P) + 0.0005 * dt.acaso(P, 160, 2.0)
         for k in (biq(P), vista(P), calc(P)):
             d = d + dt.costura(k, 0.0015, 0.0016, 0.0008)
             for o in (0.0045, 0.0085):
@@ -248,7 +248,7 @@ def bota_detalhe(cab, sola, resto):
         z = _bico(P, sobe=0.010)[:, 2]
         vira = 0.0006 * np.sin((P[:, 0] + P[:, 1]) * 2 * np.pi / 0.0070) * suave(0.029, 0.031, z)
         s = sola(P) + dt.sulco(z - 0.0275, 0.0014, 0.0018) + vira
-        return np.minimum(np.minimum(d, s), resto(P) + 0.0006 * np.sin((P[:, 0] + P[:, 1] + P[:, 2]) * 2 * np.pi / 0.0055))
+        return np.minimum(np.minimum(d, s), resto(P))
 
     def lum(P, n):
         naco = cab(P) < 0.002

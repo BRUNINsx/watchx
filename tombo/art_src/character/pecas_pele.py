@@ -17,12 +17,12 @@ def pele_cabeca():
              peso=lambda P: 0.25 + 0.75 * ((P[:, 1] < -0.03) & (P[:, 2] > 1.535) & (P[:, 2] < 1.76) | (np.abs(P[:, 0]) > 0.122)))
     # A pele escurece e esquenta nas dobras; ponta do nariz e orelha brilham um pouco mais.
     brilho = lambda P, n: 1.0 - 0.18 * np.exp(-((P[:, 2] - 1.642) / 0.03) ** 2 - (P[:, 0] / 0.025) ** 2) - 0.10 * (P[:, 2] > 1.74)
-    p = detalha(p, "pele_cabeca", f, fc.cabeca_detalhe(), rug=brilho, sim=True, ao=0.55, eps=5e-4)
+    p = detalha(p, "pele_cabeca", f, fc.cabeca_detalhe(), rug=brilho, sim=True, ao=0.38, eps=5e-4)
     p.pinta((1, 1, 1), TINTA_A, 0.0)
     P = p.V
     ax = np.abs(P[:, 0])
     g = lambda x, z, sx, sz: np.exp(-(((ax - x) / sx) ** 2 + ((P[:, 2] - z) / sz) ** 2))
-    p.tinge((1.0, 0.80, 0.77), 0.30 * g(0.074, 1.624, 0.027, 0.021) * (P[:, 1] < -0.02))
+    p.tinge((1.0, 0.80, 0.77), 0.42 * g(0.074, 1.624, 0.027, 0.021) * (P[:, 1] < -0.02))
     p.tinge((1.0, 0.82, 0.78), 0.45 * np.exp(-((P[:, 0] / 0.020) ** 2 + ((P[:, 1] + 0.166) / 0.020) ** 2 + ((P[:, 2] - 1.640) / 0.020) ** 2)))
     p.tinge((1.0, 0.82, 0.78), 0.35 * S(0.128, 0.150, ax))
     p.tinge((0.90, 0.80, 0.80), 0.35 * g(0.048, 1.683, 0.034, 0.034) * (P[:, 1] < -0.06))     # volta do olho

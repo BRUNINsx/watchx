@@ -16,7 +16,7 @@ from pesos import S
 def _cabelo(nome, f, corte, tris, lo=(-0.24, -0.24, 1.36), hi=(0.24, 0.26, 2.02), h=0.0045):
     p = fina("cabelo", f, lo, hi, h, tris, tipo="rigido")
     fios = fk.FIOS[corte]
-    fundo = 0.0010 if corte == "cacheado" else 0.0014
+    fundo = 0.0010 if corte == "cacheado" else 0.0012
     p = detalha(p, nome, f, lambda P: f(P) - fundo * fios(P), lum=lambda P, n: 1.04 + 0.20 * fios(P), ao=0.6, escala_ao=1.4)
     p.pinta((1, 1, 1), TINTA_A, 0.0)
     # Raiz mais escura e ponta mais clara dão volume com uma cor só.
