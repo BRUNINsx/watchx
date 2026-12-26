@@ -43,7 +43,7 @@ func on_blast(info: Impact) -> void:
 	if is_instance_valid(info.source) and info.source is Vehicle:
 		score.metric_add(&"cars_exploded", 1.0)
 	if _chain > 1:
-		score.award("blastchain%d" % _chain, "Reação em cadeia x%d" % _chain, 220.0 * minf(_chain, 12.0))
+		score.award("blastchain%d" % _chain, "Reação em cadeia x%d" % _chain, 130.0 * minf(_chain, 12.0))
 	for n: Node in score.get_tree().get_nodes_in_group(&"vehicles"):
 		var car := n as Vehicle
 		# O salto do carro do jogador é do VehicleTracker.

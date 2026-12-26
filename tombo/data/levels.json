@@ -16,7 +16,7 @@
 			{"when": "rolling", "text": "Mire nas caixas"},
 			{"when": "ragdoll", "text": "Quanto mais longe, mais pontos"}
 		],
-		"stars": [0, 60000, 120000], "reward": 400},
+		"stars": [0, 80000, 170000], "reward": 400},
 
 	{"id": "escadaria", "name": "Escadaria", "map": "vila_tombo", "price": 800, "difficulty": 1,
 		"desc": "Cento e poucos degraus. Use todos, de preferência com a testa.",
@@ -79,7 +79,7 @@
 			{"type": "time_limit", "seconds": 45, "label": "Principal em 45 s", "optional": true, "bonus": 700},
 			{"type": "metric", "id": "patinacao", "metric": "drift", "target": 60, "label": "60 m de derrapagem", "secret": true, "bonus": 1000}
 		],
-		"stars": [0, 30000, 70000], "reward": 2000},
+		"stars": [0, 60000, 140000], "reward": 2000},
 
 	{"id": "martelos", "name": "Corredor dos Martelos", "map": "vila_tombo", "price": 5500, "difficulty": 4,
 		"desc": "Eles não param. Você também não devia.",
@@ -110,24 +110,24 @@
 		"vehicle": "picape", "spawn": "racha_sertao", "start": "seated", "end": "goal", "time": 150, "time_points": 120,
 		"objectives": [
 			{"type": "zones", "zones": ["racha_1", "racha_2", "racha_3", "racha_4", "racha_5", "racha_fim"], "who": "any", "label": "Passe pelos pontos"},
-			{"type": "time_limit", "seconds": 75, "label": "Termine em 75 s", "optional": true, "bonus": 1400},
-			{"type": "metric", "id": "poeirao", "metric": "drift", "target": 80, "label": "80 m de derrapagem", "optional": true, "bonus": 1200},
-			{"type": "metric", "id": "voou_na_lombada", "metric": "car_jump", "target": 15, "label": "Salte 15 m no meio do racha", "secret": true, "bonus": 1700}
+			{"type": "time_limit", "seconds": 62, "label": "Termine em 62 s", "optional": true, "bonus": 1400},
+			{"type": "metric", "id": "poeirao", "metric": "drift", "target": 40, "label": "40 m de derrapagem", "optional": true, "bonus": 1200},
+			{"type": "metric", "id": "posto", "metric": "explosions", "target": 3, "label": "Visite o posto. Com força", "secret": true, "bonus": 1700}
 		],
 		"hints": [{"when": "start", "text": "Siga os pontos. Na terra o carro sai de lado: solte o acelerador antes da curva"}],
-		"stars": [0, 11000, 18000], "reward": 3400},
+		"stars": [0, 11000, 16500], "reward": 3400},
 	{"id": "canion", "name": "Pulo do Cânion", "map": "sertao", "price": 10000, "difficulty": 4,
 		"desc": "A ponte caiu em 1987. O Instituto preferiu uma rampa.",
 		"vehicle": "esportivo", "spawn": "canion", "start": "seated", "end": "rest", "time": 100,
 		"objectives": [
-			{"type": "distance", "of": "car", "target": 30, "label": "Salte 30 metros"},
+			{"type": "distance", "of": "car", "target": 22, "label": "Salte 22 metros"},
 			{"type": "zone", "zone": "canion_pouso", "who": "any", "label": "Chegue do outro lado"},
 			{"type": "targets", "id": "barris", "group": "alvo_barris", "action": "break", "count": 3, "label": "Exploda 3 barris na chegada", "optional": true, "bonus": 1600},
-			{"type": "metric", "id": "mortal_canion", "metric": "car_flips", "target": 1, "label": "Dê um mortal sobre o vão", "optional": true, "bonus": 1500},
-			{"type": "metric", "id": "cadeia", "metric": "explosion_chain", "target": 4, "label": "Quatro explosões em cadeia", "secret": true, "bonus": 2200}
+			{"type": "metric", "id": "mortal_canion", "metric": "car_flips", "target": 1, "label": "Dê um mortal com o carro", "optional": true, "bonus": 1500},
+			{"type": "metric", "id": "cadeia", "metric": "explosion_chain", "target": 6, "label": "Seis explosões em cadeia", "secret": true, "bonus": 2200}
 		],
 		"hints": [{"when": "start", "text": "Acelerador no fundo até a beirada. Não vale olhar para baixo"}],
-		"stars": [0, 16000, 34000], "reward": 3900},
+		"stars": [0, 45000, 110000], "reward": 3900},
 	{"id": "destruicao", "name": "Último de Pé", "map": "arena", "price": 11500, "difficulty": 4,
 		"desc": "Arquibancada cheia, caminhão emprestado, seguro recusado.",
 		"vehicle": "caminhao", "spawn": "arena", "start": "seated", "end": "rest", "time": 120, "traffic": ["compacto", "picape", "compacto", "esportivo", "compacto", "picape"],
