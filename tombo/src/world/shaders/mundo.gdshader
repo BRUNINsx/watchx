@@ -1,6 +1,7 @@
 shader_type spatial;
 // Material único do cenário e dos objetos: uma lista de texturas, camada no
-// UV2.x, brilho no UV2.y, cor no vértice (sRGB) e oclusão no alfa.
+// UV2.x, brilho no UV2.y, acima de 1 = luz própria,
+// cor no vértice (sRGB) e oclusão no alfa.
 // Um material só = uma chamada de desenho por setor do mapa.
 render_mode diffuse_lambert;
 
@@ -29,7 +30,7 @@ void vertex() {
 	int c = int(camada);
 	outra = (MISTOS & (1 << c)) == 0 ? -1.0 : (c == 12 ? 13.0 : (c == 14 ? 23.0 : 14.0));
 	// Parede: o brilho negativo guarda a altura acima da calçada.
-	altura_muro = max(-UV2.y, 0.0);
+	altura_muro = max(-UV2.y - 0.02, 0.0);   // folga: a malha comprimida arredonda o zero
 	tinta = COLOR.rgb * COLOR.rgb;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	mundo_uv = (w.xz + w.y * vec2(0.37, 0.61)) * 0.045;
@@ -56,7 +57,8 @@ void fragment() {
 	vec3 pintado = pintura.rgb * clamp(0.55 + luz * 1.4, 0.0, 1.15);
 	ALBEDO = mix(a * tinta, pintado, pintura.a) * mix(1.0, m * 2.0, mancha);
 	NORMAL_MAP = vec3(nr.rg, 1.0);
-	ROUGHNESS = mix(nr.b, 0.06, max(UV2.y, 0.0));
+	ROUGHNESS = mix(nr.b, 0.06, clamp(UV2.y, 0.0, 1.0));
+	EMISSION = ALBEDO * max(UV2.y - 1.0, 0.0);
 	METALLIC = metalico;
 	SPECULAR = 0.4;
 	AO = COLOR.a;
