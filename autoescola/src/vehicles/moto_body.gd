@@ -66,7 +66,7 @@ func _steer(dt: float, xf: Transform3D, _vel: Vector3) -> void:
 	if _balance < 0.5:
 		angle = lerpf(steer_angle, signf(lean) * params.max_steer, 0.1)
 	steer_angle = clampf(angle, -params.max_steer, params.max_steer)
-	for w in gearset.wheels:
+	for w in chassis.wheels:
 		w.steer = steer_angle * w.steers
 
 
@@ -77,13 +77,13 @@ func _apply_brakes(_dt: float) -> void:
 		rear = 0.0
 		front = 0.0
 	_brake = maxf(rear, front)
-	var f := gearset.wheels[0]
-	var r := gearset.wheels[1]
-	f.brake_torque = front * _front_max
-	r.brake_torque = rear * _rear_max
+	var f := chassis.wheels[0]
+	var r := chassis.wheels[1]
+	f.brake = front * _front_max
+	r.brake = rear * _rear_max
 	# Com o pé no chão as pernas seguram a moto parada numa rampa leve.
 	var free := input.throttle < 0.02 and (gear == 0 or not has_clutch() or input.clutch > 0.6 or not engine_on)
-	r.park_torque = params.mass * 1.5 * r.radius if foot_down and free else 0.0
+	r.park = params.mass * 1.5 * r.radius if foot_down and free else 0.0
 
 
 func _extra_torque(xf: Transform3D, _vel: Vector3, ang: Vector3, dt: float) -> Vector3:
@@ -131,8 +131,8 @@ func _check_grip(v: float, dt: float) -> void:
 	if absf(lean) > FALL_LEAN:
 		_lose()
 		return
-	var f := gearset.wheels[0]
-	var r := gearset.wheels[1]
+	var f := chassis.wheels[0]
+	var r := chassis.wheels[1]
 	var tilt := absf(lean)
 	var rate := 0.0
 	if v > 2.5:

@@ -10,8 +10,8 @@ var _k := 0.0026                  ## Torque da bomba = k·ω².
 var _multiply := 2.0
 var _since := 1.0
 var _lock := 0.0
-var _up := 0.34                   ## Fração do corte em que sobe marcha com pé leve.
-var _down := 0.24
+var _calm := PackedFloat32Array() ## Giro de roda em que sai de cada marcha com pé leve...
+var _full := PackedFloat32Array() ## ...e com o pé no fundo.
 
 
 func setup(p: Dictionary, energy: StringName) -> void:
@@ -22,9 +22,19 @@ func setup(p: Dictionary, energy: StringName) -> void:
 	var w := float(c.stall_rpm) / EngineUnit.RPM
 	_k = engine.max_torque(w) / (w * w)
 	_multiply = c.ratio
-	if engine.diesel:
-		_up = 0.52
-		_down = 0.36
+	_plan_shifts()
+
+
+## Tabela de trocas: para cada marcha, a que giro de roda ela entrega a seguinte.
+## Leve: cedo, mas sem deixar a próxima abaixo do giro útil. No fundo: perto do corte.
+func _plan_shifts() -> void:
+	for i in gears.size():
+		_full.append(engine.redline * 0.92 / (gears[i] * final_ratio))
+		if i + 1 < gears.size():
+			var useful := engine.idle * (1.45 if engine.diesel else 1.75)
+			_calm.append(minf(useful / (gears[i + 1] * final_ratio), _full[i]))
+		else:
+			_calm.append(INF)
 
 
 func start() -> bool:
@@ -42,7 +52,7 @@ func solve(a: float, b: float, spin: float, throttle: float, brake: float, _clut
 		e.omega = move_toward(e.omega, 0.0, dt * e.friction(e.omega) * 1.5 / e.inertia)
 		return 0.0
 	if selector == &"D":
-		_auto_shift(absf(spin * ratio()), thr)
+		_choose_gear(absf(spin), thr)
 	var r := ratio()
 	var free := e.omega + dt * e.torque(thr if _cut <= 0.0 else thr * 0.25, brake > 0.03 and throttle < 0.02, dt) / e.inertia
 	var out := 0.0
@@ -69,14 +79,16 @@ func solve(a: float, b: float, spin: float, throttle: float, brake: float, _clut
 	return out * r * EFFICIENCY
 
 
-func _auto_shift(w_in: float, throttle: float) -> void:
+func _choose_gear(wheel: float, throttle: float) -> void:
 	if gear < 1 or _since < BETWEEN_SHIFTS:
 		return
-	var x := w_in / engine.redline
-	if gear < gears.size() and x > lerpf(_up, 0.93, throttle):
+	var i := gear - 1
+	if gear < gears.size() and wheel > lerpf(_calm[i], _full[i], throttle):
 		_go(gear + 1)
-	elif gear > 1 and x * gears[gear - 2] / gears[gear - 1] < lerpf(_down, 0.70, throttle):
-		_go(gear - 1)
+	elif gear > 1:
+		# Volta com folga de 25% para não ficar caçando marcha.
+		if wheel < lerpf(_calm[i - 1], _full[i - 1], throttle) * 0.75:
+			_go(gear - 1)
 
 
 func _go(g: int) -> void:

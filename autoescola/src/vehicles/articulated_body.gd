@@ -52,7 +52,7 @@ func _extra_torque(xf: Transform3D, _vel: Vector3, ang: Vector3, dt: float) -> V
 	var roll_c := xf.basis.x.y * cos(hitch_angle) - a.y * sin(hitch_angle)
 	var roll := (roll_t - roll_c) * trailer.mass * 9.8 * 1.2 - (trailer.angular_velocity - ang).dot(axis) * trailer.mass * 0.6
 	var on_trailer := up * yaw + axis * roll
-	trailer.step(_space, _brake, handbrake, on_trailer, dt)
+	trailer.pull_along(_space, _brake, handbrake, on_trailer, dt)
 	return -on_trailer
 
 
@@ -68,7 +68,7 @@ func place(xf: Transform3D) -> void:
 	trailer.linear_velocity = Vector3.ZERO
 	trailer.angular_velocity = Vector3.ZERO
 	trailer.global_transform = at
-	trailer.gearset.reset()
+	trailer.chassis.reset()
 	trailer.reset_physics_interpolation()
 	hitch_angle = 0.0
 

@@ -7,12 +7,11 @@ const FELL_TIME := 0.35
 const HIT_COOLDOWN := 0.8
 
 var params: VehicleParams
-var gearset := RunningGear.new()
+var chassis := Chassis.new()
 var power: Powertrain
 var visual: VehicleVisualLink
 var _brake := 0.0                 ## Pressão do freio já com o atraso do ar.
 var _air := 0.0
-var _side_slip := 0.0
 var _down_time := 0.0
 var _last_vel := Vector3.ZERO
 var _hit_at: Dictionary = {}      ## id do corpo -> instante (ms) da última batida.
@@ -22,22 +21,9 @@ var _space: PhysicsDirectSpaceState3D
 func setup(p: VehicleParams, train: Powertrain) -> void:
 	params = p
 	power = train
-	mass = p.mass
-	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = p.com
-	inertia = p.inertia
-	can_sleep = false
-	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-	linear_damp = 0.0
-	angular_damp = 0.05
-	collision_layer = Layers.VEHICLES
-	collision_mask = Layers.MASK_VEHICLE
-	contact_monitor = true
-	max_contacts_reported = 4
-	continuous_cd = false
-	gearset.setup(p, get_rid())
-	gearset.reset()
+	p.apply_to(self)
+	chassis.setup(p, get_rid())
+	chassis.reset()
 	surfaces.resize(p.wheels.size())
 	surfaces.fill(&"asphalt")
 	power.stalled.connect(_on_stalled)
@@ -63,33 +49,31 @@ func _physics_process(dt: float) -> void:
 		_space = get_world_3d().direct_space_state
 	_steer(dt, xf, vel)
 	_apply_brakes(dt)
-	gearset.begin(_space, xf, vel, ang, dt)
+	chassis.sense(_space, xf, vel, ang, dt)
 	var thr := 0.0 if fallen else clampf(input.throttle, 0.0, 1.0)
-	var drive := power.solve(gearset.driven_a, gearset.driven_b, gearset.driven_spin, thr, _brake, clampf(input.clutch, 0.0, 1.0), forward_speed, dt)
-	gearset.finish(xf, vel, drive, dt)
-	var torque := gearset.torque
+	var drive := power.solve(chassis.driven_next, chassis.driven_give, chassis.driven_spin, thr, _brake, clampf(input.clutch, 0.0, 1.0), forward_speed, dt)
+	chassis.push(xf, vel, drive, dt)
 	if params.esc:
-		torque += _stability(xf.basis.y, ang)
-	apply_central_force(gearset.force)
-	apply_torque(torque + _extra_torque(xf, vel, ang, dt))
+		_watch_yaw(xf.basis.y, ang)
+	apply_central_force(chassis.force)
+	apply_torque(chassis.torque + _extra_torque(xf, vel, ang, dt))
 	_publish()
 	_check_fall(xf, dt)
 	_last_vel = vel
 
 
-func _steer(dt: float, xf: Transform3D, vel: Vector3) -> void:
-	var target := clampf(input.steer, -1.0, 1.0) * params.steer_limit(forward_speed)
-	if params.esc and forward_speed > 5.0:
-		# Contraesterço leve quando o carro começa a escapar de lado.
-		_side_slip = atan2(vel.dot(xf.basis.x), forward_speed)
-		target = clampf(target + clampf(_side_slip * 0.5, -0.35, 0.35), -params.max_steer, params.max_steer)
-	steer_angle = move_toward(steer_angle, target, params.max_steer / params.steer_time * dt)
-	gearset.steer_wheels(steer_angle)
+func _steer(dt: float, _xf: Transform3D, _vel: Vector3) -> void:
+	var stick := clampf(input.steer, -1.0, 1.0)
+	var target := atan(stick * params.curvature_limit(forward_speed) * params.wheelbase)
+	# O volante leva tempo para dar as voltas: não teletransporta a roda.
+	var step := params.max_steer / params.steer_time * dt
+	steer_angle += clampf(target - steer_angle, -step, step)
+	chassis.steer_wheels(steer_angle)
 
 
 ## Pedal que faz o volante girar esta curvatura (1/m, + direita).
 func steer_for(curvature: float) -> float:
-	return clampf(atan(params.wheelbase * curvature) / params.steer_limit(forward_speed), -1.0, 1.0)
+	return clampf(curvature / params.curvature_limit(forward_speed), -1.0, 1.0)
 
 
 func _apply_brakes(dt: float) -> void:
@@ -100,20 +84,24 @@ func _apply_brakes(dt: float) -> void:
 	if _brake < 0.004 and pedal == 0.0:
 		_brake = 0.0
 	var pawl := power.parked() and absf(forward_speed) < 1.2
-	for w in gearset.wheels:
-		w.brake_torque = _brake * w.brake_max
-		w.park_torque = handbrake * w.park_max
+	for w in chassis.wheels:
+		w.brake = _brake * w.brake_max
+		w.park = handbrake * w.park_max
 		if pawl and w.drive > 0.0:
-			w.park_torque = maxf(w.park_torque, w.static_load * w.radius * 0.8)
+			w.park = maxf(w.park, w.rest_load * w.radius * 0.8)
 
 
-## Amortece a guinada que o motorista não pediu (controle de estabilidade).
-func _stability(up: Vector3, ang: Vector3) -> Vector3:
-	if absf(forward_speed) < 5.0 or handbrake > 0.2 or gearset.on_ground < 3:
-		return Vector3.ZERO
-	var wanted := -forward_speed * tan(steer_angle) / params.wheelbase
-	var top := VehicleParams.G * params.grip / absf(forward_speed)
-	return up * ((clampf(wanted, -top, top) - ang.dot(up)) * params.inertia.y * 1.4)
+## Compara a guinada com a que o volante pede e deixa o chassi frear uma roda.
+func _watch_yaw(up: Vector3, ang: Vector3) -> void:
+	if forward_speed < 6.0 or handbrake > 0.2:
+		chassis.stabilize(0.0, 1.0)
+		return
+	var asked := forward_speed * tan(steer_angle) / params.wheelbase
+	var most := params.grip * Climate.grip() * VehicleParams.G / forward_speed
+	asked = clampf(asked, -most, most)
+	var real := -ang.dot(up)
+	var side := 1.0 if (real if absf(real) > absf(asked) else asked) > 0.0 else -1.0
+	chassis.stabilize((real - asked) * side, side)
 
 
 ## Gancho da moto (equilíbrio) e do conjunto articulado (junta).
@@ -127,10 +115,10 @@ func _publish() -> void:
 	energy_level = power.level
 	regen = power.regen
 	engine_load = power.engine.load if power.engine else clampf(input.throttle, 0.0, 1.0)
-	wheels_on_ground = gearset.on_ground
+	wheels_on_ground = chassis.on_ground
 	var worst := 0.0
-	for i in gearset.wheels.size():
-		var w := gearset.wheels[i]
+	for i in chassis.wheels.size():
+		var w := chassis.wheels[i]
 		surfaces[i] = w.surface
 		if w.grounded and speed_kmh > 2.0 or absf(w.spin * w.radius) > 3.0:
 			worst = maxf(worst, w.slip)
@@ -197,7 +185,7 @@ func place(xf: Transform3D) -> void:
 	forward_speed = 0.0
 	speed_kmh = 0.0
 	tire_slip = 0.0
-	gearset.reset()
+	chassis.reset()
 	if has_clutch():
 		power._set_gear(0)
 

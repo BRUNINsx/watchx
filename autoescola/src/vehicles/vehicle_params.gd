@@ -12,18 +12,18 @@ var body_z := 0.0                 ## Centro da carroceria em relação à origem
 var com := Vector3(0, 0.5, 0)
 var inertia := Vector3.ONE
 var clearance := 0.2
-var wheels: Array[AxleWheel] = []
+var wheels: Array[RoadWheel] = []
 var wheelbase := 2.5              ## Do eixo dianteiro ao centro dos eixos traseiros.
 var rear_z := 1.25                ## Onde fica o "eixo traseiro" que manda no giro.
 var front_track := 1.45
-var travel := 0.13
-var droop := 0.1
+var bump := 0.13                  ## Curso de compressão até o batente.
+var sag := 0.1                    ## Quanto a mola cede com o peso parado (é o curso de extensão).
 var grip := 1.0
 var roll := 0.012
 var drag := 0.7
 var offroad := 0.0
 var has_abs := true
-var tcs := 1.0
+var traction := 0.95              ## Escorregamento em que o controle de tração corta o motor.
 var esc := true
 var max_steer := 0.6
 var steer_g := 0.7                ## Aceleração lateral que o volante no fim do curso pede em alta.
@@ -131,13 +131,14 @@ func _read(p: Dictionary, axles: Array[Dictionary], body: Vector3, extra_load: f
 	raw = p
 	size = body
 	body_z = p.get("body_z", 0.0)
-	travel = p.get("travel", 0.13)
+	bump = p.get("bump", 0.13)
+	sag = p.get("sag", 0.1)
 	grip = p.get("grip", 1.0)
 	roll = p.get("roll", 0.012)
 	drag = p.get("drag", 0.7)
 	offroad = p.get("offroad", 0.0)
 	has_abs = p.get("abs", true)
-	tcs = p.get("tcs", 1.0)
+	traction = p.get("traction", 0.95)
 	esc = p.get("esc", true)
 	max_steer = deg_to_rad(p.get("max_steer", 34.0))
 	steer_g = p.get("steer_g", 0.7)
@@ -158,60 +159,93 @@ func _read(p: Dictionary, axles: Array[Dictionary], body: Vector3, extra_load: f
 	var sq := size * size / 12.0
 	inertia = Vector3(sq.y + sq.z, sq.x + sq.z, sq.x + sq.y) * mass
 	if moto:
-		inertia = Vector3(0.26, 0.24, 0.075) * mass
+		inertia = Vector3(0.26, 0.24, 0.12) * mass
 	_build_wheels(p, axles, moto)
 
 
 func _build_wheels(p: Dictionary, axles: Array[Dictionary], moto: bool) -> void:
-	var w2 := pow(TAU * float(p.get("freq", 1.6)), 2.0)
-	var zeta: float = p.get("damping", 0.42)
-	droop = G / w2
 	var total := 0.0
 	var driven := 0.0
-	var rear_sum := 0.0
-	var rear_n := 0
+	var fixed := PackedFloat32Array()
 	for a in axles:
 		total += float(a.load)
 		driven += float(a.get("drive", 0.0))
 		if float(a.get("steer", 0.0)) == 0.0:
-			rear_sum += float(a.z)
-			rear_n += 1
-	rear_z = rear_sum / maxi(rear_n, 1)
+			fixed.append(a.z)
+	rear_z = 0.0
+	for z in fixed:
+		rear_z += z / fixed.size()
 	wheelbase = maxf(rear_z - float(axles[0].z), 0.5)
 	front_track = axles[0].get("track", 1.45)
-	# Em dois eixos o freio segue a carga já transferida para a frente.
-	var shift := com.y * minf(brake_g, grip) * 0.9 / wheelbase if axles.size() == 2 and rear_n == 1 else 0.0
+	var per := 1 if moto else 2
+	var bars := _roll_bars(p, axles, total) if not moto else 0.0
 	for i in axles.size():
 		var a: Dictionary = axles[i]
-		var per := 1 if moto else 2
-		var share := float(a.load) / total
-		if shift > 0.0:
-			share = clampf(share + (shift if i == 0 else -shift), 0.12, 0.88)
+		var m := float(a.load) / per
+		var share := _brake_share(axles, i, total)
 		for s in per:
-			var w := AxleWheel.new()
+			var w := RoadWheel.new()
 			w.axle = i
 			w.side = 0.0 if moto else (-1.0 if s == 0 else 1.0)
 			w.radius = a.r
 			w.anchor = Vector3(w.side * float(a.get("track", 0.0)) * 0.5, w.radius, a.z)
-			var m := float(a.load) / per
-			w.static_load = m * G
-			w.spring = m * w2
-			w.damper = 2.0 * zeta * m * sqrt(w2)
-			w.antiroll = 0.0 if moto else w.spring * float(p.get("antiroll", 0.3)) * (1.0 if i == 0 else 0.8)
-			var heavy := 2.0 if a.get("dual", false) else 1.0
-			w.inertia = (9.0 if moto else 14.0 + 0.012 * m) * heavy * w.radius * w.radius * 0.8
+			w.rest_load = m * G
+			w.rate = m * G / sag
+			w.damping = 2.0 * float(p.get("damping", 0.4)) * sqrt(w.rate * m)
+			w.bar = w.rate * bars
+			w.inertia = (9.0 if moto else 14.0 + 0.012 * m) * (2.0 if a.get("dual", false) else 1.0) * w.radius * w.radius * 0.8
 			w.steers = a.get("steer", 0.0)
 			w.drive = float(a.get("drive", 0.0)) / (per * maxf(driven, 0.001))
 			w.brake_max = brake_g * total * G * w.radius * share / per
 			if not moto and w.steers == 0.0:
-				w.park_max = handbrake_g * total * G * w.radius / (per * maxi(rear_n, 1))
+				w.park_max = handbrake_g * total * G * w.radius / (per * fixed.size())
 			wheels.append(w)
+		if not moto:
+			wheels[-1].twin = wheels[-2]
+			wheels[-2].twin = wheels[-1]
 
 
-## Aceleração lateral que o volante no fim do curso pede; em baixa é o batente.
-func steer_limit(speed: float) -> float:
-	var v2 := maxf(speed * speed, 0.01)
-	return minf(atan(wheelbase * G * steer_g * grip / v2) + deg_to_rad(1.2), max_steer)
+## Rigidez das barras (vezes a mola) para o corpo rolar `roll_deg` por g de curva.
+func _roll_bars(p: Dictionary, axles: Array[Dictionary], total: float) -> float:
+	var springs := 0.0
+	for a in axles:
+		var t := float(a.get("track", 1.5))
+		springs += float(a.load) * G / sag * t * t * 0.25
+	var wanted := total * G * com.y / deg_to_rad(float(p.get("roll_deg", 4.5)))
+	return clampf((wanted / springs - 1.0) * 0.5, 0.0, 6.0)
+
+
+## Freio de cada eixo. Em dois eixos segue a carga já jogada para a frente.
+func _brake_share(axles: Array[Dictionary], i: int, total: float) -> float:
+	var share := float(axles[i].load) / total
+	if axles.size() != 2 or float(axles[0].get("steer", 0.0)) == 0.0:
+		return share
+	var moved := com.y / wheelbase * minf(brake_g, grip) * 0.9
+	return clampf(share + (moved if i == 0 else -moved), 0.12, 0.88)
+
+
+## Configura o corpo rígido: massa, equilíbrio e contatos (cavalo e reboque).
+func apply_to(body: RigidBody3D) -> void:
+	body.mass = mass
+	body.inertia = inertia
+	body.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	body.center_of_mass = com
+	body.can_sleep = false
+	# O ar e o rolamento são calculados aqui; o amortecimento padrão do motor sobra.
+	body.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	body.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	body.linear_damp = 0.0
+	body.angular_damp = 0.05
+	body.collision_layer = Layers.VEHICLES
+	body.collision_mask = Layers.MASK_VEHICLE
+	body.contact_monitor = true
+	body.max_contacts_reported = 4
+
+
+## Maior curvatura (1/m) que o volante pede: em baixa é o batente; em alta, a
+## aceleração lateral `steer_g`. Assim o dedo no fim do curso não joga o veículo.
+func curvature_limit(speed: float) -> float:
+	return minf(tan(max_steer) / wheelbase, steer_g * G / maxf(speed * speed, 0.05))
 
 
 ## Menor raio de giro, na trajetória do pneu dianteiro de fora (m).

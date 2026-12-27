@@ -1,49 +1,38 @@
 class_name TrailerBody
 extends RigidBody3D
-## Reboque ou parte traseira do ônibus articulado. Origem no chão, embaixo do
-## pino. Não decide nada: o cavalo chama `step` e repassa os freios.
+## Semirreboque ou parte traseira do ônibus articulado. A origem fica no chão,
+## embaixo do pino. Não tem vontade própria: quem puxa chama `pull_along`.
 
 var params: VehicleParams
-var gearset := RunningGear.new()
+var chassis := Chassis.new()
 var truck: DriveBody
-var _last_vel := Vector3.ZERO
+var _before := Vector3.ZERO       ## Velocidade antes do choque, para o relato da batida.
 
 
-func setup(p: VehicleParams, owner_body: DriveBody) -> void:
+func couple(p: VehicleParams, puller: DriveBody) -> void:
+	truck = puller
 	params = p
-	truck = owner_body
-	top_level = true
-	mass = p.mass
-	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = p.com
-	inertia = p.inertia
-	can_sleep = false
-	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-	linear_damp = 0.0
-	angular_damp = 0.05
-	collision_layer = Layers.VEHICLES
-	collision_mask = Layers.MASK_VEHICLE
-	contact_monitor = true
-	max_contacts_reported = 4
+	top_level = true                 # Filho na árvore, mas solto na física.
+	p.apply_to(self)
 	set_meta(&"kind", &"truck")
-	gearset.setup(p, get_rid())
-	gearset.reset()
+	chassis.setup(p, get_rid())
+	chassis.reset()
 
 
-func step(space: PhysicsDirectSpaceState3D, brake: float, park: float, extra: Vector3, dt: float) -> void:
-	var xf := global_transform
-	for w in gearset.wheels:
-		w.brake_torque = brake * w.brake_max
-		w.park_torque = park * w.park_max
-	gearset.begin(space, xf, linear_velocity, angular_velocity, dt)
-	gearset.finish(xf, linear_velocity, 0.0, dt)
-	apply_central_force(gearset.force)
-	apply_torque(gearset.torque + extra)
-	_last_vel = linear_velocity
+## Um passo do reboque com a pressão de freio do cavalo e o torque da junta.
+func pull_along(space: PhysicsDirectSpaceState3D, service: float, park: float, joint_torque: Vector3, dt: float) -> void:
+	for w in chassis.wheels:
+		w.brake = service * w.brake_max
+		w.park = park * w.park_max
+	_before = linear_velocity
+	var here := global_transform
+	chassis.sense(space, here, _before, angular_velocity, dt)
+	chassis.push(here, _before, 0.0, dt)
+	apply_central_force(chassis.force)
+	apply_torque(chassis.torque + joint_torque)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	for i in state.get_contact_count():
 		if state.get_contact_collider_object(i) != truck:
-			truck.report_hit(state, i, _last_vel)
+			truck.report_hit(state, i, _before)

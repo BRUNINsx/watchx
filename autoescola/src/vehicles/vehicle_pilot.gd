@@ -80,7 +80,7 @@ func drive(vehicle: SimVehicle, delta: float) -> void:
 	var slope := -v.global_basis.z.y * dir
 	var resist := 0.6 * v.params.drag * speed * absf(speed) + v.params.roll * m * G
 	var f := m * (a + (_trim if want > 0.05 else 0.0)) * 1.05 + resist + m * G * slope
-	var r := v.gearset.wheels[0].radius
+	var r := v.chassis.wheels[0].radius
 	var free := -_gears.drag_force(r)
 	if f < free:
 		_brake_with(free - f, m)

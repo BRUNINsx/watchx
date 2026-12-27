@@ -6,7 +6,7 @@ extends TestBase
 var ground: StaticBody3D
 
 
-## Pista de 4 x 4 km. `slope` = subida no sentido -Z (0,12 = 12%).
+## Pista de 4 x 12 km. `slope` = subida no sentido -Z (0,12 = 12%).
 func track(slope := 0.0, surface := &"asphalt") -> void:
 	if ground:
 		ground.free()
@@ -15,7 +15,7 @@ func track(slope := 0.0, surface := &"asphalt") -> void:
 	ground.set_meta("surface", surface)
 	var c := CollisionShape3D.new()
 	var b := BoxShape3D.new()
-	b.size = Vector3(4000, 4, 4000)
+	b.size = Vector3(4000, 4, 12000)
 	c.shape = b
 	c.position.y = -2.0
 	ground.add_child(c)
@@ -23,7 +23,8 @@ func track(slope := 0.0, surface := &"asphalt") -> void:
 	ground.rotation.x = atan(slope)
 
 
-func spawn(id: String, z := 0.0) -> SimVehicle:
+func spawn(id: String, z := 0.0, with_art := false) -> SimVehicle:
+	(load("res://src/vehicles/vehicle_visual_link.gd") as GDScript).set("enabled", with_art)
 	var v := SimVehicle.create(id)
 	root.add_child(v)
 	v.place(Transform3D(ground.global_basis, ground.global_basis * Vector3(0, 0, z)))
@@ -81,10 +82,10 @@ func brake_distance(v: SimVehicle, kmh: float) -> float:
 func push_to(v: SimVehicle, kmh: float) -> void:
 	var vel := -v.global_basis.z * kmh / 3.6
 	v.linear_velocity = vel
-	v.gearset.reset()
-	for w in v.gearset.wheels:
+	v.chassis.reset()
+	for w in v.chassis.wheels:
 		w.spin = kmh / 3.6 / w.radius
 	if v.trailer_body:
 		v.trailer_body.linear_velocity = vel
-		for w in v.trailer_body.gearset.wheels:
+		for w in v.trailer_body.chassis.wheels:
 			w.spin = kmh / 3.6 / w.radius

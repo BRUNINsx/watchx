@@ -5,9 +5,12 @@ extends Node
 
 const SCRIPT := "res://src/vehicles/visual/vehicle_visual.gd"
 
+## Os testes de física desligam o desenho para medir só o movimento.
+static var enabled := true
+
 var body: DriveBody
 var model: Node3D
-var _map: Array[AxleWheel] = []       ## Roda física de cada roda do modelo.
+var _map: Array[RoadWheel] = []       ## Roda física de cada roda do modelo.
 var _spin := PackedFloat32Array()
 var _travel := PackedFloat32Array()
 var _doors: Array = []
@@ -18,7 +21,7 @@ var _parts: Dictionary = {}
 
 
 static func available() -> bool:
-	return ResourceLoader.exists(SCRIPT)
+	return enabled and ResourceLoader.exists(SCRIPT)
 
 
 ## Medidas do modelo, geradas junto com o GLB. {} se ainda não existir.
@@ -33,8 +36,10 @@ static func read_meta(model_name: String) -> Dictionary:
 func setup(v: DriveBody, meta: Dictionary) -> void:
 	body = v
 	name = "VisualLink"
-	model = load(SCRIPT).create(String(v.spec.id), 0)
+	var art: GDScript = load(SCRIPT)
+	model = art.create(String(v.spec.id), 0) if art and art.can_instantiate() else null
 	if model == null:
+		push_warning("VehicleVisualLink: sem desenho para '%s'" % v.spec.id)
 		set_process(false)
 		return
 	v.add_child(model)
@@ -54,13 +59,13 @@ func setup(v: DriveBody, meta: Dictionary) -> void:
 	_travel.resize(_map.size())
 
 
-func _nearest(w: Dictionary, meta: Dictionary) -> AxleWheel:
+func _nearest(w: Dictionary, meta: Dictionary) -> RoadWheel:
 	var pos := Vector3(w.pos[0], w.pos[1], w.pos[2])
-	var list := body.gearset.wheels
+	var list := body.chassis.wheels
 	if w.get("trailer", false) and body is ArticulatedBody:
-		list = (body as ArticulatedBody).trailer.gearset.wheels
+		list = (body as ArticulatedBody).trailer.chassis.wheels
 		pos.z -= float((meta.get("trailer", {}) as Dictionary).get("kingpin", [0, 0, 0])[2])
-	var best: AxleWheel = list[0]
+	var best: RoadWheel = list[0]
 	for c in list:
 		if c.anchor.distance_squared_to(pos) < best.anchor.distance_squared_to(pos):
 			best = c
@@ -77,7 +82,7 @@ func _process(_delta: float) -> void:
 	var v := body
 	for i in _map.size():
 		_spin[i] = _map[i].angle
-		_travel[i] = _map[i].compression
+		_travel[i] = _map[i].travel
 	model.set_wheels(v.steer_angle, _spin, _travel)
 	model.set_steering_wheel(v.steer_angle / v.params.max_steer * v.params.wheel_turns * TAU if not v.is_moto() else v.steer_angle)
 	model.set_needles(v.speed_kmh, v.rpm)

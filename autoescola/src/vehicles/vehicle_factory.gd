@@ -37,7 +37,7 @@ static func build(id: String) -> SimVehicle:
 	if kind == &"articulated":
 		var t := TrailerBody.new()
 		t.name = "Reboque"
-		t.setup(VehicleParams.trailer(spec, meta), v)
+		t.couple(VehicleParams.trailer(spec, meta), v)
 		_hull(t, t.params, false)
 		(v as ArticulatedBody).attach(t)
 	if VehicleVisualLink.available():
