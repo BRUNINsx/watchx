@@ -94,13 +94,21 @@ func _sub(dt: float) -> void:
 				if l < r and l > 0.001: p[i] += o * ((r - l) / l)
 		for i in n: p[i].y = maxf(p[i].y, RAIO[i] * _e)
 	var maior := 0.0; var qm2 := centro(); var longe := Vector2(qm2.x, qm2.z).length() > 48.0
+	var parede := []
+	if longe and limite.is_valid(): # quem bate na mureta para nela, e o resto do corpo se ajeita em volta
+		for i in n: if not limite.call(p[i].x, p[i].z): var k := 1.0 if limite.call(ant[i].x, ant[i].z) else 0.985; p[i].x = ant[i].x * k; p[i].z = ant[i].z * k; parede.append(i)
+		for it in 4 if not parede.is_empty() else 0:
+			for k in LIGA.size():
+				var x: int = LIGA[k][0]; var y: int = LIGA[k][1]; var d := p[y] - p[x]; var l := d.length()
+				if l > 0.0001: d *= (l - _d[k]) / l; var px := parede.has(x); var py := parede.has(y); p[x] += d * (0.0 if px else (1.0 if py else 0.5)); p[y] -= d * (0.0 if py else (1.0 if px else 0.5))
+			for i in n: p[i].y = maxf(p[i].y, RAIO[i] * _e)
 	for i in n:
 		var q := (p[i] - ant[i]) / dt
 		if p[i].y <= RAIO[i] * _e + 0.01:
 			var caiu := -v[i].y
 			if caiu > 11.0 and i <= CAB: bateu = maxf(bateu, caiu); q.y = maxf(q.y, caiu * 0.24)
 			var at := exp(-(9.0 if i <= CAB else 6.0) * dt); q.x *= at; q.z *= at
-		if longe and limite.is_valid() and not limite.call(p[i].x, p[i].z): p[i].x = ant[i].x; p[i].z = ant[i].z; q.x *= -0.3; q.z *= -0.3
+		if parede.has(i): q.x *= -0.3; q.z *= -0.3
 		v[i] = q.limit_length(130.0); maior = maxf(maior, v[i].length())
 	for q in _varas: maior = maxf(maior, _vara(q, dt))
 	_solo = _solo + dt if ancora == null and maxf(qm2.y, maxf(p[OE].y, p[OD].y)) < 0.4 * _e else 0.0

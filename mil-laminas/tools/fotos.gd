@@ -26,7 +26,7 @@ func _ready() -> void:
 				Salvo.cenas = 0; continue
 			_ when q.begins_with("cena:"): # cena:<arma>[:v][:instantes separados por +]
 				var x := q.split(":"); var va := "v" in x; j.jogar("treino"); var b := L.modos.bots()[1]; L.modos.renascer(b); b.tipo = "x"; b.prot = 0; b.vida = 1; b.x = 2; b.z = -6; L.P.x = 0; L.P.z = 4; L.P.yaw = PI; L.P.equipar(Dados.POR_ID[x[1]], va); Salvo.cenas = 0; L.set_process(false); L.quadro(0.03)
-				L.acertar(L.P, b, {"dmg": 50.0, "skill": true}); var C := L.cena; var n := 0; RenderingServer.render_loop_enabled = false  # só desenha os quadros salvos
+				L.acertar(L.P, b, {"dmg": 50.0} if "curta" in x else {"dmg": 50.0, "skill": true}); var C := L.cena; var n := 0; RenderingServer.render_loop_enabled = false  # só desenha os quadros salvos
 				while C.ativa and n < 900:
 					var dt := 1 / 60.0; C.passo(dt * C.ritmo()); L.fx.passo(dt * C.ritmo()); L.lenco.passo(dt * C.ritmo(), Color.RED); L.mundo.vivo(dt, L.P.pos()); C.camera(dt) if C.ativa else L.cam.seguir(dt); n += 1
 					if n % int(x[-1] if x[-1].is_valid_int() else "26") == 0 and C.ativa and (not "ato" in x or (C.t > C.ato_t and C.t < C.queda_t)): j.hud.queue_redraw(); RenderingServer.render_loop_enabled = true; await get_tree().process_frame; await _foto(pasta, "%s%s_%02d" % [x[1], "_v" if va else "", n / int(x[-1] if x[-1].is_valid_int() else "26")])

@@ -85,7 +85,7 @@ func cenas(L: Luta, quarto: int) -> void:
 ## Derrotado fica mole no chão, visível, até renascer.
 func corpos(L: Luta) -> void:
 	Salvo.cenas = 2; for b in L.F: if not b.eu and not b.alvo_treino: b.tipo = "b"
-	L.modos.comecar("livre"); var P := L.P; P.z = 10; P.x = 0; P.prot = 0; var l := L.modos.bots(); var pior := 0.0
+	L.modos.comecar("livre"); var P := L.P; P.z = 10; P.x = 0; P.prot = 0; var l := L.modos.bots(); var pior := 0.0; var onde := ""
 	for k in 6:
 		for b in l: L.modos.renascer(b); b.tipo = "x"; b.prot = 0; b.vida = 1; b.equipar(Dados.ARMAS[(k * 13 + b.golpe_id) % 76], false)
 		roda(L, 0.1); for b in l: L.acertar(P, b, {"dmg": 50.0, "kb": 60.0 if k % 2 else -20.0, "skill": k > 3})
@@ -96,10 +96,21 @@ func corpos(L: Luta) -> void:
 				if not b.no.visible or (b.rag == null and not b.parado): diz(false, "corpo some antes de renascer"); return
 				if b.rag == null: continue
 				for q in b.rag.p: if not q.is_finite() or q.y < 0.05 or q.y > 60: diz(false, "corpo atravessa o chão: %s" % q); return
-				for g in Ragdoll.LIGA.size(): pior = maxf(pior, absf(b.rag.p[Ragdoll.LIGA[g][0]].distance_to(b.rag.p[Ragdoll.LIGA[g][1]]) / b.rag._d[g] - 1.0)) if i > 60 else pior
+				for g in Ragdoll.LIGA.size():
+					var es := absf(b.rag.p[Ragdoll.LIGA[g][0]].distance_to(b.rag.p[Ragdoll.LIGA[g][1]]) / b.rag._d[g] - 1.0)
+					if i > 60 and es > pior: pior = es; onde = "osso %d rodada %d quadro %d raio %.0f solo %.2f dorme %s" % [g, k, i, Vector2(b.x, b.z).length(), b.rag._solo, b.rag.dormindo]
 				if not L.modos.dentro(b.x, b.z): diz(false, "corpo sai da arena %f %f" % [b.x, b.z]); return
 		diz(l.all(func(b): return b.rag and b.rag.dormindo), "corpos assentam, rodada %d: %s" % [k, l.map(func(b): return "%s%s" % [b.nome, "" if b.rag and b.rag.dormindo else " %s %.1f %.2f %s" % [b.fora, b.x, b.rag._calmo if b.rag else -1.0, Array(b.rag.v).map(func(q): return snappedf(q.length(), 0.1)) if b.rag else []]])]); roda(L, 1.0); diz(l.all(func(b): return not b.morto and b.rag == null and (b.no.visible or b.prot > L.agora)), "renascem de pé: %s" % [l.map(func(b): return [b.morto, b.rag != null, b.no.visible, b.vida])])
-	diz(pior < 0.2, "ossos não esticam: %.2f" % pior)
+	print("maior esticada ", snappedf(pior, 0.01), " ", onde); diz(pior < 0.2, "ossos não esticam: %.2f %s" % [pior, onde])
+	# o cachecol do jogador não estica quando é ele quem cai, nem com o celular lento
+	Salvo.look.scarf = 1
+	for dt in [1 / 60.0, 0.05]:
+		L.modos.comecar("livre"); for b in l: b.tipo = "x"
+		P.x = 0; P.z = 0; P.vida = 1; roda(L, 0.2); L.modos.renascer(l[0]); P.prot = 0; P.inv = 0; P.contra = 0; P.block = false; L.acertar(l[0], P, {"dmg": 50.0, "kb": 60.0}); var maior := 0.0
+		for i in 50:
+			L.quadro(dt); L.fx.passo(dt); L.lenco.passo(dt, Color.RED)
+			for k in L.lenco._p.size(): if k % Cachecol.N: maior = maxf(maior, L.lenco._p[k].distance_to(L.lenco._p[k - 1]))
+		diz(P.morto and maior < 0.75, "cachecol de quem caiu não estica: %.2f" % maior)
 	for b in l: b.tipo = "b"
 	Salvo.cenas = 0
 

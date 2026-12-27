@@ -30,7 +30,8 @@ func passo(dt: float, cor: Color) -> void:
 			_v[o + i] = (_v[o + i] + (Vector3(0, -13, 0) + vento) * dt) * exp(-3.4 * dt); var ant := _p[o + i]; var novo := ant + _v[o + i] * dt
 			var d := novo - _p[o + i - 1]; novo = _p[o + i - 1] + d.normalized() * 0.46 * e
 			var dd := novo - f.no.global_position; dd.y = 0
-			if dd.dot(tras) < 0.45 * e: novo += tras * (0.45 * e - dd.dot(tras))
+			if not f.morto and dd.dot(tras) < 0.45 * e: novo += tras * (0.45 * e - dd.dot(tras))  # não entra nas costas de quem está de pé
+			novo = _p[o + i - 1] + (novo - _p[o + i - 1]).limit_length(0.5 * e)
 			novo.y = maxf(novo.y, 0.15); _v[o + i] = ((novo - ant) / dt).limit_length(60); _p[o + i] = novo
 		_m.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for i in N:
