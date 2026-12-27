@@ -30,7 +30,7 @@ func setup(p: VehicleParams, train: Powertrain) -> void:
 	power.gear_changed.connect(func(g: int) -> void: gear = g; gear_changed.emit(g))
 	power.gear_grind.connect(func() -> void: gear_grind.emit())
 	if power is PowerElectric:
-		(power as PowerElectric).set_regen(_total_mass() * p.wheels[0].radius)
+		(power as PowerElectric).fit_to(p.mass, p.wheels[0].radius)
 	gear = power.gear
 	selector = power.selector
 

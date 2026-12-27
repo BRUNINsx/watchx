@@ -14,6 +14,7 @@ var creep := 1.9
 var regen_torque := 0.0           ## N·m no eixo com o pé fora do acelerador.
 var battery_j := 1.6e8
 var hybrid := false
+var wheel_radius := 0.3
 var _regen_g := 0.1
 var _hold_ice := 0.0
 var _filtered := 0.0
@@ -36,9 +37,10 @@ func setup(p: Dictionary, energy: StringName) -> void:
 	battery = 0.6 if hybrid else 1.0
 
 
-## `load` = massa × raio da roda: dá a desaceleração da regeneração em g.
-func set_regen(load: float) -> void:
-	regen_torque = _regen_g * load * 9.8
+## `regen_g` do JSON é a desaceleração em g com o pé fora do acelerador.
+func fit_to(mass: float, radius: float) -> void:
+	wheel_radius = radius
+	regen_torque = _regen_g * mass * radius * 9.8
 
 
 func start() -> bool:
@@ -107,5 +109,9 @@ func max_axle_torque(spin: float) -> float:
 	return minf(torque_max, power_max / maxf(absf(spin), 1.0)) * EFFICIENCY
 
 
-func drag_axle_torque(_spin: float) -> float:
-	return regen_torque
+func drag_axle_torque(spin: float) -> float:
+	return regen_torque * clampf((absf(spin) * wheel_radius - maxf(creep, 0.6)) / 2.5, 0.0, 1.0)
+
+
+func creep_axle_torque(spin: float) -> float:
+	return clampf((creep - absf(spin) * wheel_radius) * 0.12, 0.0, 0.14) * torque_max if creep > 0.0 else 0.0

@@ -53,6 +53,9 @@ func _init(t: SceneTree, net: RoadNet, moto := false) -> void:
 	session.add_child(session.driver)
 	session.driver.setup(session, v)
 	session.driver.set_physics_process(false)
+	session.driver.set_physics_process(false)
+	session.cabin = Cabin.new()
+	session.cabin.setup(session)
 	session.driver.prepare_all()
 	v.headlight = 1
 	law = LawMonitor.new()

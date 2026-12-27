@@ -108,3 +108,9 @@ func max_axle_torque(spin: float) -> float:
 func drag_axle_torque(spin: float) -> float:
 	var r := absf(ratio())
 	return engine.friction(absf(spin) * r) * r * 0.5
+
+
+func creep_axle_torque(spin: float) -> float:
+	var r := absf(ratio())
+	var sr := clampf(absf(spin) * r / engine.idle, 0.0, 1.0)
+	return _k * engine.idle * engine.idle * (1.0 - pow(sr, 6.0)) * lerpf(_multiply, 1.0, minf(sr / 0.88, 1.0)) * r * EFFICIENCY

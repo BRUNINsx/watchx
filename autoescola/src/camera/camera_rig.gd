@@ -19,6 +19,10 @@ var _look := Vector2.ZERO
 var _idle := 0.0
 var _yaw := 0.0
 var _shake := 0.0
+var _focus := 0.0
+var _aim := Vector2.ZERO
+var _reach := Vector3.ZERO
+var _near := 0.0
 var _free := Transform3D.IDENTITY
 var _ray := PhysicsRayQueryParameters3D.new()
 
@@ -73,6 +77,8 @@ func _process(delta: float) -> void:
 	if view == &"free":
 		_fly(add, delta)
 		return
+	if session.cabin.focused != "" and view == &"first":
+		add = Vector2.ZERO
 	_idle = 0.0 if add != Vector2.ZERO else _idle + delta
 	_look -= add
 	_look.x = clampf(_look.x, -HEAD_LIMIT.x if view == &"first" else -PI, HEAD_LIMIT.x if view == &"first" else PI)
@@ -113,14 +119,31 @@ func _place(xf: Transform3D, fov: float) -> void:
 	cam.fov = fov
 
 
-func _first(xf: Transform3D, yaw: float, _delta: float) -> void:
-	var eye := session.vehicle.part(&"eye")
-	var local := eye.transform if eye else Transform3D(Basis.IDENTITY, Vector3(-0.36, 1.2, 0.1))
-	if eye:
-		local = session.vehicle.global_transform.affine_inverse() * eye.global_transform
+## O olho acompanha o banco e a altura da pessoa. Com uma peça em foco, a cabeça
+## vira para ela e se aproxima um pouco.
+func _first(xf: Transform3D, yaw: float, delta: float) -> void:
+	var cabin := session.cabin
+	var at := cabin.eye()
+	var pitch := _look.y - 0.03
+	var want := 0.0
+	if cabin.focused != "":
+		var to := cabin.focus_point() - at
+		_aim = Vector2(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+		_reach = to
+		want = 1.0
+	_focus = move_toward(_focus, want, delta * 3.2)
+	var f := smoothstep(0.0, 1.0, _focus)
+	yaw = lerp_angle(yaw, _aim.x, f)
+	pitch = lerpf(pitch, _aim.y, f)
 	# Virar a cabeça também desloca o olho, como no banco de verdade.
-	var lean := Vector3(-sin(yaw) * 0.09, 0, 0)
-	_place(xf * Transform3D(local.basis * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, _look.y - 0.03), local.origin + lean), 74.0)
+	at += Vector3(-sin(yaw) * 0.09 * (1.0 - f), 0, 0)
+	if cabin.focused.begins_with("espelho_") or cabin.focused == "":
+		_near = move_toward(_near, 0.0, delta * 2.0)   # Aproximar mudaria o reflexo.
+	else:
+		_near = move_toward(_near, 0.18, delta * 0.8)
+	at += _reach * _near * f
+	var fov := lerpf(74.0, 52.0 if cabin.focused.begins_with("espelho_") else 64.0, f)
+	_place(xf * Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch), at), fov)
 
 
 func _third(xf: Transform3D, yaw: float, delta: float) -> void:

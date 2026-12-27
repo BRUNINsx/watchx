@@ -74,6 +74,10 @@ func tick(dt: float) -> StringName:
 		return &"fail"
 	if _still < 0.8:
 		return &""
+	if step.get("nose_out", false) and (-v.global_basis.z).dot(Vector3.FORWARD.rotated(Vector3.UP, float(spot.yaw))) > 0.0:
+		_still = -4.0
+		mode.say(&"instrutor", "Entrou de frente. Este exercício é de ré: saia e tente de novo.")
+		return &""
 	if c.ids.is_empty():
 		mode.lose(_hits * 10, "Encostou em obstáculo %d vez%s." % [_hits, "es" if _hits > 1 else ""] if _hits > 0 else "")
 		mode.lose(field.fallen() * 6, "Derrubou %d cone(s) na manobra." % field.fallen() if field.fallen() > 0 else "")

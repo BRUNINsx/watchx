@@ -171,17 +171,12 @@ func prep_ok(id: StringName) -> bool:
 	return true
 
 
+## Conclui um item sem o gesto. Só para robôs e demonstração: o jogador usa a cabine.
 func do_prep(id: StringName) -> void:
-	var v := vehicle
-	match id:
-		&"porta": v.door_open = false
-		&"portas": v.door_open = not v.door_open and v.speed_kmh < 0.5
-		&"banco": v.seat_adjusted = true
-		&"retrovisores": v.mirrors_adjusted = true
-		&"cinto": v.belt = true
-		&"capacete": v.helmet = true
-		&"viseira": v.visor_closed = v.helmet
-		&"cavalete": v.stand_down = false
+	if id == &"portas":
+		vehicle.door_open = not vehicle.door_open and vehicle.speed_kmh < 0.5
+	else:
+		session.cabin.auto(id)
 	prep_done.emit(id)
 
 

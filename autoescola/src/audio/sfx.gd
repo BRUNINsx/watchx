@@ -1,131 +1,133 @@
 extends Node
-## Efeitos sonoros. Quem quer som chama por id ou apelido (data/sounds.json):
-## `ui(nome)` na interface, `at(nome, posição)` no mundo. Tudo sai por vozes
-## reaproveitadas, sem criar nó durante a partida.
+## Efeitos sonoros. Contrato: `ui(nome)` na interface, `at(nome, posição)` no
+## mundo; `near(nome)` é o que se ouve de dentro do veículo, sem posição.
+## Nomes e apelidos em data/sounds.json.
 
-const VOICES := 20
-const VOICES_LOW := 12
-const FLAT_VOICES := 6
-const UI_VOICES := 4
-## Quem está abaixo disto (dB) não gasta voz.
-const QUIET_DB := -38.0
+const EMITTERS := {"low": 10, "medium": 14, "high": 18, "ultra": 18}
+const NEAR_VOICES := 10
+const UI_VOICES := 5
 
-var library: SoundLibrary
-var pool: VoicePool
-var _flat: Array[AudioStreamPlayer] = []
-var _ui: Array[AudioStreamPlayer] = []
+var bank: SoundBank
+var emitters: Array[AudioStreamPlayer3D] = []
+var _worth: Dictionary = {}              ## emissor -> importância do que está tocando
+var _stage := Node.new()                 ## Para junto com o jogo pausado.
+var _near: AudioStreamPlayer
+var _panel: AudioStreamPlayer
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	AudioBuses.setup()
+	SoundMixer.build()
 	Settings.changed.connect(func(key: String) -> void:
 		if key.begins_with("audio/"):
-			AudioBuses.apply_all())
-	library = SoundLibrary.new()
-	# Pausar a partida cala o mundo; a interface segue.
-	var world := Node.new()
-	world.name = "World"
-	world.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(world)
-	pool = VoicePool.new()
-	pool.name = "Pool"
-	world.add_child(pool)
-	pool.setup(VOICES_LOW if Quality.preset == "low" else VOICES)
-	for i in FLAT_VOICES:
-		_flat.append(_player(world, &"SFX"))
-	for i in UI_VOICES:
-		_ui.append(_player(self, &"UI"))
+			SoundMixer.refresh())
+	bank = SoundBank.new(Catalog.all("sounds"))
+	bank.prefetch(["ui"])
+	_stage.name = "Stage"
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_stage)
+	for i in int(EMITTERS.get(Quality.preset, 14)):
+		var e := AudioStreamPlayer3D.new()
+		e.bus = &"Rua"
+		e.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		_stage.add_child(e)
+		emitters.append(e)
+	_near = _choir(_stage, &"SFX", NEAR_VOICES)
+	_panel = _choir(self, &"UI", UI_VOICES)
 
 
-## Carrega aos poucos, para a abertura do jogo não travar.
-func _process(_delta: float) -> void:
-	if not library.load_some(3):
-		set_process(false)
-
-
-# --- API ----------------------------------------------------------------------
-
-## Som da interface, mesmo com o jogo pausado.
 func ui(sound: StringName, volume_db := 0.0) -> void:
-	_play_flat(_ui, sound, volume_db, 1.0)
+	_sing(_panel, sound, volume_db, 1.0)
 
 
-## Som no mundo. Longe demais para se ouvir, nem começa.
+func near(sound: StringName, volume_db := 0.0, pitch := 1.0) -> void:
+	_sing(_near, sound, volume_db, pitch)
+
+
 func at(sound: StringName, pos: Vector3, volume_db := 0.0, pitch := 1.0) -> void:
-	var def := library.get_def(String(sound))
-	if def.is_empty() or volume_db < QUIET_DB:
+	var s := bank.find(sound)
+	if s == null:
 		return
-	var reach := float(def.get("reach", 60.0))
 	var ear := get_viewport().get_camera_3d()
-	if ear and ear.global_position.distance_squared_to(pos) > reach * reach:
+	var loss := distance_db(ear.global_position.distance_to(pos), s.radius) if ear else 0.0
+	if loss <= -60.0 or not s.ready_to_play():
 		return
-	if library.take_turn(def):
-		pool.play(library.pick(def), pos, linear_to_db(float(def.get("volume", 1.0))) + volume_db,
-			pitch * library.pitch_for(def), AudioBuses.STREET, reach, int(def.get("priority", 1)))
+	var db := s.db + volume_db + loss
+	# Importância = peso do som e o quanto ele chega ao ouvido.
+	var worth := s.weight * 20.0 + db
+	var e := _emitter_for(worth)
+	if e == null:
+		return
+	_worth[e] = worth
+	e.stream = s.any()
+	e.max_distance = 0.0
+	e.global_position = pos
+	e.volume_db = db
+	e.pitch_scale = pitch * s.pitch()
+	e.play()
 
 
-## Som sem posição, colado ao ouvido: painel, cinto, alavanca.
-func flat(sound: StringName, volume_db := 0.0, pitch := 1.0) -> void:
-	_play_flat(_flat, sound, volume_db, pitch)
+## Perda por distância: 6 dB cada vez que ela dobra a partir de 4 m, e some de vez
+## ao chegar no raio do som. Conta própria porque a do motor também amplifica de perto.
+static func distance_db(meters: float, radius: float) -> float:
+	if meters >= radius:
+		return -80.0
+	var edge := 1.0 - meters / radius
+	return -20.0 * log(maxf(meters, 4.0) / 4.0) / log(10.0) + 20.0 * log(clampf(edge * 4.0, 0.001, 1.0)) / log(10.0)
 
 
-## Batida do veículo do jogador: o tipo do obstáculo escolhe o timbre e a
-## velocidade (m/s) escolhe leve, média ou forte.
+## Batida do veículo do jogador contra car | moto | ped | prop | world, em m/s.
 func crash(kind: StringName, speed: float, pos: Vector3) -> void:
-	var db := lerpf(-14.0, 0.0, clampf(speed / 9.0, 0.0, 1.0))
-	match kind:
-		&"ped":
-			at(&"corpo", pos, db)
-			return
-		&"prop":
-			at(&"plastico" if speed < 6.0 else &"lataria_leve", pos, db)
-			return
-		&"world":
-			at(&"concreto", pos, db)
-	if speed < 3.0:
-		at(&"lataria_leve", pos, db)
-	elif speed < 9.0:
-		at(&"lataria_media", pos, db)
-	else:
-		at(&"lataria_forte", pos, db)
-		at(&"vidro", pos, -4.0)
-	if speed > 5.0:
-		at(&"peca_solta", pos, db - 3.0)
-
-
-## Corta o que sobrou da partida (fim de sessão, troca de tela).
-func stop_world() -> void:
-	pool.stop_all()
-	for p in _flat:
-		p.stop()
-
-
-# --- Interno ------------------------------------------------------------------
-
-func _play_flat(players: Array[AudioStreamPlayer], sound: StringName, volume_db: float, pitch: float) -> void:
-	var def := library.get_def(String(sound))
-	if def.is_empty() or not library.take_turn(def):
+	var soft := -16.0 * (1.0 - clampf(speed / 8.0, 0.0, 1.0))
+	if kind == &"ped":
+		at(&"pessoa_bate", pos, soft)
 		return
-	var p := _free_voice(players)
-	p.stream = library.pick(def)
-	p.volume_db = linear_to_db(float(def.get("volume", 1.0))) + volume_db
-	p.pitch_scale = pitch * library.pitch_for(def)
-	p.play()
+	if kind == &"prop" and speed < 7.0:
+		at(&"plastico_bate", pos, soft)
+		return
+	if kind == &"world":
+		at(&"muro_bate", pos, soft)
+	var size := &"batida_fraca" if speed < 2.8 else (&"batida_media" if speed < 8.5 else &"batida_forte")
+	at(size, pos, soft)
+	if speed >= 8.5:
+		at(&"vidro_quebra", pos, -3.0)
 
 
-func _free_voice(players: Array[AudioStreamPlayer]) -> AudioStreamPlayer:
-	for p in players:
-		if not p.playing:
-			return p
-	# Todas ocupadas: a mais antiga vai para o fim da fila e recomeça.
-	var oldest: AudioStreamPlayer = players.pop_front()
-	players.append(oldest)
-	return oldest
+## Cala o que ficou da sessão que terminou.
+func hush() -> void:
+	for e in emitters:
+		e.stop()
+	_near.stop()
+	_near.play()
 
 
-func _player(parent: Node, bus: StringName) -> AudioStreamPlayer:
+func playing_count() -> int:
+	return emitters.filter(func(e: AudioStreamPlayer3D) -> bool: return e.playing).size()
+
+
+## Um tocador só, com várias vozes dentro: sem fila de nós para som sem posição.
+func _choir(parent: Node, bus: StringName, voices: int) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
+	var poly := AudioStreamPolyphonic.new()
+	poly.polyphony = voices
+	p.stream = poly
 	p.bus = bus
 	parent.add_child(p)
+	p.play()
 	return p
+
+
+func _sing(choir: AudioStreamPlayer, sound: StringName, volume_db: float, pitch: float) -> void:
+	var s := bank.find(sound)
+	if s and s.ready_to_play():
+		(choir.get_stream_playback() as AudioStreamPlaybackPolyphonic).play_stream(s.any(), 0.0, s.db + volume_db, pitch * s.pitch())
+
+
+func _emitter_for(worth: float) -> AudioStreamPlayer3D:
+	var least: AudioStreamPlayer3D = null
+	for e in emitters:
+		if not e.playing:
+			return e
+		if least == null or _worth[e] < _worth[least]:
+			least = e
+	return least if _worth[least] < worth else null

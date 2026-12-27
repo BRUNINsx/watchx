@@ -5,6 +5,7 @@ extends Node
 ## {id, who, title, text, buttons: [{id, label, primary?}], facts?: [[nome, valor]]}
 ## O HUD mostra a caixa, pausa a direção e chama `answer(id, botão)`.
 signal dialog(box: Dictionary)
+signal finished(report: Dictionary)
 
 var session: Session
 var ended := false
@@ -46,4 +47,6 @@ func finish(report: Dictionary) -> void:
 		return
 	ended = true
 	session.running = false
-	Game.finish_session(report)
+	finished.emit(report)
+	if not session.config.get("detached", false):   # Testes sobem a sessão sem o jogo em volta.
+		Game.finish_session(report)

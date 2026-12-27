@@ -20,6 +20,8 @@ var _trim := 0.0
 var _braking := false
 var _hold := false
 var _pedal := 0.0
+var _slowing := 0.0                     ## Desaceleração medida (m/s²).
+var _last_speed := 0.0
 
 
 ## Para o veículo daqui a `meters` no sentido em que está andando.
@@ -64,6 +66,8 @@ func drive(vehicle: SimVehicle, delta: float) -> void:
 	_steer(delta)
 	var dir := -1.0 if reverse else 1.0
 	var speed := v.forward_speed * dir
+	_slowing = lerpf(_slowing, (_last_speed - speed) / delta, 0.35)
+	_last_speed = speed
 	stop_distance -= maxf(speed, 0.0) * delta if stop_distance < INF else 0.0
 	var ready := _gears.prepare(reverse, delta)
 	var want := _wanted_speed(speed) if ready else 0.0
@@ -74,14 +78,17 @@ func drive(vehicle: SimVehicle, delta: float) -> void:
 		return
 	v.handbrake = 0.0
 	var a := _wanted_accel(speed, want)
-	if absf(a) < 2.0 and want > 0.05:
-		_trim = clampf(_trim + (want - speed) * delta * 0.5, -0.5, 0.9)
+	if not v.has_clutch() and a > -0.2 and want > 0.05:
+		# Conversor, variador e elétrico não têm conta exata: acerta pela resposta.
+		_trim = clampf(_trim + (a + _slowing) * delta * 0.8, -0.6, 2.5)
+	elif absf(want - speed) < 0.8 and want > 0.05:
+		_trim = clampf(_trim + (want - speed) * delta * 0.4, -0.4, 0.5)
 	var m := v._total_mass()
 	var slope := -v.global_basis.z.y * dir
 	var resist := 0.6 * v.params.drag * speed * absf(speed) + v.params.roll * m * G
 	var f := m * (a + (_trim if want > 0.05 else 0.0)) * 1.05 + resist + m * G * slope
 	var r := v.chassis.wheels[0].radius
-	var free := -_gears.drag_force(r)
+	var free := _gears.idle_force(r)
 	if f < free:
 		_brake_with(free - f, m)
 		_gears.coast(speed, delta)
@@ -93,20 +100,28 @@ func drive(vehicle: SimVehicle, delta: float) -> void:
 func _wanted_speed(speed: float) -> float:
 	if stop_distance == INF:
 		return target_speed
-	if stop_distance <= 0.03 or (_braking and speed < 0.12 and stop_distance < 0.25):
+	if stop_distance <= 0.03 or (_braking and speed < 0.12 and stop_distance < 0.12):
 		return 0.0
+	if speed < 0.25 and stop_distance > 0.22:
+		_braking = false                # Parou curto: chega mais um pouco.
 	return minf(target_speed, maxf(0.35, sqrt(2.0 * _decel() * stop_distance) * 1.4))
 
 
 func _wanted_accel(speed: float, want: float) -> float:
 	if stop_distance < INF:
 		# Freada constante que termina na linha: v² / 2d.
-		var need := speed * speed / (2.0 * maxf(stop_distance - 0.02, 0.04))
+		# O freio a ar demora: a conta é para onde o veículo estará quando ele agir.
+		var late := _v.params.brake_delay + _v.params.brake_lag + 0.033 if not _v.is_moto() else 0.02
+		var soon := maxf(speed - _slowing * late, 0.0)
+		var left := stop_distance - (speed + soon) * 0.5 * late
+		var need := soon * soon / (2.0 * maxf(left - 0.02, 0.04))
 		if need > _decel():
 			_braking = true
 		if _braking:
 			return -minf(need, _decel() * 2.2)
 	var a := (want - speed) * 1.1
+	if want < 0.05:
+		a = minf(a, -0.5)               # Firme no fim, senão o automático vai rastejando.
 	return clampf(a, -_decel() * (1.0 if want > 0.05 else 1.25), _accel())
 
 

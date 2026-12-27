@@ -14,6 +14,8 @@ var state := ""                    ## Texto do que está fazendo (diagnóstico).
 var _wait := 0.0
 var _cleared := {}                 ## Retenções já respeitadas: índice da faixa -> true
 var _clock := 0.0
+var _merge := 0.0                  ## Há quanto tempo a seta avisa a mudança de faixa.
+var _stop_in := INF                ## Metros até a parada obrigatória mais próxima.
 
 
 func setup(s: Session, g: RouteGuide) -> void:
@@ -49,15 +51,23 @@ func drive(v: SimVehicle, dt: float) -> void:
 		pilot.target_speed = 0.0
 		pilot.drive(v, dt)
 		return
-	var ahead := _scan(law)
+	_stop_in = INF
+	_merge = _merge + dt if _merging(law) else 0.0
+	var ahead := _scan(law, dt)
 	pilot.target_point = ahead.point
 	pilot.target_speed = ahead.speed
+	if _stop_in == INF:
+		pilot.resume()
+	elif pilot.stop_distance == INF:
+		pilot.stop_at(_stop_in)
+	else:
+		pilot.stop_distance = maxf(_stop_in, 0.0)
 	_blink(v, law)
 	pilot.drive(v, dt)
 
 
 ## Percorre o trajeto à frente e devolve {point, speed}.
-func _scan(law: LawMonitor) -> Dictionary:
+func _scan(law: LawMonitor, dt: float) -> Dictionary:
 	var v := session.vehicle
 	var net := session.net
 	var sp := absf(v.forward_speed)
@@ -72,10 +82,17 @@ func _scan(law: LawMonitor) -> Dictionary:
 	while i < guide.path.size() and dist < 75.0:
 		var l := net.lanes[guide.path[i]]
 		var hop := i + 1 < guide.path.size() and not l.next.has(guide.path[i + 1])
-		if hop:
+		if hop and (i > guide.index or _can_merge(law, net.lanes[guide.path[i + 1]])):
 			# Mudança de faixa: a partir daqui segue a vizinha, na mesma altura.
 			i += 1
 			continue
+		if hop:
+			# Ainda sinalizando ou sem espaço: segue nesta e, no fim dela, espera.
+			state = "esperando para mudar de faixa"
+			_stop_in = minf(_stop_in, maxf(l.length - s - v.size().z * 0.5 - 14.0, 0.0))
+			point = l.point(minf(s + look, l.length))
+			got = true
+			break
 		if not got and dist + l.length >= look:
 			point = l.point(maxf(look - dist, 0.0))
 			got = true
@@ -86,7 +103,7 @@ func _scan(law: LawMonitor) -> Dictionary:
 				var vmax := sqrt((1.5 if v.size().z < 7.0 else 0.9) / c)
 				speed = minf(speed, sqrt(vmax * vmax + 2.0 * 1.2 * maxf(dist + k, 0.0)))
 			k += 4.0
-		speed = minf(speed, _controls(l, dist, i))
+		speed = minf(speed, _controls(l, dist, i, dt))
 		dist += l.length
 		i += 1
 	if not got and guide.path.size() > 0:
@@ -101,12 +118,29 @@ func _scan(law: LawMonitor) -> Dictionary:
 	return {"point": point, "speed": speed}
 
 
-func _brake_to(d: float) -> float:
-	return sqrt(maxf(2.0 * BRAKE * d, 0.0))
+func _merging(law: LawMonitor) -> bool:
+	return guide.index + 1 < guide.path.size() and guide.path[guide.index] == law.lane.id and not law.lane.next.has(guide.path[guide.index + 1])
+
+
+## Seta ligada há tempo, espelho conferido e ninguém ao lado ou chegando.
+func _can_merge(law: LawMonitor, to: RoadLane) -> bool:
+	if _merge < 1.8:
+		return false
+	var v := session.vehicle
+	for u in session.users.near(v.global_position, 40.0, session.users.player):
+		if u.kind == &"ped" or u.lane != to.id:
+			continue
+		var along := (u.pos - v.global_position).dot(-v.global_basis.z)
+		var need := v.size().z * 0.5 + u.half_len + 3.0
+		if along < 0.0:
+			need += maxf(u.speed() - v.forward_speed, 0.0) * 4.0 + 3.0
+		if absf(along) < need:
+			return false
+	return true
 
 
 ## Retenção e faixa de pedestres desta faixa do trajeto.
-func _controls(l: RoadLane, dist: float, i: int) -> float:
+func _controls(l: RoadLane, dist: float, i: int, dt: float) -> float:
 	var out := INF
 	var v := session.vehicle
 	var nose := v.size().z * 0.5
@@ -121,7 +155,7 @@ func _controls(l: RoadLane, dist: float, i: int) -> float:
 				must = c == &"red" or (c == &"yellow" and d > v.forward_speed * v.forward_speed / 5.0)
 			&"stop":
 				if d < 1.8 and v.speed_kmh < 0.4:
-					_wait += 1.0 / 60.0
+					_wait += dt
 				must = _wait < 1.3 or not _clear(l, st)
 				if not must:
 					_cleared[i] = true
@@ -133,7 +167,7 @@ func _controls(l: RoadLane, dist: float, i: int) -> float:
 				out = minf(out, sqrt(25.0 + 2.0 * BRAKE * maxf(d, 0.0)))
 		if must:
 			state = "parando: %s" % st.control
-			out = minf(out, _brake_to(d))
+			_stop_in = minf(_stop_in, maxf(d, 0.0))
 	for c: Array in session.net.crosswalks_of(l.id):
 		var cw: Dictionary = session.net.crosswalks[c[1]]
 		var d := dist + float(c[0]) - float(cw.width) * 0.5 - nose - 1.0
@@ -142,7 +176,7 @@ func _controls(l: RoadLane, dist: float, i: int) -> float:
 		for u in session.users.pedestrians_on(c[1]):
 			if u.crossing or (u.waiting and cw.group == &""):
 				state = "pedestre"
-				out = minf(out, _brake_to(d))
+				_stop_in = minf(_stop_in, maxf(d, 0.0))
 				break
 	return out
 

@@ -1,129 +1,121 @@
 extends Node3D
-## Som da sessão: veículo do jogador, trânsito perto, semáforo sonoro e os
-## ambientes (rua de dia, pássaros, noite, trânsito ao longe, chuva).
+## Som da sessão: cria o do veículo do jogador e o do trânsito, mistura os fundos
+## (rua, pássaros, noite, avenida, chuva) e toca o semáforo sonoro de pedestre.
 
-const PED_RADIUS := 26.0
-const PED_EVERY := {&"green": 0.5, &"yellow": 0.18}
-const LAYERS: Array[StringName] = [&"amb_dia", &"amb_passaros", &"amb_noite", &"amb_transito", &"chuva_fora", &"chuva_dentro"]
+const CROSS_HEAR := 26.0
+const CROSS_RATE := {&"green": 0.5, &"yellow": 0.18}
+const BEDS: Array[StringName] = [&"fundo_dia", &"fundo_passaros", &"fundo_noite", &"fundo_avenida", &"chuva_rua", &"chuva_teto"]
+const OFF := -60.0
 
 var session: Session
 var vehicle_audio: VehicleAudio
 var traffic: TrafficVoices
-var _ambient: Dictionary = {}             ## id -> AudioStreamPlayer
-var _gain: Dictionary = {}
-var _level: Dictionary = {}
-var _cabin := 0.0
-var _duck := 0.0
-var _ped_heads: Array[Dictionary] = []    ## {pos, group}
-var _ped: Dictionary = {}
-var _ped_scan := 0.0
-var _ped_t := 0.0
-var _city := 1.0
+var _beds: Dictionary = {}                ## id -> AudioStreamPlayer
+var _level: Dictionary = {}               ## id -> dB atual, sem o do catálogo
+var _downtown := true
+var _heads: Array[Dictionary] = []        ## Sinaleiras de pedestre: {pos, group}.
+var _head := {}
+var _look := 0.0
+var _tick := 0.0
 
 
 func setup(s: Session) -> void:
 	session = s
-	_city = 1.0 if s.config.get("map", "") == "cidade" else 0.45
-	for id in LAYERS:
-		var def: Dictionary = Sfx.library.get_def(String(id))
+	_downtown = s.config.get("map", "") == "cidade"
+	for id in BEDS:
 		var p := AudioStreamPlayer.new()
-		p.stream = Sfx.library.stream_at(def, 0)
-		# A chuva no teto se ouve de dentro: não passa pelo filtro da cabine.
-		p.bus = &"SFX" if id == &"chuva_dentro" else AudioBuses.AMBIENT
+		p.stream = Sfx.bank.find(id).stream(0)
+		# A chuva no teto já é som de dentro: não passa pelo vidro.
+		p.bus = &"SFX" if id == &"chuva_teto" else &"Ambiente"
 		add_child(p)
-		_ambient[id] = p
-		_gain[id] = 0.0
-		_level[id] = float(def.volume)
+		_beds[id] = p
+		_level[id] = OFF
 	traffic = TrafficVoices.new()
 	add_child(traffic)
 	traffic.setup(s.users)
 	if s.net:
-		for l in s.net.lights:
-			for h: Dictionary in l.get("heads", []):
-				if h.get("kind", "car") == "ped":
-					_ped_heads.append({"pos": RoadNet.v3(h.pos), "group": StringName(h.group)})
+		for set_: Dictionary in s.net.lights:
+			for h: Dictionary in set_.get("heads", []):
+				if h.get("kind") == "ped":
+					_heads.append({"pos": RoadNet.v3(h.pos), "group": StringName(h.group)})
 
 
 func _exit_tree() -> void:
-	AudioBuses.set_cabin(0.0)
-	AudioBuses.set_duck(0.0)
-	Sfx.stop_world()
+	SoundMixer.glass = 0.0
+	SoundMixer.speech = 0.0
+	Sfx.hush()
 
 
 func _process(delta: float) -> void:
 	if session == null:
 		return
-	# O modo livre troca de veículo no meio da sessão: o som nasce com o novo.
-	if session.vehicle and (not is_instance_valid(vehicle_audio) or vehicle_audio.vehicle != session.vehicle):
+	# O modo livre troca de veículo no meio da sessão: o novo precisa do próprio som.
+	var v := session.vehicle
+	if v and (not is_instance_valid(vehicle_audio) or vehicle_audio.vehicle != v):
 		vehicle_audio = VehicleAudio.new()
-		vehicle_audio.setup(session.vehicle)
-	_cabin = move_toward(_cabin, 1.0 if is_enclosed() else 0.0, delta * 4.0)
-	AudioBuses.set_cabin(_cabin)
-	_duck = move_toward(_duck, 1.0 if Voice.is_speaking() else 0.0, delta * 3.0)
-	AudioBuses.set_duck(_duck)
-	_mix_ambient(delta)
-	_pedestrian_light(delta)
+		vehicle_audio.setup(v)
+	SoundMixer.glass = move_toward(SoundMixer.glass, 1.0 if is_enclosed() else 0.0, delta * 4.0)
+	SoundMixer.speech = move_toward(SoundMixer.speech, 1.0 if Voice.is_speaking() else 0.0, delta * 3.0)
+	_mix(delta)
+	_crossing(delta)
 
 
-## Câmera dentro de um veículo fechado, com a porta fechada.
+## Ouvido dentro de um veículo fechado, com a porta fechada.
 func is_enclosed() -> bool:
 	return session.camera != null and session.camera.view == &"first" and session.vehicle != null \
 		and not session.vehicle.is_moto() and not session.vehicle.door_open
 
 
-func ambient_gain(id: StringName) -> float:
-	return _gain[id]
+func bed_db(id: StringName) -> float:
+	return _level[id]
 
 
-func _mix_ambient(delta: float) -> void:
+func _mix(delta: float) -> void:
 	var h := Climate.hour
 	var day := smoothstep(5.0, 6.5, h) * (1.0 - smoothstep(18.0, 19.5, h))
 	var dawn := smoothstep(4.8, 5.8, h) * (1.0 - smoothstep(7.5, 9.5, h))
-	var dry := 1.0 - 0.85 * Climate.rain
-	var rush := 0.45 + 0.55 * day
-	var speed := clampf(session.vehicle.linear_velocity.length() / 20.0, 0.0, 1.0) if session.vehicle else 0.0
-	var fall := pow(Climate.rain, 0.6)
-	_fade(&"amb_dia", day * dry * 0.9, delta)
-	_fade(&"amb_passaros", clampf(0.30 * day + 0.70 * dawn, 0.0, 1.0) * dry * (1.0 - 0.5 * Climate.fog), delta)
-	_fade(&"amb_noite", (1.0 - day) * dry, delta)
-	_fade(&"amb_transito", rush * _city * (1.0 - 0.4 * Climate.fog), delta)
-	_fade(&"chuva_fora", fall * (1.0 - 0.6 * _cabin), delta)
-	_fade(&"chuva_dentro", fall * _cabin * (0.7 + 0.3 * speed), delta)
+	# A chuva espanta bicho e gente antes de ficar forte.
+	var hush := -26.0 * smoothstep(0.0, 0.5, Climate.rain)
+	var rain := -80.0 if not Climate.is_raining() else -14.0 * (1.0 - Climate.rain)
+	var speed := session.vehicle.speed_kmh if session.vehicle else 0.0
+	_bed(&"fundo_dia", TyreSound.share_db(day) + hush, delta)
+	_bed(&"fundo_passaros", TyreSound.share_db(maxf(dawn, day * 0.12)) + hush - 8.0 * Climate.fog, delta)
+	_bed(&"fundo_noite", TyreSound.share_db(1.0 - day) + hush, delta)
+	_bed(&"fundo_avenida", lerpf(-9.0, 0.0, day) + (0.0 if _downtown else -10.0), delta)
+	_bed(&"chuva_rua", rain, delta)
+	_bed(&"chuva_teto", rain + lerpf(-50.0, 0.0, SoundMixer.glass) + minf(speed * 0.05, 4.0), delta)
 
 
-func _fade(id: StringName, target: float, delta: float) -> void:
-	var g := lerpf(_gain[id], target, 1.0 - exp(-delta * 1.8))
-	_gain[id] = g
-	var p: AudioStreamPlayer = _ambient[id]
-	if g < 0.01:
-		if p.playing:
-			p.stop()
+func _bed(id: StringName, db: float, delta: float) -> void:
+	var now: float = move_toward(_level[id], maxf(db, OFF), delta * 22.0)
+	_level[id] = now
+	var p: AudioStreamPlayer = _beds[id]
+	if now <= OFF:
+		p.stop()
 		return
-	p.volume_db = linear_to_db(g * float(_level[id]))
+	p.volume_db = Sfx.bank.find(id).db + now
 	if not p.playing:
-		p.play(randf() * p.stream.get_length() * 0.9)
+		p.play(randf() * p.stream.get_length())
 
 
-## Toque do semáforo de pedestre mais próximo: lento com o verde, rápido quando
+## Sinaleira de pedestre mais próxima: toque pausado no verde e apressado quando
 ## o tempo está acabando.
-func _pedestrian_light(delta: float) -> void:
-	_ped_scan -= delta
+func _crossing(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or _ped_heads.is_empty():
+	if cam == null or _heads.is_empty():
 		return
-	if _ped_scan <= 0.0:
-		_ped_scan = 0.4
-		_ped = {}
-		var best := PED_RADIUS * PED_RADIUS
-		for h in _ped_heads:
-			var d := cam.global_position.distance_squared_to(h.pos)
-			if d < best and PED_EVERY.has(session.net.light(h.group)):
-				best = d
-				_ped = h
-	_ped_t -= delta
-	if _ped.is_empty() or _ped_t > 0.0:
-		return
-	var state := session.net.light(_ped.group)
-	if PED_EVERY.has(state):
-		_ped_t = PED_EVERY[state]
-		Sfx.at(&"semaforo_pedestre", _ped.pos)
+	_look -= delta
+	if _look <= 0.0:
+		_look = 0.4
+		_head = {}
+		var nearest := CROSS_HEAR
+		for h in _heads:
+			var d := cam.global_position.distance_to(h.pos)
+			if d < nearest and CROSS_RATE.has(session.net.light(h.group)):
+				nearest = d
+				_head = h
+	_tick -= delta
+	if _tick <= 0.0 and not _head.is_empty():
+		_tick = CROSS_RATE.get(session.net.light(_head.group), 0.4)
+		if CROSS_RATE.has(session.net.light(_head.group)):
+			Sfx.at(&"pedestre_toque", _head.pos)

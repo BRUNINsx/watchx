@@ -55,7 +55,7 @@ func start() -> void:
 			"Com esta chuva forte não iniciamos o exame. Ele será remarcado sem custo e sem contar como tentativa.",
 			"buttons": [{"id": "ok", "label": "Entendi", "primary": true}]})
 		return
-	var who := Student.d.name if Student.created() else "candidato"
+	var who: String = Student.d.name if Student.created() else "candidato"
 	var text := "Bom dia, %s. Eu vou indicar só o caminho. Dirija como no dia a dia, respeitando a sinalização. Você começa com zero ponto. Está pronto para começar?" % who
 	if not official:
 		text = "Este é o simulado, %s. Vou agir como o examinador, mas aviso cada infração na hora para você aprender. Está pronto?" % who
@@ -190,7 +190,11 @@ func quit() -> void:
 	if phase == Phase.INTRO:
 		super()
 		return
-	finish(_report("nao_concluido", ["Você saiu antes do fim do percurso."]))
+	# Desistir com a pontuação já estourada não apaga os erros.
+	if Law.verdict(session.law.records, Student.state_id()).approved:
+		finish(_report("nao_concluido", ["Você saiu antes do fim do percurso."]))
+	else:
+		finish(_report("reprovado", ["Você saiu antes do fim, mas já tinha passado do limite de pontos."]))
 
 
 func _comments() -> Array:

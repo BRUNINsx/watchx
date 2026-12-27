@@ -101,7 +101,12 @@ func drag_axle_torque(_spin: float) -> float:
 	return 0.0
 
 
-## Motorista automático precisa saber quanto falta para o limitador.
+## Torque com que ele anda sozinho em D ou R, pé fora de tudo (positivo).
+func creep_axle_torque(_spin: float) -> float:
+	return 0.0
+
+
+## 1 = potência livre, 0 = no limitador de velocidade.
 func _limit(speed: float) -> float:
 	return clampf((top_speed - absf(speed)) / 0.6 + 0.5, 0.0, 1.0) if top_speed > 0.0 else 1.0
 

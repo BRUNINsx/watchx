@@ -1,156 +1,136 @@
 extends Node
-## Qualidade gráfica e orçamento de física. Os outros sistemas perguntam aqui
-## quantos carros, pedestres e partículas podem existir.
+## Nível gráfico. Junta num lugar só quanto o jogo pode gastar: pontos desenhados,
+## sombras, carros e pedestres simulados, espelhos e partículas.
 
 signal changed()
 
-## `height`: linhas desenhadas em 3D (a interface fica nativa). `lod`: erro aceito,
-## em px de uma tela de LOD_WIDTH. `prop_shadow`: até onde um objeto de ~1,5 m faz sombra.
-const PRESETS := {
-	"low": {"height": 600, "cars": 12, "peds": 14, "mirrors": 1, "msaa": Viewport.MSAA_DISABLED, "shadow": 1024, "shadow_dist": 38.0, "splits": 0, "soft": 0,
-		"prop_shadow": 13.0, "aniso": 1, "glow": false, "particles": 0.4, "ragdolls": 3, "lod": 3.5},
-	"medium": {"height": 720, "cars": 20, "peds": 26, "mirrors": 2, "msaa": Viewport.MSAA_DISABLED, "shadow": 2048, "shadow_dist": 65.0, "splits": 1, "soft": 1,
-		"prop_shadow": 24.0, "aniso": 2, "glow": true, "particles": 0.7, "ragdolls": 5, "lod": 1.6},
-	"high": {"height": 1080, "cars": 30, "peds": 40, "mirrors": 3, "msaa": Viewport.MSAA_2X, "shadow": 2048, "shadow_dist": 100.0, "splits": 1, "soft": 2,
-		"prop_shadow": 45.0, "aniso": 2, "glow": true, "particles": 1.0, "ragdolls": 8, "lod": 0.8},
-	"ultra": {"height": 2160, "cars": 40, "peds": 60, "mirrors": 3, "msaa": Viewport.MSAA_4X, "shadow": 4096, "shadow_dist": 160.0, "splits": 2, "soft": 3,
-		"prop_shadow": 120.0, "aniso": 3, "glow": true, "particles": 1.0, "ragdolls": 12, "lod": 0.5},
+## Cada linha traz os quatro níveis, do mais leve ao mais pesado.
+const LEVELS := ["low", "medium", "high", "ultra"]
+const TABLE := {
+	"lines": [576, 720, 1080, 1440],        # altura do 3D em linhas
+	"traffic": [10, 18, 28, 40],
+	"walkers": [12, 24, 40, 60],
+	"fallen": [2, 4, 6, 10],
+	"mirrors": [1, 2, 3, 3],
+	"sun_map": [1024, 2048, 3072, 4096],
+	"sun_reach": [40.0, 60.0, 95.0, 150.0],
+	"sun_steps": [0, 1, 1, 2],              # 0 = um mapa, 1 = dois, 2 = quatro
+	"sun_soft": [0, 1, 2, 3],
+	"sharp_edges": [0, 0, 1, 2],            # MSAA
+	"texture": [1, 2, 2, 3],
+	"detail": [3.0, 1.75, 1.0, 0.6],        # erro de malha aceito, em pontos de uma tela HD
+	"shine": [false, true, true, true],
+	"dust": [0.35, 0.7, 1.0, 1.0],
 }
-const LOD_WIDTH := 1280.0
 
 var preset := "medium"
-var values: Dictionary = PRESETS["medium"]
-var dynamic := DynamicResolution.new()
-var heat := HeatGuard.new()
-var _last_frame := 0
+var pacer := FramePacer.new()
+var _i := 1
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	Settings.changed.connect(func(key: String) -> void:
-		if key == "gfx/preset":
-			apply()
-		elif key.begins_with("gfx/"):
-			_apply_pace())
-	get_viewport().size_changed.connect(_apply_size)
-	heat.changed.connect(_apply_size)
-	add_child(heat)
+	add_child(pacer)
+	pacer.scale_changed.connect(func(_v: float) -> void: _resize())
+	get_viewport().size_changed.connect(_resize)
+	Settings.changed.connect(_on_setting)
 	apply()
 
 
+func _on_setting(key: String) -> void:
+	match key:
+		"gfx/preset":
+			apply()
+		"gfx/fps_cap", "gfx/dynamic_resolution", "gfx/cool":
+			pacer.restart()
+			_resize()
+		"gfx/mirrors":
+			changed.emit()
+
+
+func get_level(what: String) -> Variant:
+	return TABLE[what][_i]
+
+
 func apply() -> void:
-	var wanted := String(Settings.get_value("gfx/preset"))
-	preset = DeviceProfile.detect() if wanted == "auto" else wanted
-	values = PRESETS.get(preset, PRESETS["medium"])
-	var vp := get_viewport()
-	vp.msaa_3d = values.msaa
-	vp.anisotropic_filtering_level = values.aniso
-	RenderingServer.directional_shadow_atlas_set_size(values.shadow, true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(values.soft)
-	_apply_pace()
-	_apply_size()
+	var asked: String = Settings.get_value("gfx/preset")
+	preset = asked if asked in LEVELS else guess()
+	_i = LEVELS.find(preset)
+	var view := get_viewport()
+	view.msaa_3d = get_level("sharp_edges")
+	view.anisotropic_filtering_level = get_level("texture")
+	RenderingServer.directional_shadow_atlas_set_size(get_level("sun_map"), true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(get_level("sun_soft"))
+	pacer.restart()
+	_resize()
 	changed.emit()
 
 
-## Taxa de quadros e resolução dinâmica: não mexem em malhas nem sombras.
-func _apply_pace() -> void:
-	Engine.max_fps = int(Settings.get_value("gfx/fps_cap"))
-	var on: bool = has_dynamic_resolution() and Settings.get_value("gfx/dynamic_resolution") and DisplayServer.get_name() != "headless"
-	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on)
-	set_process(on)
-	dynamic.reset()
-	_apply_size()
+## Primeiro palpite no celular; depois o FramePacer corrige pela medição.
+func guess() -> String:
+	if not OS.has_feature("mobile"):
+		return "high"
+	var gb := float(OS.get_memory_info().get("physical", 0)) / pow(2.0, 30.0)
+	return guess_from(gb, OS.get_processor_count(), old_driver())
 
 
-## No GL Compatibility cada mudança de escala apaga as cores por instância por um
-## quadro: carros e pessoas piscariam em preto.
-func has_dynamic_resolution() -> bool:
-	return RenderingServer.get_current_rendering_method() != "gl_compatibility"
+## Nota pela memória e pelos núcleos. Começa no médio por causa do calor: o alto
+## fica para quem escolher.
+static func guess_from(gb: float, cores: int, old: bool) -> String:
+	if old or cores <= 4 or (gb > 0.0 and gb < 3.5):
+		return "low"
+	return "medium"
 
 
-func _apply_size() -> void:
-	var vp := get_viewport()
-	vp.scaling_3d_scale = render_scale(vp.get_window().size) * dynamic.factor * heat.scale()
-	vp.mesh_lod_threshold = lod_threshold(vp.get_window().size.x)
+## Sem Vulkan o jogo cai no desenho compatível, sinal de aparelho antigo.
+func old_driver() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
 
-## Fração da tela desenhada em 3D: o mesmo preset pesa o mesmo em 720p e em 1440p.
-func render_scale(window: Vector2i) -> float:
-	return clampf(float(values.height) / maxf(minf(window.x, window.y), 1.0), 0.25, 1.0)
+func _resize() -> void:
+	var view := get_viewport()
+	var px := Vector2(view.get_window().size)
+	view.scaling_3d_scale = scale_for(px)
+	view.mesh_lod_threshold = float(get_level("detail")) * px.x / 1280.0
 
 
-## O motor mede o LOD em px da janela; sem isto, tela densa pediria malha mais
-## pesada justamente no celular.
-func lod_threshold(width: float) -> float:
-	return float(values.lod) * maxf(width, 1.0) / LOD_WIDTH
+## Fração da tela desenhada em 3D; a interface continua na resolução nativa.
+func scale_for(px: Vector2) -> float:
+	var shortest := maxf(minf(px.x, px.y), 1.0)
+	return clampf(float(get_level("lines")) / shortest * pacer.sharpness, 0.3, 1.0)
 
 
-func _process(_delta: float) -> void:
-	# Relógio de verdade: o delta do motor muda com câmera lenta e é suavizado.
-	var now := Time.get_ticks_usec()
-	var real := (now - _last_frame) / 1000.0
-	_last_frame = now
-	if dynamic.add(real, RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), frame_budget_ms()):
-		_apply_size()
-
-
-## Quanto cada quadro pode durar: o limite escolhido ou o da tela, o que for mais lento.
-func frame_budget_ms() -> float:
-	var hz := DisplayServer.screen_get_refresh_rate()
-	if hz <= 1.0:
-		hz = 60.0
-	return 1000.0 / (hz if Engine.max_fps <= 0 else minf(hz, Engine.max_fps))
-
-
-## O mapa chama ao carregar o sol e o ambiente.
+## O céu entrega aqui o sol e o ambiente do mapa.
 func setup_sun(sun: DirectionalLight3D, env: Environment) -> void:
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = values.shadow_dist
-	sun.directional_shadow_mode = values.splits
-	# Desvio curto ou raio largo com poucas amostras: o chão ao sol fica pontilhado.
-	sun.shadow_bias = 0.1
-	sun.shadow_normal_bias = 2.4
-	sun.shadow_blur = 0.5 if values.soft < 2 else 1.2
+	sun.directional_shadow_mode = get_level("sun_steps")
+	sun.directional_shadow_max_distance = get_level("sun_reach")
+	sun.shadow_blur = 1.0 if int(get_level("sun_soft")) > 1 else 0.6
+	sun.shadow_normal_bias = 2.0
 	if env:
-		env.glow_enabled = values.glow
-		# Sem Vulkan o sol é somado em outra passada, já em sRGB: estoura o claro e
-		# apaga a sombra. Compensa uma vez por mapa.
-		if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-			_scale_once(sun, "light_energy", 0.6)
-			_scale_once(env, "ambient_light_energy", 1.3)
+		env.glow_enabled = get_level("shine")
 
 
-## A marca fica no próprio objeto: o ambiente do mapa é reaproveitado entre partidas.
-func _scale_once(what: Object, property: String, by: float) -> void:
-	if not what.has_meta(&"toned"):
-		what.set_meta(&"toned", true)
-		what.set(property, float(what.get(property)) * by)
-
-
-## Até que distância algo de `size` metros projeta sombra. Sombra é um desenho a
-## mais por cascata, e a de um caixote a 40 m mal ocupa um pixel do mapa de sombra.
+## Distância até onde um objeto de `size` metros ainda faz sombra que se nota.
 func shadow_range(size: float) -> float:
-	return float(values.prop_shadow) * clampf(size / 1.5, 0.6, 3.0)
+	return minf(float(get_level("sun_reach")), 12.0 + size * 14.0)
 
 
-## Fração das partículas de cada efeito.
 func particle_scale() -> float:
-	return values.particles
+	return get_level("dust")
 
 
-## Carros do trânsito simulados ao mesmo tempo em volta do jogador.
 func car_limit() -> int:
-	return values.cars
+	return get_level("traffic")
 
 
 func pedestrian_limit() -> int:
-	return values.peds
+	return get_level("walkers")
 
 
 func ragdoll_limit() -> int:
-	return values.ragdolls
+	return get_level("fallen")
 
 
-## Quantos espelhos têm imagem de verdade (1 = só o interno).
+## Espelhos com imagem ao mesmo tempo (0 = desligados nas preferências).
 func mirror_count() -> int:
-	return int(values.mirrors) if Settings.get_value("gfx/mirrors") else 0
+	return get_level("mirrors") if Settings.get_value("gfx/mirrors") else 0

@@ -7,6 +7,7 @@ const PARK_SETTLE := 3.0
 
 var _parked := 0.0
 var _judged := false
+var sandbox: Sandbox                ## Só com config.sandbox.
 
 
 func setup(s: Session) -> void:
@@ -15,6 +16,10 @@ func setup(s: Session) -> void:
 		Events.toast.emit("%s · multa simulada de %s" % [r.title, brl(Law.fine(r.id))]))
 	Events.player_crashed.connect(_on_crash)
 	s.vehicle.fell.connect(_fell)
+	if s.config.get("sandbox", false):
+		sandbox = Sandbox.new()
+		s.add_child(sandbox)
+		sandbox.setup(s)
 
 
 static func brl(value: float) -> String:

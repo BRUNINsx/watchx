@@ -1,53 +1,51 @@
 extends Node
-## Carrega os dados do jogo (data/*.json) e responde por id. Conteúdo novo entra
-## por JSON, sem mexer em código. A legislação tem carregador próprio: `Law`.
+## Consulta aos dados de data/: veículos, mapas, categorias, aulas, teoria,
+## questões e sons. Cada tabela é lida na primeira consulta. As leis têm leitor
+## próprio (`Law`).
 
-const TABLES := ["vehicles", "maps", "categories", "lessons", "theory", "questions", "cosmetics", "sounds"]
+class Table:
+	var rows: Array[Dictionary] = []
+	var at := {}
 
-var _tables: Dictionary = {}   # tabela -> {id -> Dictionary}
-var _order: Dictionary = {}    # tabela -> Array[String]
-
-
-func _enter_tree() -> void:
-	reload()
-
-
-func reload() -> void:
-	for table: String in TABLES:
-		_tables[table] = {}
-		_order[table] = [] as Array[String]
-		var path := "res://data/%s.json" % table
-		if not FileAccess.file_exists(path):
-			continue
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if parsed is not Array:
-			push_error("Catalog: %s não é uma lista JSON válida" % path)
-			continue
-		for entry: Dictionary in parsed:
-			var id := String(entry.get("id", ""))
-			if id.is_empty() or _tables[table].has(id):
-				push_error("Catalog: id vazio ou repetido em %s: '%s'" % [path, id])
-				continue
-			_tables[table][id] = entry
-			_order[table].append(id)
+	func _init(name: String) -> void:
+		var where := "res://data/" + name + ".json"
+		var content: Variant = JSON.parse_string(FileAccess.get_file_as_string(where)) if FileAccess.file_exists(where) else []
+		assert(content is Array, "data/%s.json precisa ser uma lista" % name)
+		for row: Dictionary in content:
+			assert(not at.has(row.id), "id repetido em %s: %s" % [name, row.id])
+			at[row.id] = rows.size()
+			rows.append(row)
 
 
-## {} se não existir.
+var _cache := {}
+
+
+func _table(name: String) -> Table:
+	if name not in _cache:
+		_cache[name] = Table.new(name)
+	return _cache[name]
+
+
+## Linha com esse id, ou {}.
 func get_def(table: String, id: String) -> Dictionary:
-	return (_tables.get(table, {}) as Dictionary).get(id, {})
+	var t := _table(table)
+	return t.rows[t.at[id]] if t.at.has(id) else {}
 
 
 func has(table: String, id: String) -> bool:
-	return (_tables.get(table, {}) as Dictionary).has(id)
+	return _table(table).at.has(id)
 
 
-## Todos, na ordem do arquivo.
+## Linhas na ordem do arquivo.
 func all(table: String) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for id: String in _order.get(table, []):
-		out.append(_tables[table][id])
-	return out
+	return _table(table).rows.duplicate()
 
 
 func ids(table: String) -> Array[String]:
-	return _order.get(table, [] as Array[String])
+	var out: Array[String] = []
+	out.assign(_table(table).at.keys())
+	return out
+
+
+func reload() -> void:
+	_cache.clear()

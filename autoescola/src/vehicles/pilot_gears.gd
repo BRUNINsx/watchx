@@ -87,11 +87,12 @@ func idle(_dt: float) -> void:
 		_v.shift_to(_start_gear())
 
 
-## Força do freio-motor nas rodas agora (N).
-func drag_force(r: float) -> float:
+## Força nas rodas com o pé fora do acelerador (N): o automático empurra devagar,
+## o motor engrenado segura.
+func idle_force(r: float) -> float:
 	if _manual and _pedal > 0.6:
 		return 0.0
-	return _v.power.drag_axle_torque(_v.chassis.driven_spin) / r
+	return _v.power.creep_axle_torque(_v.chassis.driven_spin) / r - _v.power.drag_axle_torque(_v.chassis.driven_spin) / r
 
 
 ## Pé fora do acelerador; embreagem no fundo antes de o motor tremer.
@@ -194,7 +195,7 @@ func _pick_gear(f: float, speed: float, hill: float, dt: float) -> void:
 	if v.gear < n and w > e.redline * minf(frac, 0.9):
 		var after := w * _clutch.gears[g - 1] / _clutch.gears[v.gear - 1]
 		var strong := e.max_torque(after) * _clutch.gears[g - 1] * _clutch.final_ratio * 0.9 / r
-		if after > e.idle * 1.35 and (strong > f * (0.8 if e.diesel else 0.6) or (w > e.redline * 0.94 and strong > hill * 1.05)):
+		if after > e.idle * 1.35 and (strong > f * (0.8 if e.diesel else 0.6) or (w > e.redline * 0.94 and strong > hill * 1.25)):
 			_change(g)
 			return
 	# Só reduz por falta de força se estiver perdendo velocidade de verdade.

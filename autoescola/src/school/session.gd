@@ -25,6 +25,7 @@ var users := RoadUsers.new()
 var vehicle: SimVehicle
 var driver: PlayerDriver
 var camera: CameraRig
+var cabin: Cabin
 var law: LawMonitor
 var mode: SessionMode
 var world: Node3D
@@ -115,7 +116,7 @@ func spawn_vehicle(id: String, xf: Transform3D) -> void:
 	if vehicle:
 		users.remove(driver.user)
 		driver.free()
-		vehicle.free()
+		vehicle.free()             # A cabine é filha do veículo e vai junto.
 	vehicle = SimVehicle.create(id)
 	vehicle.name = "Player"
 	add_child(vehicle)
@@ -125,6 +126,8 @@ func spawn_vehicle(id: String, xf: Transform3D) -> void:
 	driver.name = "Driver"
 	add_child(driver)
 	driver.setup(self, vehicle)
+	cabin = Cabin.new()
+	cabin.setup(self)
 
 
 ## Recoloca o veículo parado na via mais próxima (queda, capotamento, preso).
