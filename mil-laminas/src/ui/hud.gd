@@ -71,10 +71,13 @@ func _input(e: InputEvent) -> void:
 
 
 func _tocar(i: int, p: Vector2) -> void:
+	if _dedo.has(i): # o Android às vezes avisa duas vezes do mesmo toque
+		if p.distance_to(_dedo[i].p) < 2: return
+		_soltar_dedo(i)
 	for n in _b:
 		if p.distance_to(_b[n][0]) < _b[n][1] * 1.16 + 4:
 			if n in ["pausa", "espada", "giro"]: abrir.emit({"pausa": "pausa", "espada": "arsenal", "giro": "girar_ja"}[n]); Som.toca("toque", 0.6); return
-			_dedo[i] = {"k": n, "m": 0.0}; _apert[n] = 1.0
+			_dedo[i] = {"k": n, "m": 0.0, "p": p}; _apert[n] = 1.0
 			match n:
 				"atk": L.quer.atk = true
 				"block": L.quer.block = true
@@ -84,8 +87,8 @@ func _tocar(i: int, p: Vector2) -> void:
 			return
 	var s := get_viewport_rect().size
 	if (p.x > s.x * 0.55) if Salvo.left else (p.x < s.x * 0.45):
-		if not _dedo.values().any(func(d): return d.k == "joy"): _dedo[i] = {"k": "joy", "o": p}; return
-	_dedo[i] = {"k": "cam", "m": 0.0}
+		if not _dedo.values().any(func(d): return d.k == "joy"): _dedo[i] = {"k": "joy", "o": p, "p": p}; return
+	_dedo[i] = {"k": "cam", "m": 0.0, "p": p}
 
 
 func _soltar_dedo(i: int) -> void:

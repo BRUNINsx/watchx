@@ -397,7 +397,8 @@ class Vitrine3D extends SubViewportContainer:
 		var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = cor.lerp(Color("2a161c"), 0.62); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("b0a4c8"); e.ambient_light_energy = 0.6; var w := WorldEnvironment.new(); w.environment = e; v.add_child(w)
 		var s := DirectionalLight3D.new(); s.rotation = Vector3(-0.8, 0.5, 0); s.light_energy = 0.7; v.add_child(s); var c := Camera3D.new(); c.fov = 28; v.add_child(c)
 		_n = Node3D.new(); v.add_child(_n); var m := MeshInstance3D.new(); m.mesh = Armas.malha(arma, varia); m.material_override = Corpo.material(); _n.add_child(m)
-		if m.mesh == null: m.mesh = Efeitos.F.get("pedra"); m.scale = Vector3.ONE * 0.12
+		if m.mesh == null: # o Punho não tem peça 3D: mostra o desenho
+			var t := TextureRect.new(); t.texture = Tema.arma(arma); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; v.add_child(t); t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10); set_process(false); return
 		var b := m.mesh.get_aabb(); m.position = -b.get_center() * m.scale; var piv := Node3D.new(); _n.add_child(piv); m.reparent(piv, false); piv.rotation = Vector3(0, PI / 2, 0) if b.size.z > b.size.y else Vector3(0, 0, -PI / 2)
-		var comp := maxf(b.size.x, maxf(b.size.y, b.size.z)) * m.scale.x; c.position = Vector3(0, 0, comp * 0.98 + 0.12); _n.rotation.z = 0.22; c.fov = 30
+		var comp := maxf(b.size.x, maxf(b.size.y, b.size.z)) * m.scale.x; var lados := [b.size.x, b.size.y, b.size.z]; lados.sort(); c.position = Vector3(0, 0, maxf(comp * 0.98, lados[1] * m.scale.x * 2.2) + 0.12); _n.rotation.z = 0.22; c.fov = 30
 	func _process(d: float) -> void: _n.rotate_object_local(Vector3.RIGHT, d * 0.9)

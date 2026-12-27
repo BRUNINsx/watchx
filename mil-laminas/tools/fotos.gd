@@ -16,6 +16,7 @@ func _ready() -> void:
 			"pausa": j.jogar("livre"); await _espera(0.3); j.telas.abrir("pausa")
 			"resultado": L.modos.comecar("duelo"); L.modos.M.me = 3; L.modos.M.foe = 1; L.modos.M.kills = 3; L.modos.M.dmg = 312.0; L.modos.M.nome = "Kenji"; L.modos.terminar(true)
 			"dica": j.jogar("treino"); await _espera(0.5)
+			_ when q.begins_with("arma:"): Salvo.ficha(q.substr(5)); j.telas.volta = "titulo"; j.telas._sel = q.substr(5); j.telas.abrir("arsenal"); await _espera(0.7); await _foto(pasta, q.replace(":", "_")); continue
 			_ when q.begins_with("fx:"):
 				j.jogar("treino"); var b := L.modos.bots()[0]; L.modos.renascer(b); b.tipo = "x"; b.prot = 0; b.vida = 1; b.x = 2; b.z = -6; L.P.x = 0; L.P.z = 4; L.P.yaw = PI; L.cam.yaw = PI; L.cam.cortar(); L.quer.atk = false; await _espera(0.4)
 				var l := Dados.ARMAS.filter(func(w): return w.i > 0 and (w.fin.fx.has(q.substr(3)) or w.skin.fin.fx.has(q.substr(3)))); var a: Dictionary = l[l.size() / 2]; L.P.equipar(a, not a.fin.fx.has(q.substr(3))); L.modos.nome = "x"; L.acertar(L.P, b, {"dmg": 50.0, "skill": true}); L.camera_lenta = 0
