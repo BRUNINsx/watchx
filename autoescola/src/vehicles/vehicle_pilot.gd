@@ -22,11 +22,14 @@ var _hold := false
 var _pedal := 0.0
 var _slowing := 0.0                     ## Desaceleração medida (m/s²).
 var _last_speed := 0.0
+var _last_place := Vector3.INF          ## Mede a parada pelo chão percorrido.
+var _steer_gap := 0.0                   ## Quanto falta o volante virar, em baixa.
 
 
 ## Para o veículo daqui a `meters` no sentido em que está andando.
 func stop_at(meters: float) -> void:
 	stop_distance = maxf(meters, 0.0)
+	_last_place = Vector3.INF
 	_braking = false
 
 
@@ -68,9 +71,14 @@ func drive(vehicle: SimVehicle, delta: float) -> void:
 	var speed := v.forward_speed * dir
 	_slowing = lerpf(_slowing, (_last_speed - speed) / delta, 0.35)
 	_last_speed = speed
-	stop_distance -= maxf(speed, 0.0) * delta if stop_distance < INF else 0.0
+	if stop_distance < INF:
+		if _last_place != Vector3.INF:
+			stop_distance -= (_last_place - v.global_position).dot(v.global_basis.z) * dir
+		_last_place = v.global_position
 	var ready := _gears.prepare(reverse, delta)
 	var want := _wanted_speed(speed) if ready else 0.0
+	if want < 2.5 and want > 0.05 and absf(_steer_gap) > 0.3:
+		want = minf(want, 0.35)         # Manobra: espera o volante chegar antes de andar.
 	_hold = want < 0.05 and absf(speed) < 0.12
 	if _hold or not ready:
 		_trim = 0.0
@@ -102,12 +110,15 @@ func _wanted_speed(speed: float) -> float:
 		return target_speed
 	if stop_distance <= 0.03 or (_braking and speed < 0.12 and stop_distance < 0.12):
 		return 0.0
-	if speed < 0.25 and stop_distance > 0.22:
+	if speed < 0.25 and stop_distance > 0.15:
 		_braking = false                # Parou curto: chega mais um pouco.
 	return minf(target_speed, maxf(0.35, sqrt(2.0 * _decel() * stop_distance) * 1.4))
 
 
 func _wanted_accel(speed: float, want: float) -> float:
+	if want < 0.05:
+		# Firme no fim, senão o automático vai rastejando.
+		return clampf(-speed * 2.4, -_decel() * (2.0 if stop_distance < INF else 1.25), -0.6)
 	if stop_distance < INF:
 		# Freada constante que termina na linha: v² / 2d.
 		# O freio a ar demora: a conta é para onde o veículo estará quando ele agir.
@@ -119,10 +130,7 @@ func _wanted_accel(speed: float, want: float) -> float:
 			_braking = true
 		if _braking:
 			return -minf(need, _decel() * 2.2)
-	var a := (want - speed) * 1.1
-	if want < 0.05:
-		a = minf(a, -0.5)               # Firme no fim, senão o automático vai rastejando.
-	return clampf(a, -_decel() * (1.0 if want > 0.05 else 1.25), _accel())
+	return clampf((want - speed) * (1.1 if want > 2.0 else 1.8), -_decel(), _accel())
 
 
 func _accel() -> float:
@@ -184,6 +192,7 @@ func _steer(delta: float) -> void:
 		want = _v.steer_for(turn)
 	# Mãos de gente: o volante não pula de um lado para o outro.
 	i.steer = move_toward(i.steer, want, delta * 4.0)
+	_steer_gap = want - _v.steer_angle / _v.params.max_steer if absf(_v.forward_speed) < 2.5 and not _v.is_moto() else 0.0
 
 
 ## Arco que sai do eixo traseiro, tangente ao veículo, e passa pelo alvo.
