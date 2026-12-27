@@ -48,6 +48,12 @@ var energy_level := 1.0            ## Tanque ou bateria, 0..1.
 var regen := 0.0                   ## 0..1: quanto está regenerando agora.
 var wheels_on_ground := 0
 var surfaces: Array[StringName] = []   ## Piso sob cada roda: asphalt|sidewalk|grass|dirt|paint...
+var tire_slip := 0.0               ## 0 = aderido, 1 = pneu patinando ou arrastando.
+var engine_load := 0.0             ## 0..1: quanto o motor está fazendo de força (som).
+var foot_down := false             ## Só moto: pé do piloto no chão.
+var fallen := false                ## Moto no chão ou veículo capotado, até o próximo `place`.
+var trailer_body: RigidBody3D      ## Só articulado: corpo do reboque.
+var hitch_angle := 0.0             ## Só articulado: dobra na quinta roda (rad, + = traseira para a direita).
 
 
 static func create(vehicle_id: String) -> SimVehicle:
@@ -61,6 +67,16 @@ func is_moto() -> bool:
 
 func has_clutch() -> bool:
 	return transmission == &"manual"
+
+
+## Troca marcha com a mão ou o pé: manual e semiautomática (sem manete).
+func shifts_by_hand() -> bool:
+	return transmission in [&"manual", &"semi"]
+
+
+## Tem alavanca P-R-N-D.
+func has_selector() -> bool:
+	return kind != &"moto" and transmission in [&"auto", &"cvt", &"ev"]
 
 
 func gear_count() -> int:
@@ -116,7 +132,7 @@ func set_selector(_s: StringName) -> bool:
 	return false
 
 
-## Recoloca o veículo parado em `xf`, com as rodas no chão.
+## Recoloca o veículo parado e de pé em `xf` (no chão). Manual volta em neutro.
 func place(xf: Transform3D) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
