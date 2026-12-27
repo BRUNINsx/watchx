@@ -12,6 +12,9 @@ var _bus := 0.0
 var _back := 0.0
 var _last_lane := -1
 var _wrong_done := false
+var _shoulder := 0.0
+var _swerved: RoadUser               ## Quem estava à frente quando saiu para a direita.
+var _swerved_from := -1
 
 
 func reset(_m: LawMonitor) -> void:
@@ -22,6 +25,8 @@ func reset(_m: LawMonitor) -> void:
 	_back = 0.0
 	_last_lane = -1
 	_wrong_done = false
+	_shoulder = 0.0
+	_swerved = null
 
 
 func tick(m: LawMonitor, dt: float) -> void:
@@ -30,6 +35,7 @@ func tick(m: LawMonitor, dt: float) -> void:
 	_change(m)
 	_keep(m, dt)
 	_reverse(m, dt)
+	_shoulder_pass(m, dt)
 
 
 func _sidewalk(m: LawMonitor, dt: float) -> void:
@@ -114,7 +120,37 @@ func _change(m: LawMonitor) -> void:
 				m.commit("196", "Mudou de faixa sem seta." if m.blink_side != side else "Ligou a seta tarde demais.", 4.0)
 			if not m.session.driver.looked_recently(&"left" if side < 0 else &"right"):
 				m.commit("169_retrovisor", "Mudou de faixa sem conferir o retrovisor e o ponto cego.", 20.0)
+			_right_pass(m, old, side)
 	_last_lane = m.lane.id
+
+
+## Art. 199: sair da faixa pela direita, passar e voltar à frente do outro. Seguir
+## mais rápido na faixa ao lado, sem voltar, é "passagem" e é permitido.
+func _right_pass(m: LawMonitor, old: RoadLane, side: int) -> void:
+	if side > 0:
+		for u in m.session.users.near(m.pos + m.fwd * 15.0, 25.0, m.session.users.player):
+			if u.kind != &"ped" and u.lane == old.id and not u.parked and (u.pos - m.pos).dot(m.fwd) > 0.0:
+				_swerved = u
+				_swerved_from = old.id
+				return
+	elif _swerved and m.lane.id == _swerved_from:
+		if _swerved.speed() > 1.0 and (_swerved.pos - m.pos).dot(m.fwd) < 0.0 and _swerved.signal_side != -1:
+			m.commit("199")
+		_swerved = null
+
+
+## Fora da faixa da direita, sobre o acostamento, deixando alguém para trás (art. 202, I).
+func _shoulder_pass(m: LawMonitor, dt: float) -> void:
+	var near := m.net.nearest(m.pos)
+	if near.is_empty() or m.speed < 20.0 or near.lane.right >= 0 or near.lane.limit < 60.0 or float(near.side) < near.lane.width * 0.5 or near.lane.junction >= 0:
+		_shoulder = 0.0
+		return
+	_shoulder += dt
+	if _shoulder < 0.5:
+		return
+	for u in m.session.users.near(m.pos, 10.0, m.session.users.player):
+		if u.kind != &"ped" and u.lane == near.lane.id and u.speed() < m.speed / 3.6 and absf((u.pos - m.pos).dot(m.fwd)) < 4.0:
+			m.commit("202_I", "", 20.0)
 
 
 func _keep(m: LawMonitor, dt: float) -> void:

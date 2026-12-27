@@ -91,7 +91,7 @@ func _part(id: String) -> Node:
 
 func start_transform() -> Transform3D:
 	var spot: String = config.get("spot", "")
-	if spot.is_empty() and config.has("route"):
+	if spot.is_empty():
 		spot = route().get("start", "")
 	if not net.spots.has(spot):
 		spot = "start"
@@ -100,10 +100,14 @@ func start_transform() -> Transform3D:
 
 ## Percurso escolhido ({} se não houver).
 func route() -> Dictionary:
-	for r in net.routes:
-		if r.id == config.get("route", ""):
-			return r
-	return {}
+	var ref: String = config.get("route", "")
+	if ref.is_empty() and config.kind == "aula":
+		# A aula começa onde começa o percurso do primeiro passo de rua.
+		for st: Dictionary in Catalog.get_def("lessons", config.lesson).get("steps", []):
+			if st.do == "route":
+				ref = st.id
+				break
+	return {} if ref.is_empty() else GoalRoute.find_route(net, ref)
 
 
 ## Cria o veículo do jogador (ou troca, no modo livre).
@@ -121,6 +125,30 @@ func spawn_vehicle(id: String, xf: Transform3D) -> void:
 	driver.name = "Driver"
 	add_child(driver)
 	driver.setup(self, vehicle)
+
+
+## Recoloca o veículo parado na via mais próxima (queda, capotamento, preso).
+func recover_vehicle() -> void:
+	var at := net.nearest(vehicle.global_position)
+	var xf := start_transform()
+	if not at.is_empty():
+		var l: RoadLane = at.lane
+		var d := l.dir(at.s)
+		xf = Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z)), l.point(at.s))
+	vehicle.place(xf)
+	vehicle.blinker = 0
+	law.reset_tracking()
+	if traffic and traffic.has_method("clear_around"):
+		traffic.clear_around(xf.origin, 18.0)
+
+
+func in_closed_area() -> bool:
+	return not Catalog.get_def("maps", config.map).get("traffic", true)
+
+
+## Aviso sonoro curto da sessão (acerto, fim de exercício).
+func sound(id: StringName) -> void:
+	Sfx.ui(id)
 
 
 func _on_crashed(kind: StringName, speed: float, other: Node) -> void:

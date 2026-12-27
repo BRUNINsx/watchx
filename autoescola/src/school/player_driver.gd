@@ -148,9 +148,13 @@ func _help_clutch(delta: float) -> float:
 func prep_list() -> Array[Dictionary]:
 	var v := vehicle
 	var out: Array[Dictionary] = []
-	var ids: Array[StringName] = [&"retrovisores", &"capacete", &"viseira", &"cavalete"] if v.is_moto() else [&"porta", &"banco", &"retrovisores", &"cinto"]
+	var ids: Array[StringName] = [&"porta", &"banco", &"retrovisores", &"cinto"]
+	if v.is_moto():
+		ids = [&"retrovisores", &"capacete", &"viseira", &"cavalete"]
 	for id in ids:
 		out.append({"id": id, "label": PREP[id], "done": prep_ok(id)})
+	if v.kind == &"bus" and v.speed_kmh < 0.5:
+		out.append({"id": &"portas", "label": "Fechar as portas" if v.door_open else "Abrir as portas", "done": not v.door_open})
 	return out
 
 
@@ -171,6 +175,7 @@ func do_prep(id: StringName) -> void:
 	var v := vehicle
 	match id:
 		&"porta": v.door_open = false
+		&"portas": v.door_open = not v.door_open and v.speed_kmh < 0.5
 		&"banco": v.seat_adjusted = true
 		&"retrovisores": v.mirrors_adjusted = true
 		&"cinto": v.belt = true
@@ -182,7 +187,8 @@ func do_prep(id: StringName) -> void:
 
 func prepare_all() -> void:
 	for p in prep_list():
-		do_prep(p.id)
+		if not p.done:
+			do_prep(p.id)
 
 
 # --- Atenção ----------------------------------------------------------------------

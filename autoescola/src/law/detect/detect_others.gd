@@ -52,7 +52,7 @@ func _pedestrians(m: LawMonitor) -> void:
 			var id := "214_I"
 			if u.vulnerable:
 				id = "214_III"
-			elif cw.group != &"" or DetectStops.new()._signalized(m, cw):
+			elif cw.group != &"" or DetectStops.signalized(m, cw):
 				id = "214_II"
 			elif m.lane.junction >= 0 and m.lane.turn != &"straight":
 				id = "214_V"
@@ -95,6 +95,8 @@ func _bikes(m: LawMonitor) -> void:
 		if u.kind != &"bike" or u.parked or u.speed() < 0.3 or m.speed / 3.6 < u.speed() + 0.8:
 			continue
 		var gap := absf((u.pos - m.pos).dot(m.v.global_basis.x)) - m.v.size().x * 0.5 - u.half_width
+		if m.speed > 45.0 and m.speed - u.speed() * 3.6 > 28.0:
+			m.commit("220_XIII", "Passou a %d km/h ao lado de um ciclista." % roundi(m.speed))
 		if gap < 1.35:
 			m.commit("201", "Passou a %.1f m do ciclista." % maxf(gap, 0.0))
 

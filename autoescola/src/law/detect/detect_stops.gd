@@ -106,7 +106,7 @@ func _on_crosswalk(m: LawMonitor, dt: float) -> void:
 	for c: Array in m.net.crosswalks_of(m.lane.id):
 		var cw: Dictionary = m.net.crosswalks[c[1]]
 		var half := float(cw.width) * 0.5
-		if m.front_s > float(c[0]) - half + 0.4 and m.rear_s < float(c[0]) + half - 0.4 and _signalized(m, cw):
+		if m.front_s > float(c[0]) - half + 0.4 and m.rear_s < float(c[0]) + half - 0.4 and signalized(m, cw):
 			_over_cross += dt
 			if _over_cross > 1.2:
 				m.commit("183", "", 20.0)
@@ -114,7 +114,7 @@ func _on_crosswalk(m: LawMonitor, dt: float) -> void:
 	_over_cross = 0.0
 
 
-func _signalized(m: LawMonitor, cw: Dictionary) -> bool:
+static func signalized(m: LawMonitor, cw: Dictionary) -> bool:
 	if cw.group != &"":
 		return true
 	for st: Dictionary in m.net.stops_of(m.lane.id):

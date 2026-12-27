@@ -282,9 +282,35 @@ func lesson_open(id: String, lesson_id: String) -> bool:
 	for l in lessons_for(id):
 		if l.id == lesson_id:
 			return true
-		if not lesson_state(id, l.id).passed:
+		if not l.get("optional", false) and not lesson_state(id, l.id).passed:
 			return false
 	return false
+
+
+## Aulas que treinam os erros recentes desta categoria, da mais útil para a menos.
+func suggestions(id: String, max_count := 3) -> Array[Dictionary]:
+	var errors := {}
+	var seen := 0
+	for h: Dictionary in d.history:
+		if h.get("cat", "") != id or not h.has("infractions"):
+			continue
+		for i: Dictionary in h.infractions:
+			errors[i.id] = int(errors.get(i.id, 0)) + int(i.weight)
+		seen += 1
+		if seen >= 5:
+			break
+	var ranked: Array = []
+	for l in lessons_for(id):
+		var w := 0
+		for t: String in l.get("trains", []):
+			w += int(errors.get(t, 0))
+		if w > 0:
+			ranked.append([w, l])
+	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var out: Array[Dictionary] = []
+	for r: Array in ranked.slice(0, max_count):
+		out.append(r[1])
+	return out
 
 
 func can_simulate(id: String) -> bool:

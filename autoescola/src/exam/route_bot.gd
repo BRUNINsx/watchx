@@ -1,0 +1,182 @@
+class_name RouteBot
+extends RefCounted
+## Motorista exemplar: faz um percurso inteiro pelos pedais, respeitando a
+## sinalização. O instrutor usa para demonstrar e os testes para provar que cada
+## categoria consegue ser aprovada.
+
+const BRAKE := 1.7                 ## m/s²: frenagem confortável.
+const GAP := 2.2                   ## s até o veículo da frente.
+
+var session: Session
+var guide: RouteGuide
+var pilot: RefCounted
+var state := ""                    ## Texto do que está fazendo (diagnóstico).
+var _wait := 0.0
+var _cleared := {}                 ## Retenções já respeitadas: índice da faixa -> true
+var _clock := 0.0
+
+
+func setup(s: Session, g: RouteGuide) -> void:
+	session = s
+	guide = g
+	pilot = load("res://src/vehicles/vehicle_pilot.gd").new()
+
+
+func prepare() -> void:
+	session.driver.prepare_all()
+	var v := session.vehicle
+	v.headlight = 1
+	v.wiper = 1 if Climate.is_raining() else 0
+	v.start_engine()
+
+
+func drive(v: SimVehicle, dt: float) -> void:
+	_clock += dt
+	var law := session.law
+	# Olha os espelhos o tempo todo, alternando os lados.
+	session.driver.note_look(&"left")
+	session.driver.note_look(&"right")
+	if law.lane == null or guide.path.is_empty():
+		pilot.target_speed = 1.5
+		pilot.drive(v, dt)
+		return
+	if v.handbrake > 0.0:
+		v.blinker = -1
+		_wait += dt
+		if _wait > 1.6 and v.engine_on:
+			v.handbrake = 0.0
+			_wait = 0.0
+		pilot.target_speed = 0.0
+		pilot.drive(v, dt)
+		return
+	var ahead := _scan(law)
+	pilot.target_point = ahead.point
+	pilot.target_speed = ahead.speed
+	_blink(v, law)
+	pilot.drive(v, dt)
+
+
+## Percorre o trajeto à frente e devolve {point, speed}.
+func _scan(law: LawMonitor) -> Dictionary:
+	var v := session.vehicle
+	var net := session.net
+	var sp := absf(v.forward_speed)
+	var look := clampf(2.5 + v.size().z * 0.45 + sp * 0.75, 4.0, 22.0)
+	var speed := net.limit_at(law.lane, law.pos) / 3.6 * 0.88 * (0.8 if Climate.wet > 0.5 else 1.0)
+	state = "livre"
+	var i := guide.index
+	var s := law.s
+	var dist := -s                  # Distância do veículo ao começo da faixa i.
+	var point := v.front_point() - v.global_basis.z * 4.0
+	var got := false
+	while i < guide.path.size() and dist < 75.0:
+		var l := net.lanes[guide.path[i]]
+		var hop := i + 1 < guide.path.size() and not l.next.has(guide.path[i + 1])
+		if hop:
+			# Mudança de faixa: a partir daqui segue a vizinha, na mesma altura.
+			i += 1
+			continue
+		if not got and dist + l.length >= look:
+			point = l.point(maxf(look - dist, 0.0))
+			got = true
+		var k := maxf(-dist, 0.0)
+		while k < l.length and dist + k < 45.0:
+			var c := l.curvature(k)
+			if c > 0.008:
+				var vmax := sqrt((1.5 if v.size().z < 7.0 else 0.9) / c)
+				speed = minf(speed, sqrt(vmax * vmax + 2.0 * 1.2 * maxf(dist + k, 0.0)))
+			k += 4.0
+		speed = minf(speed, _controls(l, dist, i))
+		dist += l.length
+		i += 1
+	if not got and guide.path.size() > 0:
+		var last := net.lanes[guide.path[-1]]
+		point = last.point(last.length) + last.dir(last.length) * 6.0
+	var lead := Others.leader(law, 45.0)
+	if not lead.is_empty():
+		var want: float = lead.user.speed() + (float(lead.gap) - 3.0 - sp * GAP) * 0.35
+		if want < speed:
+			state = "seguindo"
+		speed = minf(speed, maxf(want, 0.0))
+	return {"point": point, "speed": speed}
+
+
+func _brake_to(d: float) -> float:
+	return sqrt(maxf(2.0 * BRAKE * d, 0.0))
+
+
+## Retenção e faixa de pedestres desta faixa do trajeto.
+func _controls(l: RoadLane, dist: float, i: int) -> float:
+	var out := INF
+	var v := session.vehicle
+	var nose := v.size().z * 0.5
+	for st: Dictionary in session.net.stops_of(l.id):
+		var d := dist + float(st.s) - nose - 0.6
+		if d < -2.0 or _cleared.has(i):
+			continue
+		var must := false
+		match st.control:
+			&"light":
+				var c := session.net.light(st.group)
+				must = c == &"red" or (c == &"yellow" and d > v.forward_speed * v.forward_speed / 5.0)
+			&"stop":
+				if d < 1.8 and v.speed_kmh < 0.4:
+					_wait += 1.0 / 60.0
+				must = _wait < 1.3 or not _clear(l, st)
+				if not must:
+					_cleared[i] = true
+					_wait = 0.0
+			&"yield", &"none":
+				must = d < 25.0 and not _clear(l, st)
+				if not must and d < 1.0:
+					_cleared[i] = true
+				out = minf(out, sqrt(25.0 + 2.0 * BRAKE * maxf(d, 0.0)))
+		if must:
+			state = "parando: %s" % st.control
+			out = minf(out, _brake_to(d))
+	for c: Array in session.net.crosswalks_of(l.id):
+		var cw: Dictionary = session.net.crosswalks[c[1]]
+		var d := dist + float(c[0]) - float(cw.width) * 0.5 - nose - 1.0
+		if d < -1.5:
+			continue
+		for u in session.users.pedestrians_on(c[1]):
+			if u.crossing or (u.waiting and cw.group == &""):
+				state = "pedestre"
+				out = minf(out, _brake_to(d))
+				break
+	return out
+
+
+## Alguém com preferência chega ao cruzamento nos próximos segundos?
+func _clear(l: RoadLane, st: Dictionary) -> bool:
+	if int(st.junction) < 0:
+		return true
+	var j: Dictionary = session.net.junctions[int(st.junction)]
+	var r := float(j.radius)
+	for u in session.users.near(j.center, r + 45.0, session.users.player):
+		if u.kind == &"ped" or u.parked or u.lane == l.id or u.lane < 0:
+			continue
+		var ul := session.net.lanes[u.lane]
+		var to: Vector3 = j.center - u.pos
+		if ul.junction == int(st.junction):
+			return false
+		if to.dot(u.forward) < 0.0 or Others._controlled(session.net, u.lane) and st.control != &"none":
+			continue
+		if to.length() / maxf(u.speed(), 1.0) < 6.0 and u.speed() > 0.8:
+			return false
+	return true
+
+
+func _blink(v: SimVehicle, law: LawMonitor) -> void:
+	if guide.next_turn.has("kind") and float(guide.next_turn.dist) < 38.0:
+		match guide.next_turn.kind:
+			&"left":
+				v.blinker = -1
+			&"right":
+				v.blinker = 1
+	elif law.lane.junction < 0 and law.s > 12.0:
+		v.blinker = 0
+		if guide.index + 1 < guide.path.size() and law.lane.left == guide.path[guide.index + 1]:
+			v.blinker = -1
+		elif guide.index + 1 < guide.path.size() and law.lane.right == guide.path[guide.index + 1]:
+			v.blinker = 1

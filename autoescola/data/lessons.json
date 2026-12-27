@@ -1,0 +1,3411 @@
+[
+ {
+  "id": "b_preparar",
+  "cats": [
+   "B"
+  ],
+  "title": "Preparar e ligar",
+  "desc": "Banco, retrovisores, cinto, partida e a primeira saída.",
+  "icon": "seat",
+  "minutes": 20,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "pista",
+  "spot": "start",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "167",
+   "169_freio_mao",
+   "169_porta",
+   "196",
+   "169_retrovisor"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "talk",
+    "title": "Bem-vindo à primeira aula",
+    "text": "Antes de dirigir, o carro se ajusta a você. Banco: pé alcança o fundo do pedal com o joelho ainda dobrado. Volante: pulso alcança o topo. Retrovisores: só um pedacinho da lateral do seu carro."
+   },
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "ask",
+    "text": "Por que ajustar o banco antes dos retrovisores?",
+    "options": [
+     "Porque o banco muda a posição dos olhos",
+     "Porque a lei manda nessa ordem",
+     "Porque o carro só liga assim"
+    ],
+    "right": 0,
+    "why": "Mexeu no banco, os espelhos ficam fora do lugar."
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "pull",
+    "say": "Solte o freio de mão, dê seta, olhe para os dois lados e saia devagar.",
+    "hint": "Seta ligada antes, olhar para os dois lados, e só então andar.",
+    "dist": 12
+   },
+   {
+    "do": "speed",
+    "say": "Ande devagar, entre 5 e 15 km/h, por cinco segundos.",
+    "hint": "Pouco acelerador. Olhe para longe, não para o capô.",
+    "min": 5,
+    "max": 15,
+    "hold": 5
+   },
+   {
+    "do": "stop",
+    "say": "Pare o veículo com calma.",
+    "hold": 1.5
+   },
+   {
+    "do": "handbrake",
+    "say": "Puxe o freio de mão.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "b_embreagem",
+  "cats": [
+   "B"
+  ],
+  "title": "Embreagem sem deixar morrer",
+  "desc": "Achar o ponto em que o carro começa a puxar.",
+  "icon": "clutch",
+  "minutes": 20,
+  "vehicles": [
+   "hatch_manual"
+  ],
+  "map": "pista",
+  "spot": "start",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "169_marcha"
+  ],
+  "mute": [
+   "169_retrovisor",
+   "196"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "gear",
+    "say": "Pise na embreagem até o fundo e engate a primeira.",
+    "gear": 1
+   },
+   {
+    "do": "creep",
+    "say": "Agora solte a embreagem bem devagar, sem acelerar, até o carro andar sozinho.",
+    "hint": "Quando o carro tremer de leve, pare o pé ali por um segundo.",
+    "dist": 6,
+    "max": 9
+   },
+   {
+    "do": "stop",
+    "say": "Embreagem no fundo e freio: pare sem deixar morrer.",
+    "hold": 1.5,
+    "engine": true
+   },
+   {
+    "do": "creep",
+    "say": "De novo, com mais suavidade.",
+    "dist": 6,
+    "max": 9
+   },
+   {
+    "do": "stop",
+    "say": "Pare de novo, com o motor ligado.",
+    "hold": 1.5,
+    "engine": true
+   },
+   {
+    "do": "move",
+    "say": "Agora saia com um pouco de acelerador, sem trancos.",
+    "dist": 25,
+    "max": 25
+   },
+   {
+    "do": "stop",
+    "say": "Pare o veículo com calma.",
+    "hold": 1.5
+   },
+   {
+    "do": "handbrake",
+    "say": "Puxe o freio de mão.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "b_marchas",
+  "cats": [
+   "B"
+  ],
+  "title": "Marchas, aceleração e freio",
+  "desc": "Trocar até a terceira e parar no lugar certo.",
+  "icon": "gear",
+  "minutes": 20,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "pista",
+  "spot": "start",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "169_marcha",
+   "192"
+  ],
+  "mute": [
+   "218_I"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "pull",
+    "say": "Solte o freio de mão, dê seta, olhe para os dois lados e saia devagar.",
+    "hint": "Seta ligada antes, olhar para os dois lados, e só então andar.",
+    "dist": 12
+   },
+   {
+    "do": "speed",
+    "say": "Suba as marchas e chegue a uns 30 km/h.",
+    "hint": "Troque para a segunda perto de 15 km/h e para a terceira perto de 30.",
+    "min": 25,
+    "max": 38,
+    "hold": 3
+   },
+   {
+    "do": "course",
+    "say": "Alinhe na reta, chegue a 30 km/h e pare dentro da caixa pintada.",
+    "hint": "Comece a frear cedo e alivie o pedal no fim para parar sem tranco.",
+    "id": "frenagem",
+    "place": true,
+    "vmin": 25
+   },
+   {
+    "do": "course",
+    "say": "Mais uma vez, com menos espaço para o erro.",
+    "id": "frenagem",
+    "place": true,
+    "vmin": 30
+   },
+   {
+    "do": "stop",
+    "say": "Pare o veículo com calma.",
+    "hold": 1.5
+   },
+   {
+    "do": "handbrake",
+    "say": "Puxe o freio de mão.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "b_circuito",
+  "cats": [
+   "B"
+  ],
+  "title": "Setas, Pare e preferência",
+  "desc": "Uma volta no circuito fechado com placa Pare, faixa, rotatória e semáforo.",
+  "icon": "stop",
+  "minutes": 20,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "pista",
+  "spot": "start",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.2,
+  "trains": [
+   "208_pare",
+   "208_vermelho",
+   "196",
+   "215_rotatoria",
+   "215_preferencia",
+   "183"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "ask",
+    "text": "Na placa Pare, sem ninguém vindo, você:",
+    "options": [
+     "Para totalmente e só então segue",
+     "Reduz e segue",
+     "Buzina e segue"
+    ],
+    "right": 0,
+    "why": "A parada é obrigatória mesmo com a via livre (CTB, art. 208)."
+   },
+   {
+    "do": "route",
+    "say": "Dê a volta no circuito. Eu indico o caminho.",
+    "id": "circuito"
+   },
+   {
+    "do": "stop",
+    "say": "Pare o veículo com calma.",
+    "hold": 1.5
+   },
+   {
+    "do": "handbrake",
+    "say": "Puxe o freio de mão.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "b_ladeira",
+  "cats": [
+   "B"
+  ],
+  "title": "Sair na ladeira",
+  "desc": "Controle de embreagem e freio de mão na subida.",
+  "icon": "hill",
+  "minutes": 20,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "pista",
+  "spot": "start",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "231_IX"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "talk",
+    "title": "Ladeira",
+    "text": "No manual: pare, puxe o freio de mão, engate a primeira, solte a embreagem até sentir a frente do carro levantar, acelere um pouco e só então solte o freio de mão."
+   },
+   {
+    "do": "hill",
+    "say": "Suba, pare na caixa do meio da rampa e saia sem recuar.",
+    "hint": "Se recuar, pise no freio e recomece com calma.",
+    "id": "ladeira",
+    "place": true,
+    "hold": 2.5,
+    "rollback": 0.5
+   },
+   {
+    "do": "hill",
+    "say": "Outra vez.",
+    "id": "ladeira",
+    "place": true,
+    "hold": 2.5,
+    "rollback": 0.35
+   },
+   {
+    "do": "stop",
+    "say": "Pare o veículo com calma.",
+    "hold": 1.5
+   },
+   {
+    "do": "handbrake",
+    "say": "Puxe o freio de mão.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "b_cones",
+  "cats": [
+   "B"
+  ],
+  "title": "Volante em baixa velocidade",
+  "desc": "Slalom entre cones e marcha à ré em linha reta.",
+  "icon": "cone",
+  "minutes": 20,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "pista",
+  "spot": "start",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "194"
+  ],
+  "mute": [
+   "194",
+   "196",
+   "169_retrovisor"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "course",
+    "say": "Passe entre os cones, um de cada lado, sem derrubar.",
+    "hint": "Vire quando o cone chegar na altura do seu ombro.",
+    "id": "slalom_carro",
+    "place": true,
+    "max_cones": 1,
+    "vmax": 18
+   },
+   {
+    "do": "course",
+    "say": "Agora de ré, em linha reta até o fim da faixa.",
+    "hint": "Pouco volante. Olhe pelos retrovisores e para trás.",
+    "id": "re_reta",
+    "place": true,
+    "vmax": 10,
+    "reverse": true
+   },
+   {
+    "do": "stop",
+    "say": "Pare o veículo com calma.",
+    "hold": 1.5
+   },
+   {
+    "do": "handbrake",
+    "say": "Puxe o freio de mão.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "b_vagas",
+  "cats": [
+   "B"
+  ],
+  "title": "Estacionar de frente e de ré",
+  "desc": "Vaga perpendicular, oblíqua e de ré.",
+  "icon": "park",
+  "minutes": 20,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "pista",
+  "spot": "start",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "181_IV"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "park",
+    "say": "Entre de frente na vaga demarcada.",
+    "hint": "Abra espaço e vire quando a linha da vaga chegar na altura do seu ombro.",
+    "id": "perp_carro",
+    "place": true
+   },
+   {
+    "do": "park",
+    "say": "Agora na vaga inclinada.",
+    "id": "obliqua_carro",
+    "place": true
+   },
+   {
+    "do": "park",
+    "say": "Por último, entre de ré.",
+    "hint": "Passe da vaga, vire tudo e acompanhe pelos retrovisores.",
+    "id": "perp_re",
+    "place": true,
+    "nose_out": true
+   }
+  ]
+ },
+ {
+  "id": "b_baliza",
+  "cats": [
+   "B"
+  ],
+  "title": "Baliza",
+  "desc": "Vaga paralela, entre dois veículos ou cones.",
+  "icon": "parallel",
+  "minutes": 20,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "pista",
+  "spot": "start",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "181_II",
+   "181_III",
+   "181_IV"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "talk",
+    "title": "Baliza",
+    "text": "Ela saiu do exame em 2026, mas o estacionamento paralelo continua: no exame a vaga tem uma vez e meia o tamanho do carro e você corrige quantas vezes quiser. Pare ao lado do obstáculo da frente, dê ré, vire tudo para a guia, desvire quando estiver a 45 graus."
+   },
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "park",
+    "say": "Estacione na vaga junto ao meio-fio.",
+    "hint": "Use a câmera de estacionamento para entender o ângulo, depois tente só com os espelhos.",
+    "id": "baliza_carro",
+    "place": true,
+    "cones": true
+   },
+   {
+    "do": "park",
+    "say": "Repita, agora sem a câmera de cima.",
+    "id": "baliza_carro",
+    "place": true,
+    "cones": true,
+    "no_top": true
+   }
+  ]
+ },
+ {
+  "id": "b_garagem",
+  "cats": [
+   "B"
+  ],
+  "title": "Garagem estreita",
+  "desc": "Entrar e sair de uma garagem com paredes dos dois lados.",
+  "icon": "garage",
+  "minutes": 20,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "pista",
+  "spot": "start",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "park",
+    "say": "Entre na garagem sem encostar nas paredes.",
+    "id": "garagem",
+    "place": true
+   }
+  ],
+  "optional": true
+ },
+ {
+  "id": "b_cidade1",
+  "cats": [
+   "B"
+  ],
+  "title": "Primeira volta na cidade",
+  "desc": "Ruas calmas com pouco trânsito.",
+  "icon": "city",
+  "minutes": 30,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.25,
+  "peds": 0.25,
+  "trains": [
+   "196",
+   "185_I",
+   "218_I",
+   "197",
+   "215_direita"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "route",
+    "say": "Vamos para a rua. Dirija com calma e siga as minhas orientações.",
+    "id": "B:0",
+    "until": 0.55
+   }
+  ]
+ },
+ {
+  "id": "b_pedestres",
+  "cats": [
+   "B"
+  ],
+  "title": "Pedestres e zona escolar",
+  "desc": "Faixa de pedestres, escola e preferência nas conversões.",
+  "icon": "people",
+  "minutes": 30,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.35,
+  "peds": 0.8,
+  "trains": [
+   "214_I",
+   "214_II",
+   "214_III",
+   "214_V",
+   "220_XIV",
+   "183"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "ask",
+    "text": "O carro ao lado parou antes da faixa. Você:",
+    "options": [
+     "Para também",
+     "Passa, porque a sua faixa está livre",
+     "Buzina"
+    ],
+    "right": 0,
+    "why": "Ele pode estar escondendo quem atravessa (CTB, art. 70)."
+   },
+   {
+    "do": "route",
+    "say": "Atenção redobrada às faixas de pedestres.",
+    "id": "B:1"
+   }
+  ]
+ },
+ {
+  "id": "b_noite",
+  "cats": [
+   "B"
+  ],
+  "title": "Noite e chuva",
+  "desc": "Farol, limpador e distância maior.",
+  "icon": "rain",
+  "minutes": 30,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "noite_chuva",
+  "traffic": 0.3,
+  "peds": 0.2,
+  "trains": [
+   "250_I",
+   "230_XIX",
+   "224",
+   "192"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Está escuro e chovendo. Ligue a luz baixa.",
+    "level": 1
+   },
+   {
+    "do": "wiper",
+    "say": "Agora o limpador."
+   },
+   {
+    "do": "ask",
+    "text": "Na chuva, a distância do carro da frente deve ser:",
+    "options": [
+     "Pelo menos o dobro da normal",
+     "A mesma",
+     "Menor, para enxergar as lanternas"
+    ],
+    "right": 0,
+    "why": "O pneu perde perto de um terço da aderência."
+   },
+   {
+    "do": "route",
+    "say": "Pista molhada: freie antes e mais leve.",
+    "id": "B:2",
+    "until": 0.7
+   }
+  ]
+ },
+ {
+  "id": "b_completo",
+  "cats": [
+   "B"
+  ],
+  "title": "Percurso completo",
+  "desc": "O caminho inteiro do exame, com o instrutor ao lado.",
+  "icon": "flag",
+  "minutes": 30,
+  "vehicles": [
+   "hatch_manual",
+   "sedan_auto"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.5,
+  "peds": 0.5,
+  "trains": [
+   "181_II",
+   "196"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
+    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Pise no freio e ligue o motor.",
+    "hint": "No manual, pise também na embreagem.",
+    "on": true
+   },
+   {
+    "do": "route",
+    "say": "Faça o percurso como se fosse o exame.",
+    "id": "B:0",
+    "finish": true
+   }
+  ]
+ },
+ {
+  "id": "a_equipar",
+  "cats": [
+   "A"
+  ],
+  "title": "Equipamento e postura",
+  "desc": "Capacete, viseira, espelhos, luz e a primeira saída.",
+  "icon": "helmet",
+  "minutes": 20,
+  "vehicles": [
+   "moto_street",
+   "scooter"
+  ],
+  "map": "pista",
+  "spot": "start_moto",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "244_I",
+   "244_X",
+   "169_cavalete",
+   "250_I"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "talk",
+    "title": "Postura",
+    "text": "Joelhos encostados no tanque, cotovelos soltos, olhar longe. A moto vai para onde você olha."
+   },
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "ask",
+    "text": "O farol baixo da moto deve ficar ligado:",
+    "options": [
+     "De dia e de noite",
+     "Só à noite",
+     "Só na chuva"
+    ],
+    "right": 0,
+    "why": "CTB, art. 250, I, d."
+   },
+   {
+    "do": "pull",
+    "say": "Seta, olhe para os dois lados e saia devagar.",
+    "dist": 15
+   },
+   {
+    "do": "speed",
+    "say": "Mantenha entre 10 e 20 km/h.",
+    "hint": "Acelerador constante: a moto fica em pé sozinha.",
+    "min": 9,
+    "max": 21,
+    "hold": 5
+   },
+   {
+    "do": "stop",
+    "say": "Pare com os dois freios.",
+    "hold": 1.5
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "a_embreagem",
+  "cats": [
+   "A"
+  ],
+  "title": "Embreagem e marchas",
+  "desc": "Manete, neutro, primeira e trocas.",
+  "icon": "clutch",
+  "minutes": 20,
+  "vehicles": [
+   "moto_street"
+  ],
+  "map": "pista",
+  "spot": "start_moto",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "169_marcha"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "gear",
+    "say": "Aperte a embreagem e engate a primeira.",
+    "gear": 1
+   },
+   {
+    "do": "move",
+    "say": "Solte a manete devagar e saia com os pés já nas pedaleiras.",
+    "dist": 20,
+    "max": 20
+   },
+   {
+    "do": "speed",
+    "say": "Suba para a segunda e a terceira.",
+    "min": 24,
+    "max": 38,
+    "hold": 3
+   },
+   {
+    "do": "stop",
+    "say": "Pare com os dois freios.",
+    "hold": 1.5
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "a_frenagem",
+  "cats": [
+   "A"
+  ],
+  "title": "Frenagem dianteira e traseira",
+  "desc": "Parar curto sem travar a roda.",
+  "icon": "brake",
+  "minutes": 20,
+  "vehicles": [
+   "moto_street",
+   "scooter"
+  ],
+  "map": "pista",
+  "spot": "start_moto",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "192"
+  ],
+  "mute": [
+   "218_I",
+   "196",
+   "169_retrovisor"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "talk",
+    "title": "Dois freios",
+    "text": "O dianteiro responde pela maior parte da parada. Aperte de forma progressiva, junto com o traseiro, com a moto em pé. Freio forte na curva derruba."
+   },
+   {
+    "do": "course",
+    "say": "Chegue a 30 km/h e pare dentro da caixa.",
+    "id": "frenagem",
+    "place": true,
+    "vmin": 27
+   },
+   {
+    "do": "course",
+    "say": "De novo, usando mais o freio dianteiro.",
+    "id": "frenagem",
+    "place": true,
+    "vmin": 32
+   },
+   {
+    "do": "stop",
+    "say": "Pare com os dois freios.",
+    "hold": 1.5
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "a_lenta",
+  "cats": [
+   "A"
+  ],
+  "title": "Baixa velocidade",
+  "desc": "Corredor estreito e prancha pintada, sem pôr o pé no chão.",
+  "icon": "slow",
+  "minutes": 20,
+  "vehicles": [
+   "moto_street",
+   "scooter"
+  ],
+  "map": "pista",
+  "spot": "start_moto",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [],
+  "mute": [
+   "196",
+   "169_retrovisor"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "course",
+    "say": "Atravesse o corredor devagar.",
+    "hint": "Use a embreagem no ponto e um toque de freio traseiro.",
+    "id": "corredor",
+    "place": true,
+    "vmax": 15
+   },
+   {
+    "do": "course",
+    "say": "Agora a prancha: fique dentro da faixa de 60 cm.",
+    "id": "prancha",
+    "place": true,
+    "vmax": 18
+   }
+  ]
+ },
+ {
+  "id": "a_slalom",
+  "cats": [
+   "A"
+  ],
+  "title": "Slalom",
+  "desc": "Cinco cones a 3,5 metros um do outro.",
+  "icon": "cone",
+  "minutes": 20,
+  "vehicles": [
+   "moto_street",
+   "scooter"
+  ],
+  "map": "pista",
+  "spot": "start_moto",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [],
+  "mute": [
+   "196",
+   "169_retrovisor"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "talk",
+    "title": "Slalom",
+    "text": "Este exercício era do exame antigo, em pista fechada. Hoje o exame é na rua, mas o slalom continua sendo o melhor treino de equilíbrio."
+   },
+   {
+    "do": "course",
+    "say": "Contorne os cones sem derrubar.",
+    "hint": "Olhe para o próximo cone, não para o que está ao lado.",
+    "id": "slalom",
+    "place": true,
+    "max_cones": 1,
+    "vmax": 22
+   },
+   {
+    "do": "course",
+    "say": "Mais uma vez, sem derrubar nenhum.",
+    "id": "slalom",
+    "place": true,
+    "max_cones": 0,
+    "vmax": 22
+   }
+  ]
+ },
+ {
+  "id": "a_curvas",
+  "cats": [
+   "A"
+  ],
+  "title": "Curvas e oito",
+  "desc": "Inclinar com o corpo e olhar para a saída.",
+  "icon": "curve",
+  "minutes": 20,
+  "vehicles": [
+   "moto_street",
+   "scooter"
+  ],
+  "map": "pista",
+  "spot": "start_moto",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [],
+  "mute": [
+   "196",
+   "169_retrovisor"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "course",
+    "say": "Siga a sequência de curvas.",
+    "hint": "Freie antes, não durante. Acelere de leve na saída.",
+    "id": "curvas",
+    "place": true
+   },
+   {
+    "do": "course",
+    "say": "Agora o oito, sem parar.",
+    "id": "oito",
+    "place": true,
+    "vmax": 22
+   }
+  ]
+ },
+ {
+  "id": "a_desvio",
+  "cats": [
+   "A"
+  ],
+  "title": "Desvio de obstáculo",
+  "desc": "Mudar de direção rápido e voltar para a faixa.",
+  "icon": "dodge",
+  "minutes": 20,
+  "vehicles": [
+   "moto_street",
+   "scooter"
+  ],
+  "map": "pista",
+  "spot": "start_moto",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [],
+  "mute": [
+   "196",
+   "169_retrovisor"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "course",
+    "say": "Chegue a uns 25 km/h e desvie do obstáculo.",
+    "hint": "Empurre o guidom do lado para onde quer ir. Não freie no desvio.",
+    "id": "desvio",
+    "place": true,
+    "max_cones": 0,
+    "vmin": 18
+   },
+   {
+    "do": "hill",
+    "say": "Agora a ladeira: pare na caixa e saia sem recuar.",
+    "id": "ladeira",
+    "place": true,
+    "hold": 2.0,
+    "rollback": 0.5
+   }
+  ]
+ },
+ {
+  "id": "a_cidade",
+  "cats": [
+   "A"
+  ],
+  "title": "Moto na cidade",
+  "desc": "Posição na faixa, ponto cego e cruzamentos.",
+  "icon": "city",
+  "minutes": 30,
+  "vehicles": [
+   "moto_street",
+   "scooter"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.35,
+  "peds": 0.35,
+  "trains": [
+   "196",
+   "208_pare",
+   "214_I",
+   "185_I",
+   "192"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "ask",
+    "text": "Onde a moto fica mais visível?",
+    "options": [
+     "No espelho do carro da frente, no centro da faixa",
+     "Colada na traseira",
+     "Entre os carros"
+    ],
+    "right": 0,
+    "why": "Se você vê o rosto do motorista no espelho, ele pode ver você."
+   },
+   {
+    "do": "route",
+    "say": "Siga as minhas orientações.",
+    "id": "A:0"
+   }
+  ]
+ },
+ {
+  "id": "a_noite",
+  "cats": [
+   "A"
+  ],
+  "title": "Moto na chuva e à noite",
+  "desc": "Menos inclinação, mais distância.",
+  "icon": "rain",
+  "minutes": 30,
+  "vehicles": [
+   "moto_street",
+   "scooter"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "noite_chuva",
+  "traffic": 0.25,
+  "peds": 0.15,
+  "trains": [
+   "250_I"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "route",
+    "say": "Pista molhada: evite pintura e tampas ao frear.",
+    "id": "A:1",
+    "until": 0.7
+   }
+  ]
+ },
+ {
+  "id": "a_completo",
+  "cats": [
+   "A"
+  ],
+  "title": "Percurso completo",
+  "desc": "O caminho do exame, com o instrutor acompanhando.",
+  "icon": "flag",
+  "minutes": 30,
+  "vehicles": [
+   "moto_street",
+   "scooter"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.5,
+  "peds": 0.5,
+  "trains": [
+   "181_IV"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "route",
+    "say": "Faça o percurso como se fosse o exame.",
+    "id": "A:0",
+    "finish": true
+   }
+  ]
+ },
+ {
+  "id": "acc_basico",
+  "cats": [
+   "ACC"
+  ],
+  "title": "Ciclomotor: equipamento e equilíbrio",
+  "desc": "A aula prática é dispensada para ACC, mas ajuda.",
+  "icon": "helmet",
+  "minutes": 20,
+  "vehicles": [
+   "ciclomotor"
+  ],
+  "map": "pista",
+  "spot": "start_moto",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "244_I",
+   "250_I"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "pull",
+    "say": "Seta, olhe para os dois lados e saia.",
+    "dist": 15
+   },
+   {
+    "do": "speed",
+    "say": "Mantenha entre 10 e 25 km/h.",
+    "min": 9,
+    "max": 26,
+    "hold": 5
+   },
+   {
+    "do": "course",
+    "say": "Atravesse o corredor devagar.",
+    "id": "corredor",
+    "place": true,
+    "vmax": 16
+   },
+   {
+    "do": "stop",
+    "say": "Pare com os dois freios.",
+    "hold": 1.5
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ],
+  "optional": true
+ },
+ {
+  "id": "acc_cidade",
+  "cats": [
+   "ACC"
+  ],
+  "title": "Ciclomotor na rua",
+  "desc": "Lado direito da via, sem trânsito rápido.",
+  "icon": "city",
+  "minutes": 20,
+  "vehicles": [
+   "ciclomotor"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.3,
+  "peds": 0.3,
+  "trains": [
+   "196",
+   "185_II"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
+    "hint": "Sem capacete a moto nem deveria ligar.",
+    "ids": [
+     "capacete",
+     "viseira",
+     "retrovisores",
+     "cavalete"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor.",
+    "on": true
+   },
+   {
+    "do": "lights",
+    "say": "Farol baixo ligado: moto usa de dia e de noite.",
+    "level": 1
+   },
+   {
+    "do": "ask",
+    "text": "Onde o ciclomotor circula em via sem faixa própria?",
+    "options": [
+     "Pela direita da pista, de preferência no centro da faixa mais à direita",
+     "Na calçada",
+     "Na faixa da esquerda"
+    ],
+    "right": 0,
+    "why": "CTB, art. 57. É proibido em vias de trânsito rápido e em calçadas."
+   },
+   {
+    "do": "route",
+    "say": "Siga as minhas orientações.",
+    "id": "ACC:0"
+   }
+  ],
+  "optional": true
+ },
+ {
+  "id": "c_inspecao",
+  "cats": [
+   "C"
+  ],
+  "title": "Inspeção e saída",
+  "desc": "Volta de inspeção, cabine e primeira saída.",
+  "icon": "check",
+  "minutes": 70,
+  "vehicles": [
+   "caminhao_toco"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "167",
+   "196"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "talk",
+    "title": "Volta de inspeção",
+    "text": "Antes da cabine, uma volta em torno do veículo: pneus, vazamentos, luzes, travas da carroceria e amarração da carga."
+   },
+   {
+    "do": "ask",
+    "text": "Um pneu traseiro interno está murcho. Você:",
+    "options": [
+     "Não sai antes de calibrar ou trocar",
+     "Sai devagar",
+     "Sai, porque o outro segura"
+    ],
+    "right": 0,
+    "why": "O pneu vizinho recebe carga dobrada e pode estourar."
+   },
+   {
+    "do": "ask",
+    "text": "Há uma mancha de óleo embaixo do motor. Você:",
+    "options": [
+     "Verifica a origem e o nível antes de ligar",
+     "Ignora",
+     "Liga para ver se piora"
+    ],
+    "right": 0,
+    "why": "Vazamento pode ser de óleo do motor, da direção ou do freio."
+   },
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "pull",
+    "say": "Seta, espelhos dos dois lados e saia bem devagar.",
+    "dist": 20
+   },
+   {
+    "do": "speed",
+    "say": "Mantenha entre 8 e 18 km/h.",
+    "min": 7,
+    "max": 19,
+    "hold": 6
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "c_marchas",
+  "cats": [
+   "C"
+  ],
+  "title": "Peso, marchas e frenagem",
+  "desc": "A massa demora a andar e demora mais a parar.",
+  "icon": "brake",
+  "minutes": 70,
+  "vehicles": [
+   "caminhao_toco"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "192"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194",
+   "218_I"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "speed",
+    "say": "Chegue a 30 km/h.",
+    "min": 25,
+    "max": 38,
+    "hold": 3
+   },
+   {
+    "do": "course",
+    "say": "Pare com a frente dentro da caixa.",
+    "hint": "Freie cedo. O freio a ar demora um instante para agir.",
+    "id": "frenagem",
+    "place": true,
+    "vmin": 22
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "c_curva",
+  "cats": [
+   "C"
+  ],
+  "title": "Curva ampla",
+  "desc": "A traseira corta por dentro.",
+  "icon": "curve",
+  "minutes": 70,
+  "vehicles": [
+   "caminhao_toco"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "193"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "talk",
+    "title": "Arrasto",
+    "text": "As rodas de trás passam mais perto da esquina do que as da frente. Avance mais antes de virar e acompanhe pelo espelho."
+   },
+   {
+    "do": "course",
+    "say": "Faça a curva entre os cones.",
+    "id": "curva_pesado",
+    "place": true,
+    "max_cones": 1,
+    "vmax": 20
+   },
+   {
+    "do": "course",
+    "say": "Outra vez, sem derrubar nenhum.",
+    "id": "curva_pesado",
+    "place": true,
+    "max_cones": 0,
+    "vmax": 20
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "c_estreita",
+  "cats": [
+   "C"
+  ],
+  "title": "Passagem estreita e ladeira",
+  "desc": "Controle das dimensões e saída em subida.",
+  "icon": "narrow",
+  "minutes": 70,
+  "vehicles": [
+   "caminhao_toco"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "course",
+    "say": "Passe pelo corredor sem tocar nos cones.",
+    "id": "estreita",
+    "place": true,
+    "max_cones": 0,
+    "vmax": 15
+   },
+   {
+    "do": "hill",
+    "say": "Pare no meio da rampa e saia sem recuar.",
+    "id": "ladeira",
+    "place": true,
+    "hold": 2.0,
+    "rollback": 0.7
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "c_re",
+  "cats": [
+   "C"
+  ],
+  "title": "Marcha à ré",
+  "desc": "Linha reta de ré, só pelos espelhos.",
+  "icon": "reverse",
+  "minutes": 70,
+  "vehicles": [
+   "caminhao_toco"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "194"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "course",
+    "say": "Dê ré em linha reta até o fim.",
+    "hint": "Correções pequenas no volante.",
+    "id": "re_reta",
+    "place": true,
+    "vmax": 8,
+    "reverse": true
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "c_vaga",
+  "cats": [
+   "C"
+  ],
+  "title": "Estacionar veículo grande",
+  "desc": "Vaga paralela longa e doca de ré.",
+  "icon": "park",
+  "minutes": 80,
+  "vehicles": [
+   "caminhao_toco"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "181_III",
+   "181_IV"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "park",
+    "say": "Estacione na vaga longa, junto ao meio-fio.",
+    "id": "baliza_pesado",
+    "place": true
+   },
+   {
+    "do": "park",
+    "say": "Agora encoste de ré na doca.",
+    "id": "doca",
+    "place": true,
+    "nose_out": true
+   }
+  ]
+ },
+ {
+  "id": "c_cidade",
+  "cats": [
+   "C"
+  ],
+  "title": "Na cidade",
+  "desc": "Faixa da direita, pontos cegos e esquinas.",
+  "icon": "city",
+  "minutes": 90,
+  "vehicles": [
+   "caminhao_toco"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.3,
+  "peds": 0.3,
+  "trains": [
+   "185_II",
+   "193",
+   "196"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "route",
+    "say": "Vá pela faixa da direita e abra bem nas esquinas.",
+    "id": "C:0",
+    "until": 0.7
+   }
+  ]
+ },
+ {
+  "id": "c_completo",
+  "cats": [
+   "C"
+  ],
+  "title": "Percurso completo",
+  "desc": "O caminho do exame com o instrutor.",
+  "icon": "flag",
+  "minutes": 90,
+  "vehicles": [
+   "caminhao_toco"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.4,
+  "peds": 0.4,
+  "trains": [],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "route",
+    "say": "Faça o percurso como se fosse o exame.",
+    "id": "C:0",
+    "finish": true
+   }
+  ]
+ },
+ {
+  "id": "d_inspecao",
+  "cats": [
+   "D"
+  ],
+  "title": "Inspeção e saída",
+  "desc": "Volta de inspeção, cabine e primeira saída.",
+  "icon": "check",
+  "minutes": 70,
+  "vehicles": [
+   "onibus_urbano",
+   "micro_onibus"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "167",
+   "196"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "talk",
+    "title": "Volta de inspeção",
+    "text": "Pneus, luzes, portas, saídas de emergência, extintor e limpeza do salão."
+   },
+   {
+    "do": "ask",
+    "text": "A porta traseira não fecha por completo. Você:",
+    "options": [
+     "Não transporta passageiros até o conserto",
+     "Pede para alguém segurar",
+     "Sai devagar"
+    ],
+    "right": 0,
+    "why": "Porta aberta com o veículo andando põe os passageiros em risco."
+   },
+   {
+    "do": "ask",
+    "text": "Quando as portas podem ser abertas?",
+    "options": [
+     "Com o veículo totalmente parado",
+     "Quase parando, para ganhar tempo",
+     "A qualquer momento"
+    ],
+    "right": 0,
+    "why": "Embarque e desembarque só com o ônibus parado."
+   },
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "pull",
+    "say": "Seta, espelhos dos dois lados e saia bem devagar.",
+    "dist": 20
+   },
+   {
+    "do": "speed",
+    "say": "Mantenha entre 8 e 18 km/h.",
+    "min": 7,
+    "max": 19,
+    "hold": 6
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "d_marchas",
+  "cats": [
+   "D"
+  ],
+  "title": "Peso, marchas e frenagem",
+  "desc": "A massa demora a andar e demora mais a parar.",
+  "icon": "brake",
+  "minutes": 70,
+  "vehicles": [
+   "onibus_urbano",
+   "micro_onibus"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "192"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194",
+   "218_I"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "speed",
+    "say": "Chegue a 30 km/h.",
+    "min": 25,
+    "max": 38,
+    "hold": 3
+   },
+   {
+    "do": "course",
+    "say": "Pare com a frente dentro da caixa.",
+    "hint": "Freie cedo. O freio a ar demora um instante para agir.",
+    "id": "frenagem",
+    "place": true,
+    "vmin": 22
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "d_curva",
+  "cats": [
+   "D"
+  ],
+  "title": "Curva ampla",
+  "desc": "A traseira corta por dentro.",
+  "icon": "curve",
+  "minutes": 70,
+  "vehicles": [
+   "onibus_urbano",
+   "micro_onibus"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "193"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "talk",
+    "title": "Arrasto",
+    "text": "As rodas de trás passam mais perto da esquina do que as da frente. Avance mais antes de virar e acompanhe pelo espelho."
+   },
+   {
+    "do": "course",
+    "say": "Faça a curva entre os cones.",
+    "id": "curva_pesado",
+    "place": true,
+    "max_cones": 1,
+    "vmax": 20
+   },
+   {
+    "do": "course",
+    "say": "Outra vez, sem derrubar nenhum.",
+    "id": "curva_pesado",
+    "place": true,
+    "max_cones": 0,
+    "vmax": 20
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "d_estreita",
+  "cats": [
+   "D"
+  ],
+  "title": "Passagem estreita e ladeira",
+  "desc": "Controle das dimensões e saída em subida.",
+  "icon": "narrow",
+  "minutes": 70,
+  "vehicles": [
+   "onibus_urbano",
+   "micro_onibus"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "course",
+    "say": "Passe pelo corredor sem tocar nos cones.",
+    "id": "estreita",
+    "place": true,
+    "max_cones": 0,
+    "vmax": 15
+   },
+   {
+    "do": "hill",
+    "say": "Pare no meio da rampa e saia sem recuar.",
+    "id": "ladeira",
+    "place": true,
+    "hold": 2.0,
+    "rollback": 0.7
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "d_re",
+  "cats": [
+   "D"
+  ],
+  "title": "Marcha à ré",
+  "desc": "Linha reta de ré, só pelos espelhos.",
+  "icon": "reverse",
+  "minutes": 70,
+  "vehicles": [
+   "onibus_urbano",
+   "micro_onibus"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "194"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "course",
+    "say": "Dê ré em linha reta até o fim.",
+    "hint": "Correções pequenas no volante.",
+    "id": "re_reta",
+    "place": true,
+    "vmax": 8,
+    "reverse": true
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "d_vaga",
+  "cats": [
+   "D"
+  ],
+  "title": "Estacionar veículo grande",
+  "desc": "Vaga paralela longa e doca de ré.",
+  "icon": "park",
+  "minutes": 80,
+  "vehicles": [
+   "onibus_urbano",
+   "micro_onibus"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "181_III",
+   "181_IV"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "park",
+    "say": "Estacione na vaga longa, junto ao meio-fio.",
+    "id": "baliza_pesado",
+    "place": true
+   }
+  ]
+ },
+ {
+  "id": "d_embarque",
+  "cats": [
+   "D"
+  ],
+  "title": "Parada com passageiros",
+  "desc": "Encostar no ponto, abrir as portas e sair sem sustos.",
+  "icon": "bus",
+  "minutes": 90,
+  "vehicles": [
+   "onibus_urbano",
+   "micro_onibus"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.25,
+  "peds": 0.4,
+  "trains": [
+   "196",
+   "217"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "talk",
+    "title": "Passageiros",
+    "text": "Eles estão em pé. Acelere, freie e vire com suavidade: cada tranco conta na nota desta aula."
+   },
+   {
+    "do": "route",
+    "say": "Vá até o ponto de ônibus. Eu indico.",
+    "id": "D:0",
+    "until_zone": "bus_stop"
+   },
+   {
+    "do": "boarding",
+    "say": "Encoste no ponto, abra as portas, espere o embarque e feche.",
+    "hint": "Pare com as rodas a menos de 50 cm da guia. Portas só com o ônibus parado.",
+    "zone": "bus_stop"
+   },
+   {
+    "do": "route",
+    "say": "Seta, espelhos e siga.",
+    "id": "D:0",
+    "until": 0.6
+   }
+  ],
+  "comfort": true
+ },
+ {
+  "id": "d_cidade",
+  "cats": [
+   "D"
+  ],
+  "title": "Na cidade",
+  "desc": "Faixa da direita, pontos cegos e esquinas.",
+  "icon": "city",
+  "minutes": 90,
+  "vehicles": [
+   "onibus_urbano",
+   "micro_onibus"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.3,
+  "peds": 0.3,
+  "trains": [
+   "185_II",
+   "193",
+   "196"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "route",
+    "say": "Vá pela faixa da direita e abra bem nas esquinas.",
+    "id": "D:0",
+    "until": 0.7
+   }
+  ]
+ },
+ {
+  "id": "d_completo",
+  "cats": [
+   "D"
+  ],
+  "title": "Percurso completo",
+  "desc": "O caminho do exame com o instrutor.",
+  "icon": "flag",
+  "minutes": 90,
+  "vehicles": [
+   "onibus_urbano",
+   "micro_onibus"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.4,
+  "peds": 0.4,
+  "trains": [],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "route",
+    "say": "Faça o percurso como se fosse o exame.",
+    "id": "D:0",
+    "finish": true
+   }
+  ]
+ },
+ {
+  "id": "e_inspecao",
+  "cats": [
+   "E"
+  ],
+  "title": "Inspeção e saída",
+  "desc": "Volta de inspeção, cabine e primeira saída.",
+  "icon": "check",
+  "minutes": 70,
+  "vehicles": [
+   "carreta"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "167",
+   "196"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "talk",
+    "title": "Inspeção do conjunto",
+    "text": "Além do cavalo, confira o engate: quinta roda travada, pino-rei, mangueiras de ar, tomada elétrica, pés de apoio recolhidos e pneus do semirreboque."
+   },
+   {
+    "do": "ask",
+    "text": "Como confirmar que o engate travou?",
+    "options": [
+     "Conferir a trava e testar puxando de leve com o freio do reboque aplicado",
+     "Só pelo barulho",
+     "Sair e ver se solta"
+    ],
+    "right": 0,
+    "why": "O teste de tração confirma o travamento."
+   },
+   {
+    "do": "ask",
+    "text": "Os pés de apoio do semirreboque devem estar:",
+    "options": [
+     "Totalmente recolhidos",
+     "Tocando o chão",
+     "Meio abaixados"
+    ],
+    "right": 0,
+    "why": "Abaixados, eles batem na primeira lombada."
+   },
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "pull",
+    "say": "Seta, espelhos dos dois lados e saia bem devagar.",
+    "dist": 20
+   },
+   {
+    "do": "speed",
+    "say": "Mantenha entre 8 e 18 km/h.",
+    "min": 7,
+    "max": 19,
+    "hold": 6
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "e_marchas",
+  "cats": [
+   "E"
+  ],
+  "title": "Peso, marchas e frenagem",
+  "desc": "A massa demora a andar e demora mais a parar.",
+  "icon": "brake",
+  "minutes": 70,
+  "vehicles": [
+   "carreta"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "192"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194",
+   "218_I"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "speed",
+    "say": "Chegue a 30 km/h.",
+    "min": 25,
+    "max": 38,
+    "hold": 3
+   },
+   {
+    "do": "course",
+    "say": "Pare com a frente dentro da caixa.",
+    "hint": "Freie cedo. O freio a ar demora um instante para agir.",
+    "id": "frenagem",
+    "place": true,
+    "vmin": 22
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "e_curva",
+  "cats": [
+   "E"
+  ],
+  "title": "Curva ampla",
+  "desc": "A traseira corta por dentro.",
+  "icon": "curve",
+  "minutes": 70,
+  "vehicles": [
+   "carreta"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "193"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "talk",
+    "title": "Arrasto",
+    "text": "As rodas de trás passam mais perto da esquina do que as da frente. Avance mais antes de virar e acompanhe pelo espelho."
+   },
+   {
+    "do": "course",
+    "say": "Faça a curva entre os cones.",
+    "id": "curva_pesado",
+    "place": true,
+    "max_cones": 1,
+    "vmax": 20
+   },
+   {
+    "do": "course",
+    "say": "Outra vez, sem derrubar nenhum.",
+    "id": "curva_pesado",
+    "place": true,
+    "max_cones": 0,
+    "vmax": 20
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "e_estreita",
+  "cats": [
+   "E"
+  ],
+  "title": "Passagem estreita e ladeira",
+  "desc": "Controle das dimensões e saída em subida.",
+  "icon": "narrow",
+  "minutes": 70,
+  "vehicles": [
+   "carreta"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "course",
+    "say": "Passe pelo corredor sem tocar nos cones.",
+    "id": "estreita",
+    "place": true,
+    "max_cones": 0,
+    "vmax": 15
+   },
+   {
+    "do": "hill",
+    "say": "Pare no meio da rampa e saia sem recuar.",
+    "id": "ladeira",
+    "place": true,
+    "hold": 2.0,
+    "rollback": 0.7
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "e_re",
+  "cats": [
+   "E"
+  ],
+  "title": "Marcha à ré",
+  "desc": "Linha reta de ré, só pelos espelhos.",
+  "icon": "reverse",
+  "minutes": 70,
+  "vehicles": [
+   "carreta"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "194"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "course",
+    "say": "Dê ré em linha reta até o fim.",
+    "hint": "No conjunto articulado, o volante vira para o lado contrário do reboque. Correções pequenas.",
+    "id": "re_reta",
+    "place": true,
+    "vmax": 8,
+    "reverse": true
+   },
+   {
+    "do": "stop",
+    "say": "Pare com suavidade.",
+    "hold": 2.0
+   },
+   {
+    "do": "handbrake",
+    "say": "Aplique o freio de estacionamento.",
+    "on": true
+   },
+   {
+    "do": "engine",
+    "say": "Desligue o motor.",
+    "on": false
+   }
+  ]
+ },
+ {
+  "id": "e_vaga",
+  "cats": [
+   "E"
+  ],
+  "title": "Estacionar veículo grande",
+  "desc": "Vaga paralela longa e doca de ré.",
+  "icon": "park",
+  "minutes": 80,
+  "vehicles": [
+   "carreta"
+  ],
+  "map": "pista",
+  "spot": "start_pesado",
+  "climate": "dia",
+  "traffic": 0.0,
+  "peds": 0.0,
+  "trains": [
+   "181_III",
+   "181_IV"
+  ],
+  "mute": [
+   "196",
+   "169_retrovisor",
+   "194"
+  ],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "park",
+    "say": "Estacione na vaga longa, junto ao meio-fio.",
+    "id": "baliza_pesado",
+    "place": true
+   },
+   {
+    "do": "park",
+    "say": "Agora encoste de ré na doca.",
+    "id": "doca",
+    "place": true,
+    "nose_out": true
+   }
+  ]
+ },
+ {
+  "id": "e_cidade",
+  "cats": [
+   "E"
+  ],
+  "title": "Na cidade",
+  "desc": "Faixa da direita, pontos cegos e esquinas.",
+  "icon": "city",
+  "minutes": 90,
+  "vehicles": [
+   "carreta"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.3,
+  "peds": 0.3,
+  "trains": [
+   "185_II",
+   "193",
+   "196"
+  ],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "route",
+    "say": "Vá pela faixa da direita e abra bem nas esquinas.",
+    "id": "E:0",
+    "until": 0.7
+   }
+  ]
+ },
+ {
+  "id": "e_completo",
+  "cats": [
+   "E"
+  ],
+  "title": "Percurso completo",
+  "desc": "O caminho do exame com o instrutor.",
+  "icon": "flag",
+  "minutes": 90,
+  "vehicles": [
+   "carreta"
+  ],
+  "map": "cidade",
+  "spot": "",
+  "climate": "dia",
+  "traffic": 0.4,
+  "peds": 0.4,
+  "trains": [],
+  "mute": [],
+  "steps": [
+   {
+    "do": "prep",
+    "say": "Prepare a cabine: porta, banco, retrovisores e cinto.",
+    "ids": [
+     "porta",
+     "banco",
+     "retrovisores",
+     "cinto"
+    ]
+   },
+   {
+    "do": "engine",
+    "say": "Ligue o motor e espere o ar do freio encher.",
+    "on": true
+   },
+   {
+    "do": "route",
+    "say": "Faça o percurso como se fosse o exame.",
+    "id": "E:0",
+    "finish": true
+   }
+  ]
+ }
+]

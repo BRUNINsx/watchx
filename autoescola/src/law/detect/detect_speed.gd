@@ -13,6 +13,7 @@ var _peak := 0.0
 var _rec: Dictionary = {}
 var _tier := 0
 var _junction := -1
+var _slide := 0.0
 
 
 func reset(_m: LawMonitor) -> void:
@@ -23,9 +24,11 @@ func reset(_m: LawMonitor) -> void:
 	_rec = {}
 	_tier = 0
 	_junction = -1
+	_slide = 0.0
 
 
 func tick(m: LawMonitor, dt: float) -> void:
+	_stunt(m, dt)
 	if m.lane == null:
 		_over = 0.0
 		return
@@ -33,6 +36,16 @@ func tick(m: LawMonitor, dt: float) -> void:
 	_excess(m, limit, dt)
 	_slowness(m, limit, dt)
 	_risk(m, limit)
+
+
+## Pneu cantando com o acelerador no fundo: arrancada ou derrapagem (art. 175).
+## Travar roda numa frenagem de susto não é exibição, por isso exige acelerador.
+func _stunt(m: LawMonitor, dt: float) -> void:
+	var spin: bool = m.v.tire_slip > 0.75 and m.v.input.throttle > 0.7 and m.v.input.brake < 0.1 and Climate.wet < 0.3 and not m.in_yard()
+	_slide = _slide + dt if spin else 0.0
+	if _slide > 1.0:
+		_slide = 0.0
+		m.commit("175", "", 30.0)
 
 
 ## Um episódio vale uma infração, com a gravidade do maior excesso.
