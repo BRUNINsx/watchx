@@ -10,6 +10,7 @@ config/quit_on_go_back=false
 boot_splash/bg_color=Color(0.098, 0.063, 0.078, 1)
 boot_splash/image="res://assets/marca/abertura.png"
 config/icon="res://assets/marca/icone.png"
+boot_splash/stretch_mode=1
 
 [autoload]
 Dados="*res://src/dados.gd"
@@ -29,6 +30,9 @@ pointing/emulate_touch_from_mouse=true
 pointing/emulate_mouse_from_touch=true
 
 [rendering]
+limits/opengl/max_renderable_lights=2
+limits/opengl/max_lights_per_object=2
+limits/opengl/max_decals=1
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true

@@ -93,6 +93,10 @@ func dedo(i: int, p: Vector2, desce: bool) -> void:
 	var e := InputEventScreenTouch.new(); e.index = i; e.position = p; e.pressed = desce; Input.parse_input_event(e); Input.flush_buffered_events()
 func arrasta(i: int, p: Vector2, r: Vector2) -> void:
 	var e := InputEventScreenDrag.new(); e.index = i; e.position = p; e.relative = r; Input.parse_input_event(e); Input.flush_buffered_events()
+## Espera em tempo do jogo, para o teste não depender da velocidade da máquina.
+func tempo(L: Luta, s: float) -> void:
+	var f := L.agora + s
+	while L.agora < f: await get_tree().process_frame
 func espera(s: float) -> void: await get_tree().create_timer(s).timeout
 func aperta(j: Node, t: String) -> bool:
 	for b in j.telas.find_children("*", "Button", true, false):
@@ -107,13 +111,13 @@ func toque() -> void:
 	diz(await aperta(j, "Jogar") and j.telas.atual == "modos", "Jogar abre os modos")
 	j.telas.voltar(); diz(j.telas.atual == "titulo", "voltar sai dos modos"); j.jogar("treino"); await espera(0.2)
 	diz(h.visible and not L.pausado, "luta começa"); var de := Vector2(L.P.x, L.P.z)
-	dedo(1, Vector2(150, 500), true); arrasta(1, Vector2(150, 430), Vector2(0, -70)); await espera(0.5)
+	dedo(1, Vector2(150, 500), true); arrasta(1, Vector2(150, 430), Vector2(0, -70)); await tempo(L, 0.5)
 	diz(L.P.z > de.y + 4, "direcional para cima anda para a frente: %f -> %f" % [de.y, L.P.z]); diz(Salvo.tut == 1, "tutorial avança ao andar")
-	dedo(2, h._b.atk[0], true); await espera(0.9); diz(L.P.combo > 0 or L.P.act > L.agora, "segurar a espada ataca enquanto anda"); var y0 := L.cam.yaw
-	arrasta(2, h._b.atk[0] + Vector2(60, 0), Vector2(60, 0)); await espera(0.05); diz(absf(angle_difference(y0, L.cam.yaw)) > 0.2, "arrastar pela espada vira a câmera"); dedo(2, Vector2.ZERO, false); dedo(1, Vector2.ZERO, false); await espera(1.2)
+	dedo(2, h._b.atk[0], true); await tempo(L, 0.9); diz(L.P.combo > 0 or L.P.act > L.agora, "segurar a espada ataca enquanto anda"); var y0 := L.cam.yaw
+	arrasta(2, h._b.atk[0] + Vector2(60, 0), Vector2(60, 0)); await tempo(L, 0.05); diz(absf(angle_difference(y0, L.cam.yaw)) > 0.2, "arrastar pela espada vira a câmera"); dedo(2, Vector2.ZERO, false); dedo(1, Vector2.ZERO, false); await tempo(L, 1.2)
 	diz(not L.quer.atk and L.mover == Vector2.ZERO, "soltar para tudo")
-	dedo(3, h._b.block[0], true); await espera(0.2); diz(L.P.block, "escudo defende"); dedo(3, h._b.block[0], false); await espera(0.1); diz(not L.P.block, "soltar baixa a defesa")
-	dedo(3, h._b.dash[0], true); dedo(3, h._b.dash[0], false); diz(L.P.dash_t > L.agora, "dash"); await espera(0.4)
+	dedo(3, h._b.block[0], true); await tempo(L, 0.2); diz(L.P.block, "escudo defende"); dedo(3, h._b.block[0], false); await tempo(L, 0.1); diz(not L.P.block, "soltar baixa a defesa")
+	dedo(3, h._b.dash[0], true); dedo(3, h._b.dash[0], false); diz(L.P.dash_t > L.agora, "dash"); await tempo(L, 0.4)
 	dedo(3, h._b.h0[0], true); dedo(3, h._b.h0[0], false); diz(L.P.cd[0] > L.agora + 5, "habilidade 1"); await espera(1.0)
 	dedo(3, h._b.giro[0], true); dedo(3, h._b.giro[0], false); diz(Salvo.spins > 0 and Salvo.w.size() == 2, "girar pela luta")
 	dedo(3, h._b.espada[0], true); dedo(3, h._b.espada[0], false); await espera(0.1); diz(j.telas.atual == "arsenal" and L.pausado, "arsenal pausa a luta")
