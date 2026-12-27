@@ -197,6 +197,6 @@ func tidy() -> void:
 				c.body.set_near(true)
 			elif d > NEAR + 10.0 and c.body.is_near() and not c.body.knocked:
 				c.body.set_near(false)
-		var stuck := c.stall > 45.0 or c.mode == TrafficCar.Mode.KNOCKED
+		var stuck := c.stall > 120.0 or c.mode == TrafficCar.Mode.KNOCKED
 		if d > GONE or d > (40.0 if stuck else 140.0) and not seen(c.user.pos):
 			remove(c)

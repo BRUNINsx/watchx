@@ -105,7 +105,7 @@ func can_enter(c: Crossing) -> bool:
 ## Os caminhos dos dois se tocam num trecho que o outro ainda não liberou?
 func touches(c: Crossing, h: Crossing, held: bool) -> bool:
 	# Lado a lado na mesma faixa (bicicleta) e indo para lados diferentes: um de cada vez.
-	if held and c.from == h.from and c.lanes[0] != h.lanes[0] and absf(c.car.d - h.car.d) > 0.45 and h.car.rear_x() < h.lane_x[0] + 9.0:
+	if held and h.car.x > c.car.rear_x() and c.from == h.from and c.lanes[0] != h.lanes[0] and absf(c.car.d - h.car.d) > 0.45 and h.car.rear_x() < h.lane_x[0] + 9.0:
 		return true
 	for i in c.lanes.size():
 		for k: Array in graph.conflicts[c.lanes[i]]:
