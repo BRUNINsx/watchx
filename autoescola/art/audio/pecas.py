@@ -116,7 +116,69 @@ def rele(hz):
     return soma(.05, (bate(.04, [(hz, .022, 1), (hz * 2.17, .012, .6), (hz * 3.9, .007, .4)], .0002), 0, 0), (bate(.03, [(260, .02, 1)], .001), -6, 0))
 
 
+# --- Cabine que se mexe com o dedo: tudo curto e seco, sem reflexo de rua -------------
+
+def dente():
+    """Trava do banco caindo no próximo furo do trilho."""
+    return soma(.12, (trinco(dado(410, 450), .0005), 0, 0), (bate(.08, [(165, .04, 1), (298, .03, .6)], .002), -3, .003))
+
+
+def articula():
+    """Bola de plástico girando apertada no soquete."""
+    d = .09
+    return soma(d, (ruido(d, [(600, -4), (1500, 0), (3200, -12)]) * (.4 + .6 * np.sin(2 * np.pi * 74 * relogio(d)) ** 8) * contorno(d, [(0, -30), (.02, 0), (d, -80)]), 0, 0),
+                (bate(.05, [(980, .02, 1), (1730, .012, .5)], .0004), -8, .01))
+
+
+def certo():
+    return soma(.34, (bate(.3, [(1046, .24, 1), (2090, .1, .15)], .0009), 0, 0), (bate(.25, [(1568, .2, 1), (3130, .07, .12)], .0009), -2, .06))
+
+
+def fita():
+    """Cinto saindo do carretel: pano raspando e a mola por trás."""
+    d = .22
+    pano = ruido(d, [(1100, -6), (3000, 0), (6500, -9)]) * (1 + .6 * np.sin(2 * np.pi * 63 * relogio(d)))
+    return pano * contorno(d, [(0, -40), (.05, 0), (.14, -3), (d, -80)])
+
+
+def fivela():
+    return soma(.16, (trinco(1240), 0, 0), (trinco(1710), -5, .012), (bate(.08, [(310, .04, 1), (520, .03, .7)], .0012), -4, .002))
+
+
+def fivela_solta():
+    return soma(.2, (bate(.05, [(620, .02, 1), (1180, .012, .6)], .0006), -3, 0), (trinco(1480), 0, .045), (trinco(940), -8, .085))
+
+
+def chave():
+    miolo = bate(.07, [(1650, .03, 1), (2580, .02, .8), (4120, .012, .6)], .00015)
+    return soma(.13, (miolo, -4, 0), (trinco(880, .0003), 0, .028))
+
+
+def botao():
+    return soma(.09, (bate(.05, [(720, .02, 1), (1490, .012, .5)], .0006), 0, 0), (bate(.04, [(1010, .014, 1)], .0005), -7, .045))
+
+
+def alavanca():
+    """Haste da seta ou do limpador passando pelo ressalto."""
+    return soma(.12, (bate(.07, [(430, .03, 1), (890, .02, .7), (1720, .01, .4)], .0008), 0, 0), (bate(.05, [(560, .02, 1), (1260, .012, .4)], .0008), -6, .03))
+
+
+def cambio():
+    """Mão levando a alavanca: coifa e encosto, sem o metal da caixa (esse é da marcha)."""
+    return soma(.16, (ruido(.11, [(250, 0), (900, -5), (2400, -20)]) * contorno(.11, [(0, -30), (.05, 0), (.11, -80)]), -5, 0), (bate(.09, [(230, .05, 1), (410, .03, .6)], .0022), 0, .055))
+
+
+def viseira():
+    return soma(.14, (bate(.1, [(560, .04, 1), (1130, .03, .8), (2240, .015, .4)], .0006), 0, .03), (articula(), -8, 0))
+
+
+CABINE = (("trilho", 3, -26, dente), ("espelho", 3, -30, articula), ("certo", 1, -29, certo), ("cinto_puxa", 2, -29, fita), ("cinto_clique", 1, -24, fivela), ("cinto_solta", 1, -25, fivela_solta),
+          ("chave", 2, -26, chave), ("botao", 2, -28, botao), ("catraca", 3, -27, lambda: soma(.1, (trinco(dado(760, 860)), 0, 0))), ("alavanca", 2, -28, alavanca), ("cambio", 2, -27, cambio), ("viseira", 1, -25, viseira))
+
+
 def gera():
+    for nome, quantas, alvo, receita in CABINE:
+        tomadas("cabine_" + nome, quantas, alvo, receita)
     for nome, quantas, alvo, receita in (
             ("partida_carro", 2, -20, lambda: partida("flex", dado(.7, .85), 9, 190, 1.2)), ("partida_moto", 2, -21, lambda: partida("moto_leve", dado(.45, .55), 12, 310, 1.1)),
             ("partida_pesado", 1, -18, lambda: partida("caminhao", 1.0, 6.5, 128, 1.5)), ("motor_morre", 2, -19, morre), ("motor_desliga", 1, -25, desliga),

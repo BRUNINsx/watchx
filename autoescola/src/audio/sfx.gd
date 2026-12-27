@@ -7,11 +7,15 @@ const EMITTERS := {"low": 10, "medium": 14, "high": 18, "ultra": 18}
 const NEAR_VOICES := 10
 const UI_VOICES := 5
 
+## Gestos da cabine que usam o som da própria peça; os outros têm um só deles.
+const CABIN_SHARED := {&"porta_abre": &"porta_abre", &"porta_fecha": &"porta_fecha", &"cavalete": &"cavalete_move", &"capacete": &"capacete_poe"}
+
 var bank: SoundBank
 var emitters: Array[AudioStreamPlayer3D] = []
 var _worth: Dictionary = {}              ## emissor -> importância do que está tocando
 var _stage := Node.new()                 ## Para junto com o jogo pausado.
 var _near: AudioStreamPlayer
+var _touched_ms := -1000
 var _panel: AudioStreamPlayer
 
 
@@ -42,6 +46,17 @@ func ui(sound: StringName, volume_db := 0.0) -> void:
 
 func near(sound: StringName, volume_db := 0.0, pitch := 1.0) -> void:
 	_sing(_near, sound, volume_db, pitch)
+
+
+## Peça da cabine mexida com o dedo: trilho, espelho, certo, cinto_puxa...
+func cabin(id: StringName) -> void:
+	_touched_ms = Time.get_ticks_msec()
+	near(CABIN_SHARED.get(id, StringName("cabine_" + id)))
+
+
+## O dedo acabou de fazer barulho: quem reage ao estado do veículo não repete.
+func hand_busy() -> bool:
+	return Time.get_ticks_msec() - _touched_ms < 250
 
 
 func at(sound: StringName, pos: Vector3, volume_db := 0.0, pitch := 1.0) -> void:

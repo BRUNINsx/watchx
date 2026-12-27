@@ -31,8 +31,10 @@ func _read() -> Dictionary:
 func run(delta: float) -> void:
 	var now := _read()
 	for key: String in now:
-		if now[key] != _last[key]:
+		if now[key] != _last[key] and not Sfx.hand_busy():
 			_moved(key, now[key])
+	if heavy and now.park and not _last.park:
+		Sfx.near(&"ar_alivia")
 	_last = now
 	_horn.aim(0.0 if vehicle.horn else -80.0, 1.0, delta, 700.0)
 	if vehicle.blinker != 0 or vehicle.hazard:
@@ -54,14 +56,14 @@ func _moved(key: String, to: Variant) -> void:
 	match key:
 		"belt": Sfx.near(&"cinto_trava")
 		"door": Sfx.near(&"porta_abre" if to else &"porta_fecha")
-		"park": Sfx.near(&"ar_alivia" if heavy else &"freio_mao_puxa")
+		"park": Sfx.near(&"freio_mao_puxa")
 		"stand": Sfx.near(&"cavalete_move")
 		"helmet": Sfx.near(&"capacete_poe")
-		"visor": Sfx.near(&"marcha_moto", -8.0, 1.5)
-		"lights": Sfx.near(&"seta_liga", 0.0, 0.8)
+		"visor": Sfx.near(&"cabine_viseira")
+		"lights": Sfx.near(&"cabine_alavanca")
 		"lever":
 			if vehicle.transmission in [&"auto", &"cvt", &"ev"] and not vehicle.is_moto():
-				Sfx.near(&"marcha_entra", -4.0)
+				Sfx.near(&"cabine_cambio")
 
 
 ## Soltar o pedal joga fora a pressão que a pisada usou.

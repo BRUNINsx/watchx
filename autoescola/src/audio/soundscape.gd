@@ -54,7 +54,9 @@ func _process(delta: float) -> void:
 	if v and (not is_instance_valid(vehicle_audio) or vehicle_audio.vehicle != v):
 		vehicle_audio = VehicleAudio.new()
 		vehicle_audio.setup(v)
-	SoundMixer.glass = move_toward(SoundMixer.glass, 1.0 if is_enclosed() else 0.0, delta * 4.0)
+	SoundMixer.glass = move_toward(SoundMixer.glass, shelter(), delta * 4.0)
+	if v:
+		vehicle_audio.tyres.wind_db = wind_db(v)
 	SoundMixer.speech = move_toward(SoundMixer.speech, 1.0 if Voice.is_speaking() else 0.0, delta * 3.0)
 	_mix(delta)
 	_crossing(delta)
@@ -64,6 +66,27 @@ func _process(delta: float) -> void:
 func is_enclosed() -> bool:
 	return session.camera != null and session.camera.view == &"first" and session.vehicle != null \
 		and not session.vehicle.is_moto() and not session.vehicle.door_open
+
+
+## Quanto há entre o ouvido e a rua: 1 = carro fechado, 0 = ar livre.
+func shelter() -> float:
+	var v := session.vehicle
+	if v == null or session.camera == null or session.camera.view != &"first":
+		return 0.0
+	if v.is_moto():
+		return (0.45 if v.visor_closed else 0.2) if v.helmet else 0.0
+	# Uma fresta já deixa entrar quase todo o barulho.
+	return 1.0 - 0.8 * sqrt(window()) if is_enclosed() else 0.0
+
+
+func window() -> float:
+	return session.cabin.state.window if session.cabin else 0.0
+
+
+func wind_db(v: SimVehicle) -> float:
+	if v.is_moto():
+		return 6.0 - (5.0 if v.helmet else 0.0) - (6.0 if v.helmet and v.visor_closed else 0.0)
+	return lerpf(-4.0, 5.0, sqrt(window())) if is_enclosed() else -3.0
 
 
 func bed_db(id: StringName) -> float:

@@ -100,9 +100,10 @@ func t_painel() -> bool:
 	v.horn = true
 	var turns := 0
 	var last := false
-	var until := Time.get_ticks_msec() + 2000
-	while Time.get_ticks_msec() < until:
+	var game := 0.0                      # Sem tela o relógio do jogo corre solto: conta o tempo dele.
+	while game < 2.0:
 		await process_frame
+		game += root.get_process_delta_time()
 		if a.dash._relay_on != last:
 			last = a.dash._relay_on
 			turns += 1
@@ -112,14 +113,64 @@ func t_painel() -> bool:
 	await _wait(0.2)
 	check(not a.dash._horn.playing, "e para ao soltar")
 	v.gear = -1
+	v.speed_kmh = 12.0
+	v.door_open = true
 	await _wait(0.1)
 	check(a.dash._due.has("reverse"), "pesado em ré apita")
+	check(a.dash._due.has("belt") and a.dash._due.has("door"), "aviso de cinto e de porta andando")
+	v.belt = true
 	v.input.brake = 1.0
 	await _wait(0.1)
 	v.input.brake = 0.0
 	await _wait(0.1)
 	check(a.dash._pressed == 0.0, "freio a ar alivia ao soltar")
 	v.free()
+	return true
+
+
+func t_cabine() -> bool:
+	var sfx := root.get_node("Sfx")
+	for id: StringName in [&"trilho", &"espelho", &"certo", &"cinto_puxa", &"cinto_clique", &"cinto_solta", &"chave", &"botao", &"catraca", &"alavanca", &"cambio",
+			&"porta_abre", &"porta_fecha", &"cavalete", &"capacete", &"viseira"]:
+		var name_: StringName = sfx.CABIN_SHARED.get(id, StringName("cabine_" + id))
+		check(sfx.bank.by_name.has(String(name_)), "gesto %s tem som" % id)
+		sfx.cabin(id)
+	check(sfx.hand_busy(), "o painel não repete o som do gesto")
+	return true
+
+
+func t_vidro_e_capacete() -> bool:
+	var s: Node = load("res://src/school/session.gd").new()
+	var cam: Node = load("res://src/camera/camera_rig.gd").new()
+	var scape: Node = load("res://src/audio/soundscape.gd").new()
+	s.camera = cam
+	cam.view = &"first"
+	scape.session = s
+	var v := _vehicle("hatch_manual")
+	s.vehicle = v
+	s.cabin = load("res://src/cabin/cabin.gd").new()
+	near(scape.shelter(), 1.0, 0.01, "vidro fechado isola")
+	var shut: float = scape.wind_db(v)
+	s.cabin.state.window = 1.0
+	check(scape.shelter() < 0.3 and scape.wind_db(v) > shut + 6.0, "vidro aberto deixa entrar rua e vento")
+	s.cabin.state.window = 0.0
+	v.door_open = true
+	check(scape.shelter() == 0.0, "porta aberta também")
+	s.vehicle = null
+	v.free()
+	var m := _vehicle("moto_street")
+	s.vehicle = m
+	var bare: float = scape.wind_db(m)
+	m.helmet = true
+	var open: float = scape.wind_db(m)
+	m.visor_closed = true
+	check(bare > open + 3.0 and open > scape.wind_db(m) + 3.0 and scape.shelter() > 0.3, "capacete e viseira cortam o vento")
+	s.vehicle = null
+	m.free()
+	s.cabin.free()
+	cam.free()
+	scape.free()
+	s.free()
 	return true
 
 

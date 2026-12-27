@@ -22,6 +22,8 @@ partida_carro 0 .4 .3 | partida_moto 0 .5 .3 | partida_pesado 0 .4 .3 | motor_mo
 marcha_arranha 0 .8 .2 | marcha_entra -2 .8 .05 | marcha_moto -2 .8 .05 | ar_alivia -1 .8 .3 | limpador_passa -3 .4 0
 porta_abre -1 .5 .1 | porta_fecha -1 .5 .1 | cinto_trava -1 .5 .1 | capacete_poe -1 .5 .1 | cavalete_move -1 .5 .1 | freio_mao_puxa -2 .5 .1
 seta_liga -2 0 0 | seta_solta -2 0 0 | painel_cinto -4 0 .2 | painel_porta -4 0 .2 | painel_pronto -4 0 .2
+cabine_trilho -1 .8 .03 | cabine_espelho -1 1 .05 | cabine_certo -2 0 .2 | cabine_cinto_puxa -1 1 .12 | cabine_cinto_clique -1 .3 .05 | cabine_cinto_solta -1 .3 .05
+cabine_chave -1 .4 .05 | cabine_botao -1 .4 .03 | cabine_catraca -1 .8 .03 | cabine_alavanca -1 .5 .04 | cabine_cambio -1 .8 .05 | cabine_viseira -1 .4 .05
 guia_sobe -1 1 .12 | lombada_passa -2 1 .12
 """
 LACOS = """

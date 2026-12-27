@@ -9,6 +9,7 @@ const ROLL_REF := 14.0                   ## m/s em que o piso chega ao nível do
 const WIND_REF := 27.0
 
 var vehicle: SimVehicle
+var wind_db := 0.0                       ## Vidro, capacete e viseira entre o vento e o ouvido.
 var _loops: Dictionary = {}
 var _before: Array[StringName] = []
 
@@ -41,7 +42,7 @@ func run(delta: float) -> void:
 	var slide := share_db(vehicle.tire_slip) * 1.6 if touching and speed > 0.8 else -80.0
 	_aim(&"pneu_chia", slide + share_db(1.0 - loose) - 9.0 * Climate.wet, 0.88 + clampf(speed * 0.011, 0.0, 0.3), delta)
 	_aim(&"pneu_arrasta", slide + share_db(loose), 0.85 + speed * 0.012, delta)
-	_aim(&"vento_carro", decades(speed, WIND_REF, 60.0) + (4.0 if vehicle.is_moto() else -3.0), 0.8 + speed * 0.012, delta)
+	_aim(&"vento_carro", decades(speed, WIND_REF, 60.0) + wind_db, 0.8 + speed * 0.012, delta)
 	_aim(&"metal_raspa", -80.0 if standing else decades(speed, 7.0, 26.0), 0.8 + speed * 0.03, delta)
 	_steps(speed)
 

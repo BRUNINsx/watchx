@@ -73,7 +73,7 @@ void fragment() {
 	float shade = big.x > 0.3 ? big.y : (fine.x > 0.3 ? fine.y : 0.5);
 	// Gota é lente: mostra o céu embaixo e o chão em cima.
 	vec3 lens = tint * mix(1.25, 0.42, shade);
-	float film = wet * wet * (0.52 + 0.14 * sin(p.x * 23.0 + sin(p.y * 17.0) * 2.0));
+	float film = wet * wet * (0.66 + 0.14 * sin(p.x * 23.0 + sin(p.y * 17.0) * 2.0));
 	ALBEDO = mix(tint * 0.92, lens, mask);
 	ALPHA = clamp(max(film, mask * 0.72), 0.0, 0.9);
 }
