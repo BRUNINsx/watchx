@@ -7,13 +7,15 @@ var _i := 0
 var _mus: Array[AudioStreamPlayer] = []
 var _atual := ""
 var _quando := {}
+var _amb: AudioStreamPlayer
 const VAR := ["golpe", "corte", "vento", "bloqueio", "passo"]
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	for n in ["pancada", "explosao", "parry", "quebra", "dash", "carga", "raio", "fogo", "gelo", "queda", "tique", "toque", "ganhou", "raro", "vitoria", "derrota", "gongo", "torcida", "impacto", "tensao"]: _som[n] = [load("res://assets/som/%s.wav" % n)]
+	for n in ["pancada", "explosao", "parry", "quebra", "dash", "carga", "raio", "fogo", "gelo", "queda", "tique", "toque", "ganhou", "raro", "vitoria", "derrota", "gongo", "torcida", "impacto", "tensao", "coracao", "saque", "moeda"]: _som[n] = [load("res://assets/som/%s.wav" % n)]
 	for n in VAR: _som[n] = [1, 2, 3].map(func(q): return load("res://assets/som/%s_%d.wav" % [n, q]))
+	_amb = AudioStreamPlayer.new(); var am: AudioStreamOggVorbis = load("res://assets/som/ambiente.ogg"); am.loop = true; _amb.stream = am; _amb.volume_db = -60; add_child(_amb); _amb.play()
 	for i in 14: var p := AudioStreamPlayer.new(); add_child(p); _vozes.append(p)
 	for i in 2: var p := AudioStreamPlayer.new(); p.volume_db = -60; add_child(p); _mus.append(p)
 
@@ -35,6 +37,7 @@ func musica(n: String) -> void:
 
 
 func _process(dt: float) -> void:
+	_amb.volume_db = move_toward(_amb.volume_db, -17.0 if Salvo.snd else -80.0, dt * 30.0); _amb.stream_paused = not Salvo.snd and _amb.volume_db < -70
 	if _atual == "": return
 	var alvo := -13.0 if Salvo.mus else -80.0
 	_mus[0].volume_db = move_toward(_mus[0].volume_db, alvo, dt * 45.0); _mus[1].volume_db = move_toward(_mus[1].volume_db, -80.0, dt * 40.0)

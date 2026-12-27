@@ -18,6 +18,7 @@ func _ready() -> void:
 	for i in 4: if p in ["", "cena%d" % i]: cenas(L, i)
 	if p in ["", "base"]: corpos(L)
 	if p in ["", "modos"]: modos(L)
+	if p in ["", "gestos"]: gestos(L)
 	if p in ["", "toque"]: L.queue_free(); await toque()
 	print("passou %d, falhou %d" % [ok, ruim]); get_tree().quit(1 if ruim else 0)
 
@@ -113,6 +114,38 @@ func corpos(L: Luta) -> void:
 		diz(P.morto and maior < 0.75, "cachecol de quem caiu não estica: %.2f" % maior)
 	for b in l: b.tipo = "b"
 	Salvo.cenas = 0
+
+## Pés plantados, molas que assentam, rosto, chegada, gestos e marcas no chão.
+func gestos(L: Luta) -> void:
+	L.modos.comecar("treino"); var P := L.P; P.x = 0; P.z = 0; var c := P.corpo
+	diz(L.agora - P.chegou < 0.1, "quem renasce chega do alto"); L.quadro(1 / 60.0); diz(P.no.position.y > 5, "começa a queda no ar"); roda(L, 1.2); diz(absf(P.no.position.y) < 0.01, "e pousa no chão")
+	c._gesto = []; P.ocioso = 1e9; roda(L, 1.0)
+	var antes := [c._pe[0].p, c._pe[1].p]; roda(L, 1.5); diz((c._pe[0].p as Vector3).distance_to(antes[0]) < 0.02 and (c._pe[1].p as Vector3).distance_to(antes[1]) < 0.02, "parado, o pé não escorrega")
+	var pior := 0.0; var passos := 0
+	for i in 90: # empurrado devagar: o pé fica no lugar ou está no meio de um passo
+		var d := [c._pe[0].p, c._pe[1].p]; var k := [c._pe[0].k, c._pe[1].k]; P.x += 0.05; L.quadro(1 / 60.0)
+		for q in 2:
+			if k[q] >= 1.0 and c._pe[q].k >= 1.0: pior = maxf(pior, (c._pe[q].p as Vector3).distance_to(d[q]))
+			elif k[q] >= 1.0: passos += 1
+	diz(pior < 0.001 and passos >= 4, "pé plantado não desliza (%.3f) e dá passos (%d)" % [pior, passos])
+	for f in 40: c.bater(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 2.0); c.esmagar(-3); L.quadro([0.016, 0.05, 0.033][f % 3]); diz(c._sac.is_finite() and c._sac.length() < 1.7 and absf(c._esm) < 0.23 and c._bal.length() < 0.27, "molas dentro do limite")
+	roda(L, 2.0); diz(c._sac.length() < 0.02 and absf(c._esm) < 0.01 and absf(c._vs.tw) < 0.1, "molas assentam")
+	c.olhos = 1; var fechou := false
+	for i in 60 * 8: L.quadro(1 / 60.0); if c._olhos < 0.4: fechou = true
+	diz(fechou, "pisca")
+	for a in Dados.ARMAS: # floreio e saque de cada arma, de ponta a ponta, sem ossos estragados
+		P.equipar(a, false); for g in (Poses.FLOREIO[a.fam] as Array) + [Poses.SAQUE]:
+			c.gesto(g); var bom := true
+			var n := 0
+			while not c._gesto.is_empty() and n < 80:
+				n += 1; L.quadro(0.07)
+				for b in [8, 9, 10, 12, 13, 14, 17, 22]: bom = bom and c.sk.get_bone_global_pose(b).is_finite()
+			diz(bom and n > 5 and n < 80, "floreio de " + a.id)
+	var m := L.fx.marcas; L.esquivar(P, 1, 0); roda(L, 0.6); diz(m._i > 0, "o dash risca o chão"); L.limpar(); diz(m._i == 0, "trocar de luta limpa o chão")
+	var b := L.modos.bots()[0]; L.modos.por(b, P.x + 3, P.z); b.tipo = "x"; roda(L, 1.5); b.prot = 0; P.prot = 0; b.encenar("Gesto_Vitoria", 5); L.quadro(0.016); diz(b.gesto != "", "encena"); L.acertar(P, b, {"dmg": 1.0}); roda(L, 0.1); diz(b.gesto == "", "golpe interrompe o gesto"); b.tipo = "b"; L.modos.banco(b)
+	var t := Time.get_ticks_usec(); for i in 600: P.posar(1 / 60.0)
+	print("posar: %d us" % ((Time.get_ticks_usec() - t) / 600)); P.equipar(Dados.ARMAS[0], false)
+
 
 func par(L: Luta) -> Array:
 	L.modos.comecar("treino"); var P := L.P; var b := L.modos.bots()[0]; P.equipar(Dados.PUNHO, false); L.modos.renascer(b); b.equipar(Dados.PUNHO, false); b.tipo = "x"; b.prot = 0; P.prot = 0; P.x = 0; P.z = 4; b.x = 0; b.z = 0; P.yaw = PI; b.yaw = 0; return [P, b]

@@ -19,7 +19,7 @@ func _poeira(t: Lutador) -> void: L.fx.faiscas(Vector3(t.x, 1, t.z), Color("f3e6
 
 func renascer(t: Lutador) -> void:
 	if t.morto and t.rag: _poeira(t)
-	t.zerar(); t.fora = false; t.prot = L.agora + 3
+	t.zerar(); t.fora = false; t.prot = L.agora + 3; t.chegou = L.agora; t._pousou = false
 	if t.eu: t.x = randf_range(-6, 6); t.z = 72; t.yaw = PI; L.cam.yaw = PI
 	else:
 		var a := randf() * TAU; var r := randf_range(20, 50); t.x = sin(a) * r; t.z = cos(a) * r - 5; t.nome = Lutador.NOMES.pick_random(); t.cd = {0: 0.0, 1: 0.0, "dash": 0.0}; Cerebro.armar(L, t)
@@ -55,6 +55,7 @@ func rodada() -> void:
 	if M.arma != null: b.equipar(M.arma, M["var"])
 	else: M.arma = b.a; M["var"] = b.varia; M.nome = b.nome
 	b.nome = M.nome; b.foco = P; contar(3)
+	L.depois(0.75, func(): b.encenar(["Gesto_Reverencia", "Gesto_Provocacao", "Pose_Bracos_Cruzados"][(M.me + M.foe) % 3], 1.9, 1.5); P.corpo.gesto(Poses.SAQUE))
 
 
 func proxima() -> void:
@@ -84,7 +85,8 @@ func caiu(t: Lutador) -> void:
 	if nome == "duelo":
 		if t.eu: M.foe += 1
 		else: M.me += 1
-		var fim: bool = maxi(M.me, M.foe) >= 3
+		var fim: bool = maxi(M.me, M.foe) >= 3; var q: Lutador = bots()[0] if t.eu else L.P
+		L.depois(1.0, func(): if not q.morto: q.encenar("Gesto_Vitoria" if fim else "Reacao_Comemoracao", 1.6))
 		L.depois(2.6, func(): if fim: terminar(M.me > M.foe) else: rodada())
 	elif nome == "onda":
 		if t.eu: L.depois(2.4, func(): terminar(false)); return

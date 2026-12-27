@@ -65,7 +65,21 @@ static func botao(t: String, fn: Callable, tipo := "claro", ic := "", tam := 21)
 		b.icon = icone(ic); b.expand_icon = false; b.add_theme_constant_override("icon_max_width", 26); b.add_theme_constant_override("h_separation", 10)
 		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]: b.add_theme_color_override(c, letra if tipo != "claro" else LACA)
 		b.add_theme_color_override("icon_disabled_color", Color(letra, 0.5))
-	b.pressed.connect(func(): Som.toca("toque", 0.6); Som.vibra(8); fn.call()); return b
+	b.pressed.connect(func(): Som.toca("toque", 0.6); Som.vibra(8); fn.call()); mola(b); return b
+
+
+## O botão afunda no toque e volta com um pulinho. Não mexe no lugar dele na tela, só no desenho.
+static func mola(b: BaseButton) -> void:
+	b.offset_transform_enabled = true; b.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	b.button_down.connect(func(): b.create_tween().tween_property(b, "offset_transform_scale", Vector2(0.93, 0.93), 0.05))
+	b.button_up.connect(func(): if b.is_inside_tree(): b.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(b, "offset_transform_scale", Vector2.ONE, 0.22))
+
+
+## Entrada em cascata: cada peça sobe e aparece um pouco depois da anterior.
+static func entrar(l: Array, de := Vector2(0, 26), passo := 0.035, atraso := 0.0) -> void:
+	for i in l.size():
+		var c: Control = l[i]; c.offset_transform_enabled = true; c.offset_transform_visual_only = true; c.offset_transform_position = de; c.modulate.a = 0.0; var t := c.create_tween().set_parallel(); var q := atraso + minf(i, 14) * passo
+		t.tween_property(c, "offset_transform_position", Vector2.ZERO, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(q); t.tween_property(c, "modulate:a", 1.0, 0.16).set_delay(q)
 
 
 static func painel(cor := PAPEL, raio := 10, borda := Color.TRANSPARENT, larg := 0, mx := 16, my := 12) -> PanelContainer:

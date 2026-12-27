@@ -50,13 +50,27 @@ func abrir(t: String, dados := {}) -> void:
 		"visual": _visual()
 		"giro", "arsenal", "indice", "missoes", "loja", "ajustes": _livro(t)
 	if t != "":
-		modulate.a = 0; create_tween().tween_property(self, "modulate:a", 1.0, 0.14)
+		modulate.a = 0; create_tween().tween_property(self, "modulate:a", 1.0, 0.14); _animar(t)
 	jogo.mudou_tela()
+
+
+## Cada tela entra do seu jeito.
+func _animar(t: String) -> void:
+	var bt := find_children("*", "Button", true, false).filter(func(b): return not b is CheckBox)
+	match t:
+		"titulo": Tema.entrar(bt, Vector2(-70, 0), 0.045, 0.10)
+		"modos": Tema.entrar(bt, Vector2(0, 60), 0.05)
+		"pausa", "resultado":
+			var pa := find_children("*", "PanelContainer", true, false); if pa: var p: Control = pa[0]; p.offset_transform_enabled = true; p.offset_transform_visual_only = true; p.offset_transform_pivot_ratio = Vector2(0.5, 0.5); p.offset_transform_scale = Vector2(0.86, 0.86); p.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(p, "offset_transform_scale", Vector2.ONE, 0.28)
+			Tema.entrar(bt, Vector2(0, 18), 0.03, 0.08)
+		"visual": pass
+		_: if _corpo: Tema.entrar(_corpo.get_children(), Vector2(44, 0), 0.05)
 
 
 func _bolinha(b: Button) -> Button:
 	if Salvo.ms.any(func(m): return m.v >= m.n):
 		var p := Panel.new(); p.add_theme_stylebox_override("panel", Tema.caixa(Color("ffd23c"), 9, Tema.LACA2, 2)); p.anchor_left = 1; p.anchor_right = 1; p.offset_left = -13; p.offset_right = 5; p.offset_top = -5; p.offset_bottom = 13; p.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(p)
+		p.offset_transform_enabled = true; p.offset_transform_pivot_ratio = Vector2(0.5, 0.5); var w := p.create_tween().set_loops(); w.tween_property(p, "offset_transform_scale", Vector2.ONE * 1.3, 0.45).set_trans(Tween.TRANS_SINE); w.tween_property(p, "offset_transform_scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_SINE)
 	return b
 
 
@@ -87,7 +101,7 @@ func _modos() -> void:
 	for k in Modos.LISTA:
 		var m: Array = Modos.LISTA[k]; var b := Button.new(); b.focus_mode = FOCUS_NONE; b.size_flags_horizontal = SIZE_EXPAND_FILL; b.size_flags_vertical = SIZE_EXPAND_FILL; b.clip_contents = true
 		for e in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(e, Tema.caixa(Tema.PAPEL if e != "pressed" else Tema.PAPEL2, 8, Color(cores[k]), 3, 0, 0, 10))
-		b.pressed.connect(func(): Som.toca("toque", 0.7); jogo.jogar(k)); l.add_child(b)
+		b.pressed.connect(func(): Som.toca("toque", 0.7); jogo.jogar(k)); Tema.mola(b); l.add_child(b)
 		var q := Faixa.new(); q.cor = Color(cores[k]); q.ic = Tema.icone(m[2]); q.set_anchors_and_offsets_preset(PRESET_FULL_RECT); q.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(q)
 		var rec := "" if not Salvo.rec.has(k) or Salvo.rec[k] < 1 else ("Recorde: onda %d" % Salvo.rec.onda if k == "onda" else ("%d vitórias" % Salvo.rec.duelo if Salvo.rec.duelo > 1 else "1 vitória"))
 		var t := Tema.pilha(true, 6); t.set_anchors_and_offsets_preset(PRESET_FULL_RECT); t.anchor_top = 0.60; t.offset_left = 18; t.offset_right = -18; t.offset_bottom = -20; t.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(t)
@@ -123,14 +137,16 @@ func _resultado(r: Dictionary) -> void:
 	fundo(Color(0.09, 0.04, 0.06, 0.62)); var v := _centro(640); var t := Tema.rotulo("Onda %d" % M.wave if onda else ("Vitória!" if r.venceu else "Derrota"), 46, Tema.LACA if bom else Tema.TEXTO, Tema.titulo); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t)
 	var s := Tema.rotulo((("Novo recorde: %d ondas vencidas" if r.recorde else "Ondas vencidas: %d") % (M.wave - 1)) if onda else "Você %d × %d %s" % [M.me, M.foe, M.nome], 21, Tema.TEXTO, Tema.forte); s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(s)
 	var l := Tema.pilha(false, 12); v.add_child(l)
-	for q in [[str(M.kills), "kills"], [str(roundi(M.dmg)), "dano"], [str(M.parry), "parries"], ["%d:%02d" % [int(r.tempo) / 60, int(r.tempo) % 60], "tempo"]]: l.add_child(_numero(q[0], q[1]))
+	for q in [[str(M.kills), "kills"], [str(roundi(M.dmg)), "dano"], [str(M.parry), "parries"], ["%d:%02d" % [int(r.tempo) / 60, int(r.tempo) % 60], "tempo"]]: l.add_child(_numero(q[0], q[1], true))
 	var m := Tema.moedas(M.kills * 10 + r.bonus, Tema.TEXTO, 26); m.alignment = BoxContainer.ALIGNMENT_CENTER; if r.bonus: m.add_child(Tema.rotulo("com bônus de %d" % r.bonus, 17, Tema.FRACO)); v.add_child(m)
 	var b := Tema.pilha(false, 12); v.add_child(b)
 	for q in [["Jogar de novo", "pri", func(): jogo.jogar(r.modo)], ["Menu", "claro", func(): jogo.menu()]]: var x := Tema.botao(q[0], q[2], q[1]); x.size_flags_horizontal = SIZE_EXPAND_FILL; b.add_child(x)
 
 
-func _numero(a: String, b: String) -> Control:
-	var p := Tema.painel(Color("fffaf0"), 8, Tema.PAPEL2, 2, 10, 8); p.size_flags_horizontal = SIZE_EXPAND_FILL; var x := Tema.rotulo(a, 28, Tema.TEXTO, Tema.titulo); var y := Tema.rotulo(b, 16, Tema.FRACO); x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; p.add_child(Tema.pilha(true, 0, [x, y])); return p
+func _numero(a: String, b: String, conta := false) -> Control:
+	var p := Tema.painel(Color("fffaf0"), 8, Tema.PAPEL2, 2, 10, 8); p.size_flags_horizontal = SIZE_EXPAND_FILL; var x := Tema.rotulo(a, 28, Tema.TEXTO, Tema.titulo); var y := Tema.rotulo(b, 16, Tema.FRACO); x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; p.add_child(Tema.pilha(true, 0, [x, y]))
+	if conta and a.is_valid_int() and int(a) > 0: x.ready.connect(func(): var t := x.create_tween(); t.tween_method(func(v: float): x.text = str(roundi(v)), 0.0, float(a), 0.7).set_delay(0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC))
+	return p
 
 
 func _rolagem(pai: Container) -> VBoxContainer:
@@ -339,18 +355,27 @@ class Sombra extends Control:  # escurece a esquerda para o menu ficar legível 
 		var c := Color(0.09, 0.03, 0.05, 0.82); draw_polygon([Vector2.ZERO, Vector2(size.x * 0.62, 0), Vector2(size.x * 0.52, size.y), Vector2(0, size.y)], [c, Color(c, 0), Color(c, 0), c])
 
 class Logo extends Control:
+	var t := 0.0
+	func _process(d: float) -> void: t += d; queue_redraw()
 	func _draw() -> void:
-		var f := Tema.titulo; draw_circle(Vector2(92, 98), 88, Tema.LACA, true, -1, true)
+		var f := Tema.titulo; var e := 1.0 - pow(1.0 - clampf(t * 2.6, 0, 1), 3.0)
+		for i in 14: var g := i * TAU / 14 + t * 0.12; draw_colored_polygon([Vector2(92, 98) + Vector2.from_angle(g - 0.07) * 94, Vector2(92, 98) + Vector2.from_angle(g) * (106 + 5 * sin(t * 1.7 + i)) * e, Vector2(92, 98) + Vector2.from_angle(g + 0.07) * 94], Color(Tema.LACA, 0.85 * e))  # raios do sol
+		draw_circle(Vector2(92, 98), 88 * (0.7 + 0.3 * e), Tema.LACA, true, -1, true)
 		for i in 9: var a := -0.62 + i * 0.155; var d := Vector2(cos(a), sin(a)); var o := Vector2(20, 98) + d * 100; var n := d.orthogonal() * 3.2; draw_colored_polygon([o + n, o + d * (330 - absf(i - 4) * 18), o - n], Color(Tema.OURO, 0.20))
 		for q in [["Mil", Vector2(34, 88), 74], ["Lâminas", Vector2(34, 170), 86]]: draw_string_outline(f, q[1] + Vector2(3, 5), q[0], 0, -1, q[2], 14, Color(Tema.TINTA, 0.9)); draw_string(f, q[1], q[0], 0, -1, q[2], Tema.PAPEL)
-		draw_colored_polygon([Vector2(196, 66), Vector2(452, 44), Vector2(470, 49), Vector2(196, 78)], Tema.PAPEL); draw_colored_polygon([Vector2(196, 73), Vector2(470, 50), Vector2(196, 78)], Color("b9c4cc")); draw_rect(Rect2(186, 62, 9, 24), Tema.OURO)
+		var s := 1.0 - pow(1.0 - clampf((t - 0.25) * 4.0, 0, 1), 4.0); draw_set_transform(Vector2(-260 * (1 - s), 22 * (1 - s)), 0.0, Vector2.ONE)  # a espada entra cortando
+		draw_colored_polygon([Vector2(196, 66), Vector2(452, 44), Vector2(470, 49), Vector2(196, 78)], Tema.PAPEL); draw_colored_polygon([Vector2(196, 73), Vector2(470, 50), Vector2(196, 78)], Color("b9c4cc")); draw_rect(Rect2(186, 62, 9, 24), Tema.OURO); draw_set_transform(Vector2.ZERO)
+		var b := fmod(t - 0.6, 3.6) / 0.55
+		if t > 0.6 and b < 1.0: var x := lerpf(200, 462, b); var y := lerpf(70, 50, b); var r := 0.8 + 16.0 * sin(b * PI); for k in 2: var u := Vector2.from_angle(k * PI / 2 + 0.3) * r; var n := u.orthogonal() * 0.13; draw_colored_polygon([Vector2(x, y) + u, Vector2(x, y) + n, Vector2(x, y) - u, Vector2(x, y) - n], Color(1, 1, 1, 0.95))  # brilho que corre no fio
 
 class Faixa extends Control:
-	var cor: Color; var ic: Texture2D
+	var cor: Color; var ic: Texture2D; var t := randf() * 6
+	func _process(d: float) -> void: t += d; queue_redraw()
 	func _draw() -> void:
 		if size.x < 20: return
 		var h := size.y * 0.56; draw_rect(Rect2(3, 3, size.x - 6, h), cor); var c := Vector2(size.x * 0.5, h * 0.55)
-		draw_circle(c, h * 0.36, Color(1, 1, 1, 0.12), true, -1, true); var l := h * 0.46; draw_texture_rect(ic, Rect2(c - Vector2.ONE * l * 0.5, Vector2.ONE * l), false, Tema.PAPEL)
+		for i in 10: var g := i * TAU / 10 + t * 0.25; draw_colored_polygon([c, c + Vector2.from_angle(g) * h * 0.52, c + Vector2.from_angle(g + 0.3) * h * 0.52], Color(1, 1, 1, 0.07))
+		c.y += sin(t * 2.0) * 3.0; draw_circle(c, h * 0.36, Color(1, 1, 1, 0.12), true, -1, true); var l := h * (0.46 + 0.012 * sin(t * 2.0)); draw_texture_rect(ic, Rect2(c - Vector2.ONE * l * 0.5, Vector2.ONE * l), false, Tema.PAPEL)
 		var p := PackedVector2Array()
 		for i in 13: p.append(Vector2(3 + (size.x - 6) * i / 12, h + (9 if i % 2 else 0)))
 		p.append(Vector2(size.x - 3, h - 2)); p.append(Vector2(3, h - 2)); draw_colored_polygon(p, cor)
@@ -383,6 +408,8 @@ class Roleta extends Control:
 		var a: Dictionary = parado.a; var cor := Tema.rar(a.rar, true); var g := Time.get_ticks_msec() / 1000.0; var u := 1.0 if fim <= 0 else 1 + 0.35 * maxf(0, 1 - fim * 5); var ic := Vector2(minf(size.x * 0.28, 170), c.y); var L := minf(size.y - 30, 240.0) * u
 		var raios: int = 8 + a.rar
 		for i in raios: var q := TAU * i / float(raios) + g * 0.25; draw_colored_polygon([ic, ic + Vector2.from_angle(q) * L * 0.85, ic + Vector2.from_angle(q + TAU / raios * 0.45) * L * 0.85], Color(cor, 0.16))
+		for i in raios: # centelhas saindo da arma, mais numerosas nas raras
+			var k := fmod(g * (0.35 + fmod(i * 0.13, 0.2)) + i * 0.381, 1.0); var o := ic + Vector2.from_angle(i * 2.4) * L * (0.25 + 0.45 * k); var r: float = 7.0 * sin(k * PI) * (0.6 + a.rar * 0.07) + 0.6; draw_colored_polygon([o + Vector2(0, -r), o + Vector2(r * 0.3, 0), o + Vector2(0, r), o + Vector2(-r * 0.3, 0)], Color(cor.lightened(0.5), 0.9))
 		draw_circle(ic, L * 0.42, Color(cor, 0.22), true, -1, true); draw_texture_rect(Tema.arma(a), Rect2(ic - Vector2.ONE * L * 0.5, Vector2.ONE * L), false)
 		var x := ic.x + minf(size.y, 240) * 0.55 + 6; var y := c.y - 28; var tam := 32
 		while Tema.titulo.get_string_size(a.name, 0, -1, tam).x > size.x - x - 14 and tam > 15: tam -= 1

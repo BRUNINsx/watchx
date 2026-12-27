@@ -44,7 +44,7 @@ func _ready() -> void:
 
 
 func depois(d: float, fn: Callable) -> void: _timers.append({"t": agora + d, "f": fn})
-func limpar() -> void: cena.terminar(); _timers.clear(); hab.limpar(); fx.limpar()
+func limpar() -> void: fx.marcas.limpar(); cena.terminar(); _timers.clear(); hab.limpar(); fx.limpar()
 
 
 func _process(real: float) -> void:
@@ -153,12 +153,15 @@ func acertar(a: Lutador, t: Lutador, o: Dictionary) -> bool:
 		if agora - t.block_t < 0.2 and not o.get("area") and t.sem_parry < agora:
 			t.aparou = true
 			if t.eu: modos.M.parry += 1; evento.emit("parry"); Som.vibra(60); chute = 1
-			fx.estrela(meio, Color("fff0a0"), 6.5, 0.24); fx.faiscas(meio, Color("ffe37a"), 16, 20, 0.45); dizer(t, "Parry!", Color("fff3b0"), true); Som.toca("parry", 1.0 if eu else 0.25)
+			fx.estrela(meio, Color("fff0a0"), 6.5, 0.24); fx.faiscas(meio, Color("ffe37a"), 16, 20, 0.45); fx.anel(meio.x, meio.z, 7, Color("fff0a0"), 0.3, meio.y); var pr := (a.pos() - t.pos()).normalized(); if a.corpo: a.corpo.bater(pr, 1.6)
+			if t.corpo: t.corpo.bater(-pr, 0.5)
+			dizer(t, "Parry!", Color("fff3b0"), true); Som.toca("parry", 1.0 if eu else 0.25)
 			if not o.get("proj"): atordoar(a, 1); empurrar(a, t.x, t.z, 12)
 			if eu: pausa_golpe = 0.07; tremor = 0.35
 			return true
-		t.barra -= o.dmg; t.apanhou = agora; Som.toca("bloqueio", 1.0 if eu else 0.2); fx.faiscas(meio, Color("9fe0ff"), 6, 10, 0.35, 0.3)
-		if t.barra <= 0: t.barra = 0; t.block = false; t.quebrada = agora + 1.5; atordoar(t, 1.5); dizer(t, "Defesa quebrada!", Color("ff7a5c"), true); fx.faiscas(t.pos(3), Color("7fd0f0"), 22, 18, 0.7); Som.toca("quebra", 1.0 if eu else 0.25)
+		t.barra -= o.dmg; t.apanhou = agora; Som.toca("bloqueio", 1.0 if eu else 0.2); fx.faiscas(meio, Color("9fe0ff"), 6, 10, 0.35, 0.3); var rb := (t.pos() - a.pos()).normalized(); t.corpo.bater(rb, 0.6 + o.dmg * 0.04)  # a defesa segura, mas o corpo sente
+		for i in 2: if t.y < 0.5 and o.dmg > 7: fx.marcas.por(Marcas.RISCO, t.pos() + Vector3(cos(t.yaw), 0, -sin(t.yaw)) * (0.7 - i * 1.4) + rb * 0.8, atan2(rb.x, rb.z), Vector2(0.28, 1.3), 6.0, fx.agora)
+		if t.barra <= 0: t.barra = 0; t.block = false; t.quebrada = agora + 1.5; atordoar(t, 1.5); dizer(t, "Defesa quebrada!", Color("ff7a5c"), true); fx.faiscas(t.pos(3), Color("7fd0f0"), 22, 18, 0.7); t.corpo.bater(rb, 1.8); Som.toca("quebra", 1.0 if eu else 0.25)
 		return true
 	if t.muro > agora and o.get("proj"): Som.toca("bloqueio", 0.6); return true
 	var d: float = o.dmg
@@ -170,10 +173,14 @@ func acertar(a: Lutador, t: Lutador, o: Dictionary) -> bool:
 	if t.buff("rage") > 0: t.furia += d
 	if a.eu: modos.M.dmg += d
 	t.vida -= d; t.apanhou = agora; t.golpe_id += 1
-	var forte := d > 12
+	var forte := d > 12; var rumo := Vector3(t.x - org.x, 0.0, t.z - org.y); rumo = rumo.normalized() if rumo.length() > 0.1 else Vector3(sin(a.yaw), 0, cos(a.yaw)); t.golpe_de = Vector2(a.x, a.z)
+	if t.corpo: t.corpo.bater(rumo, 1.5 if forte else 0.8)
+	if a.corpo and o.get("melee"): a.corpo.bater(-rumo, 0.25)  # a pancada também volta para quem bateu
+	if forte and t.y < 1.0: fx.poeira(t.pos(0.3), 6, 1.0)
+	if eu: cam.impacto(rumo * (0.55 if forte else 0.22) * (1.0 if a.eu else -1.0)); if a.eu: evento.emit("acerto")
 	if eu: dizer(t, str(roundi(d)), Color("ff8a70") if t.eu else (Color("ffd23c") if o.get("skill") else Color.WHITE), o.get("skill", false))
 	Som.toca("pancada" if forte else ("golpe" if a.a.fam in ["punhos", "pesada"] else "corte"), 1.0 if eu else 0.16)
-	fx.faiscas(t.pos(3), a.cor, 14 if forte else 6, 16, 0.5, 0.4)
+	fx.faiscas(t.pos(3), a.cor, 14 if forte else 6, 16, 0.5, 0.4, 26.0, rumo); fx.faiscas(t.pos(3.2), Color.WHITE, 3, 26, 0.28, 0.25, 8.0, rumo)
 	if fx.nivel > 0 or eu: var dd := cam.global_position - t.pos(3.2); fx.estrela(t.pos(3.2) + dd.normalized() * 1.6, Color("ffd873") if forte else a.cor.lerp(Color.WHITE, 0.4), 3.6 if forte else 2.1)
 	if t.eu: Som.vibra(45 if forte else 20)
 	elif a.eu: Som.vibra(24 if forte else 9)
@@ -205,7 +212,8 @@ func matar(a: Lutador, t: Lutador, o: Dictionary) -> void:
 	var g := atan2(t.x - a.x, t.z - a.z); t.vx = sin(g) * 22; t.vz = cos(g) * 22; t.vy = 18; t.y = maxf(0.1, t.y)
 	var eu := a.eu or t.eu; Som.toca("queda", 1.0 if eu else 0.2)
 	if eu: Som.toca("torcida", 0.5)
-	fx.faiscas(t.pos(3), a.cor, 24, 20, 0.7, 0.8)
+	fx.faiscas(t.pos(3), a.cor, 24, 20, 0.7, 0.8, 26.0, Vector3(sin(g), 0.4, cos(g))); mundo.confete(t.pos(3)); if eu: cam.fechar(0.9)
+	depois(0.7, func(): if not a.morto and not a.fora and a.corpo and a.andando < 0.1: a.encenar(["Reacao_Comemoracao", "Gesto_Vitoria", "Pose_Heroi"].pick_random(), 1.7, 1.2))
 	if o.get("skill") and a.eu: evento.emit("fin")
 	modos.derrotou(a, t); caiu.emit(t, a); modos.caiu(t)
 	# com habilidade vem a cena inteira; com golpe comum, só o ato final
@@ -240,10 +248,23 @@ func atacar(f: Lutador) -> void:
 	f.tocar(mv, 0.42 * h, 0.12 * h); Som.toca("vento", 0.8 if f.eu else 0.1); var tok := f.golpe_id
 	depois(0.12 * h, func():
 		if f.ocupado() or f.golpe_id != tok: return
-		rastro(f, mv, alcance(f), f.cor)
+		rastro(f, mv, alcance(f), f.cor); _no_chao(f, mv, i == 3)
 		var n := cone(f, alcance(f), 2, {"dmg": 9.0, "down": 1, "kb": 20.0} if i == 3 else {"dmg": 5.0, "st": 0.42, "kb": 5.0})
 		if n and f.eu: evento.emit("hit"); if i == 3: evento.emit("combo"))
 	if i == 3: f.combo = 0; f.act = agora + 1
+
+## O que o golpe deixa no chão: corte de lâmina, rachadura e poeira do pé que empurra.
+func _no_chao(f: Lutador, mv: String, ultimo: bool) -> void:
+	if f.y > 1.0 or (fx.nivel == 0 and not f.eu): return
+	var fr := Vector3(sin(f.yaw), 0, cos(f.yaw)); var pe := f.pos(0.2) - fr * 0.9
+	if mv in ["chop", "upper"] and f.z < 58:
+		var q := f.pos() + fr * (3.6 if f.a.fam != "punhos" else 2.8)
+		if f.a.fam in ["punhos", "pesada"]: fx.marcas.por(Marcas.RACHA, q, randf() * 6, Vector2.ONE * (3.4 if ultimo else 2.2), 10.0, fx.agora)
+		else: fx.marcas.por(Marcas.CORTE, q, f.yaw + randf_range(-0.15, 0.15), Vector2(0.30, 2.6), 9.0, fx.agora)
+		fx.poeira(q + Vector3(0, 0.3, 0), 5 if ultimo else 3, 0.8)
+	elif ultimo: fx.poeira(pe, 4, 0.7)
+	elif f.eu: fx.poeira(pe, 1, 0.5)
+
 
 ## o brilho do corte acompanha o sentido do golpe
 func rastro(f: Lutador, mv: String, r: float, c: Color) -> void: rastro_em(f.pos(3.3), f.yaw, mv, r, c)
@@ -275,7 +296,10 @@ func esquivar(f: Lutador, dx: float, dz: float) -> bool:
 	if f.eu: chute = 0.7; Som.vibra(12); evento.emit("usedash")
 	if fx.nivel > 0:
 		for i in 3: depois(i * 0.05, func(): fantasma(f, Color("ff6a4a") if f.eu else Color("fff4dc"), 0.28))
-	fx.faiscas(f.pos(0.6), Color("e8d2a0"), 7, 9, 0.6, 0.4, 4); return true
+	fx.poeira(f.pos(0.3), 7, 1.0); f.dash_fim = agora
+	if f.y < 0.5: for i in 2: fx.marcas.por(Marcas.RISCO, f.pos() + Vector3(cos(a), 0, -sin(a)) * (0.6 - i * 1.2) + Vector3(sin(a), 0, cos(a)) * 1.6, a, Vector2(0.32, 2.1), 6.0, fx.agora)
+	depois(0.2, func(): if not f.morto and f.y < 0.5: fx.poeira(f.pos(0.3), 4, 0.8); fx.marcas.por(Marcas.RISCO, f.pos(), a, Vector2(0.5, 1.2), 6.0, fx.agora))
+	return true
 
 ## Cópia congelada do lutador, usada no rastro do dash, nos clones e no gigante.
 func fantasma(f: Lutador, c: Color, vida: float, passo = null) -> Node3D:
@@ -332,7 +356,7 @@ func _mexer(f: Lutador, dt: float) -> void:
 	elif f.y > 0 or f.vy > 0:
 		f.vy -= 72 * dt; f.y += f.vy * dt
 		if f.y <= 0:
-			if f.vy < -20 and not f.alvo_treino: fx.faiscas(f.pos(0.4), Color("d9bd88"), 8, 9, 0.6, 0.5)
+			if f.vy < -20 and not f.alvo_treino: fx.poeira(f.pos(0.4), 9, 1.2); if f.eu: cam.impacto(Vector3(0, f.vy * 0.03, 0))
 			f.y = 0; f.vy = 0
 	if f.alvo_treino: f.vx = 0; f.vz = 0
 	else: andar(f, f.vx * dt, f.vz * dt)

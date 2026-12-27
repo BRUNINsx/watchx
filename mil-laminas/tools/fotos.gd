@@ -2,7 +2,7 @@ extends Node
 ## Tira fotos das telas: xvfb-run godot --path . --rendering-driver opengl3 --resolution 1600x720 res://tools/fotos.tscn -- <pasta> <lista>
 func _ready() -> void:
 	var arg := OS.get_cmdline_user_args(); var pasta: String = arg[0]; var quais: PackedStringArray = arg[1].split(",")
-	Salvo.teste = true; Salvo.coins = 1240; Salvo.kills = 137; Salvo.tut = 99; Salvo.graf = 2; Salvo.luck = 0
+	Salvo.teste = true; Salvo.coins = 1240; Salvo.kills = 137; Salvo.tut = 99; Salvo.graf = int(OS.get_environment("GRAF")) if OS.has_environment("GRAF") else 2; Salvo.luck = 0
 	for i in 34: Salvo.girar()
 	for id in ["katana"]: Salvo.ficha(id).c = 1; Salvo.w[id].k = 100; Salvo.eq = id
 	Salvo.rec.onda = 12; Salvo.ms[0].v = Salvo.ms[0].n
@@ -24,6 +24,26 @@ func _ready() -> void:
 				for b in l: L.acertar(L.P, b, {"dmg": 50.0})
 				for k in 4: await _espera([0.12, 0.3, 0.5, 1.6][k]); await _foto(pasta, "corpos%d" % k)
 				Salvo.cenas = 0; continue
+			_ when q.begins_with("anim:"): # anim:<arma>:<golpe|corre|dash|pula|chega|leva|toa|cai|rosto>, quadro a quadro
+				var x := q.split(":"); j.jogar("treino"); await _espera(0.2); L.set_process(false); var P := L.P; P.equipar(Dados.POR_ID[x[1]], false); P.x = 0; P.z = 4; P.yaw = PI; L.cam.yaw = PI - 0.9; var cam := Camera3D.new(); add_child(cam); cam.fov = 40; var b := L.modos.bots()[1]; L.modos.renascer(b); b.tipo = "x"; b.prot = 0; b.x = 0; b.z = -1.5; b.yaw = 0; if x[2] in ["corre", "dash", "toa", "pula", "rosto"]: b.x = 30
+				for i in 40: L.quadro(1 / 60.0)
+				P.corpo._gesto = []; P.ocioso = 1e9; var passo: int = {"golpe": 3, "corre": 4, "dash": 4, "pula": 5, "chega": 3, "leva": 3, "toa": 9, "cai": 7, "rosto": 20}[x[2]]
+				match x[2]:
+					"pula": P.vy = 26.0; P.y = 0.05
+					"chega": P.chegou = L.agora; P._pousou = false
+					"leva": L.acertar(b, P, {"dmg": 8.0})
+					"toa": P.corpo.gesto(Poses.FLOREIO[P.a.fam][0])
+					"cai": P.caido = L.agora + 1.3; P.tonto = P.caido
+				RenderingServer.render_loop_enabled = false
+				for n in passo * 12:
+					if x[2] == "golpe": P.yaw = PI; L.atacar(P)
+					if x[2] == "corre": L.mover = Vector2(0, -1)
+					if x[2] == "dash" and n == 6: L.esquivar(P, 1, 0)
+					L.quadro(1 / 60.0); L.fx.passo(1 / 60.0); L.lenco.passo(1 / 60.0, Color.RED); L.mundo.vivo(1 / 60.0, P.pos())
+					if n % passo == 0:
+						cam.make_current(); var c := P.pos(2.8); cam.look_at_from_position(c + (Vector3(7.5, 1.5, 6.5) if x[2] != "rosto" else Vector3(1.2, 2.6, -4.2)), c + (Vector3.ZERO if x[2] != "rosto" else Vector3(0, 1.8, 0)))
+						RenderingServer.render_loop_enabled = true; await get_tree().process_frame; await _foto(pasta, "an_%s_%s_%02d" % [x[1], x[2], n / passo]); RenderingServer.render_loop_enabled = false
+				cam.queue_free(); L.cam.make_current(); L.set_process(true); b.tipo = "b"; RenderingServer.render_loop_enabled = true; continue
 			_ when q.begins_with("cena:"): # cena:<arma>[:v][:instantes separados por +]
 				var x := q.split(":"); var va := "v" in x; j.jogar("treino"); var b := L.modos.bots()[1]; L.modos.renascer(b); b.tipo = "x"; b.prot = 0; b.vida = 1; b.x = 2; b.z = -6; L.P.x = 0; L.P.z = 4; L.P.yaw = PI; L.P.equipar(Dados.POR_ID[x[1]], va); Salvo.cenas = 0; L.set_process(false); L.quadro(0.03)
 				L.acertar(L.P, b, {"dmg": 50.0} if "curta" in x else {"dmg": 50.0, "skill": true}); var C := L.cena; var n := 0; RenderingServer.render_loop_enabled = false  # só desenha os quadros salvos

@@ -11,6 +11,8 @@ var pes := PackedFloat32Array()
 var ind := PackedInt32Array()
 var osso := 0  ## osso que recebe as próximas formas
 var com_ossos := false
+var uvs := PackedVector2Array()  ## x: quanto o ponto balança (cabelo, panos); y: parte do rosto
+var marca := Callable()        ## recebe a posição e devolve essa marca
 
 
 ## Fecha uma forma: calcula normais (suaves ou facetadas) e vira cada face para fora do centro dado.
@@ -43,6 +45,7 @@ func _forma(v: PackedVector3Array, f: PackedInt32Array, c: PackedColorArray, w: 
 
 
 func _peso(w: Array, i: int) -> void:
+	if com_ossos: uvs.append(marca.call(pos[-1]) if marca.is_valid() else Vector2.ZERO)
 	if w.is_empty():
 		oss.append_array([osso, 0, 0, 0]); pes.append_array([1.0, 0.0, 0.0, 0.0])
 	else:
@@ -243,7 +246,7 @@ func pronta(contorno := true) -> ArrayMesh:
 			t[i * 4] = s.x; t[i * 4 + 1] = s.y; t[i * 4 + 2] = s.z; t[i * 4 + 3] = 1.0
 		a[Mesh.ARRAY_TANGENT] = t
 	if com_ossos:
-		a[Mesh.ARRAY_BONES] = oss; a[Mesh.ARRAY_WEIGHTS] = pes
+		a[Mesh.ARRAY_BONES] = oss; a[Mesh.ARRAY_WEIGHTS] = pes; a[Mesh.ARRAY_TEX_UV] = uvs
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
