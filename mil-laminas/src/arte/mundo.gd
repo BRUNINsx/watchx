@@ -35,7 +35,7 @@ func _ready() -> void:
 	var cena := ShaderMaterial.new(); cena.shader = Corpo.DES
 	for n in ["arena", "portal", "cidade", "longe"]: _nos[n] = _malha(load("res://assets/mundo/%s.res" % n), cena, n in ["arena", "portal"])
 	var pano := ShaderMaterial.new(); pano.shader = load("res://assets/shaders/pano.gdshader"); _nos.panos = _malha(load("res://assets/mundo/panos.res"), pano)
-	_chao(Vector3(0, 0.0, 0), Vector2(124, 124), "res://assets/tex/areia.webp", 1.0, grao, 0.02, Color.WHITE, true)
+	_chao(Vector3(0, 0.0, 0), Vector2(124, 124), "res://assets/tex/areia.webp", 1.0, grao, 0.02, Color("ece2d2"), true)
 	_chao(Vector3(0, 0, 81), Vector2(43, 44), "res://assets/tex/pedra.webp", 3.0, grao, 0.05, Color("e8dccb"))
 	_chao(Vector3.ZERO, Vector2(900, 900), "", 1.0, grao, -0.35, Color("8fae5e"))
 	_chao(Vector3(0, 0, -112), Vector2(16, 100), "res://assets/tex/pedra.webp", 5.0, grao, -0.25, Color("d8cdbb"))

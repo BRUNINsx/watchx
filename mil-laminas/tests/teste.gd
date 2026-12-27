@@ -16,6 +16,7 @@ func _ready() -> void:
 	if p in ["", "base"]: regras(L)
 	for i in 4: if p in ["", "hab%d" % i]: habilidades(L, i)
 	if p in ["", "modos"]: modos(L)
+	if p in ["", "toque"]: L.queue_free(); await toque()
 	print("passou %d, falhou %d" % [ok, ruim]); get_tree().quit(1 if ruim else 0)
 
 func chances() -> void:
@@ -87,3 +88,42 @@ func modos(L: Luta) -> void:
 		if k in ["duelo", "onda"]: diz(fim.size() == 1, k + " termina"); 
 		print(k, " quadros ", n, " µs/quadro ", (Time.get_ticks_usec() - t) / n, " fim ", fim.map(func(r): return [r.venceu, r.M.me, r.M.foe, r.M.wave]))
 		L.fim.disconnect(f); L.robo = false
+
+func dedo(i: int, p: Vector2, desce: bool) -> void:
+	var e := InputEventScreenTouch.new(); e.index = i; e.position = p; e.pressed = desce; Input.parse_input_event(e); Input.flush_buffered_events()
+func arrasta(i: int, p: Vector2, r: Vector2) -> void:
+	var e := InputEventScreenDrag.new(); e.index = i; e.position = p; e.relative = r; Input.parse_input_event(e); Input.flush_buffered_events()
+func espera(s: float) -> void: await get_tree().create_timer(s).timeout
+func aperta(j: Node, t: String) -> bool:
+	for b in j.telas.find_children("*", "Button", true, false):
+		if b.text == t and b.is_visible_in_tree() and not b.disabled:
+			var c: Vector2 = b.get_global_rect().get_center(); dedo(0, c, true); await get_tree().process_frame; dedo(0, c, false); await espera(0.1); return true
+	return false
+
+func toque() -> void:
+	Salvo.tut = 0; Salvo.w = {"punho": {"c": 1, "k": 0}}; Salvo.eq = "punho"; Salvo.left = false; Salvo.bs = 1.0; Salvo.coins = 900
+	var j: Node = load("res://src/jogo.tscn").instantiate(); add_child(j); await espera(0.3); var L: Luta = j.L; var h: Hud = j.hud
+	diz(j.telas.atual == "titulo" and not h.visible, "abre no título")
+	diz(await aperta(j, "Jogar") and j.telas.atual == "modos", "Jogar abre os modos")
+	j.telas.voltar(); diz(j.telas.atual == "titulo", "voltar sai dos modos"); j.jogar("treino"); await espera(0.2)
+	diz(h.visible and not L.pausado, "luta começa"); var de := Vector2(L.P.x, L.P.z)
+	dedo(1, Vector2(150, 500), true); arrasta(1, Vector2(150, 430), Vector2(0, -70)); await espera(0.5)
+	diz(L.P.z > de.y + 4, "direcional para cima anda para a frente: %f -> %f" % [de.y, L.P.z]); diz(Salvo.tut == 1, "tutorial avança ao andar")
+	dedo(2, h._b.atk[0], true); await espera(0.9); diz(L.P.combo > 0 or L.P.act > L.agora, "segurar a espada ataca enquanto anda"); var y0 := L.cam.yaw
+	arrasta(2, h._b.atk[0] + Vector2(60, 0), Vector2(60, 0)); await espera(0.05); diz(absf(angle_difference(y0, L.cam.yaw)) > 0.2, "arrastar pela espada vira a câmera"); dedo(2, Vector2.ZERO, false); dedo(1, Vector2.ZERO, false); await espera(1.2)
+	diz(not L.quer.atk and L.mover == Vector2.ZERO, "soltar para tudo")
+	dedo(3, h._b.block[0], true); await espera(0.2); diz(L.P.block, "escudo defende"); dedo(3, h._b.block[0], false); await espera(0.1); diz(not L.P.block, "soltar baixa a defesa")
+	dedo(3, h._b.dash[0], true); dedo(3, h._b.dash[0], false); diz(L.P.dash_t > L.agora, "dash"); await espera(0.4)
+	dedo(3, h._b.h0[0], true); dedo(3, h._b.h0[0], false); diz(L.P.cd[0] > L.agora + 5, "habilidade 1"); await espera(1.0)
+	dedo(3, h._b.giro[0], true); dedo(3, h._b.giro[0], false); diz(Salvo.spins > 0 and Salvo.w.size() == 2, "girar pela luta")
+	dedo(3, h._b.espada[0], true); dedo(3, h._b.espada[0], false); await espera(0.1); diz(j.telas.atual == "arsenal" and L.pausado, "arsenal pausa a luta")
+	var novo: String = Salvo.w.keys()[1]; j.telas._sel = novo; j.telas._encher(); await espera(0.1); diz(await aperta(j, "Equipar") and Salvo.eq == novo and L.P.a.id == novo, "equipar pelo toque")
+	j.telas.voltar(); diz(j.telas.atual == "" and not L.pausado, "voltar do arsenal retoma a luta"); j.telas.voltar(); diz(j.telas.atual == "pausa", "voltar pausa")
+	for t in Telas.ABAS: j.telas.volta = "pausa"; j.telas.abrir(t[0]); await espera(0.05); diz(j.telas._corpo.get_child_count() > 0, "aba " + t[1])
+	j.telas.abrir("loja"); await espera(0.05); diz(await aperta(j, "500 moedas") and Salvo.coins == 400 and Salvo.sorte() == 2.0, "comprar sorte")
+	j.telas.voltar(); j.telas.abrir("visual"); await espera(0.05); diz(await aperta(j, "Raposa") and Salvo.look.hat == Boneco.CHAPEUS.find("Raposa"), "trocar a cabeça")
+	Salvo.left = true; h.medir(); diz(h._b.atk[0].x < 200, "modo canhoto espelha"); j.menu(); await espera(0.1); j.telas.voltar(); await espera(0.1); diz(j.telas.get_node_or_null("Pergunta") != null, "voltar no título pergunta antes de sair"); j.telas.voltar(); await espera(0.1); diz(j.telas.get_node_or_null("Pergunta") == null and j.telas.atual == "titulo", "voltar cancela a pergunta")
+	# rolar com o dedo não pode apertar o cartão que está embaixo
+	Salvo.left = false; j.telas.abrir("indice"); await espera(0.2); var s: ScrollContainer = j.telas.find_children("*", "ScrollContainer", true, false)[0]; var c := s.get_global_rect().get_center(); dedo(0, c, true)
+	for i in 8: arrasta(0, c - Vector2(0, 20 * (i + 1)), Vector2(0, -20)); await get_tree().process_frame
+	dedo(0, c - Vector2(0, 160), false); await espera(0.2); diz(s.scroll_vertical > 60 and j.telas.atual == "indice", "rolagem com o dedo: %d" % s.scroll_vertical)

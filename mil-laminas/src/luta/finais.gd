@@ -86,7 +86,7 @@ func _wave(a: Lutador, t: Lutador, c: Color, x: float, z: float) -> void:
 	for i in range(-4, 5): _forma(Efeitos.F.cone, c if i % 2 else Color("e8f8ff"), 1.1, func(m: Node3D, k: float, _s): var d := -6 + k * 34; m.position = Vector3(x + s * d + o * i * 1.9, 1.6 * sin(k * PI) + 1, z + o * d - s * i * 1.9); m.rotation = Vector3(0.6, g, 0); m.scale = Vector3(1.9, 2.6 * sin(k * PI) + 0.01, 1.9), 0, 0.2)
 func _tent(_a, t: Lutador, c: Color, x: float, z: float) -> void:
 	_quieto(t); t.afunda = true
-	for i in 6: for j in 6: _forma(Efeitos.F.bola, c, 1.4, func(m: Node3D, k: float, _s): var q := i * TAU / 6 + j * 0.1; var u := sin(k * PI); var r := 5 - j * j * 0.16 * u; m.position = Vector3(x + cos(q) * r, j * 1.3 * u, z + sin(q) * r); m.scale = Vector3.ONE * ((1 - j * 0.13) * u + 0.01), 0, 0.0)
+	for i in 6: for j in 6: _forma(Efeitos.F.bola, c, 1.4, func(m: Node3D, k: float, _s): var q := i * TAU / 6 + j * 0.1; var u := sin(k * PI); var r := 5 - j * j * 0.16 * u; m.position = Vector3(x + cos(q) * r, j * 1.3 * u, z + sin(q) * r); m.scale = Vector3.ONE * ((1.4 - j * 0.17) * u + 0.01), 0, 0.0)
 func _rocks(a: Lutador, t: Lutador, c: Color, x: float, z: float) -> void:
 	t.vx = 0; t.vz = 0; t.vy = 34; _abala(a, 0.8); Som.toca("explosao", _v(a, 0.8))
 	for i in 10: _forma(Efeitos.F.cone, c if i % 3 else Color.WHITE, 1.4, func(m: Node3D, k: float, _s): var q := i * 2.4; var r := 1 + i * 0.5; var u := minf(1, k * 9) * minf(1, (1 - k) * 5); m.position = Vector3(x + cos(q) * r, u * 2.2 - 1, z + sin(q) * r); m.rotation = Vector3(sin(q) * 0.35, 0, -cos(q) * 0.35); m.scale = Vector3(0.9, 2.4 * u + 0.01, 0.9), 0, 0.0)

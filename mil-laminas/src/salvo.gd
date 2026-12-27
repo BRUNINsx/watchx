@@ -16,6 +16,7 @@ var coins := 0; var kills := 0; var score := 0; var spins := 0; var done := 0; v
 var luck := 0.0; var dk := 0.0   ## fim dos bônus, em segundos desde 1970
 var auto := false; var cam := true; var snd := true; var mus := true; var vib := true; var left := false
 var bs := 1.0; var dif := 1; var tut := 0; var graf := -1; var sens := 1.0
+var del: Array = []     ## raridades que o giro descarta sozinho
 var ms: Array = []
 var look := {"skin": 0, "cloth": 0, "trim": 0, "pants": 0, "hat": 0, "scarf": 1, "hair": 0}
 var rec := {"onda": 0, "duelo": 0}
@@ -44,7 +45,7 @@ func marcar() -> void: _sujo = true; mudou.emit()
 
 func texto() -> String:
 	var o := {}
-	for k in ["w", "eq", "coins", "kills", "score", "spins", "done", "best", "luck", "dk", "bs", "dif", "tut", "ms", "look", "rec", "graf", "sens", "v"] + BOOLS: o[k] = get(k) if k != "v" else 4
+	for k in ["w", "eq", "coins", "kills", "score", "spins", "done", "best", "luck", "dk", "bs", "dif", "tut", "ms", "look", "rec", "graf", "sens", "del", "v"] + BOOLS: o[k] = get(k) if k != "v" else 4
 	return JSON.stringify(o)
 
 
@@ -77,6 +78,8 @@ func carregar(o) -> bool:
 	dif = _ix(o.get("dif", 1), 3); tut = int(clampf(_num(o, "tut", 99 if kills > 2 else 0), 0, 99)); sens = clampf(_num(o, "sens", 1.0), 0.4, 2.0)
 	graf = int(o.graf) if (o.get("graf") is float or o.get("graf") is int) and o.graf >= -1 and o.graf <= 2 else -1
 	for k in BOOLS: if o.get(k) is bool: set(k, o[k])
+	del = []
+	if o.get("del") is Array: for i in o.del: if _ix(i, 5) == i: del.append(int(i))
 	ms = []
 	if o.get("ms") is Array:
 		for m in o.ms:
@@ -148,5 +151,7 @@ func resgatar(i: int) -> int:
 func girar() -> Dictionary:
 	var a := Dados.sortear(sorte()); spins += 1
 	var novo := not tem(a.id)
-	ficha(a.id).c += 1; best = maxi(best, a.rar); marcar(); ev("spin")
-	return {"a": a, "novo": novo}
+	var r := ficha(a.id)
+	if a.rar in del and not r.f and eq != a.id and r.c == 0: novo = false; marcar(); ev("spin"); return {"a": a, "novo": false, "fora": true}
+	r.c += 1; best = maxi(best, a.rar); marcar(); ev("spin")
+	return {"a": a, "novo": novo, "fora": false}

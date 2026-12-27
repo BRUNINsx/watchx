@@ -83,7 +83,7 @@ func passo(dt: float) -> void:
 
 func numero(p: Vector3, texto: String, cor: Color, grande := false) -> void:
 	var t := _num[_nj]; _nj = (_nj + 1) % _num.size()
-	t.text = texto; t.modulate = cor; t.position = p + Vector3(randf_range(-1, 1), randf_range(0, 0.8), 0); t.pixel_size = 0.032 if grande else 0.021; t.set_meta("v", 0.0); t.visible = true
+	t.text = texto; t.modulate = cor; t.position = p + Vector3(randf_range(-1.6, 1.6), randf_range(0, 1.4), 0); t.pixel_size = 0.021 if grande else 0.016; t.set_meta("v", 0.0); t.visible = true
 
 
 func anel(x: float, z: float, r: float, cor: Color, vida := 0.4, y := 0.25) -> void:

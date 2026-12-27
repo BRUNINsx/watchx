@@ -27,6 +27,7 @@ var camera_lenta := 0.0
 var tremor := 0.0; var chute := 0.0
 var quer := {"atk": false, "block": false}
 var mover := Vector2.ZERO  ## direção do jogador, já no mundo
+var lenco: Cachecol
 var _timers: Array[Dictionary] = []
 var _cast := 0
 
@@ -34,7 +35,7 @@ var _cast := 0
 func _ready() -> void:
 	mundo = Mundo.new(); add_child(mundo); fx = Efeitos.new(); add_child(fx); cam = Camera.new(); cam.luta = self; add_child(cam); fx.camera = cam
 	hab = Habilidades.new(self); fin = Finais.new(self); modos = Modos.new(self)
-	P = Lutador.new(self, "p"); F.append(P); P.equipar(Dados.POR_ID[Salvo.eq], Salvo.w[Salvo.eq].get("s", false))
+	P = Lutador.new(self, "p"); F.append(P); lenco = Cachecol.new(P); add_child(lenco); P.equipar(Dados.POR_ID[Salvo.eq], Salvo.w[Salvo.eq].get("s", false))
 	for i in 3:
 		var d := Lutador.new(self, "d"); F.append(d); d.x = -11.0 + i * 11.0; d.z = 91; d.yaw = PI; d.equipar(Dados.PUNHO, false)
 	for i in 7: F.append(Lutador.new(self, "b"))
@@ -50,7 +51,7 @@ func _process(real: float) -> void:
 	if pausado: return
 	pausa_golpe -= real; camera_lenta -= real; chute = maxf(0, chute - real * 3.5); tremor = maxf(0, tremor - real * 2.4)
 	var dt := real * (0.08 if pausa_golpe > 0 else (0.35 if camera_lenta > 0 else 1.0))
-	quadro(dt); fx.passo(dt); mundo.vivo(real, P.pos()); cam.seguir(real)
+	quadro(dt); fx.passo(dt); lenco.passo(dt, Boneco.DETALHE[Salvo.look.trim]); mundo.vivo(real, P.pos()); cam.seguir(real)
 
 
 func quadro(dt: float) -> void:
