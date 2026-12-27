@@ -30,7 +30,6 @@ var density := 0.0
 var _slow := 0.0
 var _look := 0.0
 var _surprise := 40.0
-var _agents: Array[TrafficAgent] = []
 
 
 func setup(s: Session) -> void:
@@ -199,19 +198,3 @@ func clear_around(pos: Vector3, radius: float) -> void:
 	# Vizinhos de vaga fazem parte do exercício: só sai quem está em cima do lugar.
 	parked.clear_around(pos, minf(radius, 2.5))
 
-
-## Agente de trânsito no cruzamento, com precedência sobre semáforo e placas.
-func agent_at(junction: int) -> TrafficAgent:
-	return junctions.agents.get(junction)
-
-
-## Põe um agente controlando o cruzamento `junction`.
-func post_agent(junction: int) -> TrafficAgent:
-	if junctions.agents.has(junction):
-		return junctions.agents[junction]
-	var a := TrafficAgent.new()
-	add_child(a)
-	a.setup(self, junction)
-	junctions.agents[junction] = a
-	_agents.append(a)
-	return a

@@ -3,7 +3,7 @@ extends RefCounted
 ## Movimento calculado: cada pose vira 16 rotações e a altura do quadril. Andando,
 ## o quadril sai da perna que apoia, então o pé não afunda nem flutua.
 
-const F := PersonFrame
+const F := preload("res://src/people/person_frame.gd")
 const NONE := Quaternion.IDENTITY
 
 var rot: Array[Quaternion] = []

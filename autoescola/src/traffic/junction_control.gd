@@ -12,9 +12,6 @@ var lights: TrafficLights
 var cars: Array[TrafficCar]
 var player: PlayerWatch
 var people: Array[Array]            ## Faixa de pedestre -> RoadUsers nela.
-var clock := 0.0
-## Agente de trânsito: cruzamento -> TrafficAgent.
-var agents := {}
 var holders := {}                   ## cruzamento -> Array[Crossing] com a vez.
 
 
@@ -80,10 +77,8 @@ func release(c: Crossing) -> void:
 		(holders[c.junction] as Array).erase(c)
 
 
-## Semáforo ou agente mandam esperar?
+## Semáforo manda esperar?
 func closed(c: Crossing) -> bool:
-	if agents.has(c.junction):
-		return agents[c.junction].holds(c.dir_in)
 	return c.control == &"light" and net.light(c.group) in [&"red", &"yellow"]
 
 
@@ -97,10 +92,9 @@ func can_enter(c: Crossing) -> bool:
 	for h: Crossing in holders.get(c.junction, []):
 		if h.car != car and touches(c, h, true):
 			return false
-	var ruled: bool = agents.has(c.junction)
 	for o_car in cars:
 		var o := o_car.cross
-		if o == null or o == c or o.junction != c.junction or o.granted or closed(o) or ruled and o.wait > 1.0:
+		if o == null or o == c or o.junction != c.junction or o.granted or closed(o):
 			continue
 		if c.yields_to(o) and not _far(c, o, o_car.x, o_car.v, car.margin) and not _gives_way(c, o, o_car):
 			return false

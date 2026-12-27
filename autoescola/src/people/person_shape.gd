@@ -3,8 +3,8 @@ extends RefCounted
 ## Desenha a pessoa pedida: corpo, roupa, cabelo, chapéu ou capacete. Uma malha
 ## por combinação, guardada; as cores vêm do material.
 
-const F := PersonFrame
-const B := PersonBuilder
+const F := preload("res://src/people/person_frame.gd")
+const B := preload("res://src/people/person_builder.gd")
 const SHADE := Color(0.72, 0.72, 0.72)
 
 static var _made := {}
@@ -138,7 +138,7 @@ static func _head(b: PersonBuilder, look: Dictionary, fine: bool) -> void:
 			b.ball(Vector3(0.075 * s, 1.612, 0.008), Vector3(0.009, 0.029, 0.017), h, B.SKIN, Color(0.92, 0.9, 0.9), Vector2(-PI, PI), Vector2(-1.5, 1.5), Vector2i(6, 5))
 		b.ball(Vector3(0, 1.549, -0.0815), Vector3(0.022, 0.0060, 0.011), h, B.SKIN, Color(0.80, 0.56, 0.54), Vector2(-1.5, 1.5), Vector2(-1.5, 1.5), Vector2i(8, 4))
 	if look.beard:
-		b.ball(Vector3(0, 1.545, -0.012), Vector3(0.070, 0.062, 0.083), h, B.HAIR, Color.WHITE, Vector2(-1.75, 1.75), Vector2(-1.4, -0.12), Vector2i(12, 4))
+		b.ball(Vector3(0, 1.555, -0.028), Vector3(0.069, 0.076, 0.084), h, B.HAIR, Color.WHITE, Vector2(-1.75, 1.75), Vector2(-1.4, -0.34), Vector2i(12, 4))
 	if look.helmet:
 		return
 	var c := Vector3(0, 1.640, 0.008)
