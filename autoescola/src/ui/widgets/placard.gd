@@ -56,7 +56,7 @@ func _compose(heading: String, text: String, options: Array, width: float) -> vo
 	middle.add_child(made[0])
 	var c: VBoxContainer = made[1]
 	if not heading.is_empty():
-		c.add_child(Ui.wrap(Ui.title(heading)))
+		c.add_child(Ui.flow(Ui.title(heading)))
 	if not text.is_empty():
 		c.add_child(Ui.para(text))
 	c.add_child(extra)

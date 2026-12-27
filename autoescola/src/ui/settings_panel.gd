@@ -9,14 +9,14 @@ signal tab_changed(id: String)
 
 const TABS := [["gfx", "Gráficos", "carro"], ["audio", "Áudio e voz", "som"], ["controls", "Controles", "volante"], ["game", "Jogo", "config"]]
 
-var _host: Control
+var _host: Node
 var _in_menu := true
 var _tab := "gfx"
 var _body: VBoxContainer
 var _tabs: Dictionary = {}
 
 
-static func make(tab: String, host: Control, in_menu := true) -> SettingsPanel:
+static func make(tab: String, host: Node, in_menu := true) -> SettingsPanel:
 	var p := SettingsPanel.new()
 	p.add_theme_constant_override("separation", 16)
 	p._host = host

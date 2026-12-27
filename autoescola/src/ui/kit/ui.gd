@@ -123,10 +123,10 @@ static func title(text: String, px := T_HEAD, color := BLACK) -> Label:
 
 ## Texto que ocupa a largura do pai e quebra linha.
 static func para(text: String, px := T_BODY, color := BLACK, weight := 500) -> Label:
-	return wrap(label(text, px, color, weight))
+	return flow(label(text, px, color, weight))
 
 
-static func wrap(l: Label) -> Label:
+static func flow(l: Label) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return wide(l)
 
