@@ -17,10 +17,13 @@ var lane := -1
 var s := 0.0
 var signal_side := 0        ## -1 seta esquerda, 1 direita, 0 nenhuma.
 var parked := false
+var accel := 0.0             ## m/s², medido pela fiscalização (DetectOthers).
+var seen_speed := 0.0
 # Pedestres
 var crosswalk := -1         ## Faixa em que atravessa ou espera.
 var crossing := false       ## Está na pista.
 var waiting := false        ## Parado no meio-fio querendo atravessar.
+var vulnerable := false     ## Criança, idoso, gestante ou pessoa com deficiência (art. 214, III).
 
 
 func speed() -> float:

@@ -1,0 +1,529 @@
+[
+ {
+  "id": "processo",
+  "title": "Como se tira a CNH",
+  "icon": "doc",
+  "minutes": 30,
+  "pages": [
+   {
+    "title": "As etapas",
+    "text": "A Resolução CONTRAN 1.020, de dezembro de 2025, organiza o processo da primeira habilitação.",
+    "bullets": [
+     "Requerimento e curso teórico",
+     "Biometria, avaliação psicológica, exame de aptidão física e mental e exame toxicológico",
+     "Exame teórico",
+     "Aulas práticas",
+     "Exame de direção",
+     "Permissão para Dirigir, válida por um ano"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Categorias",
+    "text": "O artigo 143 do CTB define o que cada categoria pode conduzir.",
+    "bullets": [
+     "ACC: ciclomotor",
+     "A: motorizados de duas ou três rodas",
+     "B: até 3.500 kg e até oito lugares além do motorista",
+     "C: carga acima de 3.500 kg",
+     "D: mais de oito lugares além do motorista",
+     "E: combinação com unidade acoplada de 6.000 kg ou mais, ou com mais de oito lugares"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "O exame de direção",
+    "text": "O candidato começa com zero e soma pontos por infração: leve 1, média 2, grave 4 e gravíssima 6. Passa quem termina com até 10 pontos (arts. 45 e 47).",
+    "bullets": [
+     "O exame é em via pública, com trânsito",
+     "Termina com um estacionamento comum, sem limite de correções",
+     "Pode ser em carro manual ou automático",
+     "A segunda tentativa não tem nova taxa"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "O primeiro ano",
+    "text": "A Permissão para Dirigir vale um ano (art. 49). Nesse período não pode haver infração grave ou gravíssima, nem repetir infração média.",
+    "bullets": [
+     "Quem descumpre pode ter a CNH cancelada e precisar recomeçar",
+     "A CNH definitiva sai de forma automática ao fim do ano"
+    ],
+    "sign": ""
+   }
+  ]
+ },
+ {
+  "id": "circulacao",
+  "title": "Regras de circulação",
+  "icon": "road",
+  "minutes": 45,
+  "pages": [
+   {
+    "title": "Mão direita",
+    "text": "A circulação é pelo lado direito da via, salvo sinalização em contrário (CTB, art. 29, I).",
+    "bullets": [
+     "Veículos lentos e de maior porte usam as faixas da direita",
+     "As faixas da esquerda são para ultrapassar e para quem vai mais rápido",
+     "Calçada e acostamento só servem para entrar ou sair de imóveis e estacionamentos"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Preferência sem sinalização",
+    "text": "Quando os fluxos se cruzam e não há placa nem semáforo, vale o artigo 29, III.",
+    "bullets": [
+     "Na rodovia, passa quem já está nela",
+     "Na rotatória, passa quem já circula por ela",
+     "Nos demais casos, passa quem vem pela direita"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Conversões",
+    "text": "Antes de virar à direita, aproxime-se do bordo direito e faça a manobra no menor espaço possível. Antes de virar à esquerda, aproxime-se do eixo da via, ou do bordo esquerdo se ela for de mão única (art. 38).",
+    "bullets": [
+     "Ligue a seta com antecedência",
+     "Ceda aos pedestres e ciclistas que cruzam a rua em que você vai entrar",
+     "À esquerda, ceda também a quem vem no sentido contrário"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Ultrapassagem",
+    "text": "Ultrapasse pela esquerda, com seta, visão livre e espaço de sobra (art. 29, IX a XI, e art. 30).",
+    "bullets": [
+     "Linha amarela contínua do seu lado: não ultrapasse",
+     "Também é proibido em curvas sem visibilidade, cruzamentos e faixas de pedestres",
+     "Quem está sendo ultrapassado mantém a velocidade e vai para a direita"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Distância de segurança",
+    "text": "Guarde distância lateral e frontal conforme a velocidade, o local e o clima (art. 29, II). A regra prática dos dois segundos ajuda: conte o tempo entre o carro da frente passar por um ponto e você passar pelo mesmo ponto.",
+    "bullets": [
+     "Na chuva, conte quatro segundos ou mais",
+     "Ao passar por bicicleta, deixe 1,5 m de lado (art. 201)"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Emergência na via",
+    "text": "Ambulância, bombeiros, polícia e fiscalização têm prioridade quando em serviço de urgência, com sirene e luz ligadas (art. 29, VII).",
+    "bullets": [
+     "Deixe livre a passagem pela esquerda, indo para a direita e parando, se necessário",
+     "O pedestre espera na calçada"
+    ],
+    "sign": ""
+   }
+  ]
+ },
+ {
+  "id": "velocidade",
+  "title": "Velocidade",
+  "icon": "speed",
+  "minutes": 25,
+  "pages": [
+   {
+    "title": "Onde não há placa",
+    "text": "O artigo 61 do CTB define o limite quando não existe sinalização.",
+    "bullets": [
+     "Trânsito rápido: 80 km/h",
+     "Arterial: 60 km/h",
+     "Coletora: 40 km/h",
+     "Local: 30 km/h"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Rodovias e estradas",
+    "text": "Para automóveis, camionetas, caminhonetes e motocicletas:",
+    "bullets": [
+     "Rodovia de pista dupla: 110 km/h",
+     "Rodovia de pista simples: 100 km/h",
+     "Os demais veículos: 90 km/h nas duas",
+     "Estrada, que não é pavimentada: 60 km/h"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Velocidade compatível",
+    "text": "O limite é o máximo, não a meta. Reduza em cruzamento, curva, chuva, neblina, descida e perto de escola e hospital (art. 220).",
+    "bullets": [
+     "Andar a menos da metade do limite, atrapalhando o trânsito, também é infração (arts. 62 e 219)"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Excesso",
+    "text": "A gravidade depende de quanto passou do limite (art. 218).",
+    "bullets": [
+     "Até 20%: média",
+     "De 20% a 50%: grave",
+     "Mais de 50%: gravíssima, com multa de três vezes e suspensão do direito de dirigir"
+    ],
+    "sign": ""
+   }
+  ]
+ },
+ {
+  "id": "sinalizacao_vertical",
+  "title": "Placas",
+  "icon": "sign",
+  "minutes": 45,
+  "pages": [
+   {
+    "title": "Regulamentação",
+    "text": "Placas de fundo branco e borda vermelha, quase todas redondas. Dizem o que é obrigatório ou proibido. Desobedecer é infração.",
+    "bullets": [
+     "R-1: Parada obrigatória",
+     "R-2: Dê a preferência",
+     "R-3: Sentido proibido",
+     "R-19: Velocidade máxima permitida"
+    ],
+    "sign": "R-1"
+   },
+   {
+    "title": "Conversão, retorno e estacionamento",
+    "text": "Fique atento à letra e à seta da placa.",
+    "bullets": [
+     "R-4a e R-4b: proibido virar à esquerda e à direita",
+     "R-5a e R-5b: proibido retornar",
+     "R-6a: proibido estacionar",
+     "R-6b: estacionamento regulamentado",
+     "R-6c: proibido parar e estacionar",
+     "R-7: proibido ultrapassar"
+    ],
+    "sign": "R-6a"
+   },
+   {
+    "title": "Advertência",
+    "text": "Losangos amarelos. Avisam um perigo ou uma mudança à frente.",
+    "bullets": [
+     "A-14: semáforo à frente",
+     "A-18: saliência ou lombada",
+     "A-32b: passagem sinalizada de pedestres",
+     "A-33b: passagem sinalizada de escolares"
+    ],
+    "sign": "A-14"
+   },
+   {
+    "title": "Indicação",
+    "text": "Verdes, azuis, marrons ou brancas. Mostram nomes, distâncias, serviços e atrações.",
+    "bullets": [
+     "Verde: direção e distância",
+     "Azul: serviços e identificação",
+     "Marrom: atrativos turísticos"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Pare e Dê a preferência",
+    "text": "Na placa Pare, a parada é total, mesmo sem ninguém vindo. Na Dê a preferência, reduza e pare só se for preciso ceder.",
+    "bullets": [
+     "Pare antes da linha de retenção",
+     "Se não enxergar, pare na linha e avance devagar até ver a via"
+    ],
+    "sign": "R-2"
+   }
+  ]
+ },
+ {
+  "id": "sinalizacao_solo",
+  "title": "Pintura do chão, semáforo e gestos",
+  "icon": "light",
+  "minutes": 35,
+  "pages": [
+   {
+    "title": "Cor das linhas",
+    "text": "Linha amarela separa sentidos opostos. Linha branca separa faixas do mesmo sentido.",
+    "bullets": [
+     "Contínua: não cruze",
+     "Seccionada: pode cruzar, com segurança",
+     "Dupla com um lado seccionado: vale a linha do seu lado"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Outras marcas",
+    "text": "A pintura também dá ordens.",
+    "bullets": [
+     "Linha de retenção: onde parar",
+     "Faixa zebrada: travessia de pedestres",
+     "Setas: movimentos permitidos na faixa",
+     "Zebrado inclinado: área em que não se circula",
+     "Vermelho com branco: ciclofaixa"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Semáforo",
+    "text": "Vermelho: pare. Amarelo: pare, se der para parar com segurança. Verde: siga, depois de conferir se o cruzamento está livre.",
+    "bullets": [
+     "Mesmo no verde, não entre no cruzamento se for ficar parado nele (art. 45)",
+     "No vermelho, só vire à direita onde houver placa permitindo (art. 44-A)",
+     "Quem ainda atravessa termina a travessia (art. 70)"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Ordem de prevalência",
+    "text": "O artigo 89 do CTB diz o que vale mais quando as ordens se contradizem.",
+    "bullets": [
+     "1º: ordens do agente de trânsito",
+     "2º: semáforo",
+     "3º: placas e demais sinais",
+     "4º: normas gerais"
+    ],
+    "sign": ""
+   }
+  ]
+ },
+ {
+  "id": "infracoes",
+  "title": "Infrações e penalidades",
+  "icon": "fine",
+  "minutes": 35,
+  "pages": [
+   {
+    "title": "Gravidade e pontos na CNH",
+    "text": "O artigo 259 define os pontos e o artigo 258, o valor da multa.",
+    "bullets": [
+     "Leve: 3 pontos, R$ 88,38",
+     "Média: 4 pontos, R$ 130,16",
+     "Grave: 5 pontos, R$ 195,23",
+     "Gravíssima: 7 pontos, R$ 293,47, que pode ser multiplicada"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "No exame é diferente",
+    "text": "Os pontos do exame não são os da CNH. No exame os pesos são 1, 2, 4 e 6 e o limite é 10 (Res. 1.020, arts. 45 e 47).",
+    "bullets": [
+     "Uma gravíssima e uma grave somam 10: ainda passa",
+     "Qualquer infração além disso reprova"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Exemplos comuns",
+    "text": "Conheça as que mais aparecem em aula.",
+    "bullets": [
+     "Não dar seta: grave (art. 196)",
+     "Não usar cinto: grave (art. 167)",
+     "Avançar o vermelho ou a placa Pare: gravíssima (art. 208)",
+     "Parar sobre a faixa de pedestres no semáforo: média (art. 183)",
+     "Subir na calçada: gravíssima, multa de três vezes (art. 193)"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Álcool e celular",
+    "text": "Dirigir sob efeito de álcool é gravíssima, com multa de dez vezes e suspensão por 12 meses (art. 165).",
+    "bullets": [
+     "Segurar ou manusear o celular ao dirigir é gravíssima (art. 252, parágrafo único)",
+     "Não existe dose segura para dirigir"
+    ],
+    "sign": ""
+   }
+  ]
+ },
+ {
+  "id": "defensiva",
+  "title": "Direção defensiva",
+  "icon": "shield",
+  "minutes": 40,
+  "pages": [
+   {
+    "title": "O que é",
+    "text": "Dirigir de modo a evitar acidentes apesar dos erros dos outros e das condições ruins.",
+    "bullets": [
+     "Conhecimento",
+     "Atenção",
+     "Previsão",
+     "Decisão",
+     "Habilidade"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Condições adversas",
+    "text": "Seis condições pedem mais cuidado: luz, tempo, via, trânsito, veículo e condutor.",
+    "bullets": [
+     "Sono e pressa também são condições adversas"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Chuva e aquaplanagem",
+    "text": "Na aquaplanagem o pneu sobe no filme de água e perde contato com o chão.",
+    "bullets": [
+     "Reduza antes da poça",
+     "Se acontecer, tire o pé do acelerador, segure o volante reto e não freie forte",
+     "Pneu gasto aquaplana mais cedo"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Distância de parada",
+    "text": "É a soma da distância de reação, percorrida até você pisar no freio, com a de frenagem.",
+    "bullets": [
+     "Dobrar a velocidade multiplica por cerca de quatro a distância de frenagem",
+     "A 60 km/h o carro anda quase 17 metros por segundo"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Neblina e noite",
+    "text": "Use luz baixa: a alta reflete na neblina.",
+    "bullets": [
+     "Reduza e aumente a distância",
+     "Não pare na pista nem ligue o pisca-alerta andando",
+     "À noite, não olhe direto para o farol contrário: guie-se pelo bordo direito"
+    ],
+    "sign": ""
+   }
+  ]
+ },
+ {
+  "id": "pedestres",
+  "title": "Pedestres, ciclistas e motociclistas",
+  "icon": "people",
+  "minutes": 30,
+  "pages": [
+   {
+    "title": "Quem protege quem",
+    "text": "Os veículos maiores são sempre responsáveis pela segurança dos menores, os motorizados pelos não motorizados e, juntos, pela segurança dos pedestres (art. 29, § 2º).",
+    "bullets": [
+     "O pedestre é o mais frágil da via"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Na faixa",
+    "text": "Sem semáforo, a prioridade é de quem está atravessando na faixa (art. 70).",
+    "bullets": [
+     "Reduza ao se aproximar, mesmo sem ver ninguém",
+     "Se o carro ao lado parou na faixa, pare também: há alguém que você não vê",
+     "Crianças, idosos, gestantes e pessoas com deficiência: não apresse"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Ciclistas",
+    "text": "A bicicleta tem preferência sobre os veículos motorizados onde não há ciclovia (art. 58).",
+    "bullets": [
+     "1,5 m de distância lateral ao passar",
+     "Reduza antes, confira o retrovisor direito antes de virar à direita"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Motos",
+    "text": "A moto some no ponto cego. Quem dirige carro confere os espelhos e olha por cima do ombro.",
+    "bullets": [
+     "Motociclista usa capacete com viseira ou óculos, as duas mãos no guidom e roupa de proteção (art. 54)",
+     "Farol baixo sempre ligado, de dia e de noite"
+    ],
+    "sign": ""
+   }
+  ]
+ },
+ {
+  "id": "veiculo",
+  "title": "O veículo e o meio ambiente",
+  "icon": "gear",
+  "minutes": 30,
+  "pages": [
+   {
+    "title": "Antes de sair",
+    "text": "Uma volta rápida evita problemas.",
+    "bullets": [
+     "Pneus calibrados e com sulco de pelo menos 1,6 mm",
+     "Faróis, lanternas, freios e setas funcionando",
+     "Níveis de óleo, água e fluido de freio",
+     "Espelhos e banco ajustados, cinto afivelado"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Luzes do painel",
+    "text": "Vermelho pede parada segura e verificação. Amarelo pede atenção e revisão logo.",
+    "bullets": [
+     "Pressão do óleo ou temperatura no vermelho: pare e desligue o motor",
+     "Luz do freio: confira o freio de mão e o fluido"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Embreagem e marchas",
+    "text": "A embreagem liga o motor às rodas. Solte devagar até sentir o ponto em que o carro começa a puxar, e só então acelere.",
+    "bullets": [
+     "Não descanse o pé no pedal",
+     "Na ladeira, use o freio de mão para não recuar",
+     "Desça com a marcha engatada: o motor ajuda a frear"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Poluição",
+    "text": "Motor desregulado gasta mais e polui mais.",
+    "bullets": [
+     "Acelere de forma progressiva",
+     "Desligue o motor em paradas longas",
+     "Descarte óleo e pneus em local próprio"
+    ],
+    "sign": ""
+   }
+  ]
+ },
+ {
+  "id": "socorro",
+  "title": "Acidente e primeiros cuidados",
+  "icon": "aid",
+  "minutes": 25,
+  "pages": [
+   {
+    "title": "Primeiro, a segurança",
+    "text": "Antes de ajudar, evite um segundo acidente.",
+    "bullets": [
+     "Pare em local seguro e ligue o pisca-alerta",
+     "Sinalize com o triângulo a pelo menos 30 metros da traseira do veículo",
+     "Afaste os curiosos"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Peça ajuda",
+    "text": "Diga o local exato, o que houve e quantas vítimas existem.",
+    "bullets": [
+     "192: SAMU",
+     "193: Bombeiros",
+     "190: Polícia Militar",
+     "191: Polícia Rodoviária Federal"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "O que não fazer",
+    "text": "Quem não é da área da saúde pode piorar uma lesão.",
+    "bullets": [
+     "Não mova a vítima, a não ser que haja risco imediato, como fogo",
+     "Não retire o capacete do motociclista",
+     "Não dê água, comida nem remédio",
+     "Converse e mantenha a pessoa calma até a chegada do socorro"
+    ],
+    "sign": ""
+   },
+   {
+    "title": "Dever de ajudar",
+    "text": "Deixar de prestar ou pedir socorro, quando podia, é infração e pode ser crime (CTB, arts. 176, 177 e 304).",
+    "bullets": [
+     "Sem vítima, tire os veículos da pista para o trânsito seguir (art. 178)"
+    ],
+    "sign": ""
+   }
+  ]
+ }
+]
