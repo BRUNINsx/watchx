@@ -175,11 +175,13 @@ func clear_behind(c: TrafficCar, dist: float) -> bool:
 
 func _keep_passing(c: TrafficCar, home: float) -> float:
 	var pr := c.path.project(c.pass_user.pos, c.x - 40.0, c.x + 60.0)
-	if c.rear_x() > pr.x + c.pass_user.half_len + 1.2 or pr.z > 60.0 or c.x > c.pass_until + 25.0:
+	var gave_up := c.stall > 5.0     # não coube: volta e tenta de outro jeito
+	if gave_up or c.rear_x() > pr.x + c.pass_user.half_len + 1.2 or pr.z > 60.0 or c.x > c.pass_until + 25.0:
 		c.pass_user = null
 		c.d_goal = home
 		c.sig = 1
 		c.sig_time = 1.8
+		c.stall = 0.0 if gave_up else c.stall
 		return INF
 	c.sig = -1 if c.d > c.d_goal + 0.4 else 0
 	c.sig_time = 0.3

@@ -12,6 +12,7 @@ var lane_x := PackedFloat32Array()  ## Começo de cada um na rota do carro.
 var line_x := 0.0                   ## Linha de retenção na rota.
 var exit_x := 0.0
 var exit_lane := -1
+var from := -1                      ## Faixa de chegada.
 var control := &""                  ## stop | yield | light | none | "" (via preferencial)
 var group := &""
 var rank := Rank.MAJOR

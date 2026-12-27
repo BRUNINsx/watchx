@@ -17,6 +17,8 @@ var sys: TrafficSystem
 var _free := {}                     ## id -> Array[TrafficBody]
 var _next_id := 1
 var _lanes := PackedInt32Array()    ## Faixas onde pode nascer alguém.
+var _close := PackedInt32Array()    ## As que passam perto do jogador.
+var _close_at := Vector3.INF
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
@@ -95,10 +97,17 @@ func seen(pos: Vector3) -> bool:
 
 ## Tenta pôr mais um na rua. `first`: povoando antes de a tela clarear.
 func spawn(first: bool) -> bool:
-	if _lanes.is_empty():
+	if _close_at.distance_squared_to(sys.focus) > 900.0:
+		_close_at = sys.focus
+		_close.clear()
+		for id in _lanes:
+			var l := sys.net.lanes[id]
+			if l.point(l.length * 0.5).distance_to(sys.focus) < 140.0 + l.length * 0.5:
+				_close.append(id)
+	if _close.is_empty():
 		return false
 	for i in 14:
-		var l := sys.net.lanes[_lanes[sys.rng.randi() % _lanes.size()]]
+		var l := sys.net.lanes[_close[sys.rng.randi() % _close.size()]]
 		var s := sys.rng.randf_range(6.0, l.length - 4.0)
 		var p := l.point(s)
 		var dist := p.distance_to(sys.focus)
@@ -189,5 +198,5 @@ func tidy() -> void:
 			elif d > NEAR + 10.0 and c.body.is_near() and not c.body.knocked:
 				c.body.set_near(false)
 		var stuck := c.stall > 45.0 or c.mode == TrafficCar.Mode.KNOCKED
-		if d > GONE or d > (40.0 if stuck else 95.0) and not seen(c.user.pos):
+		if d > GONE or d > (40.0 if stuck else 140.0) and not seen(c.user.pos):
 			remove(c)
