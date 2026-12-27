@@ -1,43 +1,28 @@
 class_name WiperClock
 extends RefCounted
-## Relógio do limpador: a borracha que se vê, a água que ela tira e o som usam a
-## mesma conta. `pos` 0 = repouso, 1 = fim do curso.
+## Relógio do limpador: som e água usam o mesmo ritmo da borracha que se vê
+## (VehicleVisual.WIPER_HZ). `pos` 0 = repouso, 1 = fim do curso.
 
-const STROKE := {1: 0.62, 2: 0.42}       ## Duração de uma passada (s) por velocidade.
-const REST := {1: 0.75, 2: 0.0}          ## Parada em repouso entre idas.
+const CYCLES: Array[float] = [0.75, 0.75, 1.15]   ## Idas e voltas por segundo: guardando, lento, rápido.
 
 var pos := 0.0
-var _t := 0.0                            ## Tempo dentro do ciclo ida + volta + parada.
-var _mode := 0
+var _turn := 0.0
 
 
 ## Devolve true quando começa uma passada (ida ou volta). Desligado no meio do
 ## curso, termina a volta e estaciona, como no carro.
 func advance(mode: int, delta: float) -> bool:
-	var began := false
-	if _mode == 0:
-		if mode == 0:
-			return false
-		_mode = mode
-		_t = 0.0
-		began = true
-	var stroke: float = STROKE.get(_mode, 0.62)
-	var was := _t
-	_t += delta
-	if was < stroke and _t >= stroke:
-		began = true
-	if _t >= stroke * 2.0 and (mode == 0 or _t >= stroke * 2.0 + float(REST.get(_mode, 0.0)) or mode != _mode):
-		_t = 0.0
-		_mode = mode
+	if mode == 0 and _turn == 0.0:
+		return false
+	var before := _turn
+	_turn += CYCLES[clampi(mode, 0, 2)] * delta
+	var began := before == 0.0 or (before < 0.5 and _turn >= 0.5)
+	if _turn >= 1.0:
 		began = mode != 0
-	if _mode == 0:
-		pos = 0.0
-	elif _t < stroke:
-		pos = smoothstep(0.0, 1.0, _t / stroke)
-	else:
-		pos = 1.0 - smoothstep(0.0, 1.0, clampf(_t / stroke - 1.0, 0.0, 1.0))
+		_turn = fmod(_turn, 1.0) if mode != 0 else 0.0
+	pos = (1.0 - cos(_turn * TAU)) * 0.5
 	return began
 
 
 func moving() -> bool:
-	return pos > 0.0
+	return _turn > 0.0

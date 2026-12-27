@@ -1,7 +1,7 @@
 """Mapa de nuvens do céu (assets/sky/nuvens.webp) a partir de dois HDRI CC0 do
 Poly Haven. O jogo pinta as cores por hora e clima; daqui sai só a forma:
   R = cobertura das nuvens soltas, G = luz e sombra delas,
-  B = luz do céu encoberto, A = estrelas.
+  B = luz do céu encoberto, A = 1 - estrelas (o WebP apaga a cor onde o alfa é zero).
 Meio domo de cima (v = 0 zênite, 1 horizonte), 360 graus em u.
 Uso: python nuvens.py <pasta com os .hdr 4k> (numpy e opencv)."""
 import os
@@ -48,12 +48,12 @@ day = ring(dome("kloofendal_48d_partly_cloudy_puresky.4k.hdr"), .72, 1.45).astyp
 b, g, r = [cv2.GaussianBlur(day[..., i], (0, 0), .8) for i in range(3)]
 sat = 1 - r / np.maximum(b, 1e-4)
 clear = np.maximum(rows(sat, 96, 60), .24)
-cover = 1 - smooth(.42, .90, sat / clear)
+cover = 1 - smooth(.38, .95, sat / clear)
 top = rows(g, 97, 90)
 shade = np.clip(g / top, 0, 1.15) ** (1 / 1.7) / 1.08
 # Onde não há nuvem a sombra vale a da borda mais próxima: sem halo escuro ao misturar.
 weight = cv2.GaussianBlur(cover, (0, 0), 12) + 1e-3
-shade = cover * shade + (1 - cover) * cv2.GaussianBlur(shade * cover, (0, 0), 12) / weight
+shade = cover * shade + (1 - cover) * (cv2.GaussianBlur(shade * cover, (0, 0), 12) + 8e-4) / weight
 grey = dome("overcast_soil_puresky.4k.hdr").astype("f4")[..., 1]
 grey = ring(grey[..., None], 0, 1.0, .06)[..., 0]
 grey = np.clip(grey / (rows(grey, 50, 120) * 2.0), 0, 1) ** .8
@@ -72,7 +72,7 @@ for _ in range(1500):
     m = min(rng.pareto(1.6) * .16 + .10, 1)
     stars[int(y), int(x) % W] = max(stars[int(y), int(x) % W], m)
 stars = np.clip(cv2.GaussianBlur(stars, (0, 0), .55) * 2.6, 0, 1)
-img = np.dstack([fit(grey), fit(shade), fit(cover), stars])       # opencv grava BGRA
+img = np.dstack([fit(grey), fit(shade), fit(cover), 1 - stars * .9])       # opencv grava BGRA
 os.makedirs(OUT, exist_ok=True)
 out = (img * 255 + .5).astype("u1")
 path = os.path.join(OUT, "nuvens.webp")
