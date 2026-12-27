@@ -12,6 +12,7 @@ var _parked := true
 var _start_pos := Vector3.ZERO
 var _yaw_hist := PackedFloat32Array()
 var _uturn_gap := 0.0
+var _pos_hist: Array[Vector3] = []
 
 
 func reset(m: LawMonitor) -> void:
@@ -135,14 +136,23 @@ func _uturn(m: LawMonitor, dt: float) -> void:
 	_uturn_gap = 0.0
 	if m.lane == null or m.in_yard():
 		_yaw_hist.clear()
+		_pos_hist.clear()
 		return
 	var yaw := atan2(m.fwd.x, m.fwd.z)
 	_yaw_hist.append(yaw)
+	_pos_hist.append(m.pos)
 	if _yaw_hist.size() > 30:
 		_yaw_hist.remove_at(0)
+		_pos_hist.remove_at(0)
 	if absf(angle_difference(_yaw_hist[0], yaw)) < deg_to_rad(155.0) or m.lane.junction >= 0 or m.speed < 4.0:
 		return
+	# Contornar a quadra em duas conversões também inverte o rumo, mas afasta o
+	# veículo para o lado. No retorno ele volta quase pela mesma linha.
+	var side := (m.pos - _pos_hist[0]).cross(m.fwd).length()
 	_yaw_hist.clear()
+	_pos_hist.clear()
+	if side > 24.0:
+		return
 	for j in m.net.junctions:
 		if j.control == &"roundabout" and (j.center as Vector3).distance_to(m.pos) < float(j.radius) + 30.0:
 			return

@@ -82,15 +82,16 @@ func _scan(law: LawMonitor, dt: float) -> Dictionary:
 	while i < guide.path.size() and dist < 75.0:
 		var l := net.lanes[guide.path[i]]
 		var hop := i + 1 < guide.path.size() and not l.next.has(guide.path[i + 1])
-		if hop and (i > guide.index or _can_merge(law, net.lanes[guide.path[i + 1]])):
+		if hop and i == guide.index and _can_merge(law, net.lanes[guide.path[i + 1]]):
 			# Mudança de faixa: a partir daqui segue a vizinha, na mesma altura.
 			i += 1
 			continue
 		if hop:
 			# Ainda sinalizando ou sem espaço: segue nesta e, no fim dela, espera.
 			state = "esperando para mudar de faixa"
-			_stop_in = minf(_stop_in, maxf(l.length - s - v.size().z * 0.5 - 14.0, 0.0))
-			point = l.point(minf(s + look, l.length))
+			_stop_in = minf(_stop_in, maxf(dist + l.length - v.size().z * 0.5 - 14.0, 0.0))
+			if not got:
+				point = l.point(clampf(look - dist, 0.0, l.length))
 			got = true
 			break
 		if not got and dist + l.length >= look:
@@ -208,9 +209,20 @@ func _blink(v: SimVehicle, law: LawMonitor) -> void:
 				v.blinker = -1
 			&"right":
 				v.blinker = 1
-	elif law.lane.junction < 0 and law.s > 12.0:
-		v.blinker = 0
-		if guide.index + 1 < guide.path.size() and law.lane.left == guide.path[guide.index + 1]:
-			v.blinker = -1
-		elif guide.index + 1 < guide.path.size() and law.lane.right == guide.path[guide.index + 1]:
-			v.blinker = 1
+	else:
+		var to := _next_hop(law)
+		if to != 0 or law.lane.junction < 0 and law.s > 12.0:
+			v.blinker = to
+
+
+## Lado da próxima mudança de faixa, se ela está a menos de uns 50 m: -1, 1 ou 0.
+func _next_hop(law: LawMonitor) -> int:
+	var dist := -law.s
+	for i in range(guide.index, guide.path.size() - 1):
+		var l := session.net.lanes[guide.path[i]]
+		if l.left == guide.path[i + 1] or l.right == guide.path[i + 1]:
+			return -1 if l.left == guide.path[i + 1] else 1
+		dist += l.length
+		if dist > 25.0 or l.junction >= 0:
+			break
+	return 0
