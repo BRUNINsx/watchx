@@ -1,0 +1,8 @@
+[
+{"id":"ACC","name":"ACC","title":"Ciclomotores","desc":"Ciclomotores de até 50 cm³ e velocidade máxima de fabricação de 50 km/h.","process":"first","exam_vehicles":["ciclomotor"],"free_vehicles":["ciclomotor","ciclo_eletrico"],"icon":"acc"},
+{"id":"A","name":"A","title":"Motocicletas","desc":"Veículos motorizados de duas ou três rodas, com ou sem carro lateral.","process":"first","exam_vehicles":["moto_street","scooter"],"icon":"a"},
+{"id":"B","name":"B","title":"Automóveis","desc":"Veículos de até 3.500 kg de peso bruto total e até oito lugares além do motorista.","process":"first","exam_vehicles":["hatch_manual","sedan_auto"],"icon":"b"},
+{"id":"C","name":"C","title":"Caminhões","desc":"Veículos de carga com mais de 3.500 kg de peso bruto total.","process":"change","exam_vehicles":["caminhao_toco"],"icon":"c"},
+{"id":"D","name":"D","title":"Ônibus","desc":"Transporte de passageiros com mais de oito lugares além do motorista.","process":"change","exam_vehicles":["onibus_urbano","micro_onibus"],"icon":"d"},
+{"id":"E","name":"E","title":"Articulados","desc":"Combinação de veículos com unidade acoplada de 6.000 kg ou mais, ou com mais de oito lugares.","process":"change","exam_vehicles":["carreta"],"icon":"e"}
+]

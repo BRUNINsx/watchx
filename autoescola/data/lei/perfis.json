@@ -1,0 +1,71 @@
+{
+  "version": "2026-12",
+  "checked_on": "2026-12-27",
+  "sources": {
+    "res1020": "Resolução CONTRAN nº 1.020, de 1º/12/2025 (DOU 9/12/2025)",
+    "mbedv": "Manual Brasileiro de Exames de Direção Veicular (MBEDV), v1.0, Senatran, janeiro de 2026",
+    "ctb": "Código de Trânsito Brasileiro, Lei nº 9.503/1997, texto compilado do Planalto"
+  },
+  "federal": {
+    "theory": {"questions": 30, "options": 4, "pass": 20, "minutes": 60, "minutes_extended": 120, "free_second_try": true, "max_attempts": 0, "basis": "Res. 1.020, arts. 31 a 34"},
+    "practical": {
+      "weights": {"leve": 1, "media": 2, "grave": 4, "gravissima": 6},
+      "max_points": 10, "eliminatory": [], "stop_on_limit": false,
+      "free_second_try": true, "same_day_retry": true, "max_attempts": 0,
+      "basis": "Res. 1.020, arts. 45 a 47",
+      "final_parking": {"kinds": ["parallel", "perp", "angle"], "extra_len": 0.5, "extra_width": 0.5, "tolerance": 0.3, "basis": "MBEDV, nível normal"}
+    },
+    "lesson_minutes": {"ACC": 0, "A": 120, "B": 120, "C": 600, "D": 600, "E": 600},
+    "permit_days": 365,
+    "requirements": {
+      "ACC": {"min_age": 18, "basis": "CTB, art. 140"},
+      "A": {"min_age": 18, "basis": "CTB, art. 140"},
+      "B": {"min_age": 18, "basis": "CTB, art. 140"},
+      "C": {"min_age": 18, "any_of": [{"cat": "B", "days": 365}], "max_gravissimas_12m": 1, "basis": "CTB, art. 143, § 1º; Res. 1.020, art. 53, I"},
+      "D": {"min_age": 21, "any_of": [{"cat": "B", "days": 730}, {"cat": "C", "days": 365}], "max_gravissimas_12m": 1, "basis": "Res. 1.020, art. 53, II, a"},
+      "E": {"min_age": 21, "any_of": [{"cat": "C", "days": 365}], "max_gravissimas_12m": 1, "basis": "Res. 1.020, art. 53, II, b"}
+    },
+    "process": {
+      "first": ["requerimento", "teorico_curso", "biometria", "psicologica", "medico", "toxicologico", "teorico_exame", "praticas", "exame", "permissao"],
+      "change": ["requerimento", "toxicologico", "medico", "praticas", "exame", "cnh"]
+    }
+  },
+  "fines": {"leve": 88.38, "media": 130.16, "grave": 195.23, "gravissima": 293.47, "basis": "CTB, art. 258"},
+  "cnh_points": {"leve": 3, "media": 4, "grave": 5, "gravissima": 7, "basis": "CTB, art. 259"},
+  "simulated_fees": {"teorico": 60, "exame": 120, "note": "Valores do jogo, não são tabela de nenhum DETRAN. A segunda tentativa é gratuita (Res. 1.020, arts. 34 e 47)."},
+  "states": [
+    {"id": "BR", "name": "Padrão nacional", "organ": "Senatran", "status": "conferido", "note": "Resolução 1.020/2025 e MBEDV, sem ajuste local."},
+    {"id": "SP", "name": "São Paulo", "organ": "DETRAN-SP", "status": "conferido", "note": "Adota o MBEDV. A baliza saiu do exame em janeiro de 2026 e a regra dos 10 pontos vale desde 17/3/2026."},
+    {"id": "AM", "name": "Amazonas", "organ": "DETRAN-AM", "status": "parcial", "note": "Retirou a baliza do exame. Outros detalhes locais não conferidos."},
+    {"id": "ES", "name": "Espírito Santo", "organ": "DETRAN-ES", "status": "parcial", "note": "Retirou a baliza do exame. Outros detalhes locais não conferidos."},
+    {"id": "MS", "name": "Mato Grosso do Sul", "organ": "DETRAN-MS", "status": "parcial", "note": "Retirou a baliza do exame. Outros detalhes locais não conferidos."},
+    {"id": "AC", "name": "Acre", "organ": "DETRAN-AC", "status": "nacional"},
+    {"id": "AL", "name": "Alagoas", "organ": "DETRAN-AL", "status": "nacional"},
+    {"id": "AP", "name": "Amapá", "organ": "DETRAN-AP", "status": "nacional"},
+    {"id": "BA", "name": "Bahia", "organ": "DETRAN-BA", "status": "nacional"},
+    {"id": "CE", "name": "Ceará", "organ": "DETRAN-CE", "status": "nacional"},
+    {"id": "DF", "name": "Distrito Federal", "organ": "DETRAN-DF", "status": "nacional"},
+    {"id": "GO", "name": "Goiás", "organ": "DETRAN-GO", "status": "nacional"},
+    {"id": "MA", "name": "Maranhão", "organ": "DETRAN-MA", "status": "nacional"},
+    {"id": "MT", "name": "Mato Grosso", "organ": "DETRAN-MT", "status": "nacional"},
+    {"id": "MG", "name": "Minas Gerais", "organ": "CET-MG", "status": "nacional"},
+    {"id": "PA", "name": "Pará", "organ": "DETRAN-PA", "status": "nacional"},
+    {"id": "PB", "name": "Paraíba", "organ": "DETRAN-PB", "status": "nacional"},
+    {"id": "PR", "name": "Paraná", "organ": "DETRAN-PR", "status": "nacional"},
+    {"id": "PE", "name": "Pernambuco", "organ": "DETRAN-PE", "status": "nacional"},
+    {"id": "PI", "name": "Piauí", "organ": "DETRAN-PI", "status": "nacional"},
+    {"id": "RJ", "name": "Rio de Janeiro", "organ": "DETRAN-RJ", "status": "nacional"},
+    {"id": "RN", "name": "Rio Grande do Norte", "organ": "DETRAN-RN", "status": "nacional"},
+    {"id": "RS", "name": "Rio Grande do Sul", "organ": "DETRAN-RS", "status": "nacional"},
+    {"id": "RO", "name": "Rondônia", "organ": "DETRAN-RO", "status": "nacional"},
+    {"id": "RR", "name": "Roraima", "organ": "DETRAN-RR", "status": "nacional"},
+    {"id": "SC", "name": "Santa Catarina", "organ": "DETRAN-SC", "status": "nacional"},
+    {"id": "SE", "name": "Sergipe", "organ": "DETRAN-SE", "status": "nacional"},
+    {"id": "TO", "name": "Tocantins", "organ": "DETRAN-TO", "status": "nacional"}
+  ],
+  "status_text": {
+    "conferido": "Regras conferidas na fonte oficial.",
+    "parcial": "Segue o padrão nacional. Parte das regras locais ainda não foi conferida.",
+    "nacional": "Segue o padrão nacional, obrigatório em todo o país. O procedimento local não foi conferido: consulte o DETRAN do estado."
+  }
+}

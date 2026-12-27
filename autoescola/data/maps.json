@@ -1,0 +1,40 @@
+[
+ {
+  "id": "pista",
+  "name": "Pista da autoescola",
+  "desc": "Pátio fechado com baliza, ladeira, slalom e um circuito com cruzamento.",
+  "tags": [
+   "treinamento"
+  ],
+  "traffic": false,
+  "exam": false
+ },
+ {
+  "id": "cidade",
+  "name": "Vila Aurora",
+  "desc": "Centro, avenida, comércio, bairro residencial, escola e indústria.",
+  "tags": [
+   "centro",
+   "avenida",
+   "comercial",
+   "residencial",
+   "escolar",
+   "industrial"
+  ],
+  "traffic": true,
+  "exam": true
+ },
+ {
+  "id": "serra",
+  "name": "Serra do Jequitibá",
+  "desc": "Rodovia, serra, estrada rural e uma cidade pequena.",
+  "tags": [
+   "rodovia",
+   "montanha",
+   "rural",
+   "cidade_pequena"
+  ],
+  "traffic": true,
+  "exam": false
+ }
+]
