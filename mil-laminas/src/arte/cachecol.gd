@@ -13,7 +13,7 @@ var _t := 0.0
 func _init(l: Lutador) -> void:
 	f = l; mesh = _m; top_level = true; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 1.0; m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; material_override = m
-	_p.resize(N * 2); _v.resize(N * 2); custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 200, 400))
+	_p.resize(N * 2); _v.resize(N * 2); custom_aabb = AABB(Vector3(-900, -20, -900), Vector3(1800, 200, 1800))
 
 
 func passo(dt: float, cor: Color) -> void:

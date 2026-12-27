@@ -1,6 +1,6 @@
 class_name Finais
 extends RefCounted
-## Finalizações: cada arma e cada variação combina peças destas em ordem. São só visuais: não prendem ninguém nem dão invulnerabilidade.
+## Finalizações sem cena (entre adversários, ou com as cenas desligadas): peças visuais combinadas em ordem.
 
 var L: Luta
 func _init(l: Luta) -> void: L = l
@@ -8,7 +8,7 @@ func _init(l: Luta) -> void: L = l
 
 func finalizar(a: Lutador, t: Lutador) -> void:
 	var f: Dictionary = a.a.skin.fin if a.varia else a.a.fin
-	if a.eu: L.tremor = 0.8; L.camera_lenta = 0.34; L.habilidade.emit(f.name, a.cor); L.evento.emit("fin")
+	if a.eu: L.tremor = 0.8; L.camera_lenta = 0.34; L.habilidade.emit(f.name, a.cor)
 	if L.fx.nivel == 0 and not a.eu: L.fx.anel(t.x, t.z, 9, a.cor); return
 	for k in f.fx: call("_" + k, a, t, a.cor, t.x, t.z)
 
@@ -40,10 +40,10 @@ func _slam(a: Lutador, t: Lutador, c: Color, x: float, z: float) -> void:
 	L.depois(0.29, func(): L.fx.anel(x, z, 15, c, 0.6); L.fx.faiscas(Vector3(x, 0.6, z), Color("d9bd88"), 28, 24, 1.0, 0.8); Som.toca("explosao", _v(a)); _abala(a, 1.0))
 func _statue(_a, t: Lutador, c: Color, x: float, z: float) -> void:
 	_quieto(t); t.parado = true; _tingir(t, c); L.fx.anel(x, z, 7, c, 0.6)
-	L.depois(1.7, func(): if t.morto: t.sumiu = true; L.fx.faiscas(Vector3(x, 3, z), c, 36, 16, 0.9, 0.9))
+	L.depois(1.7, func(): t.parado = false; t.vy = 12; L.fx.faiscas(Vector3(x, 3, z), c, 36, 16, 0.9, 0.9))
 func _freeze(a: Lutador, t: Lutador, c: Color, x: float, z: float) -> void:
 	_quieto(t); t.parado = true; _tingir(t, c, 0.85); _forma(Efeitos.F.pedra, c, 0.9, func(m: Node3D, _k, _s): m.position = Vector3(x, 2.8, z); m.scale = Vector3(2.7, 3.7, 2.7); m.rotation.y = 1.0)
-	L.depois(0.9, func(): if t.morto: t.sumiu = true; L.fx.faiscas(Vector3(x, 3, z), c, 42, 24, 1.1, 0.8); L.fx.faiscas(Vector3(x, 3, z), Color.WHITE, 14, 20, 0.6, 0.7); Som.toca("gelo", _v(a)); _abala(a, 0.6))
+	L.depois(0.9, func(): t.parado = false; t.vy = 12; L.fx.faiscas(Vector3(x, 3, z), c, 42, 24, 1.1, 0.8); L.fx.faiscas(Vector3(x, 3, z), Color.WHITE, 14, 20, 0.6, 0.7); Som.toca("gelo", _v(a)); _abala(a, 0.6))
 func _fire(a: Lutador, t: Lutador, c: Color, x: float, z: float) -> void:
 	Som.toca("fogo", _v(a)); t.some = true; L.fx.pilar(x, z, 2.8, 26, c, 0.9)
 	for i in 12: L.depois(i * 0.07, func(): var q := i * 1.9; _forma(Efeitos.F.cone, c if i % 3 else Color("ffe08a"), 0.6, func(m: Node3D, k: float, _s): var r := 2.6 * (1 - k); m.position = Vector3(x + cos(q + k * 3) * r, 1 + k * 11, z + sin(q + k * 3) * r); m.scale = Vector3.ONE * 1.8 * (1.01 - k), 0, 0.7))
@@ -68,7 +68,7 @@ func _moon(_a, t: Lutador, c: Color, x: float, z: float) -> void:
 func _planets(a: Lutador, t: Lutador, c: Color, x: float, z: float) -> void:
 	_quieto(t); t.vy = 12; var cs := [Color("e0a860"), c, Color("7ac0e0"), Color.WHITE, c, Color("d86a5a")]
 	for i in 6: _forma(Efeitos.F.bola, cs[i], 1.0, func(m: Node3D, k: float, _s): var q := i * TAU / 6 + k * 8; var r := 9 * (1 - k * k); m.position = Vector3(x + cos(q) * r, 4 + sin(q * 2) * r * 0.2, z + sin(q) * r); m.scale = Vector3.ONE * (0.7 + i * 0.16), 0, 0.0)
-	L.depois(1.0, func(): t.sumiu = t.morto; L.fx.clarao(Vector3(x, 4, z), Color.WHITE, 14, 0.4); L.fx.faiscas(Vector3(x, 4, z), c, 42, 30, 1.0, 0.8); Som.toca("explosao", _v(a)); _abala(a, 1.0))
+	L.depois(1.0, func(): L.fx.clarao(Vector3(x, 4, z), Color.WHITE, 14, 0.4); L.fx.faiscas(Vector3(x, 4, z), c, 42, 30, 1.0, 0.8); Som.toca("explosao", _v(a)); _abala(a, 1.0))
 func _swords(a: Lutador, t: Lutador, c: Color, x: float, z: float) -> void:
 	_quieto(t); t.parado = true; var o := Vector3(x, 0, z)
 	for i in 7:

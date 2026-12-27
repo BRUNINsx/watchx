@@ -32,10 +32,12 @@ var cc: Array = []; var cc_imune := 0.0
 var buffs: Array = []; var furia := 0.0
 var salto = null
 var morto := false; var morto_t := 0.0; var fora := false; var apanhou := -9.0
+var ant := Vector2.ZERO
 var hist: PackedVector2Array = []; var hist_t := 0.0
 var cd := {0: 0.0, 1: 0.0, "dash": 0.0}; var cd_max := {0: 8.0, 1: 15.0, "dash": 2.0}
 var seq := 0
-# finalização
+# derrota: o corpo fica mole até renascer; parado segura a pose (gelo, estátua) antes de soltar
+var rag: Ragdoll
 var afunda := false; var some := false; var gira := 0.0; var parado := false; var sumiu := false
 # robô
 var foco: Lutador; var pensa := 0.0; var pericia := 0.5; var poder := 1.0; var lado := 0; var vaga := 0.0; var chefe := false
@@ -71,7 +73,7 @@ func zerar() -> void:
 	tonto = 0; preso = 0; caido = 0; lento = 0; cego = 0; invis = 0; fogo = 0; inv = 0; prot = 0; block = false; block_t = -9; sem_parry = 0; quebrada = 0; muro = 0; era_muro = false
 	combo = 0; combo_t = 0; act = 0; atk_t = -9; golpe_id += 1; cast = 0; contra = 0; renasce = 0; dash_t = 0; dash_o = null; cc.clear(); cc_imune = 0; buffs.clear(); salto = null
 	morto = false; apanhou = -9; hist.clear(); afunda = false; some = false; gira = 0; parado = false; sumiu = false; anim = ""; susto = -9
-	if corpo: corpo.mat.set_shader_parameter("tingir", 0.0); corpo.golpe = ""; corpo.rotation = Vector3.ZERO
+	if corpo: corpo.mat.set_shader_parameter("tingir", 0.0); corpo.golpe = ""; corpo.rotation = Vector3.ZERO; rag = null
 	no.visible = true; no.scale = Vector3.ONE * tam
 
 
@@ -122,18 +124,15 @@ func posar(dt: float) -> void:
 	elif tonto > t and y < 0.5: c.clipe = "Reacao_Tontura"
 	if y > 1.0 and tonto > t: c.clipe = "Hit_Knockback"; c.ritmo = 0.45
 	if caido > t: c.clipe = "Levantar_Costas"; c.ritmo = 2.6 if caido - t < 0.42 else 0.0
-	if morto: c.clipe = "Hit_Head" if parado else "Hit_Knockback"; c.ritmo = 0.0 if parado else 1.25
-	c.atualizar(dt)
-	var afundar := 0.0
 	if morto:
-		var k := t - morto_t
-		if afunda: afundar = -minf(5.5, k * 5.0)
-		if some: no.scale = Vector3.ONE * tam * maxf(0.01, 1.0 - k * 1.2)
-		no.visible = k < 2.6 and not sumiu
-	else:
+		no.visible = true; barreira.visible = false; c.mat.set_shader_parameter("clarao", 0.0)
+		if not parado: _mole(dt); return
+		c.clipe = "Hit_Head"; c.ritmo = 0.0
+	c.atualizar(dt)
+	if not morto:
 		if invis > t: no.visible = eu and sin(t * 40.0) > -0.2
 		else: no.visible = prot <= t or sin(t * 30.0) > -0.6
-	no.position = Vector3(x, y + afundar, z); no.rotation = Vector3(0, yaw + girando + (t * gira if morto and gira > 0 else 0.0), 0)
+	no.position = Vector3(x, y, z); no.rotation = Vector3(0, yaw + girando, 0)
 	c.mat.set_shader_parameter("clarao", maxf(0.0, 0.55 - (t - apanhou) * 5.0) if not morto else 0.0)
 	barreira.visible = block
 	if block:
@@ -143,3 +142,16 @@ func posar(dt: float) -> void:
 		passo_fase += dt * andando
 		if passo_fase > 0.27: passo_fase = 0.0; luta.fx.faiscas(pos(0.3), Color("e8d2a0"), 2, 4, 0.5, 0.35, 3); if eu: Som.toca("passo", 0.35)
 	if varia and not morto and invis < t and randf() < (0.22 if luta.fx.nivel > 0 else 0.06): luta.fx.faiscas(pos(randf_range(0.5, 4.5)) + Vector3(randf_range(-1.4, 1.4), 0, randf_range(-1.4, 1.4)), Color(a.skin.c2), 1, 1.5, 0.32, 0.8, -5)
+
+
+## O corpo derrotado cai solto e leva junto a posição do lutador.
+func _mole(dt: float) -> void:
+	if rag == null:
+		no.position = Vector3(x, y, z); no.rotation = Vector3(0, yaw, 0); corpo.rig.rotation.y = 0.0; corpo._rumo = 0.0
+		var vel := Vector3(vx, vy, vz); var eixo := Vector3(vz, 0, -vx).normalized()
+		rag = Ragdoll.new(corpo, vel, eixo * minf(7.0, vel.length() * 0.16) * randf_range(0.6, 1.2) + Vector3(0, gira * 0.6 + randf_range(-2, 2), 0)); rag.limite = luta.modos.dentro
+	rag.passo(dt)
+	var c := rag.centro(); x = c.x; z = c.z; y = 0; vx = 0; vz = 0; vy = 0
+	if rag.bateu > 0.0 and Vector2(x - luta.P.x, z - luta.P.z).length() < 45.0:
+		luta.fx.faiscas(Vector3(x, 0.4, z), Color("d9bd88"), 5, 8, 0.6, 0.5)
+		if rag.bateu > 18.0: Som.toca("queda", 0.35 if eu or luta.P.dist(self) < 20 else 0.12)

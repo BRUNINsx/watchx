@@ -20,6 +20,7 @@ var P: Lutador
 var modos: Modos
 var hab: Habilidades
 var fin: Finais
+var cena: Cena
 var pausado := false
 var robo := false   ## nos testes e nas fotos, um robô joga no lugar do jogador
 var pausa_golpe := 0.0   ## congela a imagem por um instante no impacto
@@ -34,7 +35,7 @@ var _cast := 0
 
 func _ready() -> void:
 	mundo = Mundo.new(); add_child(mundo); fx = Efeitos.new(); add_child(fx); cam = Camera.new(); cam.luta = self; add_child(cam); fx.camera = cam
-	hab = Habilidades.new(self); fin = Finais.new(self); modos = Modos.new(self)
+	hab = Habilidades.new(self); fin = Finais.new(self); modos = Modos.new(self); cena = Cena.new(self); add_child(cena)
 	P = Lutador.new(self, "p"); F.append(P); lenco = Cachecol.new(P); add_child(lenco); P.equipar(Dados.POR_ID[Salvo.eq], Salvo.w[Salvo.eq].get("s", false))
 	for i in 3:
 		var d := Lutador.new(self, "d"); F.append(d); d.x = -11.0 + i * 11.0; d.z = 91; d.yaw = PI; d.equipar(Dados.PUNHO, false)
@@ -43,18 +44,24 @@ func _ready() -> void:
 
 
 func depois(d: float, fn: Callable) -> void: _timers.append({"t": agora + d, "f": fn})
-func limpar() -> void: _timers.clear(); hab.limpar(); fx.limpar()
+func limpar() -> void: cena.terminar(); _timers.clear(); hab.limpar(); fx.limpar()
 
 
 func _process(real: float) -> void:
 	real = minf(real, 0.05)
 	if pausado: return
+	if cena.ativa: # a luta espera a finalização acabar
+		var q := real * cena.ritmo(); cena.passo(q); fx.passo(q); lenco.passo(q, Boneco.DETALHE[Salvo.look.trim]); mundo.vivo(real, P.pos())
+		if cena.ativa: cena.camera(real)
+		else: cam.seguir(real)
+		return
 	pausa_golpe -= real; camera_lenta -= real; chute = maxf(0, chute - real * 3.5); tremor = maxf(0, tremor - real * 2.4)
 	var dt := real * (0.08 if pausa_golpe > 0 else (0.35 if camera_lenta > 0 else 1.0))
 	quadro(dt); fx.passo(dt); lenco.passo(dt, Boneco.DETALHE[Salvo.look.trim]); mundo.vivo(real, P.pos()); cam.seguir(real)
 
 
 func quadro(dt: float) -> void:
+	if cena.ativa: cena.passo(dt); return
 	agora += dt
 	var i := 0
 	while i < _timers.size():
@@ -79,6 +86,12 @@ func quadro(dt: float) -> void:
 				var q := (2.6 - d) / d / 2; var dx := (a.x - b.x) * q; var dz := (a.z - b.z) * q
 				if not a.alvo_treino: andar(a, dx, dz)
 				if not b.alvo_treino: andar(b, -dx, -dz)
+	for c in F:  # quem passa por cima de um corpo caído empurra ele
+		if c.rag == null or c.fora: continue
+		for f in F:
+			if f.morto or f.alvo_treino or f.y > 2.0 or (f.andando < 0.1 and f.dash_t < agora) or f.dist(c) > 5.0: continue
+			var v := Vector3(f.x - f.ant.x, 0, f.z - f.ant.y) / maxf(dt, 0.001); c.rag.empurrar(f.pos(), 1.5, (v * 0.25).limit_length(12.0) + Vector3(0, 1.5, 0))
+	for f in F: f.ant = Vector2(f.x, f.z)
 	hab.passo(dt)
 
 
@@ -193,8 +206,11 @@ func matar(a: Lutador, t: Lutador, o: Dictionary) -> void:
 	var eu := a.eu or t.eu; Som.toca("queda", 1.0 if eu else 0.2)
 	if eu: Som.toca("torcida", 0.5)
 	fx.faiscas(t.pos(3), a.cor, 24, 20, 0.7, 0.8)
-	if o.get("skill"): fin.finalizar(a, t)
+	if o.get("skill") and a.eu: evento.emit("fin")
 	modos.derrotou(a, t); caiu.emit(t, a); modos.caiu(t)
+	# com habilidade vem a cena inteira; com golpe comum, só o ato final
+	if cena.pode(a, t, o): cena.comecar(a, t, not o.get("skill", false) or t.eu or Salvo.cenas == 1)
+	elif o.get("skill"): fin.finalizar(a, t)
 
 
 # ---------- ações ----------
@@ -230,16 +246,16 @@ func atacar(f: Lutador) -> void:
 	if i == 3: f.combo = 0; f.act = agora + 1
 
 ## o brilho do corte acompanha o sentido do golpe
-func rastro(f: Lutador, mv: String, r: float, c: Color) -> void:
-	var p := f.pos(3.3)
+func rastro(f: Lutador, mv: String, r: float, c: Color) -> void: rastro_em(f.pos(3.3), f.yaw, mv, r, c)
+func rastro_em(p: Vector3, yaw: float, mv: String, r: float, c: Color) -> void:
 	match mv:
-		"slR": fx.corte(p, f.yaw, r, c, 0.18, 1)
-		"slL": fx.corte(p, f.yaw, r, c, -0.15, -1)
-		"chop": fx.corte(p, f.yaw, r, c, PI / 2, 1)
-		"upper": fx.corte(p, f.yaw, r, c, PI / 2, -1)
-		"dbl": fx.corte(p, f.yaw, r, c, 0.7, 1); fx.corte(p, f.yaw, r, c, -0.7, -1)
-		"hook": fx.corte(p, f.yaw, r * 0.8, c, 0.05, 1)
-		_: fx.linha(f.pos(3.6), f.yaw, r, c, 0.55, 0.18)
+		"slR": fx.corte(p, yaw, r, c, 0.18, 1)
+		"slL": fx.corte(p, yaw, r, c, -0.15, -1)
+		"chop": fx.corte(p, yaw, r, c, PI / 2, 1)
+		"upper": fx.corte(p, yaw, r, c, PI / 2, -1)
+		"dbl": fx.corte(p, yaw, r, c, 0.7, 1); fx.corte(p, yaw, r, c, -0.7, -1)
+		"hook": fx.corte(p, yaw, r * 0.8, c, 0.05, 1)
+		_: fx.linha(p + Vector3(0, 0.3, 0), yaw, r, c, 0.55, 0.18)
 
 func defender(f: Lutador, sim: bool) -> void:
 	if sim:
@@ -286,6 +302,7 @@ func andar(f: Lutador, dx: float, dz: float) -> void:
 
 func _mexer(f: Lutador, dt: float) -> void:
 	f.andando = 0
+	if f.morto and not f.parado: f.posar(dt); return
 	if f.fogo > agora and agora > f.fogo_t and not f.morto:
 		f.fogo_t = agora + 0.5; f.vida -= 1; f.apanhou = agora; fx.faiscas(f.pos(3), f.fogo_cor, 4, 6, 0.5, 0.5, -4)
 		if f.vida <= 0: matar(f.fogo_de, f, {"skill": true})

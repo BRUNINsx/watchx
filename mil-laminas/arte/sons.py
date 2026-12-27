@@ -59,6 +59,9 @@ save('derrota', room(mix((0, taiko(58, 1.2), 1), *[(.1 + i * .22, pluck(f, 1.4, 
 save('gongo', room(mix((0, metal(118, 3.2, 1.3, (1, 1.48, 2.09, 2.7, 3.6, 4.4)), 1), (0, noise(.4, 200, 2500, 8), .25)), .3, .8))
 crowd = sum(noise(2.2, 300 * f, 1300 * f, .8, .35) for f in (.7, 1, 1.3, 1.7)); save('torcida', room(crowd * np.hanning(len(crowd)) ** .5, .4, .8), .6)
 # --- músicas: escala In Sen / Hirajoshi em ré ---
+save('impacto', room(mix((0, sweep(95, 24, 1.3, 3), 1.2), (0, sweep(420, 50, .18, 18), .8), (0, noise(.5, 90, 2200, 8), .9), (0, metal(210, 1.2, 4, (1, 1.51, 2.3, 3.4)), .25), (.01, noise(.09, 2500, 9000, 40), .6)), .35, .9))
+_n = int(SR * .95); _r = np.linspace(0, 1, _n) ** 2.2
+save('tensao', mix((0, np.fft.irfft(np.fft.rfft(rng.standard_normal(_n)) * np.exp(-.5 * (np.log2(np.maximum(np.fft.rfftfreq(_n, 1 / SR), 1) / 2600) / .9) ** 2), _n) * _r * 1.6, 1), (0, np.sin(2 * np.pi * np.cumsum(110 * 5 ** np.linspace(0, 1, _n)) / SR) * _r, .5), (.9, taiko(58, 1.0), 1.1)), .8)
 def loop(name, bars, spb, compose):
     n = int(bars * 4 * spb * SR); y = np.zeros((n + SR * 4, 2))
     def put(t, s, g=1.0, pan=0.0):

@@ -16,6 +16,7 @@ var coins := 0; var kills := 0; var score := 0; var spins := 0; var done := 0; v
 var luck := 0.0; var dk := 0.0   ## fim dos bônus, em segundos desde 1970
 var auto := false; var cam := true; var snd := true; var mus := true; var vib := true; var left := false
 var bs := 1.0; var dif := 1; var tut := 0; var graf := -1; var sens := 1.0
+var cenas := 0          ## cenas de finalização: 0 completas, 1 rápidas, 2 desligadas
 var del: Array = []     ## raridades que o giro descarta sozinho
 var ms: Array = []
 var look := {"skin": 0, "cloth": 0, "trim": 0, "pants": 0, "hat": 0, "scarf": 1, "hair": 0}
@@ -45,7 +46,7 @@ func marcar() -> void: _sujo = true; mudou.emit()
 
 func texto() -> String:
 	var o := {}
-	for k in ["w", "eq", "coins", "kills", "score", "spins", "done", "best", "luck", "dk", "bs", "dif", "tut", "ms", "look", "rec", "graf", "sens", "del", "v"] + BOOLS: o[k] = get(k) if k != "v" else 4
+	for k in ["w", "eq", "coins", "kills", "score", "spins", "done", "best", "luck", "dk", "bs", "dif", "tut", "ms", "look", "rec", "graf", "sens", "cenas", "del", "v"] + BOOLS: o[k] = get(k) if k != "v" else 4
 	return JSON.stringify(o)
 
 
@@ -75,7 +76,7 @@ func carregar(o) -> bool:
 	for k in ["luck", "dk"]:
 		var v := _num(o, k, 0); set(k, v / 1000.0 if v > 1e11 else v)  # a versão antiga guardava em milissegundos
 	bs = o.get("bs", 1.0) if o.get("bs", 1.0) in [0.85, 1.0, 1.18] else 1.0
-	dif = _ix(o.get("dif", 1), 3); tut = int(clampf(_num(o, "tut", 99 if kills > 2 else 0), 0, 99)); sens = clampf(_num(o, "sens", 1.0), 0.4, 2.0)
+	dif = _ix(o.get("dif", 1), 3); cenas = _ix(o.get("cenas", 0), 3); tut = int(clampf(_num(o, "tut", 99 if kills > 2 else 0), 0, 99)); sens = clampf(_num(o, "sens", 1.0), 0.4, 2.0)
 	graf = int(o.graf) if (o.get("graf") is float or o.get("graf") is int) and o.graf >= -1 and o.graf <= 2 else -1
 	for k in BOOLS: if o.get(k) is bool: set(k, o[k])
 	del = []

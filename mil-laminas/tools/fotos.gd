@@ -16,6 +16,21 @@ func _ready() -> void:
 			"pausa": j.jogar("livre"); await _espera(0.3); j.telas.abrir("pausa")
 			"resultado": L.modos.comecar("duelo"); L.modos.M.me = 3; L.modos.M.foe = 1; L.modos.M.kills = 3; L.modos.M.dmg = 312.0; L.modos.M.nome = "Kenji"; L.modos.terminar(true)
 			"dica": j.jogar("treino"); await _espera(0.5)
+			"corpos":
+				Salvo.cenas = 2; j.jogar("treino"); L.P.z = 14; L.P.x = 0; L.P.yaw = PI; L.cam.yaw = PI; L.cam.inclina = 0.5; var l := L.modos.bots()
+				for i in 7:
+					var b := l[i]; L.modos.renascer(b); b.tipo = "x"; b.prot = 0; b.yaw = i; b.x = -12.0 + i * 4; b.z = -2 + (i % 3) * 4; b.vida = 1
+				L.cam.cortar(); await _espera(0.3); L.cam.inclina = 0.5
+				for b in l: L.acertar(L.P, b, {"dmg": 50.0})
+				for k in 4: await _espera([0.12, 0.3, 0.5, 1.6][k]); await _foto(pasta, "corpos%d" % k)
+				Salvo.cenas = 0; continue
+			_ when q.begins_with("cena:"): # cena:<arma>[:v][:instantes separados por +]
+				var x := q.split(":"); var va := "v" in x; j.jogar("treino"); var b := L.modos.bots()[1]; L.modos.renascer(b); b.tipo = "x"; b.prot = 0; b.vida = 1; b.x = 2; b.z = -6; L.P.x = 0; L.P.z = 4; L.P.yaw = PI; L.P.equipar(Dados.POR_ID[x[1]], va); Salvo.cenas = 0; L.set_process(false); L.quadro(0.03)
+				L.acertar(L.P, b, {"dmg": 50.0, "skill": true}); var C := L.cena; var n := 0; RenderingServer.render_loop_enabled = false  # só desenha os quadros salvos
+				while C.ativa and n < 900:
+					var dt := 1 / 60.0; C.passo(dt * C.ritmo()); L.fx.passo(dt * C.ritmo()); L.lenco.passo(dt * C.ritmo(), Color.RED); L.mundo.vivo(dt, L.P.pos()); C.camera(dt) if C.ativa else L.cam.seguir(dt); n += 1
+					if n % int(x[-1] if x[-1].is_valid_int() else "26") == 0 and C.ativa and (not "ato" in x or (C.t > C.ato_t and C.t < C.queda_t)): j.hud.queue_redraw(); RenderingServer.render_loop_enabled = true; await get_tree().process_frame; await _foto(pasta, "%s%s_%02d" % [x[1], "_v" if va else "", n / int(x[-1] if x[-1].is_valid_int() else "26")])
+				L.set_process(true); b.tipo = "b"; continue
 			_ when q.begins_with("arma:"): Salvo.ficha(q.substr(5)); j.telas.volta = "titulo"; j.telas._sel = q.substr(5); j.telas.abrir("arsenal"); await _espera(0.7); await _foto(pasta, q.replace(":", "_")); continue
 			_ when q.begins_with("fx:"):
 				j.jogar("treino"); var b := L.modos.bots()[0]; L.modos.renascer(b); b.tipo = "x"; b.prot = 0; b.vida = 1; b.x = 2; b.z = -6; L.P.x = 0; L.P.z = 4; L.P.yaw = PI; L.cam.yaw = PI; L.cam.cortar(); L.quer.atk = false; await _espera(0.4)

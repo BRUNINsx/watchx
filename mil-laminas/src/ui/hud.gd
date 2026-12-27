@@ -55,6 +55,11 @@ func soltar() -> void: _dedo.clear(); _apert.clear(); _joy = Vector2.ZERO; L.que
 
 func _input(e: InputEvent) -> void:
 	if not visible or L.pausado: return
+	if L.cena.ativa and e is InputEventScreenTouch and e.pressed: # na cena só valem pular, pausa e já ir segurando o direcional
+		if e.position.distance_to(_pular()) < 70: L.cena.pular(); Som.toca("toque", 0.6)
+		elif e.position.distance_to(_b.pausa[0]) < 40: abrir.emit("pausa")
+		elif (e.position.x > size.x * 0.55) if Salvo.left else (e.position.x < size.x * 0.45): _tocar(e.index, e.position)
+		return
 	if e is InputEventScreenTouch:
 		if e.pressed: _tocar(e.index, e.position)
 		elif _dedo.has(e.index): _soltar_dedo(e.index)
@@ -107,6 +112,7 @@ func _process(dt: float) -> void:
 	var a := L.cam.yaw; var f := Vector2(sin(a), cos(a)); var dir := Vector2(-cos(a), sin(a)); L.mover = dir * v.x - f * v.y
 	if v.length() > 0.5: evento("move")
 	if L.P.z < 56 and L.modos.nome == "livre" and Salvo.tut < 99: evento("arena")
+	if L.cena.ativa: queue_redraw(); return  # os avisos esperam a cena acabar
 	for q in [_aviso, _grande, _hab, _escuro, _ganho] + _feed: if not q.is_empty(): q.t += dt
 	_feed = _feed.filter(func(q): return q.t < 5)
 	for n in _apert: _apert[n] = move_toward(_apert[n], 1.0 if _dedo.values().any(func(d): return d.k == n) else 0.0, dt * 7)
@@ -135,7 +141,45 @@ func _botao(n: String, c: Color, ic: Texture2D, cd := 0.0, seg := 0.0, apagado :
 		if cd > 0.01: draw_colored_polygon(pts, Color(0.05, 0.02, 0.04, 0.55))
 		if seg > 0: _txt(p + Vector2(0, r * 0.24), str(ceili(seg)), int(r * 0.7), Color.WHITE, Tema.forte, 1)
 
+func _pular() -> Vector2: return Vector2(size.x - marg.z - 150, marg.y + 30)
+
+## A cena de finalização: faixas de cinema, linhas de velocidade, nome do golpe e contagem.
+func _cena(s: Vector2) -> void:
+	var C := L.cena; var t := C.t; var e := clampf(t * 7, 0, 1); var h := s.y * 0.095 * e; var c := C.c.lightened(0.15); var m := s * 0.5
+	if C.linhas > 0.01:
+		var r := RandomNumberGenerator.new(); r.seed = int(t * 18)
+		for i in 46:
+			var g := TAU * i / 46 + r.randf() * 0.1; var u := Vector2.from_angle(g); var w := r.randf_range(0.006, 0.022); var ini := s.x * r.randf_range(0.27, 0.46); var f := s.x * 0.75
+			draw_colored_polygon([m + u * ini, m + Vector2.from_angle(g - w) * f, m + Vector2.from_angle(g + w) * f], Color(1, 1, 1, 0.75 * minf(1, C.linhas)))
+	if C.fenda >= 0.0: # o corte que divide a tela
+		var a := Vector2(0, s.y * 0.72); var b := Vector2(s.x, s.y * 0.28); var q := a.lerp(b, minf(1, C.fenda * 6)); var w := 3.0 + 46.0 * smoothstep(0.35, 1.0, C.fenda); var n := (b - a).orthogonal().normalized() * w
+		draw_colored_polygon([a + n * 0.5, q + n * 0.2, q - n * 0.2, a - n * 0.5], Color.WHITE); draw_line(a + n, q + n * 0.6, Color(c, 0.9), 3, true); draw_line(a - n, q - n * 0.6, Color(c, 0.9), 3, true)
+	if C.trinca >= 0.0: # o espaço trincando a partir do soco
+		var r := RandomNumberGenerator.new(); r.seed = 9; var o := m + Vector2(40, -10)
+		for i in 15:
+			var g := TAU * i / 15 + r.randf_range(-0.15, 0.15); var q := o; var l := s.x * 0.62 * minf(1, C.trinca * 1.4) / 7
+			for k in 7:
+				g += r.randf_range(-0.4, 0.4); var z := q + Vector2.from_angle(g) * l * r.randf_range(0.7, 1.3); draw_line(q, z, Color(C.d.lightened(0.5), 0.6), 9.0 - k, true); draw_line(q, z, Color.WHITE, 4.5 - k * 0.5, true)
+				if k % 2: draw_line(z, z + Vector2.from_angle(g + r.randf_range(0.7, 1.5) * (1 if i % 2 else -1)) * l * 0.9, Color.WHITE, 2, true)
+				q = z
+	if C.clarao > 0.01: draw_rect(Rect2(Vector2.ZERO, s), Color(C.clarao_c, minf(1, C.clarao)))
+	draw_rect(Rect2(0, 0, s.x, h), Color("0a060c")); draw_rect(Rect2(0, s.y - h, s.x, h), Color("0a060c"))
+	var na_arena := t >= C.queda_t; var k := t - C.titulo_t
+	if C.titulo_t >= 0 and k > 0 and (k < 1.15 or na_arena):
+		if na_arena: k = t - C.queda_t
+		var en := 1.0 - pow(1.0 - clampf(k * 5, 0, 1), 3); var sai := clampf((k - 0.98) * 6, 0, 1) if not na_arena else 0.0; var tam := 46; var w := Tema.titulo.get_string_size(C.nome, 0, -1, tam).x
+		while w > s.x * 0.62 and tam > 26: tam -= 2; w = Tema.titulo.get_string_size(C.nome, 0, -1, tam).x
+		var x := lerpf(-w - 160, marg.x + 26, en) - sai * (w + 260); var y := s.y - h - 62
+		draw_colored_polygon([Vector2(x - 60, y - 34), Vector2(x + w + 62, y - 50), Vector2(x + w + 26, y + 38), Vector2(x - 60, y + 44)], Color(0.05, 0.02, 0.05, 0.86)); draw_colored_polygon([Vector2(x - 60, y + 44), Vector2(x + w + 26, y + 38), Vector2(x + w + 22, y + 46), Vector2(x - 60, y + 54)], c)
+		_txt(Vector2(x, y - 22), C.nome_arma, 19, c.lightened(0.25), Tema.forte, 0, 5); _txt(Vector2(x, y + 24), C.nome, tam, Color.WHITE, Tema.titulo, 0, 8)
+	if C.golpes > 1 and not na_arena:
+		var z := maxf(0, 1 - (t - C.golpe_t) * 8); var x := s.x - marg.z - 40; _txt(Vector2(x, h + 92), str(C.golpes), int(72 + 26 * z), Color.WHITE.lerp(c, z), Tema.titulo, 2, 14); _txt(Vector2(x, h + 122), "golpes", 22, c.lightened(0.3), Tema.forte, 2, 6)
+	if t > 0.25: var b := _pular(); draw_style_box(_cx_pular, Rect2(b - Vector2(62, 21), Vector2(124, 42))); _txt(b + Vector2(0, 7), "Pular", 19, Tema.PAPEL, Tema.forte, 1, 0); draw_texture_rect(_ic.pausa, Rect2(_b.pausa[0] - Vector2(15, 15), Vector2(30, 30)), false, Color(1, 1, 1, 0.8))
+
+var _cx_pular := Tema.caixa(Color(0.08, 0.04, 0.07, 0.7), 21, Color(Tema.PAPEL, 0.6), 2)
+
 func _draw() -> void:
+	if L.cena.ativa: _cena(size); return
 	var P := L.P; var t := L.agora; var s := size; var livre := not P.morto; var M := L.modos.M
 	_inimigos(s)
 	# dano e vida baixa: bordas vermelhas

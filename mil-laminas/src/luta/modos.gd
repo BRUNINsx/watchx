@@ -15,7 +15,10 @@ func bots() -> Array[Lutador]: return L.F.filter(func(f): return f.tipo == "b")
 func banco(b: Lutador) -> void: b.fora = true; b.morto = true; b.no.visible = false; b.chefe = false; b.vida_max = 100; b.tam = 1.0
 
 
+func _poeira(t: Lutador) -> void: L.fx.faiscas(Vector3(t.x, 1, t.z), Color("f3e6cc"), 12, 9, 0.8, 0.7, -3)
+
 func renascer(t: Lutador) -> void:
+	if t.morto and t.rag: _poeira(t)
 	t.zerar(); t.fora = false; t.prot = L.agora + 3
 	if t.eu: t.x = randf_range(-6, 6); t.z = 72; t.yaw = PI; L.cam.yaw = PI
 	else:
@@ -59,6 +62,7 @@ func proxima() -> void:
 	P.vida = minf(100, P.vida + 35); M.falta = n
 	L.aviso.emit("Onda %d" % M.wave, "Um chefe entrou na arena" if chefe else ("%d inimigos" % n if n > 1 else "1 inimigo"), Color("6a2f96") if chefe else Color("b8262b")); Som.toca("gongo" if chefe else "tique")
 	var l := bots()
+	for b in l: if not b.fora: _poeira(b); banco(b)  # os corpos ficam caídos até a onda seguinte
 	for i in n:
 		var b := l[i]; var a := float(i) / n * TAU + randf(); b.chefe = chefe and i == 0; b.vida_max = 220.0 + M.wave * 12 if b.chefe else 55.0 + minf(45, M.wave * 5); b.tam = 1.6 if b.chefe else 1.0
 		por(b, sin(a) * 38, cos(a) * 38)
@@ -84,7 +88,7 @@ func caiu(t: Lutador) -> void:
 		L.depois(2.6, func(): if fim: terminar(M.me > M.foe) else: rodada())
 	elif nome == "onda":
 		if t.eu: L.depois(2.4, func(): terminar(false)); return
-		M.falta -= 1; L.depois(2.7, func(): if t.morto: banco(t))
+		M.falta -= 1
 		if M.falta < 1: L.depois(3, func(): if not L.P.morto: proxima())
 	else: L.depois(3.2 if t.eu else 5.0, func(): renascer(t))
 

@@ -15,6 +15,8 @@ func _ready() -> void:
 	var L := Luta.new(); add_child(L); L.set_process(false)
 	if p in ["", "base"]: regras(L)
 	for i in 4: if p in ["", "hab%d" % i]: habilidades(L, i)
+	for i in 4: if p in ["", "cena%d" % i]: cenas(L, i)
+	if p in ["", "base"]: corpos(L)
 	if p in ["", "modos"]: modos(L)
 	if p in ["", "toque"]: L.queue_free(); await toque()
 	print("passou %d, falhou %d" % [ok, ruim]); get_tree().quit(1 if ruim else 0)
@@ -42,7 +44,7 @@ func roda(L: Luta, s: float) -> void:
 	for i in int(s * 30): L.quadro(1 / 30.0); L.fx.passo(1 / 30.0)
 
 func habilidades(L: Luta, quarto: int) -> void:
-	L.modos.comecar("treino"); var P := L.P; var b := L.modos.bots()[0]; var sem := []
+	Salvo.cenas = 2; L.modos.comecar("treino"); var P := L.P; var b := L.modos.bots()[0]; var sem := []
 	for a in Dados.ARMAS.filter(func(q): return q.i % 4 == quarto):
 		for v in [false, true]:
 			P.equipar(a, v)
@@ -55,7 +57,51 @@ func habilidades(L: Luta, quarto: int) -> void:
 				if dano and b.vida >= 9998.5: sem.append(a.ab[i].name)
 				diz(P.cast == 0 and L.hab.projs.is_empty(), "termina " + a.ab[i].name)
 			b.vida = 1; b.x = P.x; b.z = P.z - 5; L.acertar(P, b, {"dmg": 50.0, "skill": true}); diz(b.morto, "finaliza com " + a.name); roda(L, 2.4)
-	diz(sem.is_empty(), "habilidades que não acertaram: %s" % [sem]); b.tipo = "b"; b.vida_max = 100
+	Salvo.cenas = 0; diz(sem.is_empty(), "habilidades que não acertaram: %s" % [sem]); b.tipo = "b"; b.vida_max = 100
+
+## Toda arma tem a sua cena: começa, mostra os dois inteiros o tempo todo, acaba e devolve o controle.
+func cenas(L: Luta, quarto: int) -> void:
+	Salvo.cenas = 0; var dur := []; var roteiros := {}; var soma := 0; var quadros := 0; var pico := 0
+	for a in Dados.ARMAS.filter(func(q): return q.i % 4 == quarto):
+		for v in [false, true]:
+			for curta in [false, true]:
+				var q := par(L); var P: Lutador = q[0]; var b: Lutador = q[1]; P.equipar(a, v); b.vida = 1; var h := L.agora; var mortes := []; var ao_cair := func(x, _y): mortes.append(x)
+				L.caiu.connect(ao_cair)
+				var quem: String = "%s %s" % [a.fin.name if not v else a.skin.fin.name, "curta" if curta else ""]
+				L.acertar(P, b, {"dmg": 50.0} if curta else {"dmg": 50.0, "skill": true}); diz(L.cena.ativa and b.morto, "cena começa: " + quem); roteiros[Atos.LISTA[a.id][int(v)]] = 1; var s := 0.0; var fora := false; var onde := ""
+				while L.cena.ativa and s < 14:
+					var dt := 1 / 30.0 if v else 1 / 57.0; var q0 := Time.get_ticks_usec(); L.quadro(dt); L.fx.passo(dt); s += dt; var C := L.cena; var us := Time.get_ticks_usec() - q0; soma += us; quadros += 1; if us > pico: pico = us
+					if not (C.pa.is_finite() and C.pv.is_finite()) or C.pa.length() > 60 or C.pv.length() > 70: if C.base == Cena.P0: fora = true; onde = "pa %s pv %s t %.2f" % [C.pa, C.pv, C.t]
+					if C.rag: for w in C.rag.p: if not w.is_finite() or w.distance_to(Cena.P0) > 90: fora = true; onde = "corpo %s t %.2f ato %.2f" % [w - Cena.P0, C.t, C.ato_t]
+				if not curta: dur.append(s)
+				diz(not L.cena.ativa and not fora and L.cena._pecas.get_children().all(func(n): return n.is_queued_for_deletion()), "cena acaba bem: %s em %.1f s %s" % [quem, s, onde]); diz(absf(L.agora - h) < 0.01, "o relógio da luta espera: " + quem); diz(mortes.size() == 1 and b.morto and b.rag != null and b.no.visible and P.no.visible and not L.cena._palco.visible and L.mundo._nos.arena.visible, "volta para a arena: " + quem)
+				roda(L, 1.2); diz(P.livre() and P.dist(b) < 25 and L.modos.dentro(P.x, P.z) and L.modos.dentro(b.x, b.z), "controle volta: " + quem); L.caiu.disconnect(ao_cair); b.tipo = "b"
+	# pular e sair no meio
+	for s in [0.3, 1.4, 3.0, 4.5]:
+		var q := par(L); var P: Lutador = q[0]; var b: Lutador = q[1]; b.vida = 1; L.acertar(P, b, {"dmg": 50.0, "skill": true}); roda(L, s); L.cena.pular(); roda(L, 1.0); diz(not L.cena.ativa and b.rag != null, "pular em %.1f" % s)
+		q = par(L); b = q[1]; b.vida = 1; L.acertar(P, b, {"dmg": 50.0, "skill": true}); roda(L, s); L.modos.comecar("menu"); diz(not L.cena.ativa and not L.cena._palco.visible and P.no.visible and L.mundo._nos.arena.visible, "sair em %.1f" % s); b.tipo = "b"
+	print("cenas ", dur.size(), " roteiros ", roteiros.size(), " duração de ", snappedf(dur.min(), 0.1), " a ", snappedf(dur.max(), 0.1), " s; por quadro ", soma / quadros, " us, pico ", pico, " us")
+
+## Derrotado fica mole no chão, visível, até renascer.
+func corpos(L: Luta) -> void:
+	Salvo.cenas = 2; for b in L.F: if not b.eu and not b.alvo_treino: b.tipo = "b"
+	L.modos.comecar("livre"); var P := L.P; P.z = 10; P.x = 0; P.prot = 0; var l := L.modos.bots(); var pior := 0.0
+	for k in 6:
+		for b in l: L.modos.renascer(b); b.tipo = "x"; b.prot = 0; b.vida = 1; b.equipar(Dados.ARMAS[(k * 13 + b.golpe_id) % 76], false)
+		roda(L, 0.1); for b in l: L.acertar(P, b, {"dmg": 50.0, "kb": 60.0 if k % 2 else -20.0, "skill": k > 3})
+		for i in 140:
+			L.quadro(1 / 30.0); L.fx.passo(1 / 30.0)
+			for b in l:
+				if not b.morto: continue
+				if not b.no.visible or (b.rag == null and not b.parado): diz(false, "corpo some antes de renascer"); return
+				if b.rag == null: continue
+				for q in b.rag.p: if not q.is_finite() or q.y < 0.05 or q.y > 60: diz(false, "corpo atravessa o chão: %s" % q); return
+				for g in Ragdoll.LIGA.size(): pior = maxf(pior, absf(b.rag.p[Ragdoll.LIGA[g][0]].distance_to(b.rag.p[Ragdoll.LIGA[g][1]]) / b.rag._d[g] - 1.0)) if i > 60 else pior
+				if not L.modos.dentro(b.x, b.z): diz(false, "corpo sai da arena %f %f" % [b.x, b.z]); return
+		diz(l.all(func(b): return b.rag and b.rag.dormindo), "corpos assentam, rodada %d: %s" % [k, l.map(func(b): return "%s%s" % [b.nome, "" if b.rag and b.rag.dormindo else " %s %.1f %.2f %s" % [b.fora, b.x, b.rag._calmo if b.rag else -1.0, Array(b.rag.v).map(func(q): return snappedf(q.length(), 0.1)) if b.rag else []]])]); roda(L, 1.0); diz(l.all(func(b): return not b.morto and b.rag == null and (b.no.visible or b.prot > L.agora)), "renascem de pé: %s" % [l.map(func(b): return [b.morto, b.rag != null, b.no.visible, b.vida])])
+	diz(pior < 0.2, "ossos não esticam: %.2f" % pior)
+	for b in l: b.tipo = "b"
+	Salvo.cenas = 0
 
 func par(L: Luta) -> Array:
 	L.modos.comecar("treino"); var P := L.P; var b := L.modos.bots()[0]; P.equipar(Dados.PUNHO, false); L.modos.renascer(b); b.equipar(Dados.PUNHO, false); b.tipo = "x"; b.prot = 0; P.prot = 0; P.x = 0; P.z = 4; b.x = 0; b.z = 0; P.yaw = PI; b.yaw = 0; return [P, b]
@@ -124,6 +170,11 @@ func toque() -> void:
 	dedo(3, h._b.espada[0], true); dedo(3, h._b.espada[0], false); await espera(0.1); diz(j.telas.atual == "arsenal" and L.pausado, "arsenal pausa a luta")
 	var novo: String = Salvo.w.keys()[1]; j.telas._sel = novo; j.telas._encher(); await espera(0.1); diz(await aperta(j, "Equipar") and Salvo.eq == novo and L.P.a.id == novo, "equipar pelo toque")
 	j.telas.voltar(); diz(j.telas.atual == "" and not L.pausado, "voltar do arsenal retoma a luta"); j.telas.voltar(); diz(j.telas.atual == "pausa", "voltar pausa")
+	# cena de finalização: começa, pausa com ela aberta, pula com o dedo e devolve os controles
+	j.telas.voltar(); await espera(0.1); Salvo.cenas = 0; var alvo := L.modos.bots()[0]; L.modos.renascer(alvo); alvo.tipo = "x"; alvo.prot = 0; alvo.vida = 1; L.P.x = 0; L.P.z = 0; alvo.x = 0; alvo.z = -5; dedo(1, Vector2(150, 500), true); arrasta(1, Vector2(150, 430), Vector2(0, -70))
+	L.acertar(L.P, alvo, {"dmg": 50.0, "skill": true}); await espera(0.6); diz(L.cena.ativa and L.cena.t > 0.1, "cena roda na tela: ativa %s t %.2f morto %s vida %.0f pausa %s tela %s p %s %s" % [L.cena.ativa, L.cena.t, alvo.morto, alvo.vida, L.pausado, j.telas.atual, L.P.pos(), alvo.pos()]); dedo(2, h._b.atk[0], true); dedo(2, h._b.atk[0], false); diz(not L.quer.atk and L.cena.ativa, "botões de luta não valem na cena")
+	j.telas.voltar(); await espera(0.1); var ct := L.cena.t; await espera(0.3); diz(j.telas.atual == "pausa" and L.cena.t == ct, "pausa segura a cena"); j.telas.voltar(); await espera(0.1); dedo(1, Vector2.ZERO, false); dedo(1, Vector2(150, 500), true); arrasta(1, Vector2(150, 430), Vector2(0, -70)); diz(L.cena.ativa, "segurar o direcional não pula")
+	dedo(2, h._pular(), true); dedo(2, h._pular(), false); await tempo(L, 0.3); diz(not L.cena.ativa and alvo.morto and alvo.rag != null and alvo.no.visible, "pular com o dedo; corpo fica no chão"); de = Vector2(L.P.x, L.P.z); await tempo(L, 0.4); diz(Vector2(L.P.x, L.P.z).distance_to(de) > 2, "o direcional segurado na cena vale depois"); Salvo.coins = 900; dedo(1, Vector2.ZERO, false); alvo.tipo = "b"; j.telas.voltar(); diz(j.telas.atual == "pausa", "pausa de novo")
 	for t in Telas.ABAS: j.telas.volta = "pausa"; j.telas.abrir(t[0]); await espera(0.05); diz(j.telas._corpo.get_child_count() > 0, "aba " + t[1])
 	j.telas.abrir("loja"); await espera(0.05); diz(await aperta(j, "500 moedas") and Salvo.coins == 400 and Salvo.sorte() == 2.0, "comprar sorte")
 	j.telas.voltar(); j.telas.abrir("visual"); await espera(0.05); diz(await aperta(j, "Raposa") and Salvo.look.hat == Boneco.CHAPEUS.find("Raposa"), "trocar a cabeça")

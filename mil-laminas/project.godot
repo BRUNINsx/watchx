@@ -3,7 +3,7 @@ config_version=5
 [application]
 config/name="Mil Lâminas"
 config/description="Gire, ganhe uma arma e lute."
-config/version="4.0.0"
+config/version="4.1.0"
 run/main_scene="res://src/jogo.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/quit_on_go_back=false

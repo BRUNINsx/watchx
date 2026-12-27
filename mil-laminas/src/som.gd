@@ -12,7 +12,7 @@ const VAR := ["golpe", "corte", "vento", "bloqueio", "passo"]
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	for n in ["pancada", "explosao", "parry", "quebra", "dash", "carga", "raio", "fogo", "gelo", "queda", "tique", "toque", "ganhou", "raro", "vitoria", "derrota", "gongo", "torcida"]: _som[n] = [load("res://assets/som/%s.wav" % n)]
+	for n in ["pancada", "explosao", "parry", "quebra", "dash", "carga", "raio", "fogo", "gelo", "queda", "tique", "toque", "ganhou", "raro", "vitoria", "derrota", "gongo", "torcida", "impacto", "tensao"]: _som[n] = [load("res://assets/som/%s.wav" % n)]
 	for n in VAR: _som[n] = [1, 2, 3].map(func(q): return load("res://assets/som/%s_%d.wav" % [n, q]))
 	for i in 14: var p := AudioStreamPlayer.new(); add_child(p); _vozes.append(p)
 	for i in 2: var p := AudioStreamPlayer.new(); p.volume_db = -60; add_child(p); _mus.append(p)

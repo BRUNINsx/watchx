@@ -295,6 +295,7 @@ func _aba_ajustes(msg := "") -> void:
 	_titulo_aba("Ajustes"); var v := _rolagem(_corpo)
 	var fila := func(n: String, d: String, nomes: Array, i: int, fn: Callable): var h := Tema.pilha(false, 6); _escolha(h, nomes, i, fn, 16); v.add_child(_item("", n, d, h))
 	fila.call("Adversários", "", DIFS, Salvo.dif, func(i): Salvo.dif = i; Salvo.marcar())
+	fila.call("Cenas de finalização", "Completas: com habilidade vem a cena inteira. Rápidas: só o golpe final.", ["Completas", "Rápidas", "Não"], Salvo.cenas, func(i): Salvo.cenas = i; Salvo.marcar())
 	fila.call("Gráficos", "Automático baixa sozinho se o celular não acompanhar.", ["Auto", "Leve", "Médio", "Alto"], Salvo.graf + 1, func(i): Salvo.graf = i - 1; Salvo.marcar(); jogo.graficos())
 	fila.call("Tamanho dos botões", "", ["Pequeno", "Médio", "Grande"], [0.85, 1.0, 1.18].find(Salvo.bs), func(i): Salvo.bs = [0.85, 1.0, 1.18][i]; Salvo.marcar(); jogo.hud.medir())
 	fila.call("Giro da câmera", "Quanto a visão vira ao arrastar o dedo.", ["Lento", "Médio", "Rápido"], 0 if Salvo.sens < 0.8 else (1 if Salvo.sens < 1.2 else 2), func(i): Salvo.sens = [0.65, 1.0, 1.5][i]; Salvo.marcar())

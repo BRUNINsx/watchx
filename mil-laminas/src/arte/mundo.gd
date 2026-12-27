@@ -12,6 +12,7 @@ var _portal: ShaderMaterial
 var _petalas: ShaderMaterial
 var _nos := {}
 var _t_fech := 0.0
+var _nivel := 2
 
 
 static func dentro(x: float, z: float, porta_fechada: bool) -> bool:
@@ -121,8 +122,15 @@ func vivo(dt: float, foco: Vector3) -> void:
 	_t_fech = move_toward(_t_fech, 1.0 if fechado else 0.0, dt * 2.0); _portal.set_shader_parameter("fechado", _t_fech)
 
 
+## Esconde o cenário enquanto a finalização acontece no palco; o sol continua.
+func palco(sim: bool) -> void:
+	for q in get_children(): if q is GeometryInstance3D: q.visible = not sim
+	if not sim: qualidade(_nivel)
+
+
 ## nível: 2 alto, 1 médio, 0 leve
 func qualidade(n: int) -> void:
+	_nivel = n
 	sol.shadow_enabled = n > 0
 	RenderingServer.directional_shadow_atlas_set_size(2048 if n > 1 else 1024, true)
 	_nos.pet.visible = n > 0; _nos.pin.visible = n > 0; _nos.tor.multimesh.visible_instance_count = -1 if n > 0 else 90
