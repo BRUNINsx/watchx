@@ -24,7 +24,8 @@ func setup(points: Dictionary, eye: Vector3) -> void:
 	_top = CabinState._vec(points.get("top"), eye + Vector3(-0.3, -0.12, 0.28))
 	_anchor = CabinState._vec(points.get("anchor"), eye + Vector3(-0.3, -0.85, 0.3))
 	_buckle = CabinState._vec(points.get("buckle"), eye + Vector3(0.24, -0.68, 0.18))
-	_rest = _top.lerp(_anchor, 0.33) + Vector3(0.015, 0, -0.02)
+	_rest = _top.lerp(_anchor, 0.33) + Vector3(0.015, 0, 0)
+	_rest.z = minf(_rest.z, eye.z - 0.06)   # Ao alcance da mão e da vista.
 	_strap.mesh = _mesh
 	var cloth := StandardMaterial3D.new()
 	cloth.albedo_color = Color(0.075, 0.078, 0.085)

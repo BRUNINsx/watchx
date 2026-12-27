@@ -302,7 +302,7 @@ func unfocus() -> void:
 ## Para onde a cabeça vira quando há uma peça em foco (espaço do veículo).
 func focus_point() -> Vector3:
 	if focused == "cinto" and belt:
-		return belt.tongue_point().lerp(belt.buckle_point(), 0.45 + 0.4 * belt.pull) + Vector3(0, 0, -0.12)
+		return belt.tongue_point().lerp(belt.buckle_point(), 0.85 * belt.pull) + Vector3(0.04, -0.04, -0.03)
 	if focused == "banco":
 		return state.eye() + Vector3(0.05, -0.35, -0.75)
 	return point(focused)

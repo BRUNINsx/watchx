@@ -34,7 +34,7 @@ func _swipe(id: String, by: Vector2, steps := 20) -> bool:
 		printerr("   dedo em %s achou '%s'" % [id, cab._touch.get(0, {}).get("id", "")])
 		cab.touch_ended(p, 0)
 		return false
-	print("   px=%.2f at=%s size=%s pull=%s" % [cab._px(), str(p), str(root.get_visible_rect().size), str(cab.belt.pull if cab.belt else 0)])
+	by *= cab._px()
 	for i in steps:
 		p += by / steps
 		cab.touch_moved(p, 0)
@@ -125,7 +125,7 @@ func t_cambio_com_o_dedo() -> bool:
 		# Volta ao meio, anda para o lado, entra na canaleta.
 		for leg: Vector2 in [Vector2(cab.gate.pos.x, 0), Vector2(goal.x, 0), goal * Vector2(1, 1.1)]:
 			for i in 12:
-				p += ((leg - cab.gate.pos) * 85.0).limit_length(14.0)
+				p += ((leg - cab.gate.pos) * 85.0 * cab._px()).limit_length(14.0 * cab._px())
 				cab.touch_moved(p, 0)
 				await physics_frame
 		cab.touch_ended(p, 0)

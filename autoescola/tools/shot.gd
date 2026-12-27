@@ -1,83 +1,96 @@
 extends SceneTree
-## Captura de tela para conferência visual (precisa de display: use tools/shot.sh).
-## Args: --scene=res://x.tscn  ou uma sessão:
-##       --session --kind=livre|aula|simulado|exame --cat=B --vehicle=hatch_manual --map=cidade
-##       --spot=start --lesson=id --route=id --climate=dia|noite|chuva... --traffic=0.5 --peds=0.5 --view=first|third|...
-##       --out=/caminho/base --at=1.5,4 (segundos) --size=1280x720
-##       --cam=x,y,z --look=x,y,z  (câmera própria no lugar da do jogo)
-##       --hold=acao:de:ate,acao2:de:ate   (segura ações do InputMap)
-##       --preset=low|medium|high|ultra   (sem gravar nas preferências)
-##       --look-delta=x,y (radianos/s somados à câmera)   --hide-ui
+## Fotografa o jogo para conferência. Chame por tools/shot.sh. Opções (--nome=valor):
+##   scene           cena a abrir; ou `session` para dirigir, com kind, cat, vehicle, map,
+##                   spot, lesson, route, climate, traffic, peds
+##   view            first, third, hood, parking, rear, free
+##   focus           peça da cabine em foco (espelho_l, cinto, banco...)
+##   prepared        deixa banco, espelhos e cinto prontos
+##   cam, look, fov  câmera solta em x,y,z olhando para x,y,z
+##   at              segundos das fotos: 1,2.5      out  caminho sem extensão
+##   hold            acao:de:ate,...   head  graus,graus (virar a cabeça)
+##   size, preset, hide-ui
 
-var opt := {}
+var _o := {}
+
+
+func _opt(name: String, fallback := "") -> String:
+	return _o.get(name, fallback)
 
 
 func _initialize() -> void:
-	for arg: String in OS.get_cmdline_user_args():
-		var p := arg.trim_prefix("--").split("=", true, 1)
-		opt[p[0]] = p[1] if p.size() > 1 else ""
-	var size := String(opt.get("size", "1280x720")).split("x")
-	root.size = Vector2i(int(size[0]), int(size[1]))
+	for a in OS.get_cmdline_user_args():
+		var cut := a.find("=")
+		_o[a.substr(2) if cut < 0 else a.substr(2, cut - 2)] = "1" if cut < 0 else a.substr(cut + 1)
+	var wh := _opt("size", "1280x720").split_floats("x")
+	root.size = Vector2i(int(wh[0]), int(wh[1]))
 	await process_frame
-	if opt.has("preset"):
-		var settings := root.get_node("Settings")
-		settings.set("_dirty", true)
-		settings.call("set_value", "gfx/dynamic_resolution", false)
-		settings.call("set_value", "gfx/preset", opt.preset)
-	if opt.has("session"):
-		var cfg := {"kind": opt.get("kind", "livre"), "cat": opt.get("cat", "B"), "vehicle": opt.get("vehicle", "hatch_manual"),
-			"map": opt.get("map", "cidade"), "climate": opt.get("climate", "dia"), "traffic": float(opt.get("traffic", "0")),
-			"peds": float(opt.get("peds", "0")), "seed": 7}
-		for k: String in ["spot", "lesson", "route"]:
-			if opt.has(k):
-				cfg[k] = opt[k]
-		var game: Node = root.get_node("Game")
-		await game.call("start_session", cfg)
-		if opt.has("view"):
-			game.get("session").camera.set_view(StringName(opt.view))
+	root.get_node("Save").root = "user://foto"
+	if _o.has("preset"):
+		root.get_node("Settings").set_value("gfx/preset", _o.preset)
+	root.get_node("Settings").set_value("gfx/dynamic_resolution", false)
+	if _o.has("session"):
+		await _drive()
 	else:
-		change_scene_to_file(opt.get("scene", "res://src/ui/boot.tscn"))
-	var cam: Camera3D
-	if opt.has("cam"):
-		cam = Camera3D.new()
-		cam.fov = float(opt.get("fov", "60"))
-		cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		root.add_child(cam)
-		cam.position = _v(opt.cam)
-		cam.look_at(_v(opt.get("look", "0,1,0")))
-		cam.make_current()
-	if opt.has("hide-ui"):
-		for c: Node in root.find_children("*", "CanvasLayer", true, false):
-			(c as CanvasLayer).visible = false
-	var holds := []
-	for h: String in String(opt.get("hold", "")).split(",", false):
-		holds.append(h.split(":"))
-	var t := 0.0
-	var shot := 0
-	var times := String(opt.get("at", "1")).split(",")
-	var ld := String(opt.get("look-delta", "0,0")).split(",")
-	while shot < times.size():
-		await process_frame
-		var dt := root.get_process_delta_time()
-		t += dt
-		root.get_node("Controls").call("add_look", Vector2(float(ld[0]), float(ld[1])) * dt)
-		for h: PackedStringArray in holds:
-			var on := t >= float(h[1]) and t < float(h[2])
-			if on and not Input.is_action_pressed(h[0]):
-				Input.action_press(h[0])
-			elif not on and Input.is_action_pressed(h[0]) and t >= float(h[2]):
-				Input.action_release(h[0])
-		if cam:
-			cam.make_current()
-		if t >= float(times[shot]):
-			await RenderingServer.frame_post_draw
-			var path := "%s_%d.png" % [opt.get("out", "/tmp/shot"), shot]
-			root.get_texture().get_image().save_png(path)
-			print("shot ", path, " t=%.2f fps=%d" % [t, Engine.get_frames_per_second()])
-			shot += 1
+		change_scene_to_file(_opt("scene", "res://src/ui/boot.tscn"))
+	await _shoot()
 	quit()
 
 
-func _v(s: String) -> Vector3:
-	var p := s.split(",")
-	return Vector3(float(p[0]), float(p[1]), float(p[2]))
+func _drive() -> void:
+	var cfg := {"kind": "livre", "cat": "B", "vehicle": "hatch_manual", "map": "cidade", "climate": "dia", "traffic": 0.0, "peds": 0.0, "seed": 7}
+	for k: String in ["kind", "cat", "vehicle", "map", "climate", "spot", "lesson", "route"]:
+		if _o.has(k):
+			cfg[k] = _o[k]
+	for k: String in ["traffic", "peds"]:
+		cfg[k] = _opt(k, "0").to_float()
+	var game := root.get_node("Game")
+	await game.start_session(cfg)
+	var s: Node = game.session
+	s.camera.set_view(StringName(_opt("view", "first")))
+	if _o.has("prepared"):
+		s.cabin.auto()
+	if _o.has("focus"):
+		s.cabin.focus(_o.focus)
+	if _o.has("head"):
+		var h := _o.head.split_floats(",") as PackedFloat64Array
+		root.get_node("Controls").add_look(Vector2(deg_to_rad(h[0]), deg_to_rad(h[1])))
+
+
+func _shoot() -> void:
+	var eye: Camera3D = null
+	if _o.has("cam"):
+		eye = Camera3D.new()
+		eye.fov = _opt("fov", "60").to_float()
+		root.add_child(eye)
+		eye.look_at_from_position(_xyz("cam"), _xyz("look"))
+	if _o.has("hide-ui"):
+		for layer in root.find_children("*", "CanvasLayer", true, false):
+			layer.visible = false
+	var clock := 0.0
+	var n := 0
+	for moment in _opt("at", "1").split_floats(","):
+		while clock < moment:
+			await process_frame
+			clock += root.get_process_delta_time()
+			if eye:
+				eye.make_current()
+			_press(clock)
+		await RenderingServer.frame_post_draw
+		var file := "%s_%d.png" % [_opt("out", "/tmp/foto"), n]
+		root.get_texture().get_image().save_png(file)
+		print("foto ", file, " em ", snappedf(clock, 0.01), " s")
+		n += 1
+
+
+func _press(clock: float) -> void:
+	for h in _opt("hold").split(",", false):
+		var part := h.split(":")
+		if clock > part[1].to_float() and clock < part[2].to_float():
+			Input.action_press(part[0])
+		else:
+			Input.action_release(part[0])
+
+
+func _xyz(name: String) -> Vector3:
+	var p := _opt(name, "0,1,0").split_floats(",")
+	return Vector3(p[0], p[1], p[2])

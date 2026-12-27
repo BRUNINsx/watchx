@@ -1,5 +1,5 @@
 extends Node
-## Barramento de sinais. Sistemas conversam por aqui, nunca por caminho de nó.
+## O que acontece na direção e interessa a mais de um sistema.
 
 @warning_ignore_start("unused_signal")
 
