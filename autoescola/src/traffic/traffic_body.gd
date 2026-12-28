@@ -10,6 +10,7 @@ const PAINT: Array[String] = ["#e9e9e6", "#c4c7ca", "#1c1d20", "#5b6066", "#8e1f
 var car: TrafficCar
 var visual: Node3D
 var rider: Human
+var mate: Human
 var vehicle_id := ""
 var kind := &"car"
 var knocked := false
@@ -91,10 +92,7 @@ func attach(c: TrafficCar, rng: RandomNumberGenerator) -> void:
 		visual.call("set_look", paint)
 		if _far:
 			_far.call("set_look", paint)
-	if kind in [&"moto", &"bike"] and c.mode != TrafficCar.Mode.PARKED:
-		_seat_rider(rng)
-	elif rider:
-		rider.visible = false
+	_seat_people(rng)
 	_light_key = -1
 	sync(0.0)
 	reset_physics_interpolation()
@@ -111,15 +109,53 @@ func detach() -> void:
 	_shape.disabled = true
 
 
-func _seat_rider(rng: RandomNumberGenerator) -> void:
-	var look := Human.random_look(rng)
-	look.helmet = kind == &"moto" or rng.randf() < 0.6
-	if rider == null:
-		rider = Human.create(look)
+## Motorista (e às vezes um passageiro) sentados: pose fixa, sem custo por quadro.
+func _seat_people(rng: RandomNumberGenerator) -> void:
+	var two := kind in [&"moto", &"bike"]
+	var there := car.mode != TrafficCar.Mode.PARKED
+	rider = _person(rider, there, rng)
+	mate = _person(mate, there and kind == &"car" and rng.randf() < 0.35, rng)
+	if there:
+		if two:
+			rider.look.helmet = kind == &"moto" or rng.randf() < 0.6
+			rider.set_look(rider.look)
+			rider.ride(visual, kind)
+		else:
+			rider.drive(visual, 0)
+		rider.freeze_pose()
+	if mate and mate.visible:
+		mate.drive(visual, 1)
+		mate.freeze_pose()
+
+
+func _person(h: Human, wanted: bool, rng: RandomNumberGenerator) -> Human:
+	if not wanted:
+		if h:
+			h.visible = false
+		return h
+	var look := Human.random_look(rng, "adulto")
+	look.hat = ""
+	look.bag = ""
+	if h == null:
+		h = Human.create(look)
 	else:
-		rider.set_look(look)
-	rider.visible = true
-	rider.ride(visual, kind)
+		h.set_look(look)
+	h.visible = true
+	return h
+
+
+## Quem está dentro só é desenhado perto; de longe o vidro escuro basta.
+func show_people(dist: float) -> void:
+	if car.mode == TrafficCar.Mode.PARKED:
+		return
+	var open := kind in [&"moto", &"bike"]
+	rider.set_fine(dist < 14.0)
+	rider.body.visible = open or dist < 32.0
+	rider.body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if open and dist < 40.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if mate:
+		mate.set_fine(false)
+		mate.body.visible = dist < 32.0
+		mate.body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Perto: modelo bom e colisão. Longe: modelo leve, só desenho.
@@ -127,6 +163,9 @@ func set_near(on: bool) -> void:
 	_shape.disabled = not on
 	if _far and on != (_shown == visual):
 		_shown = visual if on else _far
+		for h: Human in [rider, mate]:   # o boneco vai junto com o modelo que aparece
+			if h and h.get_parent():
+				h.reparent(_shown, false)
 		visual.visible = on
 		_far.visible = not on
 		_light_key = -1

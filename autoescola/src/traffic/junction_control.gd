@@ -4,6 +4,7 @@ extends RefCounted
 ## dele está ocupado, a saída tem espaço e quem tem preferência está longe.
 ## Como a vez é exclusiva, dois NPCs nunca se encontram lá dentro.
 
+const PATIENCE := 45.0
 const COURTESY := 20.0              ## Depois disto alguém cede a vez a quem espera (s).
 
 var net: RoadNet
@@ -98,6 +99,9 @@ func can_enter(c: Crossing) -> bool:
 		if o == null or o == c or o.junction != c.junction or o.granted or closed(o):
 			continue
 		if c.yields_to(o) and not _far(c, o, o_car.x, o_car.v, car.margin) and not _gives_way(c, o, o_car):
+			return false
+		# Quem perdeu dois sinais esperando passa: ninguém novo entra na frente dele.
+		if o.wait > PATIENCE and o.wait > c.wait and touches(c, o, false) and _exit_free(o) and not people_block(o):
 			return false
 	return not player_blocks(c)
 

@@ -75,6 +75,19 @@ func _dress() -> void:
 	body.mesh = PersonShape.mesh(look, _fine)
 
 
+## Pose parada: calcula uma vez e para de gastar (motoristas do trânsito).
+func freeze_pose() -> void:
+	refresh(1.0)
+	set_process(false)
+
+
+## Malha detalhada ou leve, para quem controla o nível de fora.
+func set_fine(on: bool) -> void:
+	if on != _fine:
+		_fine = on
+		_dress()
+
+
 func height() -> float:
 	return PersonFrame.TALL * float(look.tall)
 

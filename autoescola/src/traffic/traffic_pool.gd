@@ -193,6 +193,7 @@ func tidy() -> void:
 		var c := sys.cars[i]
 		var d := c.user.pos.distance_to(sys.focus)
 		if c.body:
+			c.body.show_people(d)
 			if d < NEAR and not c.body.is_near():
 				c.body.set_near(true)
 			elif d > NEAR + 10.0 and c.body.is_near() and not c.body.knocked:
