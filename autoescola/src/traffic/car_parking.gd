@@ -16,14 +16,14 @@ func setup(s: TrafficSystem) -> void:
 	for p in s.net.parking:
 		var ok: bool = p.get("free", true) and p.get("kind", "") == "parallel" and p.get("curb", "") == "right" and p.get("reserved", "") == ""
 		var lane := int(p.get("lane", -1))
-		if ok and lane >= 0 and not _is_goal(String(p.id)):
+		if ok and lane >= 0 and not is_goal(String(p.id)):
 			var pr := s.net.lanes[lane].project(p.pos)
 			if pr.y > 1.8 and pr.y < 3.6 and pr.x > 16.0:
 				_by_lane.get_or_add(lane, []).append({"s": pr.x, "side": pr.y, "len": float(p.len), "pos": p.pos, "used": false, "zone": float(p.len) * 1.5})
 
 
 ## Vaga que o examinador vai pedir não é ocupada por NPC.
-func _is_goal(id: String) -> bool:
+func is_goal(id: String) -> bool:
 	for r in sys.net.routes:
 		if String(r.get("park", "")) == id:
 			return true
@@ -49,7 +49,7 @@ func step(dt: float) -> void:
 
 ## Vaga e a da frente vazias: sem isso a frente do carro raspa no vizinho ao entrar.
 func _room_at(slot: Dictionary, c: TrafficCar) -> bool:
-	for u in sys.session.users.list:
+	for u in sys.road:
 		if u != c.user and u.pos.distance_to(slot.pos) < slot.zone + u.half_len and (u.parked or u.is_player or u.kind == &"ped"):
 			return false
 	return true
@@ -103,7 +103,7 @@ func reverse(c: TrafficCar, dt: float) -> void:
 
 
 func _someone_close(c: TrafficCar) -> bool:
-	for u in sys.session.users.list:
+	for u in sys.road:
 		if u != c.user and not u.parked and u.pos.distance_to(c.user.pos - c.user.forward * c.length * 0.6) < u.half_len + 1.6:
 			return true
 	return false

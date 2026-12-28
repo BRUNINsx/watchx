@@ -70,10 +70,14 @@ func _line(c: TrafficCar, dt: float) -> float:
 	var can_stop := gap > 0.05 and c.v * c.v / (2.0 * gap) < 2.6
 	if k.granted:
 		# Amarelo é ordem de parar, salvo se já não dá para parar com segurança.
-		if gap > 0.3 and can_stop and (control.closed(k) and not c.emergency or c.v < 0.2 and c.stall > 3.0):
+		var barely := c.v < 0.8 and gap > -0.1      # ainda nem saiu do lugar
+		if (gap > 0.3 and can_stop or barely) and (control.closed(k) and not c.emergency or c.v < 0.2 and c.stall > 3.0):
 			control.release(k)
 		else:
 			return INF
+	if k.shy == 0.0 and gap > 4.5 and _long_player_near(k):
+		k.shy = 2.6 if k.control == &"stop" else 3.5
+	gap -= k.shy
 	if gap > c.v * c.v / 3.2 + c.v * 1.3 + 7.0:
 		return INF
 	if c.v < 0.3 and gap < 3.0:
@@ -88,10 +92,19 @@ func _line(c: TrafficCar, dt: float) -> float:
 		return INF
 	c.stop_reason = &"light" if control.closed(k) else &"turn"
 	if gap > -0.6:
-		c.hold_x = minf(c.hold_x, maxf(k.line_x - 0.2, c.x))
+		c.hold_x = minf(c.hold_x, maxf(k.line_x - k.shy - 0.2, c.x))
 	elif c.x < k.lane_x[0] - 0.2:
 		c.hold_x = minf(c.hold_x, maxf(k.lane_x[0] - 0.2, c.x))
 	return stop_at(c, gap)
+
+
+## Ônibus e carreta do jogador abrem a curva e varrem a faixa de quem espera.
+func _long_player_near(k: Crossing) -> bool:
+	var p := sys.player
+	if p.user == null or p.tail.length < 8.0:
+		return false
+	var to := (net.junctions[k.junction].center as Vector3) - p.user.pos
+	return to.length_squared() < 4900.0 and to.dot(p.user.forward) > -5.0
 
 
 ## Sirene ligada: passa no vermelho, devagar e só com o cruzamento livre.

@@ -74,7 +74,7 @@ func _physics_process(dt: float) -> void:
 ## Quem está a poucos metros de `w` (lista reaproveitada).
 func nearby(w: Walker) -> Array[RoadUser]:
 	_near.clear()
-	for u in session.users.list:
+	for u in watch.everyone():
 		if u != w.user and u.pos.distance_squared_to(w.pos) < NEAR:
 			_near.append(u)
 		elif u.half_len > 1.0 and u.pos.distance_squared_to(w.pos) < 80.0:
@@ -270,6 +270,15 @@ func spawn_at(pos: Vector3) -> Node3D:
 		if walkers.has(w):
 			_drop(w))
 	return w.human
+
+
+## Agente de trânsito: fica no posto, mas pode ser atingido como qualquer pessoa.
+func post(pos: Vector3, facing: Vector3, look: Dictionary) -> Walker:
+	var w := _add(look, pos, true)
+	w.state = S.CHAT
+	w.on_duty = true
+	w.facing = facing
+	return w
 
 
 ## Exame: garante alguém esperando na faixa `crosswalk_index`.

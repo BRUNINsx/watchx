@@ -17,15 +17,21 @@ func setup(s: TrafficSystem) -> void:
 func step(dt: float) -> void:
 	var p := sys.player.user
 	if p:
-		for c in sys.cars:
-			_check(c, p, dt)
-		for c: TrafficCar in sys.parked.all():
-			_check(c, p, dt)
+		_near(p, dt)
+		for t in sys.player.tail.parts:
+			_near(t, dt)
 	for c: TrafficCar in _hurt.keys():
 		if c.body == null:
 			_hurt.erase(c)
 			continue
 		_follow_body(c, dt)
+
+
+func _near(p: RoadUser, dt: float) -> void:
+	for c in sys.cars:
+		_check(c, p, dt)
+	for c: TrafficCar in sys.parked.all():
+		_check(c, p, dt)
 
 
 func _check(c: TrafficCar, p: RoadUser, dt: float) -> void:

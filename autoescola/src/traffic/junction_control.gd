@@ -13,6 +13,7 @@ var lights: TrafficLights
 var cars: Array[TrafficCar]
 var player: PlayerWatch
 var people: Array[Array]            ## Faixa de pedestre -> RoadUsers nela.
+var agents := {}                    ## cruzamento -> TrafficAgent, que manda mais que o semáforo.
 var holders := {}                   ## cruzamento -> Array[Crossing] com a vez.
 
 
@@ -79,8 +80,10 @@ func release(c: Crossing) -> void:
 		(holders[c.junction] as Array).erase(c)
 
 
-## Semáforo manda esperar?
+## Semáforo ou agente mandam esperar?
 func closed(c: Crossing) -> bool:
+	if agents.has(c.junction):
+		return (agents[c.junction] as TrafficAgent).holds(c.dir_in)
 	return c.control == &"light" and net.light(c.group) in [&"red", &"yellow"]
 
 
@@ -170,7 +173,7 @@ func _exit_free(c: Crossing) -> bool:
 		if h.exit_lane == c.exit_lane and h.car != c.car and h.car.x < h.exit_x:
 			need += h.car.length + 2.5
 	if player.lane == c.exit_lane and player.speed < 4.0:
-		room = minf(room, player.s - player.user.half_len * 2.0 + maxf(player.speed, 0.0) * 1.2)
+		room = minf(room, player.s - player.tail.length + maxf(player.speed, 0.0) * 1.2)
 	return room >= need
 
 
@@ -202,6 +205,11 @@ func player_blocks(c: Crossing) -> bool:
 		var reach := absf(u.half_len * 0.6) + c.car.width * 0.5 + 0.8
 		if pr.z < reach * reach and pr.x > 0.1 and pr.x + c.lane_x[i] > c.car.x:
 			return true
+		for t in player.tail.parts:
+			pr = net.lanes[c.lanes[i]].project(t.pos)
+			reach = t.half_width + c.car.width * 0.5 + 0.8
+			if pr.z < reach * reach and pr.x > 0.1 and pr.x + c.lane_x[i] > c.car.x:
+				return true
 	for o in player.options:
 		if o.junction != c.junction or not touches(c, o, false):
 			continue
@@ -226,6 +234,6 @@ func _player_passed(c: Crossing, o: Crossing) -> bool:
 	for i in c.lanes.size():
 		for k: Array in graph.conflicts[c.lanes[i]]:
 			var hx := o.x_of(k[0])
-			if not is_nan(hx) and player.s - player.user.half_len * 2.0 < hx + float(k[4]) + 0.5:
+			if not is_nan(hx) and player.s - player.tail.length < hx + float(k[4]) + 0.5:
 				return false
 	return true

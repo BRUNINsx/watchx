@@ -11,6 +11,7 @@ var me := RoadUser.new()
 var hits: Array[String] = []
 var red: Array[String] = []
 var ran_stop: Array[String] = []
+var ran_agent: Array[String] = []   ## Passou com o agente mandando parar.
 var hard := 0                       ## Amostras de freada acima de 3,2 m/s².
 var run_over: Array[String] = []
 var longest := 0.0                  ## Maior tempo parado sem motivo de regra.
@@ -95,6 +96,8 @@ func _rules(c: TrafficCar) -> void:
 			var over: bool = was[1] < st.s and (c.lane_id != was[0] and session.net.lanes[c.lane_id].junction >= 0 or c.lane_id == was[0] and c.lane_s >= st.s)
 			if over and st.control == &"light" and session.net.light(st.group) == &"red":
 				red.append("t=%.0f %s" % [traffic.clock, describe(c)])
+			if over and traffic.agent_held(was[0]) > 1.5:
+				ran_agent.append("t=%.0f %s" % [traffic.clock, describe(c)])
 			if over and st.control == &"stop" and minf(slow, was[2]) > 0.1:
 				ran_stop.append("t=%.0f %s" % [traffic.clock, describe(c)])
 	_last[c] = [c.lane_id, c.lane_s, slow]

@@ -15,30 +15,54 @@ func setup(s: Session) -> void:
 	net = s.net
 
 
+## Todos na via, com o reboque do jogador se houver.
+func everyone() -> Array[RoadUser]:
+	var t := _traffic()
+	return t.road if t and not t.road.is_empty() else session.users.list
+
+
 ## Pode começar a atravessar a faixa `id` andando a `pace`?
 func clear(id: int, pace: float) -> bool:
 	var c := net.crosswalks[id]
 	var need := (c.a as Vector3).distance_to(c.b) / pace + 0.8
 	if c.group != &"":
-		if net.light(c.group) != &"green":
+		if not may_walk(id):
 			return false
 		var t := _traffic()
-		if t and (t.lights.green_left(c.group) < 0.5 or t.lights.clearance_left(c.group) < need):
+		var agent := _agent(id)
+		if agent:
+			if agent.walk_left(c.b - c.a) < need:
+				return false
+		elif t and (t.lights.green_left(c.group) < 0.5 or t.lights.clearance_left(c.group) < need):
 			return false
 	var t := _traffic()
 	if t:
 		for car in t.cars:
 			if car.mode == TrafficCar.Mode.DRIVE and car.path and not _car_ok(car, c, need):
 				return false
-	for u in session.users.list:
+	for u in everyone():
 		if (u.is_player or u.node is SimVehicle) and not _stranger_ok(u, c.a, c.b, need):
 			return false
 	return true
 
 
+## O sinal do pedestre, ou o agente no lugar dele, deixa começar?
+func may_walk(id: int) -> bool:
+	var c := net.crosswalks[id]
+	if c.group == &"":
+		return true
+	var agent := _agent(id)
+	return agent.walk_left(c.b - c.a) > 0.0 if agent else net.light(c.group) == &"green"
+
+
+func _agent(id: int) -> TrafficAgent:
+	var t := _traffic()
+	return t.agent_at(t.lights.junction_of(net.crosswalks[id].group)) if t else null
+
+
 ## Trecho qualquer da rua livre por `need` segundos (travessia fora da faixa)?
 func street_empty(a: Vector3, b: Vector3, need: float) -> bool:
-	for u in session.users.list:
+	for u in everyone():
 		if u.kind == &"ped" or u.parked:
 			continue
 		var gap := u.pos.distance_to((a + b) * 0.5)
@@ -84,14 +108,29 @@ func _stranger_ok(u: RoadUser, a: Vector3, b: Vector3, need: float) -> bool:
 	var side := absf(d.dot(dir.cross(Vector3.UP)))
 	if along < -u.half_len * 2.0 - 0.5 or side > u.half_width + 3.0 + maxf(along, 0.0) * 0.9:
 		return true
+	if absf(speed) < 0.15 and along > 0.2:
+		return true                  # parado antes de mim: posso passar pela frente
 	return _gap_ok(along - 2.0, absf(speed), need, false)
+
+
+## Um veículo parado em cima da faixa tapa a passagem: quem espera deixa ele sair.
+func covered(id: int) -> bool:
+	var c := net.crosswalks[id]
+	for u in everyone():
+		if u.kind == &"ped" or u.vel.length_squared() > 0.1:
+			continue
+		var near := Geometry3D.get_closest_point_to_segment(u.pos, c.a, c.b)
+		var d := near - u.pos
+		if absf(d.dot(u.forward)) < u.half_len + 0.2 and absf(d.dot(u.forward.cross(Vector3.UP))) < u.half_width:
+			return true
+	return false
 
 
 ## Alguém vai passar por aqui já? Devolve [segundos, bate se eu seguir, bate se eu
 ## parar, para que lado saio] ou vazio.
 func danger(pos: Vector3, vel: Vector3) -> Array:
 	var out: Array = []
-	for u in session.users.list:
+	for u in everyone():
 		if u.kind == &"ped" or u.parked:
 			continue
 		var speed := u.vel.length()

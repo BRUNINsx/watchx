@@ -140,13 +140,24 @@ func _stand(anim: StringName, t: float) -> void:
 		&"wave":
 			_e(F.ARM_R, 0.2, 0, 2.55)
 			_e(F.FORE_R, 0.0, 0, 0.35 + sin(t * 7.0) * 0.35)
-		&"stop_sign":                 # palma erguida: ordem de parar do agente
-			_e(F.ARM_R, 2.95, 0, 0.12)
-			_x(F.FORE_R, 0.08)
-			_e(F.ARM_L, 0.05, 0, -0.10)
-		&"go_sign":                   # braço estendido chamando
-			_e(F.ARM_L, 0.15, 0, -1.45)
-			_e(F.FORE_L, 0.0, 0, -0.9 - sin(t * 5.0) * 0.7)
+		&"arm_up":                    # agente: braço erguido, palma para a frente
+			_x(F.ARM_R, 3.02)
+			_e(F.FORE_R, 0, 0.75, 0)
+			_e(F.HAND_R, 0, 0.82, 0)
+		&"arms_wide":                 # agente: braços na horizontal, palmas para a frente
+			_e(F.ARM_L, 0, 0, -1.55)
+			_e(F.ARM_R, 0, 0, 1.55)
+			_e(F.FORE_L, 0, 0.75, 0)
+			_e(F.FORE_R, 0, -0.75, 0)
+			_e(F.HAND_L, 0, 0.82, 0)
+			_e(F.HAND_R, 0, -0.82, 0)
+		&"arm_call":                  # agente: um braço segura, o outro agita o antebraço
+			_e(F.ARM_L, 0, 0, -1.55)
+			_e(F.FORE_L, 0, 0.75, 0)
+			_e(F.HAND_L, 0, 0.82, 0)
+			_x(F.ARM_R, 2.15)
+			_x(F.FORE_R, 0.85 + sin(t * 5.5) * 0.65)
+			_e(F.HAND_R, 0, -1.4, 0)
 		&"startle":
 			_x(F.WAIST, 0.16)
 			_x(F.HEAD, -0.10)

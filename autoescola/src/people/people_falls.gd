@@ -11,7 +11,7 @@ var sys: PeopleSystem
 
 
 func impacts() -> void:
-	for u in sys.session.users.list:
+	for u in sys.watch.everyone():
 		if u.kind == &"ped" or u.vel.length_squared() < 0.04 or not (u.is_player or u.node is SimVehicle or u.node is TrafficBody and (u.node as TrafficBody).knocked):
 			continue
 		var right := u.forward.cross(Vector3.UP)

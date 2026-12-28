@@ -7,6 +7,7 @@ const PROBE := 60.0
 
 var net: RoadNet
 var user: RoadUser
+var tail := PlayerTail.new()
 var lane := -1
 var s := 0.0                        ## Para-choque dianteiro na faixa.
 var side := 0.0
@@ -23,6 +24,7 @@ var line_gap := INF                 ## Até a linha de retenção (m).
 func update(n: RoadNet, u: RoadUser, dt: float) -> void:
 	net = n
 	user = u
+	tail.update(u)
 	options.clear()
 	inside = false
 	line_gap = INF

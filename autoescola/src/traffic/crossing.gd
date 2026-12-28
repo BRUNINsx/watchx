@@ -20,6 +20,7 @@ var turn := &"straight"
 var dir_in := Vector3.FORWARD
 var granted := false
 var arrived := -1.0                 ## Quando parou na linha.
+var shy := 0.0                      ## Para antes da linha: um veículo longo vai virar ali.
 var stopped := false                ## Já fez a parada total do Pare.
 var wait := 0.0                     ## Segundos parado na linha.
 

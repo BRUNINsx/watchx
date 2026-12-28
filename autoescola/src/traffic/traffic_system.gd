@@ -15,7 +15,9 @@ var parked := ParkedCars.new()
 var parking := CarParking.new()
 var impacts := TrafficImpacts.new()
 var cameras := SpeedCameras.new()
+var patrol := Patrol.new()
 var player := PlayerWatch.new()
+var road: Array[RoadUser] = []      ## Todos na via, mais os blocos do reboque do jogador.
 var horn := StreetHorn.new()
 var rng := RandomNumberGenerator.new()
 
@@ -56,8 +58,12 @@ func setup(s: Session) -> void:
 	parking.setup(self)
 	impacts.setup(self)
 	cameras.setup(self)
+	patrol.setup(self)
 	add_child(horn)
 	_watch(0.1)
+	# O robô das aulas e do exame ainda não lê gestos: lá, só se a sessão pedir.
+	if s.config.get("agents", s.config.get("kind", "") == "livre" and density > 0.0):
+		_post_agents(2)
 	parked.refresh()
 	for i in target() * 3:
 		if cars.size() < target():
@@ -81,6 +87,7 @@ func _physics_process(dt: float) -> void:
 	if _look >= 0.05:
 		_watch(_look)
 		_look = 0.0
+	_direct(dt)
 	for c in cars:
 		_drive(c, dt)
 	impacts.step(dt)
@@ -93,6 +100,8 @@ func _physics_process(dt: float) -> void:
 		_slow = 0.0
 		pool.tidy()
 		parked.refresh()
+		if density > 0.0:
+			patrol.step(0.4)
 		if cars.size() < target():
 			pool.spawn(false)
 
@@ -123,6 +132,10 @@ func _drive(c: TrafficCar, dt: float) -> void:
 ## Lê o jogador e as pessoas uma vez para todos os motoristas.
 func _watch(dt: float) -> void:
 	player.update(net, session.users.player, dt)
+	road = session.users.list
+	if not player.tail.parts.is_empty():
+		road = road.duplicate()
+		road.append_array(player.tail.parts)
 	if session.users.player:
 		focus = session.users.player.pos
 		focus_dir = session.users.player.forward
@@ -151,6 +164,32 @@ func _surprises(dt: float) -> void:
 			if player.user == null or gap > player.user.half_len + maxf(player.speed, 0.0) * 1.5 + 4.0 or gap < 0.0:
 				c.surprise = rng.randf_range(0.7, 1.4)
 				return
+
+
+# --- Agentes de trânsito -------------------------------------------------------------
+
+func _post_agents(many: int) -> void:
+	var order: Array = net.lights.map(func(l: Dictionary) -> int: return int(l.junction))
+	for i in range(order.size() - 1, 0, -1):
+		var k := rng.randi_range(0, i)
+		var keep: int = order[i]
+		order[i] = order[k]
+		order[k] = keep
+	for j: int in order:
+		if junctions.agents.size() < many:
+			post_agent(j)
+
+
+func _direct(dt: float) -> void:
+	for j: int in junctions.agents.keys():
+		var a: TrafficAgent = junctions.agents[j]
+		if a.human == null:
+			a.appear(session.people as PeopleSystem)
+		a.step(dt)
+		if a.gone():
+			junctions.agents.erase(j)
+			lights.flashing.erase(j)
+			a.queue_free()
 
 
 # --- API ---------------------------------------------------------------------------
@@ -186,7 +225,7 @@ func spawn_emergency() -> bool:
 	mind.rules.track(c)
 	c.place()
 	c.v = 9.0
-	AmbulanceKit.dress(c.body)
+	ServiceKit.dress(c.body, &"ambulancia")
 	emergency_car = c
 	return true
 
@@ -200,3 +239,46 @@ func clear_around(pos: Vector3, radius: float) -> void:
 	# Vizinhos de vaga fazem parte do exercício: só sai quem está em cima do lugar.
 	parked.clear_around(pos, minf(radius, 2.5))
 
+
+## Põe um agente no cruzamento e deixa o semáforo em amarelo piscante. null se não
+## houver lugar seguro para ele ficar.
+func post_agent(junction: int) -> TrafficAgent:
+	if junctions.agents.has(junction):
+		return junctions.agents[junction]
+	var at := TrafficAgent.place_in(net, junction)
+	if at == Vector3.INF:
+		return null
+	var a := TrafficAgent.new()
+	add_child(a)
+	a.setup(net, junction, at)
+	junctions.agents[junction] = a
+	lights.flashing[junction] = true
+	return a
+
+
+## Agente comandando o cruzamento, ou null.
+func agent_at(junction: int) -> TrafficAgent:
+	return junctions.agents.get(junction)
+
+
+## Ordem do agente para quem chega pela faixa: &"stop", &"go" ou &"" (sem agente).
+func agent_order(lane_id: int) -> StringName:
+	var a := _agent_ahead(lane_id)
+	return a.order(_heading(lane_id)) if a else &""
+
+
+## Há quantos segundos o agente manda esta faixa parar (0 = não manda).
+func agent_held(lane_id: int) -> float:
+	var a := _agent_ahead(lane_id)
+	return a.held_for(_heading(lane_id)) if a else 0.0
+
+
+func _agent_ahead(lane_id: int) -> TrafficAgent:
+	for st: Dictionary in net.stops_of(lane_id):
+		if junctions.agents.has(st.junction):
+			return junctions.agents[st.junction]
+	return null
+
+
+func _heading(lane_id: int) -> Vector3:
+	return net.lanes[lane_id].dir(net.lanes[lane_id].length)

@@ -17,6 +17,9 @@ func step(_dt: float) -> void:
 	var u := sys.player.user
 	if u == null:
 		return
+	if _was.size() != sys.net.cameras.size():
+		_was.resize(sys.net.cameras.size())
+		_was.fill(NAN)
 	for i in _was.size():
 		var cam := sys.net.cameras[i]
 		if sys.player.lane != cam.lane:

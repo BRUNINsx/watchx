@@ -10,6 +10,7 @@ var sys: TrafficSystem
 var _slots: Array[Dictionary] = []
 var _cars := {}                     ## índice da vaga -> TrafficCar
 var limit := 14
+var guests: Array[TrafficCar] = []  ## Parados postos por outro sistema (viatura).
 
 
 func setup(s: TrafficSystem) -> void:
@@ -76,10 +77,25 @@ func _drop(i: int) -> void:
 
 
 func all() -> Array:
-	return _cars.values()
+	return _cars.values() + guests
+
+
+func add_guest(c: TrafficCar) -> void:
+	guests.append(c)
+	sys.session.users.add(c.user)
+	sys.pool.body_for(c)
+
+
+func remove_guest(c: TrafficCar) -> void:
+	guests.erase(c)
+	sys.session.users.remove(c.user)
+	sys.pool.recycle(c.body)
 
 
 func clear_around(pos: Vector3, radius: float) -> void:
 	for i: int in _cars.keys():
 		if (_cars[i] as TrafficCar).user.pos.distance_squared_to(pos) < radius * radius:
 			_drop(i)
+	for i in range(guests.size() - 1, -1, -1):
+		if guests[i].user.pos.distance_squared_to(pos) < radius * radius:
+			remove_guest(guests[i])

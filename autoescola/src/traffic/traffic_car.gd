@@ -49,6 +49,11 @@ var cross: Crossing                 ## Próximo cruzamento, ou o atual.
 var tail: Array[Crossing] = []      ## Já saiu com a frente, falta a traseira.
 var sig := 0                        ## Seta pedida.
 var sig_time := 0.0
+var retreat := 0.0                  ## Metros que ainda vai recuar para dar espaço.
+var retreat_t := 0.0
+var retreated := 0.0
+var ask_from := 0.0                 ## Quando ligou a seta para mudar de faixa.
+var ask_last := -9.0
 var blocker: RoadUser               ## Quem está impedindo de andar.
 var blocked := 0.0
 var pass_user: RoadUser             ## Quem está sendo ultrapassado ou contornado.

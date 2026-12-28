@@ -17,6 +17,7 @@ var edge := -1
 var offset := 0.0                   ## Lado preferido na calçada (m, + = direita).
 var goal := Vector3.ZERO
 var leader: Walker                  ## Anda ao lado deste.
+var on_duty := false                ## Agente de trânsito: não sai do posto.
 var guest := false                  ## Criado por spawn_at: anda por perto e não é reaproveitado.
 var home := Vector3.ZERO
 var pinned := false                 ## Posto por make_wait_at: espera o jogador chegar.

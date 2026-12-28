@@ -27,6 +27,8 @@ func step(c: TrafficCar, want: float, dt: float) -> float:
 			return y
 	if c.pass_user:
 		return _keep_passing(c, home)
+	if _give_room(c, dt):
+		return 0.5 if c.v < 0.9 else -0.5
 	c.d_goal = home
 	_horn(c)
 	var b := c.blocker
@@ -50,8 +52,55 @@ func _home(c: TrafficCar) -> float:
 	var half := net.lanes[c.lane_id].width * 0.5
 	if c.kind == &"bike":
 		return maxf(half - 0.7, 0.0) if net.lanes[c.lane_id].kind != &"bike" else 0.0
+	var u := sys.player.user
+	if u and sys.player.tail.length > 8.0 and u.forward.dot(c.user.forward) < 0.3 and u.pos.distance_squared_to(c.user.pos) < 3600.0 and net.lanes[c.lane_id].junction < 0:
+		return clampf(half - c.width * 0.5 - 0.12, 0.0, 0.5)      # veículo longo vindo: chega para a direita
 	var sway := c.drift * sin(sys.clock * 0.35 + c.phase) if c.v > 3.0 and net.lanes[c.lane_id].junction < 0 else 0.0
 	return sway - (0.3 if c.kind == &"moto" else 0.0)
+
+
+# --- Dar espaço ------------------------------------------------------------------
+
+## O jogador ficou preso de frente para mim, ou o da minha frente precisa recuar
+## por causa dele: dou ré uns metros, se houver lugar.
+func _give_room(c: TrafficCar, dt: float) -> bool:
+	if c.v > 2.0 and not c.back:
+		c.retreated = 0.0
+	if c.retreat <= 0.0:
+		if c.v > 0.1 or c.kind == &"bike" or c.cross and c.cross.granted or c.retreated > 12.0 or not _asked_room(c):
+			return false
+		c.retreat = 4.5
+		c.retreat_t = 14.0
+	c.retreat_t -= dt
+	if c.retreat_t <= 0.0:
+		c.retreat = 0.0
+		return false
+	if c.v < 0.1 and not clear_behind(c, 1.0):
+		return false                 # espera o de trás recuar também
+	if not clear_behind(c, 0.4):
+		c.retreat = 0.0
+		return false
+	c.back = true
+	c.hold_x = INF
+	c.retreat -= c.v * dt
+	c.retreated += c.v * dt
+	if c.cross and c.cross.line_x > c.x:
+		c.cross.shy = clampf(c.cross.line_x - c.x - 0.4, c.cross.shy, 16.0)
+	return true
+
+
+func _asked_room(c: TrafficCar) -> bool:
+	var u := sys.player.user
+	if u and not u.parked and sys.player.still > 6.0:
+		var to := u.pos - c.user.pos
+		var near := u.half_len + c.length * 0.5 + (9.0 if sys.player.tail.length > 8.0 else 4.0)
+		if to.length_squared() < near * near and to.dot(c.user.forward) > 0.0 and u.forward.dot(c.user.forward) < 0.5 and to.dot(u.forward) < 0.0:
+			return true
+	if c.blocker and mind.lead_gap < 4.0:
+		for o in sys.cars:
+			if o.user == c.blocker:
+				return o.retreat > 0.0 and o.user.forward.dot(c.user.forward) > 0.7
+	return false
 
 
 # --- Ambulância ------------------------------------------------------------------
@@ -94,8 +143,10 @@ func _abandoned(c: TrafficCar, b: RoadUser) -> bool:
 
 ## Fila ou pedestre na frente do jogador explica a parada dele.
 func _someone_ahead_of(b: RoadUser) -> bool:
-	for u in sys.session.users.list:
-		if u == b or u.parked:
+	if b.is_player:
+		b = sys.player.user
+	for u in sys.road:
+		if u == b or u.parked or u.is_player:
 			continue
 		var to := u.pos - b.pos
 		var along := to.dot(b.forward)
@@ -107,12 +158,18 @@ func _someone_ahead_of(b: RoadUser) -> bool:
 func _try_pass(c: TrafficCar, b: RoadUser, gap: float, bv: float, want: float, still: bool) -> float:
 	var l := net.lanes[c.lane_id]
 	var pr := c.path.project(b.pos, c.x, c.x + 60.0)
+	var run := gap + b.half_len * 2.0 + c.length + 5.0
 	var space := BIKE_GAP if b.kind in [&"bike", &"moto", &"ped"] else CAR_GAP
 	var goal := pr.y - (b.half_width + space + c.width * 0.5)
+	if b.is_player and not sys.player.tail.parts.is_empty():
+		b = sys.player.user           # contorna o conjunto inteiro, do reboque ao cavalo
+		for t: RoadUser in sys.player.tail.parts + [b]:
+			pr = c.path.project(t.pos, c.x, c.x + 60.0)
+			goal = minf(goal, pr.y - (t.half_width + space + c.width * 0.5))
+			run = maxf(run, pr.x + t.half_len - c.x + c.length + 5.0)
 	var inside := goal - c.width * 0.5 >= -l.width * 0.5 - 0.1
 	var to_line := (c.cross.line_x if c.cross else c.path.end) - c.x
 	var vp := maxf(want, 3.0) if still else maxf(want, bv + 1.5)
-	var run := gap + b.half_len * 2.0 + c.length + 5.0
 	if not inside:
 		if l.change_left and l.left >= 0:
 			return _change_lane(c, l.left, -1)
@@ -144,8 +201,8 @@ func _try_pass(c: TrafficCar, b: RoadUser, gap: float, bv: float, want: float, s
 
 ## Ninguém vem de frente nem está parado no trecho da contramão que vou usar?
 func _way_clear(c: TrafficCar, goal: float, length: float, t: float, skip: RoadUser) -> bool:
-	for u in sys.session.users.list:
-		if u == skip or u == c.user or u.kind == &"ped" and not u.crossing:
+	for u in sys.road:
+		if u == skip or u.is_player and skip.is_player or u == c.user or u.kind == &"ped" and not u.crossing:
 			continue
 		var pr := c.path.project(u.pos, c.x - 25.0, c.x + length + 90.0)
 		if pr.z > 49.0 or pr.y > c.width * 0.5 + 0.6:
@@ -162,7 +219,7 @@ func _way_clear(c: TrafficCar, goal: float, length: float, t: float, skip: RoadU
 
 
 func clear_behind(c: TrafficCar, dist: float) -> bool:
-	for u in sys.session.users.list:
+	for u in sys.road:
 		if u == c.user:
 			continue
 		var to := u.pos - c.user.pos
@@ -202,11 +259,14 @@ func _change_lane(c: TrafficCar, target: int, side: int) -> float:
 		return INF
 	c.sig = side
 	c.sig_time = maxf(c.sig_time, 0.4)
-	if c.blocked < c.patience + 1.8 or not gap_in(c, t):
+	if sys.clock - c.ask_last > 0.6:
+		c.ask_from = sys.clock
+	c.ask_last = sys.clock
+	if sys.clock - c.ask_from < 1.6 or not gap_in(c, t):
 		return INF            # seta ligada antes, sempre
 	var pr := t.project(c.path.point(c.x - c.overhang, c.d))
 	var rear := t.project(c.path.point(c.x - c.overhang - c.wheelbase, c.dr))
-	if pr.x < c.length + 1.0 or t.length - pr.x < 25.0:
+	if pr.x < c.length + 1.0 or t.length - pr.x < (25.0 if t.next.is_empty() or net.lanes[t.next[0]].junction >= 0 else 12.0):
 		return INF
 	var p := CarPath.new()
 	p.begin(net, target)
@@ -226,7 +286,7 @@ func _change_lane(c: TrafficCar, target: int, side: int) -> float:
 
 func gap_in(c: TrafficCar, t: RoadLane) -> bool:
 	var me := t.project(c.path.point(c.x)).x
-	for u in sys.session.users.list:
+	for u in sys.road:
 		if u == c.user or u.kind == &"ped" or u.pos.distance_squared_to(c.user.pos) > 3600.0:
 			continue
 		var pr := t.project(u.pos)

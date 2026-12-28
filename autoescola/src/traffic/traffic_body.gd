@@ -11,6 +11,7 @@ var car: TrafficCar
 var visual: Node3D
 var rider: Human
 var mate: Human
+var kit: Node3D                     ## Pintura de serviço em uso (ServiceKit).
 var vehicle_id := ""
 var kind := &"car"
 var knocked := false
@@ -88,17 +89,23 @@ func attach(c: TrafficCar, rng: RandomNumberGenerator) -> void:
 	visible = true
 	set_near(true)
 	if visual.has_method("set_look") and kind == &"car":
-		var paint := {"color": PAINT[(c.id * 7919 + 13) % PAINT.size()]}
-		visual.call("set_look", paint)
-		if _far:
-			_far.call("set_look", paint)
+		repaint(PAINT[(c.id * 7919 + 13) % PAINT.size()])
 	_seat_people(rng)
 	_light_key = -1
 	sync(0.0)
 	reset_physics_interpolation()
 
 
+func repaint(color: String) -> void:
+	for v: Node3D in [visual, _far]:
+		if v and v.has_method("set_look"):
+			v.call("set_look", {"color": color})
+
+
 func detach() -> void:
+	if kit:
+		kit.visible = false
+		kit = null
 	if car:
 		car.body = null
 		car.user.node = null

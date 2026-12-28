@@ -148,7 +148,11 @@ func _look_ahead(c: TrafficCar, want: float) -> void:
 	var pw := sys.player
 	if pw.user and pw.user.pos.distance_squared_to(c.user.pos) < far2:
 		_obstacle(c, pw.user, pw.speed, pw.accel, reach, want)
-		_player_threat(c, want)
+		_player_threat(c, pw.user, want)
+	for t in pw.tail.parts:
+		if t.pos.distance_squared_to(c.user.pos) < far2:
+			_obstacle(c, t, t.vel.dot(t.forward), pw.accel, reach, want)
+			_player_threat(c, t, want)
 	for u in sys.loose_people:
 		if u.pos.distance_squared_to(c.user.pos) < far2:
 			_ped_ahead(c, u, want)
@@ -192,8 +196,7 @@ func _in_way(c: TrafficCar, side: float, half_wid: float, gap: float) -> bool:
 
 
 ## O jogador vai cruzar a minha frente? Projeta os dois 3 s adiante.
-func _player_threat(c: TrafficCar, want: float) -> void:
-	var u := sys.player.user
+func _player_threat(c: TrafficCar, u: RoadUser, want: float) -> void:
 	if absf(sys.player.speed) < 0.6:
 		return
 	for i in 6:

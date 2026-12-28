@@ -20,7 +20,8 @@ func step(w: Walker, dt: float) -> void:
 	if w.think <= 0.0:
 		w.think = 0.1
 		w.look_around = true
-		_react(w)
+		if not w.on_duty:
+			_react(w)
 		_think(w, 0.1)
 	_move(w, dt)
 
@@ -124,7 +125,7 @@ func _wait(w: Walker, dt: float) -> void:
 	w.wait += dt
 	_turn(w, _flat(w.curb_b - w.curb_a), 0.25)
 	w.human.gaze = sin(w.wait * 1.9) * 0.9       # olha para os dois lados
-	w.set_flags(false, c.group == &"" or net.light(c.group) == &"green", id)
+	w.set_flags(false, watch.may_walk(id) and not watch.covered(id), id)
 	if w.wait > 1.0 and watch.clear(id, w.pace):
 		w.state = S.CROSS
 		w.pinned = false
@@ -149,11 +150,6 @@ func _landed(w: Walker) -> void:
 	_arrive(w)
 
 
-func _open(crosswalk: int) -> bool:
-	var g: StringName = net.crosswalks[crosswalk].group
-	return g == &"" or net.light(g) == &"green"
-
-
 ## Acompanha o par: mesmo passo, um ao lado do outro.
 func _beside(w: Walker) -> void:
 	var l := w.leader
@@ -161,7 +157,7 @@ func _beside(w: Walker) -> void:
 		w.leader = null
 		sys.join_sidewalk(w)
 		return
-	if l.state == S.CROSS and w.state != S.CROSS and (l.pos.distance_to(w.pos) > 2.5 or l.user.crosswalk >= 0 and not _open(l.user.crosswalk)):
+	if l.state == S.CROSS and w.state != S.CROSS and (l.pos.distance_to(w.pos) > 2.5 or l.user.crosswalk >= 0 and not watch.may_walk(l.user.crosswalk)):
 		w.leader = null               # ficou para trás: não entra na pista atrás do outro
 		sys.join_sidewalk(w)
 		return
@@ -220,6 +216,9 @@ func _move(w: Walker, dt: float) -> void:
 			w.from = w.to
 			w.to = back
 			_aim(w, w.offset)
+		elif w.blocked > 2.5 and w.state == S.CROSS and w.leader == null:
+			w.blocked = 0.0           # passagem tomada: volta para o lado de onde veio
+			_go_back(w)
 	w.v = move_toward(w.v, want, dt * (3.0 if want > w.v else 5.0))
 	if w.v > 0.05:
 		_turn(w, dir, minf(dt * 7.0, 1.0))
@@ -231,6 +230,21 @@ func _move(w: Walker, dt: float) -> void:
 	w.human.global_transform = Transform3D(Basis.looking_at(w.facing, Vector3.UP), w.pos)
 	if w.human.anim in [&"idle", &"walk", &"run", &"stagger", &"startle"] and (w.v > 0.1 or w.human.anim in [&"walk", &"run"]):
 		w.human.walk_at(w.v)
+
+
+func _go_back(w: Walker) -> void:
+	var a := w.curb_a
+	w.curb_a = w.curb_b
+	w.curb_b = a
+	var across := _flat(w.curb_b - w.curb_a).normalized()
+	w.goal = w.curb_b + across
+	if w.edge >= 0:
+		var back := w.from
+		w.from = w.to
+		w.to = back
+		w.side_push = -w.side_push
+		w.goal = net.walk_nodes[w.to] + across.cross(Vector3.UP) * w.side_push
+	w.goal.y = w.home.y
 
 
 ## Na pista a pessoa pisa no nível da rua; a guia sobe em 30 cm.

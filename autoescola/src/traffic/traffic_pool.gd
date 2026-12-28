@@ -96,7 +96,8 @@ func seen(pos: Vector3) -> bool:
 
 
 ## Tenta pôr mais um na rua. `first`: povoando antes de a tela clarear.
-func spawn(first: bool) -> bool:
+## `given`: veículo já pronto, em vez de sortear.
+func spawn(first: bool, given: TrafficCar = null) -> bool:
 	if _close_at.distance_squared_to(sys.focus) > 900.0:
 		_close_at = sys.focus
 		_close.clear()
@@ -115,6 +116,10 @@ func spawn(first: bool) -> bool:
 			continue
 		if not _room(p, 17.0):
 			continue
+		if given:
+			if l.kind == &"bike":
+				continue
+			return place(given, l.id, s, first)
 		var pick := _pick_vehicle(l)
 		if pick.is_empty():
 			continue
@@ -153,7 +158,7 @@ func place(c: TrafficCar, lane_id: int, s: float, moving := true) -> bool:
 
 
 func _room(p: Vector3, radius: float) -> bool:
-	for u in sys.session.users.list:
+	for u in sys.road:
 		if u.kind != &"ped" and not u.parked and u.pos.distance_squared_to(p) < radius * radius:
 			return false
 	return true

@@ -11,6 +11,8 @@ var net: RoadNet
 ## {phases: [{t0, green, yellow, end}], cycle, t, groups: {grupo: [fases]}}
 var _units: Array[Dictionary] = []
 var _unit_of := {}                  ## grupo -> unidade
+var flashing := {}                  ## Cruzamentos em amarelo piscante (há um agente no comando).
+var _beat := 0.0
 var _clear := {}                    ## grupo de pedestre -> tempo de travessia (s)
 
 
@@ -32,7 +34,7 @@ func setup(n: RoadNet) -> void:
 					push_warning("Semáforo: %s abre junto com carros na mesma faixa de pedestre" % name)
 					continue
 				groups.get_or_add(StringName(name), []).append(i)
-		var u := {"phases": phases, "cycle": t, "t": fposmod(float(l.get("offset", 0)), maxf(t, 1.0)), "groups": groups}
+		var u := {"phases": phases, "cycle": t, "t": fposmod(float(l.get("offset", 0)), maxf(t, 1.0)), "groups": groups, "junction": int(l.junction)}
 		_units.append(u)
 		for g: StringName in groups:
 			_unit_of[g] = u
@@ -61,8 +63,13 @@ func _clash(enemies: Array, groups: Array) -> bool:
 
 
 func step(dt: float) -> void:
+	_beat = fposmod(_beat + dt, 1.0)
 	for u in _units:
 		u.t = fposmod(u.t + dt, u.cycle)
+		if flashing.has(u.junction):
+			for g: StringName in u.groups:
+				net.set_light(g, &"yellow" if _beat < 0.5 and not _clear.has(g) else &"off")
+			continue
 		for g: StringName in u.groups:
 			net.set_light(g, _state(u, g))
 
@@ -87,6 +94,11 @@ func _state(u: Dictionary, g: StringName) -> StringName:
 
 func _go_time(p: Dictionary, g: StringName) -> float:
 	return maxf(p.green + p.yellow - _clear[g], minf(MIN_PED_GREEN, p.green))
+
+
+## Cruzamento que o grupo comanda (-1 se nenhum).
+func junction_of(g: StringName) -> int:
+	return _unit_of[g].junction if _unit_of.has(g) else -1
 
 
 ## Segundos de verde que ainda restam (0 se não está verde).
