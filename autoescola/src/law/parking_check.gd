@@ -4,6 +4,7 @@ class_name ParkingCheck
 
 const LINE_SLACK := 0.12           ## A roda pode encostar na linha.
 const MAX_ANGLE := 12.0
+const MOTO_ANGLE := 30.0           ## Tolerância do jogo: a lei não dá número.
 
 
 ## {center_in, inside, angle (graus), curb (m, INF se não houver guia), front, rear (folgas),
@@ -27,7 +28,9 @@ static func at_spot(v: SimVehicle, spot: Dictionary) -> Dictionary:
 	var out := {"center_in": absf((lo.x + hi.x) * 0.5) < hw and absf((lo.y + hi.y) * 0.5) < hl,
 		"angle": angle, "front": lo.y + hl, "rear": hl - hi.y, "left": lo.x + hw, "right": hw - hi.x, "curb": INF, "ids": [] as Array[String], "tips": [] as Array[String]}
 	out.inside = lo.x > -hw - LINE_SLACK and hi.x < hw + LINE_SLACK and lo.y > -hl - LINE_SLACK and hi.y < hl + LINE_SLACK
-	if spot.kind == "parallel":
+	if spot.kind == "parallel" and v.is_moto():
+		_moto(out, spot, lo, hi, angle)
+	elif spot.kind == "parallel":
 		out.curb = out.right if spot.get("curb", "right") == "right" else out.left
 		if out.curb < -0.1:
 			out.ids.append("181_VIII")
@@ -41,12 +44,35 @@ static func at_spot(v: SimVehicle, spot: Dictionary) -> Dictionary:
 		if reversed:
 			out.ids.append("181_XV")
 			angle = 180.0 - angle
-	if angle > MAX_ANGLE or (spot.kind != "parallel" and not out.inside):
+	if spot.kind == "parallel" and v.is_moto():
+		pass
+	elif angle > MAX_ANGLE or (spot.kind != "parallel" and not out.inside):
 		out.ids.append("181_IV")
 		out.tips.append("O veículo está torto na vaga." if angle > MAX_ANGLE else "Parte do veículo ficou fora da marcação.")
 	if spot.get("reserved", "") != "":
 		out.ids.append("181_XX")
 	return out
+
+
+## CTB, art. 48, § 2º: sem sinalização que diga outra coisa, veículo de duas rodas
+## fica perpendicular ao meio-fio e junto dele.
+static func _moto(out: Dictionary, spot: Dictionary, lo: Vector2, hi: Vector2, angle: float) -> void:
+	var hw := float(spot.width) * 0.5
+	out.angle = absf(90.0 - angle)
+	out.curb = hw - hi.x if spot.get("curb", "right") == "right" else lo.x + hw
+	out.inside = lo.y > -float(spot.len) * 0.5 - LINE_SLACK and hi.y < float(spot.len) * 0.5 + LINE_SLACK
+	if out.curb < -0.35:               # A roda para na guia; o para-lama passa um pouco dela.
+		out.ids.append("181_VIII")
+		out.tips.append("A moto ficou sobre a calçada.")
+	elif out.curb > 1.0:
+		out.ids.append("181_III")
+		out.tips.append("Ficou a %.1f m do meio-fio. Encoste a roda na guia." % out.curb)
+	elif out.curb > 0.5:
+		out.ids.append("181_II")
+		out.tips.append("Ficou a %d cm do meio-fio. Encoste a roda na guia." % roundi(out.curb * 100.0))
+	if out.angle > MOTO_ANGLE or not out.inside:
+		out.ids.append("181_IV")
+		out.tips.append("Moto estaciona perpendicular ao meio-fio (art. 48, § 2º)." if out.angle > MOTO_ANGLE else "Parte da moto ficou fora da vaga.")
 
 
 ## Estacionou por conta própria (modo livre): regras do local.

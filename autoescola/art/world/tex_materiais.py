@@ -16,7 +16,7 @@ def asfalto(n):
     pedra = suave(0.04, 0.3, brita)
     m, fino = fractal(n, 2, 5), grao(n, 6, 0.7)
     claro = (tom > 0.86) * pedra
-    a = 0.285 + (tom - 0.5) * 0.10 * pedra + claro * 0.10 + (m - 0.5) * 0.05 + (fino - 0.5) * 0.05
+    a = 0.275 + (tom - 0.5) * 0.07 * pedra + claro * 0.035 + (m - 0.5) * 0.05 + (fino - 0.5) * 0.05
     c = a[..., None] * np.array([1.0, 1.0, 1.02])
     # Remendo de trinca selada, bem discreto.
     t = np.abs(nuvem(n, 3, 9) - 0.5)
@@ -121,7 +121,7 @@ def grama(n):
                     d.line((x + ox, y + oy, x1 + ox, y1 + oy), fill=v, width=1 if L < 11 else 2)
     a = np.asarray(im, float) / 255
     m = fractal(n, 3, 72)
-    c = mistura("#33501d", "#8fa648", np.clip(a * 0.9 + (m - 0.5) * 0.25, 0, 1))
+    c = mistura("#2b3f1c", "#6f7f42", np.clip(a * 0.9 + (m - 0.5) * 0.25, 0, 1))
     seco = suave(0.60, 0.95, fractal(n, 4, 73)) * 0.4
     c = c * (1 - seco[..., None]) + (cor("#a59658") * (0.6 + 0.6 * a[..., None])) * seco[..., None]
     return c, a, 0.95, 1.6

@@ -143,7 +143,7 @@ func _mount() -> void:
 ## Começa uma sessão de direção.
 func start(cfg: Dictionary) -> void:
 	if SessionSetup.has_map(cfg.map):
-		Game.start_session(cfg)
+		Game.start_session.call_deferred(cfg)   # O menu some no meio: sai antes daqui.
 	else:
 		Placard.tell(self, "Mapa não encontrado", "O arquivo do mapa %s não está nesta instalação." % Catalog.get_def("maps", cfg.map).get("name", cfg.map))
 

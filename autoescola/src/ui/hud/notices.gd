@@ -28,7 +28,7 @@ var _last_title := ""
 func setup(s: Session) -> void:
 	session = s
 	mouse_filter = MOUSE_FILTER_IGNORE
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_top()
 	_side.anchor_left = 1.0
 	_side.anchor_right = 1.0

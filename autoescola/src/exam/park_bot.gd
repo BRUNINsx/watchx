@@ -11,6 +11,8 @@ var pilot: RefCounted
 var full_stop := false             ## Também desliga o motor (fim de exame).
 var nose_out := false              ## Entrar de ré em vaga perpendicular.
 var tries := 0
+var _slide := {}                   ## Traçado em S seguido agora: {rev, from_x, to_x, a, b, stop}
+var _slides: Array[Dictionary] = []
 var _legs: Array = []              ## [{p: Vector3, rev: bool, tol}]
 var _i := 0
 var _hold := 0.0
@@ -41,14 +43,26 @@ func _plan() -> void:
 	if spot.kind == "parallel":
 		var lateral := (xf.affine_inverse() * v.global_position).x
 		var side := maxf(absf(lateral), float(spot.width) * 0.5 + v.size().x * 0.5 + 0.6)
-		if spot.len >= len_v * 1.45:
-			# De ré: avança ao lado, recua em S.
-			_legs.append({"p": xf * Vector3(out * side, 0, -float(spot.len) * 0.5 - len_v * 0.85), "rev": false, "tol": 0.8})
-			_legs.append({"p": xf * Vector3(out * side * 0.45, 0, len_v * 0.02), "rev": true, "tol": 0.7})
-			_legs.append({"p": xf * Vector3(_curb_x(), 0, len_v * 0.5 + 0.5), "rev": true, "tol": 0.5})
-			_legs.append({"p": xf * Vector3(_curb_x(), 0, -len_v * 0.5 - 0.1), "rev": false, "tol": 0.4})
+		var hl := float(spot.len) * 0.5
+		if v.is_moto():
+			# CTB, art. 48, § 2º: duas rodas ficam perpendiculares à guia.
+			var deep := -out * (float(spot.width) * 0.5 - 0.15)
+			_legs.append({"p": xf * Vector3(out * side, 0, 1.9), "rev": false, "tol": 0.6})
+			_legs.append({"p": xf * Vector3(deep + out * 1.5, 0, -0.75), "rev": false, "tol": 0.45})
+			_legs.append({"p": xf * Vector3(deep + out * 0.1, 0, -0.9), "rev": false, "tol": 0.3})
+			return
+		_slides.clear()
+		if len_v > 6.5:
+			# Veículo longo encosta de frente, num S que acaba paralelo à guia. Só
+			# começa a fechar quando a frente já passou de quem está atrás da vaga.
+			var stop := -hl + 0.8
+			_slides.append(_s(false, out * side, _curb_x(), hl + 1.0, stop + minf(len_v * 0.55, 7.0), stop))
 		else:
-			_legs.append({"p": xf * Vector3(_curb_x(), 0, -len_v * 0.5), "rev": false, "tol": 0.5})
+			# Baliza: emparelha com a frente da vaga, entra de ré em S e ajeita.
+			_slides.append(_s(false, lateral, out * side, hl + len_v * 1.5, hl, -hl - len_v * 0.8))
+			_slides.append(_s(true, out * side, _curb_x(), -hl - 0.1, hl - 0.9, hl - 0.35))
+			_slides.append(_s(false, _curb_x(), _curb_x(), 0.0, -0.1, -len_v * 0.5))
+		_slide = _slides.pop_front()
 		return
 	var hl := float(spot.len) * 0.5
 	if nose_out:
@@ -64,6 +78,30 @@ func _plan() -> void:
 	_legs.append({"p": xf * Vector3(0, 0, -len_v * 0.5), "rev": false, "tol": 0.35})
 
 
+func _s(rev: bool, from_x: float, to_x: float, a: float, b: float, stop: float) -> Dictionary:
+	return {"rev": rev, "from_x": from_x, "to_x": to_x, "a": a, "b": b, "stop": stop}
+
+
+## Segue o traçado com a ponta que vai à frente. Devolve true quando chegou.
+func _follow_slide(v: SimVehicle, dt: float) -> bool:
+	var rev: bool = _slide.rev
+	var xf := _xf()
+	var tip := xf.affine_inverse() * (v.rear_point() if rev else v.front_point())
+	var way := 1.0 if rev else -1.0
+	var left: float = (_slide.stop - tip.z) * way
+	if left < 0.12:
+		return true
+	var z := tip.z + way * clampf(v.size().z * 0.4, 1.4, 5.0)
+	var t := clampf(inverse_lerp(_slide.a, _slide.b, z), 0.0, 1.0)
+	# Dois arcos de mesmo raio, um para cada lado.
+	var k := 2.0 * t * t if t < 0.5 else 1.0 - 2.0 * (1.0 - t) * (1.0 - t)
+	pilot.reverse = rev
+	pilot.target_point = xf * Vector3(lerpf(_slide.from_x, _slide.to_x, k), 0, z)
+	pilot.target_speed = minf(SLOW if rev else 2.2, sqrt(maxf(2.0 * 0.5 * (left - 0.08), 0.03)))
+	pilot.drive(v, dt)
+	return false
+
+
 ## Centro lateral que deixa a roda a uns 25 cm da guia.
 func _curb_x() -> float:
 	var side := 1.0 if spot.get("curb", "right") == "right" else -1.0
@@ -74,11 +112,16 @@ func drive(v: SimVehicle, dt: float) -> void:
 	_t += dt
 	session.driver.note_look(&"left")
 	session.driver.note_look(&"right")
-	if _i < _legs.size():
+	if not _slide.is_empty() or _i < _legs.size():
 		if not v.engine_on:
 			v.start_engine()
 		if v.handbrake > 0.0:
 			v.handbrake = 0.0
+	if not _slide.is_empty():
+		if _follow_slide(v, dt):
+			_slide = _slides.pop_front() if not _slides.is_empty() else {}
+		return
+	if _i < _legs.size():
 		var leg: Dictionary = _legs[_i]
 		var nose := v.rear_point() if leg.rev else v.front_point()
 		var ax := _xf().basis.z
@@ -103,7 +146,7 @@ func drive(v: SimVehicle, dt: float) -> void:
 	if _hold < 0.6:
 		return
 	var c := ParkingCheck.at_spot(v, spot)
-	if (not c.ids.is_empty() or not c.center_in) and tries < 5:
+	if (not c.ids.is_empty() or not c.center_in) and tries < 5 and not v.is_moto() and v.trailer_body == null:
 		tries += 1
 		_adjust(c)
 		return
@@ -123,9 +166,12 @@ func _adjust(_c: Dictionary) -> void:
 	_i = 0
 	_hold = 0.0
 	if spot.kind == "parallel":
-		var back := float(spot.len) * 0.5 - 0.2
-		_legs.append({"p": xf * Vector3(_curb_x() * (0.6 if tries % 2 else 1.0), 0, back), "rev": true, "tol": 0.4})
-		_legs.append({"p": xf * Vector3(_curb_x(), 0, -len_v * 0.5 - 0.1), "rev": false, "tol": 0.35})
+		# Recua até o fundo da vaga e volta fechando para a guia.
+		var hl := float(spot.len) * 0.5
+		var x := (xf.affine_inverse() * v.global_position).x
+		_slides.append(_s(true, x, x, 0.0, 0.1, hl - 0.3))
+		_slides.append(_s(false, x, _curb_x() + (_curb_x() - x) * 0.6, hl - len_v, -hl + 1.2, -hl + 0.4))
+		_slide = _slides.pop_front()
 	else:
 		_legs.append({"p": xf * Vector3(0, 0, float(spot.len) * 0.5 + len_v * 1.2), "rev": not nose_out, "tol": 0.8})
 		_legs.append({"p": xf * Vector3(0, 0, 0.0), "rev": nose_out, "tol": 0.7})

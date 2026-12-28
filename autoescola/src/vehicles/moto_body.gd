@@ -13,6 +13,7 @@ const LEAN_CMD := 0.82            ## Parte da inclinação máxima que o guidão
 
 var lean := 0.0                   ## rad, + direita.
 var _lean_goal := 0.0
+var _squeeze := 0.0                     ## Freio dianteiro já apertado.
 var _balance := 1.0               ## 0 = o piloto perdeu a moto.
 var _loss := 0.0                  ## Acumula enquanto a roda arrasta.
 var _wobble_t := 0.0
@@ -70,9 +71,12 @@ func _steer(dt: float, xf: Transform3D, _vel: Vector3) -> void:
 		w.steer = steer_angle * w.steers
 
 
-func _apply_brakes(_dt: float) -> void:
+func _apply_brakes(dt: float) -> void:
 	var rear := clampf(input.brake, 0.0, 1.0)
 	var front := maxf(clampf(input.front_brake, 0.0, 1.0), rear * _cbs)
+	# A mão leva uns décimos para apertar tudo: dá tempo de o peso ir para a frente.
+	front = minf(front, _squeeze + dt * 3.5)
+	_squeeze = front
 	if fallen:
 		rear = 0.0
 		front = 0.0

@@ -34,10 +34,10 @@ func _ready() -> void:
 			_ids.append_array([&"steer_left", &"steer_right"])
 	var back := ColorRect.new()
 	back.color = Color("5b6663")
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.theme = PlateTheme.shared()
 	add_child(back)
-	_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage.draw.connect(_paint)
 	_stage.gui_input.connect(_on_touch)
 	var frame := ScreenFrame.make(Vector2(8, 8))    # A mesma área do HUD.

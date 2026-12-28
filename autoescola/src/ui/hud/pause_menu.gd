@@ -22,11 +22,11 @@ func _ready() -> void:
 	var back := ColorRect.new()
 	back.color = Color(Ui.NIGHT, 0.82)
 	back.theme = PlateTheme.shared()
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(back)
 	var frame := ScreenFrame.make()
 	back.add_child(frame)
-	_body.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(_body)
 	show_home()
@@ -59,7 +59,7 @@ func show_home() -> void:
 func show_settings() -> void:
 	Ui.clear(_body)
 	var c := Ui.col(8)
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_body.add_child(c)
 	var b := Ui.mark(Ui.button("Voltar à pausa", ""), "voltar")
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

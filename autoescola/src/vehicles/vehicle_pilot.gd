@@ -9,6 +9,7 @@ const G := 9.8
 
 var target_speed := 0.0                 ## m/s, sempre positivo.
 var target_point := Vector3.INF         ## INF = segue reto.
+var line_dir := Vector3.ZERO            ## Rumo da reta que passa pelo alvo; ZERO = só o ponto.
 var reverse := false                    ## Moto não tem ré: fica parada.
 var accel := 0.0                        ## m/s²; 0 = o normal da categoria.
 var decel := 0.0
@@ -195,9 +196,24 @@ func _steer(delta: float) -> void:
 	_steer_gap = want - _v.steer_angle / _v.params.max_steer if absf(_v.forward_speed) < 2.5 and not _v.is_moto() else 0.0
 
 
-## Arco que sai do eixo traseiro, tangente ao veículo, e passa pelo alvo.
+## Arco que sai do eixo traseiro, tangente ao veículo, e passa pelo alvo. Com
+## `line_dir`, o alvo corre pela reta à frente do eixo: chega em cima e alinhado.
 func _pursue(xf: Transform3D, rear_z: float) -> float:
-	var p := xf.affine_inverse() * target_point
+	var goal := target_point
+	if line_dir != Vector3.ZERO:
+		var axle := xf * Vector3(0, 0, rear_z)
+		var way := line_dir.normalized()
+		var reach := maxf(1.8, _v.params.wheelbase * 0.75) + absf(_v.forward_speed) * 0.7
+		if _v.trailer_body and reverse:
+			reach = maxf(5.0, (_v as ArticulatedBody).trailer.params.rear_z * 1.25)
+		# A reta vale nos dois sentidos: longe, vai para o alvo; perto, segue em frente.
+		var gap := (target_point - axle).dot(way)
+		if absf(gap) < _v.params.wheelbase * 1.5:
+			gap = way.dot(-xf.basis.z) * (-1.0 if reverse else 1.0)
+		if gap < 0.0:
+			way = -way
+		goal += way * ((axle - target_point).dot(way) + reach)
+	var p := xf.affine_inverse() * goal
 	var ahead := rear_z - p.z
 	var d2 := p.x * p.x + ahead * ahead
 	return 2.0 * p.x / d2 if d2 > 1.0 else NAN
@@ -212,4 +228,4 @@ func _reverse_with_trailer() -> float:
 		return NAN
 	var l2 := t.params.rear_z
 	var fold := clampf(atan(l2 * turn), -0.55, 0.55)
-	return sin(_v.hitch_angle) / l2 - 0.45 * (fold - _v.hitch_angle)
+	return sin(_v.hitch_angle) / l2 - 0.75 * (fold - _v.hitch_angle)

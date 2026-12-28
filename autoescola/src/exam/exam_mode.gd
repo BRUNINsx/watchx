@@ -120,7 +120,7 @@ func _physics_process(delta: float) -> void:
 func _spot_name() -> String:
 	match spot.get("kind", ""):
 		"parallel":
-			return "junto ao meio-fio"
+			return "de frente para o meio-fio" if session.vehicle.is_moto() else "junto ao meio-fio"
 		"angle":
 			return "na vaga inclinada"
 	return "na vaga demarcada"

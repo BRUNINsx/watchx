@@ -9,7 +9,7 @@ var _shown := false
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
 func _process(_delta: float) -> void:

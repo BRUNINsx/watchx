@@ -114,7 +114,7 @@
     "clutch_torque": 95}},
 {"id": "moto_trail", "name": "Cerrado 250", "cat": "A", "kind": "moto", "transmission": "manual", "energy": "flex", "model": "moto_trail", "size": [0.83, 1.21, 2.13], "school": false, "price": 27900, "class": "trail", "desc": "Trail alta, suspensão de curso longo.",
   "physics": {
-    "abs": false, "cbs": 0.0, "grip": 1.05, "brake_front_g": 0.85, "brake_rear_g": 0.36, "sag": 0.103, "damping": 0.5,
+    "abs": false, "cbs": 0.0, "grip": 1.05, "brake_front_g": 0.75, "brake_rear_g": 0.36, "sag": 0.103, "damping": 0.5,
     "bump": 0.18, "drag": 0.62, "roll": 0.016, "max_steer": 42, "lean_max": 38, "roll_rate": 95, "cg_h": 0.68,
     "front_weight": 0.48, "rider_mass": 75, "mass": 218, "wheelbase": 1.43, "wheel_radius": 0.345, "offroad": 0.8,
     "torque_curve": [[1300, 14], [3000, 19], [5000, 21.5], [6500, 22.3], [7500, 20.8], [8500, 16]], "idle_rpm": 1400,

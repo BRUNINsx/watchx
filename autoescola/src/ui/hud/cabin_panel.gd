@@ -18,7 +18,7 @@ var _focused := ""
 func setup(s: Session) -> void:
 	session = s
 	mouse_filter = MOUSE_FILTER_IGNORE
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_row.anchor_right = 1.0
 	_row.offset_top = 112
 	_row.offset_bottom = 112 + Ui.TOUCH

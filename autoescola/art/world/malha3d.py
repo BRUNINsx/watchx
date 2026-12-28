@@ -131,7 +131,12 @@ def recorta(m, celula):
     for a, b in np.unique(k, axis=0):
         t = m["i"][(k[:, 0] == a) & (k[:, 1] == b)]
         u, inv = np.unique(t, return_inverse=True)
-        yield (int(a), int(b)), {**{q: m[q][u] for q in ("p", "n", "uv", "x", "c")}, "i": inv.reshape(-1, 3)}
+        o = {**{q: m[q][u] for q in ("p", "n", "uv", "x", "c")}, "i": inv.reshape(-1, 3)}
+        # UV pequena por bloco: a compressão da malha guarda 16 bits por eixo.
+        for l in np.unique(o["x"][:, 0]):
+            f = o["x"][:, 0] == l
+            o["uv"][f] -= np.floor(o["uv"][f].min(0) + 1e-4)
+        yield (int(a), int(b)), o
 
 
 def solda(m):

@@ -3,7 +3,7 @@ extends Control
 ## Mapa pequeno com o caminho pintado. As ruas viram um desenho só, montado uma vez;
 ## andar é mover esse desenho, não redesenhar.
 
-const SIDE := 188.0
+const SIDE := 164.0
 const ZOOM := 0.62                 ## px por metro
 
 var session: Session

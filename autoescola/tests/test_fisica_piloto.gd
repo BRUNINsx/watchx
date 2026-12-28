@@ -145,3 +145,30 @@ func t_rasteja_para_estacionar() -> bool:
 		check(bad < 0.12 and v.engine_on and v.speed_kmh < 0.2, "%s anda a 0,5 m/s (desvio %.2f) e segura parado ligado" % [id, bad])
 		v.free()
 	return true
+
+
+## Manobra de vaga: sai torto e deslocado e chega alinhado na reta, na distância certa.
+func t_entra_alinhado_na_vaga() -> bool:
+	track()
+	for id in ids():
+		var v := spawn(id)
+		for back: bool in [false, true]:
+			if back and v.is_moto():
+				continue
+			var way := 1.0 if back else -1.0
+			var body: float = v.params.wheelbase
+			var run := 5.0 + body * 4.0 if v.trailer_body == null else 38.0
+			v.place(Transform3D(Basis(Vector3.UP, deg_to_rad(8.0)), Vector3(0.8, 0, 0)))
+			var p := _pilot()
+			p.reverse = back
+			p.target_point = Vector3(0, 0, way * run)
+			p.line_dir = Vector3(0, 0, way)
+			p.target_speed = 1.3
+			p.stop_at(run)
+			await _until_stopped(v, p, 60.0)
+			var end := v.rear_point() if back else v.front_point()
+			var tilt := rad_to_deg(absf(angle_difference(0.0, v.global_rotation.y)))
+			var loose := 1.0 if v.trailer_body == null else 3.0
+			check(absf(end.x) < 0.1 * loose and tilt < 1.5 * loose, "%s %s: %.2f m fora, %.1f graus" % [id, "de ré" if back else "de frente", end.x, tilt])
+		v.free()
+	return true

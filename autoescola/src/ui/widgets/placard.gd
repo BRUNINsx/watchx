@@ -46,10 +46,10 @@ func _compose(heading: String, text: String, options: Array, width: float) -> vo
 	var shade := ColorRect.new()
 	shade.color = Color(Ui.NIGHT, 0.7)
 	shade.theme = PlateTheme.shared()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var middle := CenterContainer.new()
-	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(middle)
 	var made := Ui.panel(SignBox.make(Ui.WHITE, Ui.BLACK, 16, 6, 4).margin(30), 16)
 	made[0].custom_minimum_size.x = width

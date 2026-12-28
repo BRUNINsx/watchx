@@ -13,7 +13,7 @@ var _fingers := {}                 ## índice -> TouchPart | &"cabin" | &"look"
 
 func setup(s: Session) -> void:
 	session = s
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	rebuild()
 	resized.connect(arrange)
 

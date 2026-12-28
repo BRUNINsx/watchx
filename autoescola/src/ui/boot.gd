@@ -9,7 +9,7 @@ var _shown := 0.0
 
 func _ready() -> void:
 	var made := Ui.panel(SignBox.make(Ui.GREEN, Ui.WHITE, 0, 26, 6), 4)
-	made[0].set_anchors_preset(PRESET_FULL_RECT)
+	made[0].set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(made[0])
 	var words: BoxContainer = made[1]
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
