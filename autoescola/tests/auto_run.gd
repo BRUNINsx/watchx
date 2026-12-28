@@ -244,6 +244,20 @@ class CruiseBot extends RefCounted:
 				p = session.net.lanes[l.next[0]].point(s - l.length)
 		pilot.target_point = p
 		pilot.target_speed = kmh / 3.6
+		if not at.is_empty():
+			# Curva fechada à frente: ninguém entra nela a 30 km/h com veículo pesado.
+			var l: RoadLane = at.lane
+			var k := 0.0
+			while k < 30.0:
+				var on := l
+				var s := float(at.s) + k
+				if s > l.length and not l.next.is_empty():
+					on = session.net.lanes[l.next[0]]
+					s -= l.length
+				var c := on.curvature(clampf(s, 0.0, on.length))
+				if c > 0.02:
+					pilot.target_speed = minf(pilot.target_speed, sqrt((1.5 if v.size().z < 7.0 else 0.9) / c + 2.0 * k))
+				k += 2.0
 		pilot.drive(v, dt)
 		if creep and v.has_clutch() and v.handbrake <= 0.0:
 			if v.gear != 1:

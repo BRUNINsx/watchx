@@ -19,8 +19,10 @@ func t_aulas() -> bool:
 		if one != "" and l.id != one or one == "" and i % int(part[1]) != int(part[0]) - 1:
 			continue
 		var a: Variant = load("res://tests/auto_run.gd").new()
-		await a.open(self, {"kind": "aula", "lesson": l.id, "cat": l.cats[0], "vehicle": l.vehicles[0], "map": l.map, "seed": 5,
-			"traffic": float(_opt("traffic", str(l.traffic))), "peds": float(_opt("peds", str(l.peds))), "climate": l.climate})
+		# A mesma configuração que a tela de aulas monta, com o ponto de partida da aula.
+		var cfg: Dictionary = load("res://src/ui/kit/session_setup.gd").lesson(l.cats[0], l, l.vehicles[0])
+		cfg.merge({"seed": 5, "traffic": float(_opt("traffic", str(l.traffic))), "peds": float(_opt("peds", str(l.peds)))}, true)
+		await a.open(self, cfg)
 		a.stuck_after = float(_opt("stuck", "110"))
 		var done: bool = await a.run(float(_opt("max", "420")))
 		var m: Variant = a.session.mode
