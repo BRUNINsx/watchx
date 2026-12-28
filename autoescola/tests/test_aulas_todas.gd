@@ -26,7 +26,7 @@ func t_aulas() -> bool:
 		var m: Variant = a.session.mode
 		check(done and a.report.get("result", "") == "concluida", "%s: %s nota %s em %.0f s, passo %d/%d" % [l.id, a.report.get("result", "sem fim"), a.report.get("score", "-"), a.session.elapsed, m.index, m.steps.size()])
 		if not done or a.report.get("result", "") != "concluida" or one != "":
-			print("   ", "\n   ".join(a.trace.slice(-5)))
+			print("   ", "\n   ".join(a.trace.slice(-9)))
 			var v: Variant = a.session.vehicle
 			print("   0s pos=%s vel=%.1f motor=%s caido=%s linha=%s estado=%s" % [v.global_position, v.speed_kmh, v.engine_on, v.fallen, a.course._at if a.course else "-", a.bot.state if a.bot else "-"])
 			for r: Dictionary in a.session.law.records.slice(-4):

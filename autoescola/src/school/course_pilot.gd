@@ -51,6 +51,14 @@ func _plan(v: SimVehicle) -> void:
 			var t := a.distance_to(pts[i]) / maxf(a.distance_to(pts[i]) + b.distance_to(pts[i]), 0.1)
 			var c: Vector3 = gates[i].pos
 			pts[i] = c + side[i] * _nearest(room[i], (a.lerp(b, t) - c).dot(side[i]))
+	# Veículo longo varre com a frente por fora: a linha do meio dele passa por dentro da curva.
+	var swing := clampf((v.size().z - 6.0) * 0.17, 0.0, 1.1)
+	if v.trailer_body:
+		swing = -0.7                   # O reboque corta por dentro: a linha abre.
+	if swing != 0.0 and _course.kind == "curva":
+		for i in range(1, pts.size() - 1):
+			var turn := angle_difference(float(gates[i - 1].yaw), float(gates[i + 1].yaw))
+			pts[i] -= side[i] * signf(turn) * swing * minf(absf(turn) * 1.6, 1.0)
 	var all: Array[Vector3] = [first]
 	all.append_array(pts)
 	all.append(last)

@@ -18,6 +18,7 @@ var v: SimVehicle
 var net: RoadNet
 var pos := Vector3.ZERO
 var fwd := Vector3.FORWARD
+var guide: RouteGuide             ## Percurso orientado, se houver.
 var loc: Dictionary = {}           ## RoadNet.locate do centro ({} fora da pista).
 var lane: RoadLane
 var s := 0.0
@@ -91,7 +92,7 @@ func _read(dt: float) -> void:
 	elif speed < 0.6:
 		stopped += dt
 		moving = 0.0
-	loc = net.locate(pos, fwd, _hint)
+	loc = _on_route(net.locate(pos, fwd, _hint))
 	lane = loc.get("lane")
 	if lane:
 		_hint = lane.id
@@ -164,3 +165,20 @@ func upgrade(old: Dictionary, id: String, note: String) -> Dictionary:
 
 func points() -> int:
 	return Law.verdict(records, Student.state_id()).points
+
+
+## No cruzamento, reto e conversão começam no mesmo ponto. Enquanto não dá para
+## distinguir, vale a que está no percurso.
+func _on_route(at: Dictionary) -> Dictionary:
+	if guide == null or at.is_empty() or (at.lane as RoadLane).junction < 0:
+		return at
+	for k in range(guide.index, mini(guide.index + 3, guide.path.size())):
+		var l := net.lanes[guide.path[k]]
+		if l == at.lane:
+			return at
+		if l.junction != (at.lane as RoadLane).junction:
+			continue
+		var pr := l.project(pos)
+		if pr.z < 1.3 * 1.3 and l.dir(pr.x).dot(fwd) > 0.8:
+			return {"lane": l, "s": pr.x, "side": pr.y, "aligned": l.dir(pr.x).dot(fwd), "inside": true}
+	return at

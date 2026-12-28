@@ -30,6 +30,7 @@ func setup(s: Session) -> void:
 	var route := s.route()
 	spot = s.net.parking_by_id(route.get("park", ""))
 	guide.setup(s.net, route.get("via", []))
+	s.law.guide = guide
 	guide.instruction.connect(func(t: String) -> void: _direct(t))
 	s.vehicle.stalled.connect(_on_stalled)
 	s.vehicle.fell.connect(func() -> void: _interrupt("A moto caiu." if s.vehicle.is_moto() else "O veículo capotou."))

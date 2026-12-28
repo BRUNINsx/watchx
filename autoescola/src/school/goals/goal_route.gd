@@ -35,6 +35,7 @@ func _setup_guide() -> bool:
 				if full.find(int(g)) > i:
 					rest.append(g)
 			via = rest
+	session.law.guide = guide
 	return guide.setup(session.net, via)
 
 

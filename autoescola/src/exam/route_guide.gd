@@ -25,11 +25,31 @@ var _lost := 0.0
 func setup(n: RoadNet, via: Array) -> bool:
 	net = n
 	goals = via.duplicate()
-	path = net.path_via(via)
+	path = _early(net.path_via(via))
 	index = 0
 	total = _length_from(0, 0.0)
 	remaining = total
 	return not path.is_empty()
+
+
+## Adianta as mudanças de faixa em até uns 90 m: quem muda na última hora não encontra espaço.
+func _early(p: PackedInt32Array) -> PackedInt32Array:
+	for i in range(p.size() - 2, 0, -1):
+		if net.lanes[p[i]].next.has(p[i + 1]) or not net.lanes[p[i]].next.is_empty() and net.lanes[p[i]].length > 90.0:
+			continue
+		var side := -1 if net.lanes[p[i]].left == p[i + 1] else 1
+		var k := i
+		var gone := 0.0
+		while k > 0 and gone < 90.0:
+			var before := net.lanes[p[k - 1]]
+			var beside := before.left if side < 0 else before.right
+			var may := before.change_left if side < 0 else before.change_right
+			if not before.next.has(p[k]) or not may or beside < 0 or not net.lanes[beside].next.has(p[k + 1]) or goals.has(p[k]) or goals.has(float(p[k])):
+				break
+			p[k] = beside
+			gone += before.length
+			k -= 1
+	return p
 
 
 func _length_from(i: int, s: float) -> float:
@@ -60,6 +80,11 @@ func update(lane: RoadLane, s: float, speed: float, dt: float) -> void:
 	if found < 0:
 		# Faixa vizinha do trajeto ainda serve; fora dele, recalcula.
 		var side_ok := index < path.size() and (net.lanes[path[index]].left == lane.id or net.lanes[path[index]].right == lane.id)
+		# Na vizinha por engano, o trajeto passa a sair dela, com a mudança de faixa sinalizada.
+		if side_ok and lane.junction < 0 and s > 3.0 and lane.length - s > 25.0:
+			path = PackedInt32Array([lane.id]) + path.slice(index)
+			index = 0
+			return
 		_lost = 0.0 if side_ok or lane.junction >= 0 else _lost + dt
 		if _lost > 1.0:
 			_reroute(lane)
@@ -80,7 +105,7 @@ func _reroute(lane: RoadLane) -> void:
 	if p.is_empty():
 		return
 	rerouted += 1
-	path = p
+	path = _early(p)
 	index = 0
 	_said = -1
 	total = maxf(total, _length_from(0, 0.0))

@@ -34,6 +34,14 @@ func open(t: SceneTree, cfg: Dictionary) -> void:
 				for g: StringName in ph.groups:
 					session.net.set_light(g, &"green")
 	session.begin()
+	session.vehicle.crashed.connect(func(kind: StringName, speed: float, other: Node) -> void:
+		var v := session.vehicle
+		var rel := (other as Node3D).global_position * v.global_transform if other is Node3D else Vector3.ZERO
+		trace.append("%.0fs BATEU %s a %.1f m/s em %s, relativo %s, meu %.1f km/h, pos %s, %s" % [_t, kind, speed, other.name if other else "?", rel.snapped(Vector3.ONE * 0.1), v.speed_kmh, v.global_position.snapped(Vector3.ONE * 0.1), bot.state if bot else "-"])
+		trace.append("%.0fs BATEU antes:\n      %s" % [_t, "\n      ".join(_front)])
+		for u in session.users.near(v.global_position, 14.0, session.users.player):
+			trace.append("%.0fs BATEU   perto: %s v=%.1f rumo %.1f lado %.1f frente %.1f faixa %d (eu %d, trajeto %d, s %.1f)" % [_t, u.kind, u.speed(), rad_to_deg(u.forward.angle_to(-v.global_basis.z)), (u.pos - v.global_position).dot(v.global_basis.x), (u.pos - v.global_position).dot(-v.global_basis.z), u.lane, session.law.lane.id if session.law.lane else -1, bot.guide.path[bot.guide.index] if bot else -1, session.law.s])
+		)
 
 
 ## Enquanto o cenário não existe, um chão plano serve para testar regras e percurso.
@@ -61,15 +69,31 @@ func run(max_seconds: float) -> bool:
 		_t += 1.0 / Engine.physics_ticks_per_second
 		_answer()
 		_drive()
+		if i % 30 == 0:
+			_note_front()
 		if session.mode is LessonMode and stuck_after < INF:
 			# Aula parada no mesmo passo por tempo demais: não vai andar mais.
 			if session.mode.index != _step:
 				_step = session.mode.index
 				_step_t = _t
-			elif _t - _step_t > stuck_after:
+			elif _t - _step_t > stuck_after * (3.5 if session.mode.steps[_step].do == "route" else 1.0):
 				return false
 		await tree.physics_frame
 	return not report.is_empty()
+
+
+var _front: Array[String] = []
+
+## Guarda os últimos segundos de quem estava à frente, para explicar uma batida.
+func _note_front() -> void:
+	var v := session.vehicle
+	if session.law.lane and bot:
+		_front.append("%.1f EU faixa %d trajeto %s i%d seta %d merge %.1f x%.1f z%.1f rumo %.0f %s" % [_t, session.law.lane.id, bot.guide.path.slice(maxi(bot.guide.index - 1, 0), bot.guide.index + 4), bot.guide.index, v.blinker, bot._merge, v.global_position.x, v.global_position.z, v.global_rotation_degrees.y, bot.state])
+	for u in session.users.near(v.global_position - v.global_basis.z * 12.0, 14.0, session.users.player):
+		var d := u.pos - v.global_position
+		if u.kind != &"ped" and absf(d.dot(v.global_basis.x)) < 4.5:
+			_front.append("%.1f %s%s v%.1f f%.1f l%.1f fx%d | eu v%.1f s%.0f %s" % [_t, u.kind, " estac" if u.parked else "", u.speed(), d.dot(-v.global_basis.z), d.dot(v.global_basis.x), u.lane, v.forward_speed, session.law.s, bot.state if bot else ""])
+	_front = _front.slice(-60)
 
 
 func _answer() -> void:

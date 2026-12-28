@@ -14,6 +14,7 @@ var state := ""                    ## Texto do que está fazendo (diagnóstico).
 var _wait := 0.0
 var _cleared := {}                 ## Retenções já respeitadas: índice da faixa -> true
 var _clock := 0.0
+var _off := false                  ## Já saiu do lugar com a seta.
 var _merge := 0.0                  ## Há quanto tempo a seta avisa a mudança de faixa.
 var _stop_in := INF                ## Metros até a parada obrigatória mais próxima.
 
@@ -42,17 +43,20 @@ func drive(v: SimVehicle, dt: float) -> void:
 		pilot.target_speed = 1.5
 		pilot.drive(v, dt)
 		return
-	if v.handbrake > 0.0:
+	if v.handbrake > 0.0 or not _off:
+		# Saída: seta, espelhos e só depois o freio de mão. Moto não tem, mas sinaliza igual.
 		v.blinker = -1
 		_wait += dt
-		if _wait > 1.6 and v.engine_on:
+		if _wait > 3.2 and v.engine_on:
 			v.handbrake = 0.0
+			_off = true
 			_wait = 0.0
 		pilot.target_speed = 0.0
 		pilot.drive(v, dt)
 		return
 	_stop_in = INF
-	_merge = _merge + dt if _merging(law) else 0.0
+	# Só conta o tempo com a seta certa já piscando.
+	_merge = _merge + dt if _merging(law) and v.blinker == _next_hop(law) else 0.0
 	var ahead := _scan(law, dt)
 	pilot.target_point = ahead.point
 	pilot.target_speed = ahead.speed
@@ -90,6 +94,7 @@ func _scan(law: LawMonitor, dt: float) -> Dictionary:
 			# Ainda sinalizando ou sem espaço: segue nesta e, no fim dela, espera.
 			state = "esperando para mudar de faixa"
 			_stop_in = minf(_stop_in, maxf(dist + l.length - v.size().z * 0.5 - 14.0, 0.0))
+			speed = minf(speed, _controls(l, dist, i, dt))
 			if not got:
 				point = l.point(clampf(look - dist, 0.0, l.length))
 			got = true
@@ -116,7 +121,60 @@ func _scan(law: LawMonitor, dt: float) -> Dictionary:
 		if want < speed:
 			state = "seguindo"
 		speed = minf(speed, maxf(want, 0.0))
+	speed = minf(speed, _corridor())
 	return {"point": _around_bike(law, point), "speed": minf(speed, _bike_speed)}
+
+
+## Quem está, ou vai estar, no caminho dos próximos metros: pedestre fora da faixa,
+## carro que cruza, veículo parado torto. Freia para parar antes.
+func _corridor() -> float:
+	var v := session.vehicle
+	var sp := absf(v.forward_speed)
+	var nose := v.size().z * 0.5
+	var reach := nose + sp * 1.2 + sp * sp / (2.0 * BRAKE) + 4.0
+	var out := INF
+	var who := session.users.near(v.global_position, reach + 12.0, session.users.player)
+	if who.is_empty():
+		return out
+	var i := guide.index
+	var dist := -session.law.s
+	var bent := -INF               # Onde foi a última curva do caminho.
+	while i < guide.path.size() and dist < reach:
+		var l := session.net.lanes[guide.path[i]]
+		if i + 1 < guide.path.size() and not l.next.has(guide.path[i + 1]):
+			i += 1                 # Vai trocar de faixa: vigia a de destino.
+			continue
+		var k := maxf(-nose - dist, 0.0)
+		while k < l.length and dist + k < nose:
+			if l.curvature(k) > 0.03:
+				bent = dist + k
+			k += 1.0
+		while k < l.length and dist + k < reach:
+			var at := l.point(k)
+			var d := dist + k
+			# Veículo comprido abre a frente na curva: precisa de mais lado livre.
+			if l.curvature(k) > 0.03:
+				bent = d
+			var swing := clampf((v.size().z - 5.0) * 0.14, 0.0, 1.2) if d - bent < v.size().z else 0.0
+			var t := minf((d - nose) / maxf(sp, 2.0), 2.5)
+			for u in who:
+				if u.kind == &"bike":
+					continue
+				var need := v.size().x * 0.5 + ((0.8 if u.crossing else 0.25) if u.kind == &"ped" else 0.2 + swing) + u.half_width
+				var ends := maxf(u.half_len - u.half_width, 0.0)
+				for q: Vector3 in [u.pos, u.pos + u.forward * ends, u.pos - u.forward * ends, u.pos + u.forward * (u.speed() * t + ends)]:
+					var gap := Vector2(at.x - q.x, at.z - q.z).length()
+					if gap < need:
+						var room := d - nose - 1.5 - (0.0 if u.kind == &"ped" else 1.0)
+						var lim := sqrt(2.0 * BRAKE * maxf(room, 0.0)) if room > 0.4 else 0.0
+						if lim < out:
+							out = lim
+							if lim < 3.0:
+								state = "caminho ocupado: %s" % u.kind
+			k += 1.0
+		dist += l.length
+		i += 1
+	return out
 
 
 var _bike_speed := INF
@@ -244,7 +302,9 @@ func _clear(l: RoadLane, st: Dictionary) -> bool:
 
 
 func _blink(v: SimVehicle, law: LawMonitor) -> void:
-	if guide.next_turn.has("kind") and float(guide.next_turn.dist) < 38.0:
+	if _merging(law):
+		v.blinker = _next_hop(law)
+	elif guide.next_turn.has("kind") and float(guide.next_turn.dist) < 38.0:
 		match guide.next_turn.kind:
 			&"left":
 				v.blinker = -1
