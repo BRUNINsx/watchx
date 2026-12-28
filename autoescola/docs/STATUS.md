@@ -11,7 +11,7 @@
 | Automático disparava ao engatar D | Acelerador preso, e nada impedia engatar com ele pisado | D e R não entram com o acelerador pisado; o freio vence o acelerador |
 | Prova anotada antes de começar | O diário abria enquanto a tela clareava | `tests/run.sh core_processo` |
 
-Os exames completos com trânsito e as 50 aulas pelo robô são da 0.1.0 e não foram refeitos na 0.1.1.
+Na 0.1.1 o robô refez as 50 aulas (todas concluídas; `c_completo` e `e_estreita` só com prazo maior) e 7 exames com trânsito, um ou mais por categoria, todos aprovados.
 
 Última rodada completa: testes automáticos sem falha, 16 exames com trânsito aprovados (ACC, A, B, C, D e E) e as 50 aulas concluídas.
 No Android 11 emulado, uma cópia em OpenGL instalou, criou a ficha pelo toque, matriculou, abriu a cidade e ajustou o retrovisor.
