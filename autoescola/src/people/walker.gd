@@ -27,6 +27,8 @@ var hurry := false
 var scare := 0.0
 var think := 0.0
 var side_push := 0.0
+var room := Vector2(0, 1)           ## Desvio e ritmo por causa de quem está perto.
+var look_around := true
 var curb_a := Vector3.ZERO          ## Trecho de pista da travessia em curso.
 var curb_b := Vector3.ZERO
 var fall: PersonFall

@@ -19,6 +19,7 @@ func step(w: Walker, dt: float) -> void:
 	w.think -= dt
 	if w.think <= 0.0:
 		w.think = 0.1
+		w.look_around = true
 		_react(w)
 		_think(w, 0.1)
 	_move(w, dt)
@@ -121,7 +122,7 @@ func _wait(w: Walker, dt: float) -> void:
 		w.set_flags(false, false, -1)
 		return
 	w.wait += dt
-	w.facing = w.facing.slerp(_flat(w.curb_b - w.curb_a).normalized(), 0.25).normalized()
+	_turn(w, _flat(w.curb_b - w.curb_a), 0.25)
 	w.human.gaze = sin(w.wait * 1.9) * 0.9       # olha para os dois lados
 	w.set_flags(false, c.group == &"" or net.light(c.group) == &"green", id)
 	if w.wait > 1.0 and watch.clear(id, w.pace):
@@ -161,7 +162,7 @@ func _beside(w: Walker) -> void:
 	w.hurry = l.hurry
 	w.set_flags(l.user.crossing, l.user.waiting, l.user.crosswalk)
 	if l.state == S.WAIT:
-		w.facing = w.facing.slerp(l.facing, 0.2).normalized()
+		_turn(w, l.facing, 0.2)
 
 
 # --- Reação a carro ------------------------------------------------------------------
@@ -197,7 +198,10 @@ func _move(w: Walker, dt: float) -> void:
 			want = clampf(dist * 1.6, 0.0, w.pace * 1.8)
 	var dir := to / dist if dist > 0.01 else w.facing
 	if want > 0.0:
-		var room := _room(w, dir)
+		if w.look_around:
+			w.look_around = false
+			w.room = _room(w, dir)
+		var room := w.room
 		dir = (dir + dir.cross(Vector3.UP) * room.x).normalized()
 		want *= room.y
 		w.blocked = w.blocked + dt if room.y < 0.1 else 0.0
@@ -209,7 +213,7 @@ func _move(w: Walker, dt: float) -> void:
 			_aim(w, w.offset)
 	w.v = move_toward(w.v, want, dt * (3.0 if want > w.v else 5.0))
 	if w.v > 0.05:
-		w.facing = w.facing.slerp(dir, minf(dt * 7.0, 1.0)).normalized() if w.facing.dot(dir) > -0.98 else dir
+		_turn(w, dir, minf(dt * 7.0, 1.0))
 		w.pos += dir * w.v * dt
 	w.pos.y = _height(w)
 	w.user.pos = w.pos
@@ -269,6 +273,11 @@ func _room(w: Walker, dir: Vector3) -> Vector2:
 				out.y = 0.0 if wide - absf(side) > 0.5 else 0.4
 	out.x = clampf(out.x, -1.2, 1.2)
 	return out
+
+
+static func _turn(w: Walker, dir: Vector3, k: float) -> void:
+	var a := lerp_angle(atan2(-w.facing.x, -w.facing.z), atan2(-dir.x, -dir.z), k)
+	w.facing = Vector3(-sin(a), 0, -cos(a))
 
 
 static func _flat(p: Vector3) -> Vector3:
