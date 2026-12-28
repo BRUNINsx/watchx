@@ -126,6 +126,10 @@ func _fit(v: SimVehicle) -> void:
 		_paint.set_shader_parameter("front", eye.z - 0.25 - glass.position.z)
 	else:
 		mesh = _sheet(Vector3(0, low.y, low.z), Vector3(0, top.y, top.z), v.size().x * 0.86)
+	# O eixo do braço é a normal do vidro: dá a inclinação verdadeira.
+	var axle := v.part(&"wiper_l")
+	if glass and axle:
+		slope = 1.0 / maxf(absf(axle.basis.z.normalized().z), 0.3)
 	_paint.set_shader_parameter("up_scale", slope)
 	# Braços: os do modelo; sem eles, dois que limpam a frente do motorista.
 	var sweep := float(meta.get("wiper_sweep", -1.45))
