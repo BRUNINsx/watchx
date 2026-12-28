@@ -10,6 +10,7 @@ import bpy  # noqa: E402  (tem de vir antes de mathutils)
 
 import atlas  # noqa: E402
 import saida  # noqa: E402
+import solido  # noqa: E402
 import specs  # noqa: E402
 
 
@@ -48,6 +49,11 @@ def main():
             extra["cabin"] = mods[0].cabine
         extra.update(getattr(mods[0], "medidas", {}))
         specs.write_meta(nome, extra)
+        if "--pecas" in sys.argv:
+            print(sorted(((p[0].tris(), n) for n, p in mods[0].pecas.items()), reverse=True)[:24])
+        for a in solido.AVISOS:
+            print("  aviso:", a)
+        solido.AVISOS.clear()
         print(f"{nome}: {tris} em {time.time() - t:.1f} s", flush=True)
 
 

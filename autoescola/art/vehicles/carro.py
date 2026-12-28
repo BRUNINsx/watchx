@@ -49,11 +49,11 @@ class Carro:
         bf, bt = f.get("bojo", (0.1, 0.06))
         ct = f.get("coroa_teto", 0.045)
 
-        def cab(P):
+        def cab(P, folga=0.0, quina=None):
             x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
             t = np.clip((z + 0.4) / 1.4, 0, 1)
             zz = z - (bf * (1 - t) - bt * t) * (x / 0.7) ** 2
-            return juntos(teto(zz, y + ct * (x / 0.65) ** 2), (x - bw(z) + bi(y)) * 0.94, f.get("quina_teto", 0.075))
+            return juntos(teto(zz, y + ct * (x / 0.65) ** 2) + folga, (x - bw(z) + bi(y)) * 0.94 + folga, quina or f.get("quina_teto", 0.075))
         self.cab_f = cab
         self.vao_f = None
 
@@ -87,8 +87,8 @@ class Carro:
     def casco(self):
         """Corpo + cabine, com a caixa de rodas aberta."""
         f, n = self.f, self.nivel
-        g = [(16, 12, 58), (8, 6, 24), (4, 3, 8)][n]
-        g2 = [(14, 10, 26), (8, 5, 10), (4, 2, 4)][n]
+        g = [(12, 10, 46), (8, 6, 24), (4, 3, 8)][n]
+        g2 = [(16, 14, 30), (8, 5, 10), (4, 2, 4)][n]
         z0, z1 = -self.comp / 2, self.comp / 2
         c = f.get("nucleo", (0.42, 0.55))
         corpo = forma(self.corpo_f, (-self.W + 0.3, self.W - 0.3, c[0], c[1], z0 + 0.26, z1 - 0.26), g, "paint", inclina=4)
@@ -117,11 +117,13 @@ class Carro:
         esp = f.get("parede", 0.05)
 
         def ar(P):
-            dentro = self.total(P) + esp - 0.012 * np.clip((P[:, 1] - 1.0) / 0.2, 0, 1)
+            # por dentro o canto da coluna é mais redondo: a malha acompanha sem serrilhar
+            fino = esp - 0.014 * np.clip((P[:, 1] - 1.0) / 0.2, 0, 1)
+            dentro = np.minimum(self.corpo_f(P) + fino, self.cab_f(P, fino, 0.1))
             cx = np.maximum(np.maximum(z0 - P[:, 2], P[:, 2] - z1), piso - P[:, 1])
             return juntos(dentro, cx, 0.03)
         self.vao_f = ar
-        v = forma(ar, (-0.5, 0.5, piso + 0.12, f["cinto"] + 0.12, z0 + 0.25, z1 - 0.35), (12, 12, 22), "liner", inclina=4)
+        v = forma(ar, (-0.5, 0.5, piso + 0.12, f["cinto"] + 0.12, z0 + 0.25, z1 - 0.35), (12, 18, 26), "liner", inclina=4)
         for i, ze in enumerate(self.eixos):
             r = self.arco[i] + 0.02
             x0 = self.s["axles"][i]["x"] - self.s["axles"][i]["w"] / 2 - 0.12
@@ -137,9 +139,9 @@ class Carro:
 
     def sulcos(self, aneis, prof=0.012, larg=0.0055):
         """Frestas entre chapas: anéis finos que só entram `prof` na superfície."""
-        dentro = forma(lambda P: self.total(P) + prof, (-self.W + 0.32, self.W - 0.32, 0.42, 0.55, -self.comp / 2 + 0.3, self.comp / 2 - 0.3), (16, 12, 58), "void", inclina=4)
+        dentro = forma(lambda P: self.total(P) + prof, (-self.W + 0.32, self.W - 0.32, 0.42, 0.55, -self.comp / 2 + 0.3, self.comp / 2 - 0.3), (12, 10, 46), "void", inclina=4)
         nc = self.f["nucleo_teto"]
-        dentro = dentro.mais(forma(lambda P: self.cab_f(P) + prof, (-0.42, 0.42, *nc), (14, 10, 26), "void", inclina=4))
+        dentro = dentro.mais(forma(lambda P: self.cab_f(P) + prof, (-0.42, 0.42, *nc), (12, 8, 20), "void", inclina=4))
         out = []
         for eixo, q, a, b in aneis:
             q = contorno(q, 8) if isinstance(q, list) else q
@@ -242,7 +244,6 @@ def _jogador(c):
     # portas e janelas laterais
     for lado, tag in ((-1, "l"), (1, "r")):
         qp = contorno(f["porta"], 6)
-        porta, _ = casco.separa(c.lateral(qp, lado, x0=0.5))
         porta = casco.comum(c.lateral(qp, lado, "seal", x0=0.5))
         casco = casco.menos(c.lateral(cresce(qp, 0.0055), lado, "paint", x0=0.5))
         qj = contorno(f["janela"], 6)
@@ -252,8 +253,8 @@ def _jogador(c):
         zd, yd = min(p[0] for p in f["porta"]), 0.6
         pivo = c.raio_ate((0, yd, zd + 0.03), (lado, 0, 0))
         pivo = A([pivo[0] - 0.03 * lado, 0.6, zd + 0.0])
-        mod.poe("door_" + tag, porta, pivo)
-        mod.poe("window_" + tag, v.so("piano").pinta("glass").afasta(-0.012), (pivo[0], f["cinto"], pivo[2] + 0.4))
+        mod.poe("door_" + tag, porta.sem("_tampa").enxuga(1.2), pivo)
+        mod.poe("window_" + tag, v.so("piano").pinta("glass").enxuga(1.2).afasta(-0.012), (pivo[0], f["cinto"], pivo[2] + 0.4))
         for q in f.get("outras", []):
             q = contorno(q, 6)
             borda, casco = c.fura(casco, c.lateral(cresce(q, 0.02), lado, x0=0.3), "liner")
@@ -262,8 +263,9 @@ def _jogador(c):
             vidros.append(v.so("piano").pinta("glass").afasta(-0.005))
         _puxador(c, mod, lado, tag, pivo)
         _espelho(c, mod, lado, tag)
-    mod.poe("cabin", [casco] + extra + _placas(c))
-    mod.poe("glass", [v.pinta("glass").afasta(-0.004) for v in vidros])
+    casco = casco.enxuga(1.2)
+    mod.poe("cabin", [casco] + [x.sem("_tampa").enxuga(1.5) for x in extra] + _placas(c))
+    mod.poe("glass", [v.sem("_tampa").pinta("glass").enxuga(1.2).afasta(-0.004) for v in vidros])
     _limpadores(c, mod)
     _escola(c, mod, casco)
     _avulsos(c, mod)
@@ -376,7 +378,7 @@ def _escola(c, mod, casco):
             m = s.filtra((np.sign(s.v[s.lv[s.ini]][:, 0]) == lado))
             if not len(m.lv):
                 continue
-            mod.poe(nome, m.pinta("school").afasta(0.0022), pivo)
+            mod.poe(nome, m.pinta("school").enxuga(2.0).afasta(0.0022), pivo)
     veste(casco, "school", (0, 0, 0))
     for tag in "lr":
         s, p, _ = mod.pecas["door_" + tag]
@@ -495,7 +497,9 @@ def _transito(c):
                     pts = [c.raio_ate((x * lado, y, 0), (0, 0, d), c.corpo_f, 3) + A([0, 0, 0.02 * d]) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
                     ordem = [0, 1, 2, 3] if d * lado > 0 else [3, 2, 1, 0]
                     t = A([[0, 0], [1, 0], [1, 1], [0, 1]], float)[ordem]
-                    out.append(quads(pts, [ordem], "#" + m, None, t))
+                    out.append(quads(pts, [ordem], m, None, t))
+    s = junta([s] + out).sem("_tampa").enxuga(3.5 if n == 1 else 12.0, 1e-4 if n == 1 else 0.01)
+    out = []
     for i, a in enumerate(c.s["axles"]):
         for lado in (-1, 1):
             out.append(rodas.roda_simples(a["r"], a["w"], 22 if n == 1 else 10, a["x"] * lado, a["z"]))

@@ -9,10 +9,6 @@ instance uniform vec3 second : source_color = vec3(0.05, 0.05, 0.055);
 instance uniform vec3 rim : source_color = vec3(0.62, 0.63, 0.65);
 instance uniform int lamps = 0;                 // bits de VehicleLamps
 
-varying flat vec3 v_tint;
-varying flat vec3 v_finish;                     // aspereza, metal, luz
-varying flat float v_coat;
-
 bool lit(int bit) {
 	return (lamps & bit) != 0;
 }
@@ -48,13 +44,14 @@ bool is_tell(int kind) {
 	return kind >= 11 && kind != 17;
 }
 
-void read_surface(vec2 uv) {
+// Devolve por `out`: um varying só pode ser escrito dentro de vertex()/fragment().
+void read_surface(vec2 uv, out vec3 tone, out vec3 finish, out float coat) {
 	vec4 s = textureLod(surface, uv, 0.0);
 	int kind = int(s.b * 255.0 + 0.5) / 8;
 	int tint = int(s.a * 255.0 + 0.5) / 60 - 1;
 	// Luz-espia apagada quase some no fundo do painel.
 	float dim = is_tell(kind) ? 0.12 : 1.0;
-	v_tint = tint == 1 ? paint : (tint == 2 ? second : (tint == 3 ? rim : vec3(dim)));
-	v_coat = tint == 1 || tint == 2 ? 1.0 : 0.0;
-	v_finish = vec3(s.r, s.g, lamp_power(kind) / dim);
+	tone = tint == 1 ? paint : (tint == 2 ? second : (tint == 3 ? rim : vec3(dim)));
+	coat = tint == 1 || tint == 2 ? 1.0 : 0.0;
+	finish = vec3(s.r, s.g, lamp_power(kind) / dim);
 }

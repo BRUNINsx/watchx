@@ -22,7 +22,7 @@ def suave_curva(xs, ys):
     return f
 
 
-def contorno(pts, passo=6.0, r=0.0):
+def contorno(pts, passo=6.0, r=0.0, erro=0.0005):
     """Polígono com cantos em arco: pts = [(a, b[, raio[, barriga]])]. `barriga` curva o
     lado que sai do ponto (flecha em metros, para fora se positivo no sentido anti-horário)."""
     ps = [(tuple(p) + (r, 0.0)[len(p) - 2:]) if len(p) < 4 else tuple(p) for p in pts]
@@ -43,7 +43,9 @@ def contorno(pts, passo=6.0, r=0.0):
         rr = t * np.tan(ang / 2)
         c = p + (u + v) / np.linalg.norm(u + v) * rr / np.sin(ang / 2)
         p0, p1 = p + u * t, p + v * t
-        k = max(2, int(np.ceil(np.degrees(np.pi - ang) / passo)))
+        # arco pequeno leva poucos lados: o erro da corda fica abaixo de meio milímetro
+        minimo = np.degrees(2 * np.arccos(max(1 - erro / rr, 0.0)))
+        k = max(2, int(np.ceil(np.degrees(np.pi - ang) / max(passo, minimo))))
         a0 = np.arctan2(*(p0 - c)[::-1])
         da = (np.arctan2(*(p1 - c)[::-1]) - a0 + np.pi) % (2 * np.pi) - np.pi
         ends.append((p0, p1, [c + rr * A([np.cos(a0 + da * j / k), np.sin(a0 + da * j / k)]) for j in range(k + 1)]))

@@ -20,10 +20,10 @@ def volante(mod, pos, incl, R=0.184, r=0.0165, raios="3", couro="leather"):
     M = giro(-incl, 0, 0)
     a = np.linspace(0, 2 * PI, 57)[:-1]
     grosso = r * (1 + 0.16 * np.exp(-((np.abs(((a / PI) % 2) - 1) - np.where(np.sin(a) > -2, 0.8, 0)) / 0.09) ** 2))
-    aro = cano(np.stack([R * np.cos(a), R * np.sin(a), 0 * a], 1), grosso, 14, couro, fechado=True, cima=(0, 0, 1))
+    aro = cano(np.stack([R * np.cos(a), R * np.sin(a), 0 * a], 1), grosso, 12, couro, fechado=True, cima=(0, 0, 1))
     pcs = [aro]
     ri = R - r * 0.98
-    for k in np.linspace(0, 2 * PI, 97)[:-1]:                                # costura na face interna do aro
+    for k in np.linspace(0, 2 * PI, 61)[:-1]:                                # costura na face interna do aro
         p = A([ri * np.cos(k), ri * np.sin(k), 0.0035])
         d = A([-np.sin(k), np.cos(k), 0.5]) * 0.0036
         pcs.append(cano([p - d, p + d], 0.0009, 3, "stitch", tampas=False))
@@ -152,7 +152,7 @@ def difusor(centro, w, h, M, laminas=5, peca=None):
     """Saída de ar: moldura, lâminas e a rodinha."""
     c = A(centro, float)
     L = lambda x, y, z: c + M @ A([x, y, z])
-    moldura = barra(_ret(w + 0.014, h + 0.014, 0.012), "z", -0.02, 0.005, "satin").menos(barra(_ret(w, h, 0.007), "z", -0.012, 0.1, "piano")).move(c, M)
+    moldura = barra(_ret(w + 0.014, h + 0.014, 0.012), "z", -0.02, 0.005, "insert").menos(barra(_ret(w, h, 0.007), "z", -0.012, 0.1, "piano")).move(c, M)
     pcs = [bloco(L(0, h * (i / laminas - 0.5 + 0.5 / laminas), -0.004), (w - 0.002, 0.0022, 0.016), 0, "plastic", 0, M @ giro(0.35, 0, 0)) for i in range(laminas)]
     pcs += [bloco(L(w * x, 0, -0.0085), (0.002, h - 0.002, 0.006), 0, "plastic", 0, M) for x in (-0.3, -0.1, 0.1, 0.3)]
     pcs.append(bloco(L(0, 0, 0.004), (0.02, 0.011, 0.008), 0.003, "satin", 1, M))
@@ -272,7 +272,7 @@ def quebra_sol(mod, nome, piv, w=0.38, h=0.15, incl=0.12, mat="liner"):
     piv = A(piv, float)
     M = giro(incl, 0, 0)
     pcs = [bloco(piv + M @ A([0, -0.004, h / 2 + 0.006]), (w, 0.02, h), 0.0095, mat, 2, M), cano([piv + A([-w / 2 + 0.01, 0, 0]), piv + A([w / 2 + 0.03, 0, 0])], 0.0055, 8, "plastic"),
-           bloco(piv + M @ A([0, -0.0148, h / 2]), (0.15, 0.002, 0.07), 0.0008, "piano", 1, M)]
+           bloco(piv + M @ A([0, 0.0065, h / 2]), (0.15, 0.002, 0.07), 0.0008, "piano", 1, M)]
     mod.poe(nome, pcs, piv)
 
 
@@ -416,6 +416,21 @@ def carro(c, mod):
         z = ez + 0.12
         p = vao((0.3 * lado, ey + 0.1, z), (lado, 0.62, 0))
         mod.poe("cabin", cano(curva3([p + A([0, -0.01, -0.1]), p + A([-0.03 * lado, -0.03, -0.075]), p + A([-0.03 * lado, -0.03, 0.075]), p + A([0, -0.01, 0.1])], 4), 0.009, 8, "liner", chato=0.7))
+    # --- acabamento das colunas da frente: uma peça contínua entre o vidro e a porta
+    pb, jn = f["parabrisa"], sorted(f["janela"], key=lambda p: p[0])[:2]
+    if k.get("coluna_a", True):
+        jb, jt = sorted(jn, key=lambda p: p[1])
+        meio = []
+        for t in np.linspace(-0.06, 1.0, 9):
+            y = f["cinto"] + 0.03 + (pb[1][1] - f["cinto"] - 0.02) * t
+            xw = np.interp(y, [pb[0][1], pb[1][1]], [pb[0][0], pb[1][0]])
+            a = c.raio_ate((xw, y, -0.1), (0, 0, -1), c.cab_f)
+            zj = np.interp(y, [jb[1], jt[1]], [jb[0], jt[0]])
+            b = c.raio_ate((0.2, y, zj), (1, 0, 0), c.cab_f)
+            meio.append(((a + b) / 2, np.linalg.norm(a - b)))
+        for lado in (-1, 1):
+            pts = A([m * A([lado, 1, 1]) + A([-lado * 0.02, -0.004, 0.016]) for m, _ in meio])
+            mod.poe("cabin", cano(curva3(pts, 2), np.interp(np.linspace(0, 1, 17), np.linspace(0, 1, 9), [w * 0.29 for _, w in meio]), 12, "dash", chato=0.42, cima=(lado * 0.75, 0.1, 0.65)))
     # --- portas por dentro
     for lado, tag in ((-1, "l"), (1, "r")):
         _forro_porta(c, mod, lado, tag, vao, E, topo, piso)
@@ -472,7 +487,7 @@ def _forro_porta(c, mod, lado, tag, vao, E, topo, piso):
     pcs.append(cano([par(topo - 0.045, z) for z in np.linspace(ez - 0.62, ez + 0.2, 8)], 0.0048, 6, "insert"))
     pa = par(piso + 0.3, ez - 0.55)
     al = [torno([(0, 0.006), (0.062, 0.006), (0.07, 0.002), (0.07, -0.02), (0, -0.02)], 28, "plastic").move((0, 0, 0))]
-    al += [torno([(r, 0.0075), (r + 0.003, 0.0085), (r + 0.006, 0.0075), (r + 0.003, 0.004), (r, 0.0075)], 28, "dash").move((0, 0, 0)) for r in (0.012, 0.026, 0.04, 0.054)]
+    al += [torno([(r, 0.006), (r + 0.004, 0.0085), (r + 0.008, 0.006)], 20, "dash").move((0, 0, 0)) for r in (0.014, 0.034, 0.054)]
     al = junta(al)
     pcs.append((al.espelha() if lado > 0 else al).move(pa))
     pcs.append(cano([par(topo + 0.02, ez + 0.16) + A([-lado * 0.012, -0.03, 0]), par(topo + 0.02, ez + 0.16) + A([-lado * 0.012, 0.014, 0])], [0.004, 0.005], 8, "plastic"))

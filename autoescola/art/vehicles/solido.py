@@ -10,8 +10,13 @@ from campo import A, area, giro
 TAMPA = "_tampa"                 # material das faces que só existem para fechar o sólido
 
 
+AVISOS = []                      # booleanas que nenhum método resolveu direito
+
+
 class Solido:
     """v: vértices; f: lista de faces (índices); m: material por face; n, t: normal e UV por canto."""
+
+    solto = False                # partes que podem se cruzar
 
     def __init__(self, v, lv, ini, m, n, t=None):
         self.v, self.lv, self.ini, self.m, self.n = A(v, float).reshape(-1, 3), A(lv, int), A(ini, int), list(m), A(n, float).reshape(-1, 3)
@@ -73,12 +78,37 @@ class Solido:
         return me
 
     def _opera(self, outro, modo):
+        """Booleana conferida pelo volume: se um método falhar, tenta o próximo."""
+        if not len(outro.lv) or not len(self.lv):
+            return self if modo != "INTERSECT" else self.filtra([False] * len(self.m))
+        va, vb = self.volume(), outro.volume()
+        aberto = self.solto or outro.solto
+        faixa = {"DIFFERENCE": (va - vb, va), "INTERSECT": (0, min(va, vb)), "UNION": (max(va, vb), va + vb)}[modo]
+        tol = 2e-6 + 2e-4 * min(va, vb)
+        melhor, erro = None, 1e9
+        for metodo, solto, treme in (("MANIFOLD", False, 0), ("EXACT", False, 0), ("EXACT", True, 0), ("MANIFOLD", False, 1.3e-4), ("EXACT", True, 1.7e-4), ("MANIFOLD", False, -2.9e-4)):
+            o = outro.move((treme, treme * 0.7, treme * 1.3)) if treme else outro
+            r = self._tenta(o, modo, metodo, solto)
+            if r is None or (metodo == "MANIFOLD" and aberto and not len(r.lv)):
+                continue
+            v = r.volume()
+            e = max(faixa[0] - v, v - faixa[1], 0.0)
+            if e < erro:
+                melhor, erro = r, e
+            if e <= tol:
+                return r
+        AVISOS.append(f"{modo} com erro de volume {erro:.5f}")
+        return melhor
+
+    def _tenta(self, outro, modo, metodo, solto):
         a, b = (bpy.data.objects.new(k, s._bpy(k)) for k, s in (("a", self), ("b", outro)))
         for o in (a, b):
             bpy.context.scene.collection.objects.link(o)
         mod = a.modifiers.new("b", "BOOLEAN")
-        mod.object, mod.operation, mod.solver, mod.material_mode = b, modo, "EXACT", "TRANSFER"
-        mod.use_self = bool(getattr(outro, "solto", False) or getattr(self, "solto", False))
+        mod.object, mod.operation, mod.solver = b, modo, metodo
+        mod.material_mode = "TRANSFER"
+        if metodo == "EXACT":
+            mod.use_self, mod.use_hole_tolerant = solto or outro.solto or self.solto, solto
         r = bpy.data.meshes.new_from_object(a.evaluated_get(bpy.context.evaluated_depsgraph_get()))
         v, lv = np.zeros(len(r.vertices) * 3), np.zeros(len(r.loops), int)
         r.vertices.foreach_get("co", v)
@@ -87,16 +117,19 @@ class Solido:
         r.polygons.foreach_get("loop_start", ini)
         r.polygons.foreach_get("material_index", mi)
         n, t = np.zeros(len(r.loops) * 3), np.zeros(len(r.loops) * 2)
-        r.attributes["nrm"].data.foreach_get("vector", n)
-        r.attributes["uvr"].data.foreach_get("vector", t)
-        nomes = [x.name for x in r.materials]
-        s = Solido(v, lv, ini, [nomes[i] for i in mi], n, t)
+        s = None
+        if "nrm" in r.attributes or not len(lv):
+            if len(lv):
+                r.attributes["nrm"].data.foreach_get("vector", n)
+                r.attributes["uvr"].data.foreach_get("vector", t)
+            nomes = [x.name if x else "void" for x in r.materials] or ["void"]
+            s = Solido(v, lv, ini, [nomes[min(i, len(nomes) - 1)] for i in mi], n, t)
+            s._acerta()
         for o in (a, b):
             me = o.data
             bpy.data.objects.remove(o)
             bpy.data.meshes.remove(me)
         bpy.data.meshes.remove(r)
-        s._acerta()
         return s
 
     def _faces_n(self):
@@ -120,6 +153,26 @@ class Solido:
         k = np.linalg.norm(self.n, axis=1)
         self.n = np.where((k < 0.3)[:, None], g[dono], self.n / np.maximum(k, 1e-9)[:, None])
 
+    def volume(self):
+        if not len(self.lv):
+            return 0.0
+        g, dono = self._faces_n()
+        p = self.v[self.lv[self.ini]]
+        c = self.conta()
+        prox = np.arange(len(self.lv)) + 1
+        prox[self.ini + c - 1] = self.ini
+        cr = np.cross(self.v[self.lv], self.v[self.lv[prox]])
+        a = np.stack([np.bincount(dono, cr[:, k], len(c)) for k in range(3)], 1)
+        return float(np.sum(a * p) / 6)
+
+    def direito(self):
+        """Garante as faces de um sólido fechado viradas para fora."""
+        if self.volume() < 0:
+            s = self.vira()
+            s.n = -s.n
+            return s
+        return self
+
     def menos(self, *outros):
         s = self
         for o in outros:
@@ -139,6 +192,31 @@ class Solido:
         """(parte dentro do corte, resto). As paredes do corte viram TAMPA nas duas."""
         c = corte.copia().pinta(TAMPA)
         return self.comum(c), self.menos(c)
+
+    def enxuga(self, graus=1.0, solda=2e-5):
+        """Junta triângulos vizinhos quase no mesmo plano (sobras das booleanas)."""
+        if not len(self.lv):
+            return self
+        me = self._bpy("enxuga")
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=solda)
+        bmesh.ops.dissolve_degenerate(bm, dist=solda, edges=bm.edges)
+        bmesh.ops.dissolve_limit(bm, angle_limit=np.radians(graus), use_dissolve_boundaries=False, verts=bm.verts, edges=bm.edges, delimit={"MATERIAL"})
+        bm.to_mesh(me)
+        bm.free()
+        v, lv = np.zeros(len(me.vertices) * 3), np.zeros(len(me.loops), int)
+        me.vertices.foreach_get("co", v)
+        me.loops.foreach_get("vertex_index", lv)
+        ini, mi = np.zeros(len(me.polygons), int), np.zeros(len(me.polygons), int)
+        me.polygons.foreach_get("loop_start", ini)
+        me.polygons.foreach_get("material_index", mi)
+        n, t = np.zeros(len(lv) * 3), np.zeros(len(lv) * 2)
+        me.attributes["nrm"].data.foreach_get("vector", n)
+        me.attributes["uvr"].data.foreach_get("vector", t)
+        s = Solido(v, lv, ini, [me.materials[i].name for i in mi], n, t)
+        bpy.data.meshes.remove(me)
+        return s
 
     # --- faces -------------------------------------------------------------------
     def filtra(self, manter):
@@ -354,10 +432,9 @@ def torno(perfil, seg, mat, eixo="x", volta=1.0, suave=35.0, fase=0.0):
             m.append(p[i][2] if len(p[i]) > 2 else mat)
     s = Solido(v, lv, ini, m, n)
     g, dono = s._faces_n()
-    if np.sum(np.sum(s.n * g[dono], 1)) < 0:
-        s = s.vira()
-        g, dono = s._faces_n()
-    return s
+    if np.sum(s.n * g[dono]) < 0:
+        s.n = -s.n
+    return s.direito()
 
 
 def cano(pts, r, seg, mat, fechado=False, tampas=True, chato=1.0, cima=(0, 1, 0)):
@@ -421,11 +498,8 @@ def bloco(c, tam, r, mat, n=2, M=None):
     if r <= 0.0005:
         s = barra([(-m[0], -m[1]), (m[0], -m[1]), (m[0], m[1]), (-m[0], m[1])], "z", -m[2], m[2], mat, 1)
         return s.move(c, M)
+    n = max(n, 1)
     q = m - r
-    arco = np.tan(np.linspace(-1, 1, n + 1) * np.pi / 4)
-    lados = []
-    for e in range(3):
-        lados.append([(x, 1.0 * s) for s in (-1, 1) for x in (arco if n else [0])])
     ids, v, nn, faces = {}, [], [], []
     N = 2 * (n + 1)
 

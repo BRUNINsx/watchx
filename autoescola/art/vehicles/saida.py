@@ -129,7 +129,7 @@ def _oclusao(planas, chao, amostras, dist):
     _, inv = np.unique(chave, axis=0, return_inverse=True)
     inv = inv.ravel()
     media = np.bincount(inv, ao) / np.bincount(inv)
-    return np.clip(media[inv] ** 0.75 * 1.08, 0.12, 1.0)
+    return 0.3 + 0.7 * np.clip(media[inv] ** 0.8 * 1.08, 0.0, 1.0)
 
 
 def grava(mod, pasta, sufixo="", amostras=24, dist=0.6, chao=0.0):

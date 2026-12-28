@@ -81,7 +81,7 @@ def freio(aro, w, tambor=False):
     return junta([d, p, torno([(0, -0.012), (0.05, -0.012), (0.05, -0.09), (0, -0.09)], 10, "iron")])
 
 
-def roda_carro(estilo, r, w, seg=36):
+def roda_carro(estilo, r, w, seg=30):
     aro = r * (0.66 if r < 0.31 else 0.68)
     return junta([pneu(r, w, aro, seg), aro_carro(estilo, aro, w, seg)])
 

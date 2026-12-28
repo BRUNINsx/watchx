@@ -3,6 +3,10 @@ shader_type spatial;
 // vértice (w): 0 fixo, 1 roda que só gira, 2 roda que gira e esterça, 3 sanfona.
 #include "vehicle_paint.gdshaderinc"
 
+varying flat vec3 v_tint;
+varying flat vec3 v_finish;                     // aspereza, metal, luz
+varying flat float v_coat;
+
 instance uniform vec4 pose = vec4(0.0);         // giro, esterço, dobra da articulação
 
 vec2 turn(vec2 v, float a) {
@@ -10,7 +14,13 @@ vec2 turn(vec2 v, float a) {
 }
 
 void vertex() {
-	read_surface(UV);
+	vec3 tone;
+	vec3 finish;
+	float coat;
+	read_surface(UV, tone, finish, coat);
+	v_tint = tone;
+	v_finish = finish;
+	v_coat = coat;
 	int role = int(CUSTOM0.w + 0.5);
 	if (role == 1 || role == 2) {
 		vec3 p = VERTEX - CUSTOM0.xyz;

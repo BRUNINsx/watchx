@@ -3,13 +3,23 @@ shader_type spatial;
 // que ficam a um palmo da câmera na vista do motorista.
 #include "vehicle_paint.gdshaderinc"
 
+varying flat vec3 v_tint;
+varying flat vec3 v_finish;                     // aspereza, metal, luz
+varying flat float v_coat;
+
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 instance uniform vec4 pose = vec4(0.0);         // z = dobra da articulação (sanfona do ônibus)
 
 varying vec2 v_grain;
 
 void vertex() {
-	read_surface(UV);
+	vec3 tone;
+	vec3 finish;
+	float coat;
+	read_surface(UV, tone, finish, coat);
+	v_tint = tone;
+	v_finish = finish;
+	v_coat = coat;
 	vec3 n = abs(NORMAL);
 	v_grain = (n.x > n.y && n.x > n.z ? VERTEX.zy : (n.y > n.z ? VERTEX.xz : VERTEX.xy)) * 9.0;
 	if (UV2.x > 0.0 && pose.z != 0.0) {
@@ -26,7 +36,7 @@ void fragment() {
 	float soft = smoothstep(0.45, 0.65, rough) * (1.0 - v_finish.y) * smoothstep(2.5, 0.5, -VERTEX.z);
 	if (soft > 0.0) {
 		float g = texture(grain, v_grain).r - 0.5;
-		base *= 1.0 + g * 0.5 * soft;
+		base *= 1.0 + g * 0.24 * soft;
 		rough = clamp(rough + g * 0.35 * soft, 0.0, 1.0);
 	}
 	ALBEDO = base;
