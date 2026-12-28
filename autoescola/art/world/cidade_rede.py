@@ -75,7 +75,7 @@ NOS = {
     "44": ("light", None, 8, {"verdes": [16, 24], "offset": 20}), "54": ("light", None, 10, {"verdes": [16, 22], "offset": 30}),
     "64": ("light", None, 12, {"cantos": {("65", "74"): 17}, "verdes": [14, 22], "offset": 6}), "74": ("stop", PERIM, 12, {"cantos": {("64", "75"): 17}}),
     "15": ("stop", MIRANTE, 6, {}), "25": ("stop", LARANJ, 6, {"escola": True}), "35": ("stop", LARANJ, 6, {"escola": True}), "45": ("stop", LARANJ, 6, {}),
-    "55": ("roundabout", None, 14, {"raio": 17.0, "larg": 5.6, "folga": 1.0, "nome": "Rotatória da Estação"}), "65": ("stop", OPERARIOS, 12, {"cantos": {("66", "75"): 17}}), "75": ("stop", PERIM, 13, {}),
+    "55": ("roundabout", None, 19, {"raio": 17.0, "larg": 5.6, "folga": 1.4, "nome": "Rotatória da Estação"}), "65": ("stop", OPERARIOS, 12, {"cantos": {("66", "75"): 17}}), "75": ("stop", PERIM, 13, {}),
     "16": ("none", None, 6, {"zebra": False}), "26": ("none", None, 6, {"zebra": False}), "36": ("yield", JASMINS, 6, {}), "46": ("none", None, 6, {"zebra": False}),
     "56": ("stop", ESTACAO, 11, {}), "66": ("yield", OPERARIOS, 12, {}),
     "27": ("stop", CAMPO, 6, {}), "37": ("yield", CAMPO, 6, {}), "47": ("none", None, 6, {"zebra": False}), "57": ("stop", CAMPO, 13, {}), "67": ("stop", CAMPO, 13, {"cantos": {("75", "66"): 17}}),
@@ -87,14 +87,19 @@ DESLOCA = {"16": (0, 30)}
 
 def rede():
     r = Rede("cidade", altura)
-    recua = {}
+    recua, cantos, alivio = {}, {}, {}
     for via in PESADOS:
         for a, b, c in zip(via, via[1:], via[2:]):
             if (a[0] == b[0]) != (b[0] == c[0]) and NOS[b][0] != "roundabout":
                 recua.setdefault(b, {})[c] = 7.0
+                u, w = [(int(q[0]) - int(p[0]), int(q[1]) - int(p[1])) for p, q in ((a, b), (b, c))]
+                if u[0] * w[1] - u[1] * w[0] > 0:          # à direita: guia mais aberta que a curva da faixa
+                    op = NOS[b][3].get("cantos", {})
+                    cantos.setdefault(b, {})[a, c] = max(NOS[b][2], op.get((a, c), op.get((c, a), 0))) + 4.0
+                    alivio.setdefault(b, {})[a, c] = 4.0
     for k, (ctl, pref, raio, op) in NOS.items():
         dx, dz = DESLOCA.get(k, (0, 0))
-        r.no(k, X[int(k[0]) - 1] + dx, Z[int(k[1]) - 1] + dz, ctl, raio, **({"pref": pref} if pref else {}), **({"recua": recua[k]} if k in recua else {}), **op)
+        r.no(k, X[int(k[0]) - 1] + dx, Z[int(k[1]) - 1] + dz, ctl, raio, **({"pref": pref} if pref else {}), **{**op, "recua": recua.get(k, {}), "cantos": {**op.get("cantos", {}), **cantos.get(k, {})}, "alivio": alivio.get(k, {})})
 
     def u(nome, nos, perf, lim=40, **op):
         for a, b in zip(nos, nos[1:]):

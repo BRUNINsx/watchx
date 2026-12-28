@@ -76,7 +76,9 @@ def medir(rede, n):
     sem = n.op.get("sem_zebra", ())
     for q in ps:
         tem = n.op.get("zebra", True) and q.outro.id not in sem
-        c0 = max(1.4, 0.42 * n.r)
+        rq = max([r for i, j, _, r in n.cantos if q in (i, j)], default=n.r)
+        # Na esquina bem aberta a travessia vai para onde a guia já está quase reta.
+        c0 = max(1.4, 0.42 * n.r, (rq - 3.6) if rq > n.r else 0.0)
         if tem:
             q.zebra = q.borda + c0 + ZEBRA / 2
             q.T = max(q.zebra + ZEBRA / 2 + 1.6, q.rt)
@@ -113,7 +115,7 @@ def _medir_rotatoria(rede, n):
         q.zebra = q.T + 5.5 + ZEBRA / 2 if o.get("zebra", True) else None
         q.walk = q.zebra or q.T
     rede.discos.append((n.p, Ro))
-    rede.ilhas.append((n.p, R - w / 2))
+    rede.ilhas.append((n.p, R - w / 2 - o.get("folga", 0.0)))
     _pontas(n)
 
 
@@ -208,7 +210,7 @@ def ligar(rede, n):
 def _caminho(rede, n, q, d, x, y, tipo, kind):
     rmax = 1e9
     if tipo == "right":
-        rmax = _raio_canto(n, q, d) + min(_dist_guia(q, x, 1), _dist_guia(d, y, 1))
+        rmax = _raio_canto(n, q, d) - n.op.get("alivio", {}).get((q.outro.id, d.outro.id), 0.0) + min(_dist_guia(q, x, 1), _dist_guia(d, y, 1))
     rec = n.op.get("recua", {}).get(d.outro.id, 0.0)
     if tipo == "left" and rec:                             # a curva acaba antes da retenção recuada
         rmax = max(9.0, abs(float((y[2] - x[2]) @ y[3])) - rec)

@@ -52,7 +52,7 @@ void fragment() {
 		vec2 l = texture(luz, (mundo.xz - limite.xy) / limite.zw).rg;
 		float h = mundo.y - l.g * 32.0;
 		float poste = l.r * smoothstep(9.0, 5.0, h) * (0.35 + 0.65 * max(cima.y, 0.0));
-		brilho = a * vec3(1.0, 0.86, 0.66) * poste * 1.1 * COLOR.a;
+		brilho = a * vec3(1.0, 0.86, 0.66) * poste * 3.2 * COLOR.a;
 		// Janela acende só no vidro; letreiro acende inteiro.
 		float vidro = camada > 0.5 && camada < 12.5 ? smoothstep(0.35, 0.15, r.z) : 1.0;
 		vec3 quente = camada < 12.5 ? vec3(1.0, 0.74, 0.42) * (0.25 + a * 2.0) : a;
