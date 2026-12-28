@@ -2,7 +2,9 @@
 import numpy as np
 
 import cidade
+import cidade_especiais
 import cidade_rede as cr
+import fundo
 import predios
 from cena3d import Cena, grava
 from malha3d import Malha
@@ -22,11 +24,7 @@ def gera():
     piso, pred, miu = Piso(r.altura), Malha(), Malha()
     cena = Cena(piso)
     pisos = predios.constroi(pred, cena, piso, ls)
-    try:
-        import cidade_especiais
-        pisos += cidade_especiais.constroi(pred, miu, cena, piso, esp)
-    except ImportError:
-        pass
+    pisos += cidade_especiais.constroi(pred, miu, cena, piso, esp, c)
     rb = chao(piso, r, c, pisos)
     Pintura(r, c).tudo().deita(piso)
     rng = np.random.default_rng(77)
@@ -37,5 +35,7 @@ def gera():
     rua.postes()
     rua.espalha(PECAS, rng)
     rua.arvores(ARVORES, rng)
+    longe = Malha()
+    fundo.horizonte(longe, cena, piso, cr.LIMITE, rng)
     cidade.salvar(r, "cidade")
-    grava("cidade", piso, pred, miu, cena, cr.LIMITE)
+    grava("cidade", piso, pred, miu, cena, cr.LIMITE, fundo=longe)

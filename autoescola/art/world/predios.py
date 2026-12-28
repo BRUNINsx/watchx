@@ -81,7 +81,7 @@ class Obra:
                 m.quad(*p, camada, cor)
                 m.quad(p[1], tuple(np.add(p[1], (0, -0.14, 0))), tuple(np.add(p[2], (0, -0.14, 0))), p[2], "madeira", "#8d6b4e")
                 m.quad(p[3], p[2], p[1], p[0], "madeira", "#a58a6d", 0.6)
-            m.poligono([(x1, y, z0), (x1, y + alto, zc), (x1, y, z1)][::1], (1, 0, 0), frontao, cor_f, uv=[(z0 / 4, 0), (zc / 4, -alto / 4), (z1 / 4, 0)])
+            m.poligono([(x1, y, z0), (x1, y + alto, zc), (x1, y, z1)], (1, 0, 0), frontao, cor_f, uv=[(z0 / 4, 0), (zc / 4, -alto / 4), (z1 / 4, 0)])
             m.poligono([(x0, y, z1), (x0, y + alto, zc), (x0, y, z0)], (-1, 0, 0), frontao, cor_f, uv=[(z1 / 4, 0), (zc / 4, -alto / 4), (z0 / 4, 0)])
             return
         xc = (x0 + x1) / 2
@@ -215,8 +215,6 @@ def predinho(o):
         for u in _grade(x0 + 0.3, w / 2 - 1.0, k) + _grade(w / 2 + 1.0, x1 - 0.3, k):
             if a or not (gx - g / 2 < u < gx + g / 2 and o.l["guias"]):
                 o.janela("n", rec, u, y, 1.4, 1.25, i, "#d0cabd")
-            if not a and False:
-                continue
         for z in _grade(rec + 1, f - 1, 3):
             o.janela("e", x1, z, y, 1.3, 1.1, i)
             o.janela("w", x0, z, y, 1.3, 1.1, i)
@@ -239,6 +237,7 @@ def predio(o):
     f = min(d - 3, 19.0)
     o.bloco(0, 0.0, w, f, base, "reboco", "#cfc9bd")
     _terreo(o, 0.0, base)
+    _lado(o, f, base, False)
     x0, x1, z0, z1 = 0.9, w - 0.9, 1.6, f - 0.6
     o.laje(0, 0.0, w, f, base, "#cfc9bd", 0.4)
     o.bloco(x0, z0, x1, z1, h, "reboco", cor, base, col=False)
@@ -250,8 +249,7 @@ def predio(o):
         y = base + 0.7 + a * 2.95
         for u in _grade(x0, x1, k):
             o.janela("n", z0, u, y, larg, alt, i)
-            if a % 1 == 0:
-                o.janela("s", z1, u, y, larg, alt, i)
+            o.janela("s", z1, u, y, larg, alt, i)
         for z in _grade(z0, z1, q):
             o.janela("e", x1, z, y, larg, alt, i)
             o.janela("w", x0, z, y, larg, alt, i)
@@ -295,6 +293,18 @@ def _terreo(o, z, h):
             o.m.quad((b, y - 0.10, z - 1.15), (b, y - 0.30, z - 1.15), (a, y - 0.30, z - 1.15), (a, y - 0.10, z - 1.15), "liso", "#f0ece0", dupla=True)
 
 
+def _lado(o, f, h, dois):
+    """Parede lateral: de esquina ganha vitrine e porta; no meio da quadra, só vitrôs."""
+    for face, pos, esquina in (("w", 0.0, o.l["ponta"] & 1), ("e", o.w, o.l["ponta"] & 2)):
+        if not esquina:
+            continue
+        o.cola(face, pos, 1.0, 0.35, 6.0, 2.65, "vitrines", tex_fachada.uv(2, 4, int(o.r.integers(7))), noite=0.8)
+        o.porta(face, pos, f - 3.0, 2.6, 2.7, "enrolar_b" if o.r.random() < 0.5 else "enrolar")
+        o.letreiro(face, pos, 3.5, 2.95, 4.9, int(o.r.integers(16)))
+        for z in _grade(0.8, f - 0.8, max(2, int(f // 3.4))) if dois else ():
+            o.janela(face, pos, z, 4.7, 1.5, 1.35, 0)
+
+
 def loja(o):
     w, d, r = o.w, o.d, o.r
     cor = o.cor(LOJA)
@@ -309,6 +319,7 @@ def loja(o):
             o.janela("n", 0.0, u, 4.7, 1.5, 1.35, i, "#d9d4c8")
         o.m.caixa(-0.04, 4.15, -0.10, w + 0.04, 4.32, 0, "concreto", "#d5cfc2", "nsewud")
     o.janela("s", f, w / 2, 1.2, 1.4, 1.1, 7)
+    _lado(o, f, h, dois)
     o.laje(0, 0.0, w, f, h, cor, float(r.uniform(0.5, 1.1)))
     if r.random() < 0.4:
         o.caixa_dagua(1.6, f - 1.6, h)

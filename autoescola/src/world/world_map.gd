@@ -7,28 +7,28 @@ const DIR := "res://assets/world/"
 const SHADER := preload("res://src/world/cenario.gdshader")
 const CAMADA := 1 << 9               ## Camada visual do cenário: as luzes de poste pulam ela.
 ## Distância em que cada tipo de bloco some (m). 0 = nunca.
-const ALCANCE := {"chao": 0.0, "predio": 0.0, "miudo": 230.0}
-const SOMBRA := {"chao": false, "predio": true, "miudo": true}
+const ALCANCE := {"miudo": 230.0}
+const SEM_SOMBRA := ["chao", "fundo"]
 
 var net: RoadNet
 var map_id := ""
 var data := {}                       ## <id>_cena.json
 var material := ShaderMaterial.new()
-var _miudos: Array[GeometryInstance3D] = []
 
 
 func setup(session: Session) -> void:
-	build(session.config.map, session.net)
+	build(session.config.map, session.net, session.start_transform().origin)
 
 
-func build(id: String, malha: RoadNet) -> void:
+## `foco` = onde o jogador começa: as regiões em volta já nascem carregadas.
+func build(id: String, malha: RoadNet, foco := Vector3.ZERO) -> void:
 	map_id = id
 	net = malha
 	WeatherGlobals.ensure()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR + id + "_cena.json"))
 	data = parsed if parsed is Dictionary else {}
 	_material()
-	_malhas()
+	vestir((load(DIR + id + ".glb") as PackedScene).instantiate() as Node3D)
 	_caixas()
 	_muros()
 	var luzes := SignalHeads.new()
@@ -44,6 +44,10 @@ func build(id: String, malha: RoadNet) -> void:
 		verde.name = "Vegetacao"
 		add_child(verde)
 		verde.setup(data.arvores, material)
+	var regioes := MapRegions.new()
+	regioes.name = "Regioes"
+	add_child(regioes)
+	regioes.setup(self, data.get("regioes", []), foco)
 	Climate.changed.connect(_noite)
 	Quality.changed.connect(_qualidade)
 	_noite()
@@ -59,23 +63,27 @@ func _material() -> void:
 	material.set_shader_parameter(&"limite", Vector4(l[0], l[1], l[2] - l[0], l[3] - l[1]))
 
 
-func _malhas() -> void:
-	var cena: Node3D = (load(DIR + map_id + ".glb") as PackedScene).instantiate()
-	cena.name = "Malhas"
-	add_child(cena)
+## Põe na cena um pedaço do mapa com material, sombra, alcance e tipo de piso.
+func vestir(cena: Node3D, dono: Node = self) -> void:
 	for n: Node in cena.find_children("*", "", true, false):
 		var tipo := String(n.name).get_slice("_", 0)
 		if n is MeshInstance3D:
 			var mi := n as MeshInstance3D
 			mi.material_override = material
 			mi.layers = CAMADA
-			mi.visibility_range_end = ALCANCE.get(tipo, 0.0)
-			mi.visibility_range_end_margin = 15.0 if mi.visibility_range_end > 0.0 else 0.0
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if SOMBRA.get(tipo, true) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if tipo == "miudo":
-				_miudos.append(mi)
+			if tipo in SEM_SOMBRA:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if ALCANCE.has(tipo):
+				mi.add_to_group(&"mapa_miudo")
+				mi.visibility_range_end = _alcance()
+				mi.visibility_range_end_margin = 15.0
 		elif n is StaticBody3D:
 			_solido(n as StaticBody3D, StringName(tipo))
+	dono.add_child(cena)
+
+
+func _alcance() -> float:
+	return 170.0 if Quality.preset == "low" else float(ALCANCE.miudo)
 
 
 func _solido(b: StaticBody3D, piso: StringName) -> void:
@@ -128,6 +136,5 @@ func _noite() -> void:
 
 
 func _qualidade() -> void:
-	var perto := 170.0 if Quality.preset == "low" else 230.0
-	for m in _miudos:
-		m.visibility_range_end = perto
+	for n: Node in get_tree().get_nodes_in_group(&"mapa_miudo"):
+		(n as MeshInstance3D).visibility_range_end = _alcance()

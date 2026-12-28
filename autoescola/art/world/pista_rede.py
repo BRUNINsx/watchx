@@ -159,6 +159,7 @@ def montar():
     s = sinais.Sinais(r)
     s.nos()
     s.ruas()
+    s.afasta(c)
     # Partida junto à recepção, no Circuito sul, sentido leste.
     r.spot("start", 40, 25.7, L)
     r.spot("start_moto", -8, -14, O)

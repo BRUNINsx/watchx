@@ -6,7 +6,8 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from malha3d import Malha, grava_glb
+from cena3d import _glb as grava_glb
+from malha3d import Malha
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/world")
 N, K = 512, 2                                              # célula final e sobredesenho; folha 2 x 3 células

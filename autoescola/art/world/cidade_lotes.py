@@ -70,6 +70,14 @@ def quadras(rede, chao):
     lotes += fileira(rng, q, "n", ["galpao"], (q[3] - q[1]) / 2 - 0.2, (22, 28))
     lotes += fileira(rng, q, "s", ["galpao"], (q[3] - q[1]) / 2 - 0.2, (22, 28))
     esp["industria"] = ret(6, 5)
+    # Do outro lado do contorno a cidade continua.
+    x0, z0, x1, z1 = chao.pista.bounds
+    b, p = rede.calcada + 0.1, 26.0
+    lotes += fileira(rng, (x0 + 40, z0 - b - p, x1 - 60, z0 - b), "s", CASAS + ["predinho"], p, (9, 13))
+    lotes += fileira(rng, (x0 + 40, z1 + b, X[4], z1 + b + p), "n", CASAS, p, (9, 13))
+    lotes += fileira(rng, (X[4], z1 + b, x1 - 60, z1 + b + 40), "n", ["galpao"], 40, (22, 30))
+    lotes += fileira(rng, (x0 - b - p, z0 + 40, x0 - b, z1 - 60), "e", CASAS, p, (9, 13))
+    lotes += fileira(rng, (x1 + b, z0 + 60, x1 + b + 40, z1 - 60), "w", ["galpao", "galpao", "oficina"], 40, (22, 30))
     # Fora da quadra (curvas do contorno e da Rua dos Ipês): não há lote.
     def cabe(l):
         p = Polygon([mundo(l, 0), mundo(l, l["w"]), mundo(l, l["w"], l["d"]), mundo(l, 0, l["d"])])

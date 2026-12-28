@@ -134,7 +134,7 @@ class Pintura:
             if est or bici:
                 continue
             if p["bordo"]:
-                self.tira("branca", e, a, b, s * (meia - 0.42))
+                self.tira("branca", e, a, b, s * (meia - max(0.42, p["folga"])))
                 if p["canteiro"]:
                     self.tira("branca", e, a, b, s * (p["canteiro"] / 2 + 0.25))
             else:

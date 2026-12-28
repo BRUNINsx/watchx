@@ -100,7 +100,7 @@ def _medir_rotatoria(rede, n):
     o = n.op
     R, w = o.get("raio", 15.0), o.get("larg", 5.0)
     n.R, n.w = R, w
-    Ro = R + w / 2
+    Ro = R + w / 2 + o.get("folga", 0.0)
     for k, i in enumerate(n.pernas):
         j = n.pernas[(k + 1) % len(n.pernas)]
         n.cantos.append((i, j, None, n.r))
@@ -332,7 +332,7 @@ def _travessias(rede, n):
 
 
 def _arco_calcada(n, i, j, c):
-    Ro = n.R + n.w / 2 + c
+    Ro = n.R + n.w / 2 + n.op.get("folga", 0.0) + c
     da = (j.ang - i.ang) % (2 * math.pi)
     m0, m1 = math.asin(min((i.hd + n.r) / (Ro + n.r), 0.99)), math.asin(min((j.he + n.r) / (Ro + n.r), 0.99))
     k = max(2, int((da - m0 - m1) * Ro / 5))

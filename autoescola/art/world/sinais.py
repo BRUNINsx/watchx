@@ -6,10 +6,11 @@ a faixa já tem, então nunca diz outra coisa.
 import math
 
 import numpy as np
+from shapely.geometry import Point
 
 from linha import dire, yaw
 
-RECUO = 0.5            # do meio-fio ao poste
+RECUO = 0.7            # do meio-fio ao poste
 
 
 class Sinais:
@@ -23,6 +24,7 @@ class Sinais:
         """Placa ao lado da rua `e` em `s`, voltada para quem segue no sentido `sent`.
         lado = 1 à direita do motorista, -1 à esquerda. contra = olha para o outro lado."""
         sd = sent * lado
+        recuo += 0.25 if e.perf["folga"] else 0.0
         meia = e.perf["hd"] if sd > 0 else e.perf["he"]
         for _ in range(14):                                # foge de guia rebaixada e de outra placa
             p, d = e.eixo.em(s)
@@ -40,6 +42,36 @@ class Sinais:
 
     def avulsa(self, code, x, z, y, lane=-1, value=None, dy=0.15):
         self.r.signs.append({"code": code, "pos": self.r.p3((x, z), dy), "yaw": round(y, 4), "lane": lane, "s": 0.0, "value": value})
+
+    def afasta(self, chao, folga=1.05):
+        """Nenhum poste a menos de `folga` da guia: nas esquinas largas a carroceria varre a borda."""
+        borda = chao.pista.boundary
+
+        def novo(x, z):
+            p = Point(x, z)
+            fora = not chao.pista.contains(p)
+            d = p.distance(borda) * (1 if fora else -1)
+            if d >= folga or chao.elevado.distance(p) < 0.4:
+                return np.zeros(2)
+            q = borda.interpolate(borda.project(p))
+            v = np.array([x - q.x, z - q.y]) * (1 if fora else -1)
+            n = np.linalg.norm(v)
+            if n < 1e-6:
+                return np.zeros(2)
+            return v / n * (folga - d)
+        for q in self.r.signs:
+            v = novo(q["pos"][0], q["pos"][2])
+            q["pos"][0], q["pos"][2] = round(q["pos"][0] + v[0], 3), round(q["pos"][2] + v[1], 3)
+        for q in self.semaforos:
+            v = novo(q["pos"][0], q["pos"][2])
+            q["pos"][0], q["pos"][2] = q["pos"][0] + float(v[0]), q["pos"][2] + float(v[1])
+            lado = np.array([math.cos(q["yaw"]), -math.sin(q["yaw"])])
+            for c, preso in q["cabecas"]:                  # a do braço só acompanha na profundidade
+                w = v if preso else v - lado * float(v @ lado)
+                c["pos"][0], c["pos"][2] = round(c["pos"][0] + float(w[0]), 3), round(c["pos"][2] + float(w[1]), 3)
+            if q["braco"]:
+                c = next(c for c, preso in q["cabecas"] if not preso)
+                q["braco"] = abs(float((np.array([c["pos"][0], c["pos"][2]]) - np.array([q["pos"][0], q["pos"][2]])) @ lado))
 
     # --- cruzamentos ---
     def nos(self):
@@ -140,18 +172,19 @@ class Sinais:
                 topo = n.p + d * (m - 0.3) + dire(d) * meio
                 h1 = {"pos": self.r.p3(topo, 5.35), "yaw": round(y, 4), "group": q.grupo, "kind": "car"}
                 h2 = {"pos": self.r.p3(base - d * 0.28, 2.75), "yaw": round(y, 4), "group": q.grupo, "kind": "car"}
-                self.semaforos.append({"pos": self.r.p3(base, 0.15), "yaw": y, "braco": braco, "altura": 5.9})
+                self.semaforos.append({"pos": self.r.p3(base, 0.15), "yaw": y, "braco": braco, "altura": 5.9, "cabecas": [(h1, False), (h2, True)]})
                 perto = q.ponto(q.T - 0.5, -(q.he + 0.6))
                 h3 = {"pos": self.r.p3(perto - d * 0.24, 2.75), "yaw": round(y, 4), "group": q.grupo, "kind": "car"}
-                self.semaforos.append({"pos": self.r.p3(perto, 0.15), "yaw": y, "braco": 0.0, "altura": 3.4})
+                self.semaforos.append({"pos": self.r.p3(perto, 0.15), "yaw": y, "braco": 0.0, "altura": 3.4, "cabecas": [(h3, True)]})
                 cab += [h1, h2, h3]
             if q.zebra is not None and getattr(q, "pgrupo", ""):
                 # Poste ao lado da rampa; cada foco olha para a calçada do outro lado.
                 for sd, meia in ((1, q.hd), (-1, q.he)):
                     b = q.ponto(q.zebra - 2.5, sd * (meia + 0.65))
                     olha = -dire(q.u) * sd
-                    cab.append({"pos": self.r.p3(b + olha * 0.2, 2.45), "yaw": round(yaw(olha), 4), "group": q.pgrupo, "kind": "ped"})
-                    self.semaforos.append({"pos": self.r.p3(b, 0.15), "yaw": yaw(olha), "braco": 0.0, "altura": 2.8})
+                    ped = {"pos": self.r.p3(b + olha * 0.2, 2.45), "yaw": round(yaw(olha), 4), "group": q.pgrupo, "kind": "ped"}
+                    cab.append(ped)
+                    self.semaforos.append({"pos": self.r.p3(b, 0.15), "yaw": yaw(olha), "braco": 0.0, "altura": 2.8, "cabecas": [(ped, True)]})
 
     # --- ao longo da rua ---
     def ruas(self):

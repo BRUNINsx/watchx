@@ -20,7 +20,7 @@ def percursos(r):
     r.partida("start", "43", "53", 38)
     rota(r, "b1", "Percurso 1: Rosário e rotatória", leve, n("43 53 54 44 34 24 25 35 45 55 65 66 56 46"), "exame_1", "vaga_e1", 22)
     rota(r, "b2", "Percurso 2: centro e escola", leve, n("47 46 45 44 43 42 41 31 32 33 34 35 25 26 36"), "exame_2", "vaga_e2", 30)
-    rota(r, "b3", "Percurso 3: avenida e jardim", leve, n("37 36 46 56 55 54 44 43 33 34 24 25 35 45"), "exame_3", "vaga_e3", 8)
+    rota(r, "b3", "Percurso 3: avenida e jardim", leve, n("26 36 46 56 55 54 44 43 33 34 24 25 35 45"), "exame_3", "vaga_e3", 14)
     rota(r, "a1", "Percurso da moto: Ipês e comércio", moto, n("45 46 56 55 45 35 36 37 27 26 25 35 45 46 56"), "exame_moto", "vaga_m1", 30)
     pes = ["C", "D"]
     rota(r, "p1", "Pesados 1: avenida e perimetral", ["D", "C"], n("56 57 67 66 65 64 54 53 63 64 74 75 65 75"), "exame_pesado", "vaga_p1", 12)
@@ -39,6 +39,7 @@ def montar():
     s = sinais.Sinais(r)
     s.nos()
     s.ruas()
+    s.afasta(c)
     sinais.zonas_de_rua(r)
     return r, c, ls, esp, s
 

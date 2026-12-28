@@ -21,6 +21,8 @@ class Rua3D:
 
     def livre(self, x, z, r):
         p = Point(x, z)
+        if self.c.asfalto.distance(p) < 0.5:               # quinas em curva: a guia não é reta ali
+            return False
         return not self.proib.intersects(p.buffer(r)) and all(math.hypot(x - a, z - b) > r + q for a, b, q in self.ocup)
 
     def ocupa(self, x, z, r):
@@ -112,7 +114,9 @@ class Rua3D:
         for e in self.r.ruas:
             if e.nome in sem:
                 continue
-            a, b = e.Ta + 1.0, e.eixo.L - e.Tb - 1.0
+            a, b = e.Ta + 13.0, e.eixo.L - e.Tb - 13.0     # longe da esquina: a frente do ônibus varre a calçada
+            if b - a < 4:
+                continue
             n = max(1, round((b - a) / passo))
             lados = (1, -1) if e.perf["canteiro"] else ((1,) if e.k % 2 else (-1,))
             for sd in lados:
@@ -122,7 +126,7 @@ class Rua3D:
                     s = a + (b - a) * k / n
                     for d_ in (0, 1.2, -1.2, 2.4, -2.4, 3.6, -3.6, 4.8, -4.8):
                         p, d = e.eixo.em(s + d_)
-                        q = p + dire(d) * sd * (meia + 0.55)
+                        q = p + dire(d) * sd * (meia + 0.75 + (0.4 if e.perf["folga"] else 0.0))
                         if self.livre(q[0], q[1], 0.22):
                             break
                     else:
@@ -192,12 +196,12 @@ class Rua3D:
         for e in self.r.ruas:
             for sd in (1, -1):
                 meia = e.perf["hd"] if sd > 0 else e.perf["he"]
-                for s in np.arange(e.Ta + 7, e.eixo.L - e.Tb - 6, 27.0):
+                for s in np.arange(e.Ta + 16, e.eixo.L - e.Tb - 15, 25.0):
                     pecas = tipos.get(e.nome, ())
                     if not pecas:
                         continue
                     p, d = e.eixo.em(s + rng.uniform(-4, 4))
-                    q = p + dire(d) * sd * (meia + 0.6)
+                    q = p + dire(d) * sd * (meia + 0.6 + (0.5 if e.perf["folga"] else 0.0))
                     if not self.livre(q[0], q[1], 0.5):
                         continue
                     self.ocupa(q[0], q[1], 0.6)
@@ -250,7 +254,7 @@ class Rua3D:
                     if rng.random() < 0.18:
                         continue
                     p, d = e.eixo.em(s + rng.uniform(-2, 2))
-                    q = p + dire(d) * sd * (meia + 0.75)
+                    q = p + dire(d) * sd * (meia + 0.75 + (0.4 if e.perf["folga"] else 0.0))
                     if self.livre(q[0], q[1], 0.9):
                         self._arvore(q, tipos[int(rng.integers(len(tipos)))], rng, 1.0)
 

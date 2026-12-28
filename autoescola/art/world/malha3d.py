@@ -156,6 +156,8 @@ def grava_glb(arq, nos):
     def ac(a, tipo, comp, alvo, norm=False, lim=False):
         dados.extend(b"\0" * (-len(dados) % 4))
         vistas.append({"buffer": 0, "byteOffset": len(dados), "byteLength": a.nbytes, "target": alvo})
+        if comp == 5120:                                   # normal em bytes: 3 + 1 de folga
+            vistas[-1]["byteStride"] = 4
         dados.extend(a.tobytes())
         d = {"bufferView": len(vistas) - 1, "componentType": comp, "count": len(a), "type": tipo}
         if norm:
@@ -165,15 +167,20 @@ def grava_glb(arq, nos):
         acs.append(d)
         return len(acs) - 1
     for nome, m, mat in nos:
-        at = {"POSITION": ac(m["p"].astype(np.float32), "VEC3", 5126, 34962, lim=True)}
-        if mat is not None:
+        if mat is None:
+            u, inv = np.unique(np.round(m["p"], 3), axis=0, return_inverse=True)
+            m = {"p": u, "i": inv.reshape(-1)[m["i"]]}
+            at = {"POSITION": ac(m["p"].astype(np.float32), "VEC3", 5126, 34962, lim=True)}
+        else:
             m = solda(m)
-            at = {"POSITION": ac(m["p"].astype(np.float32), "VEC3", 5126, 34962, lim=True), "NORMAL": ac(m["n"].astype(np.float32), "VEC3", 5126, 34962),
+            nb = np.zeros((len(m["n"]), 4), np.int8)
+            nb[:, :3] = np.round(np.clip(m["n"], -1, 1) * 127)
+            at = {"POSITION": ac(m["p"].astype(np.float32), "VEC3", 5126, 34962, lim=True), "NORMAL": ac(nb, "VEC3", 5120, 34962, norm=True),
                   "TEXCOORD_0": ac(m["uv"].astype(np.float32), "VEC2", 5126, 34962), "TEXCOORD_1": ac(m["x"].astype(np.float32), "VEC2", 5126, 34962),
-                  "COLOR_0": ac((np.clip(m["c"], 0, 1) * 65535 + 0.5).astype(np.uint16), "VEC4", 5123, 34962, norm=True)}
+                  "COLOR_0": ac((np.clip(m["c"], 0, 1) * 255 + 0.5).astype(np.uint8), "VEC4", 5121, 34962, norm=True)}
             if mat not in mats:
                 mats.append(mat)
-        pr = {"attributes": at, "indices": ac(m["i"].reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963)}
+        pr = {"attributes": at, "indices": ac(m["i"].reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963) if len(m["p"]) > 65000 else ac(m["i"].reshape(-1).astype(np.uint16), "SCALAR", 5123, 34963)}
         if mat is not None:
             pr["material"] = mats.index(mat)
         malhas.append({"name": nome, "primitives": [pr]})

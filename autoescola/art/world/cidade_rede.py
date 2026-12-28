@@ -48,17 +48,17 @@ def altura(x, z):
     return a * (1 - u) + b * u
 
 
-AV = perfil((3.5, 3.5), (3.5, 3.5), canteiro=3.2, bordo=True)
+AV = perfil((3.5, 3.5), (3.5, 3.5), canteiro=3.2, folga=0.5, bordo=True)
 RES = perfil((3.1,), (3.1,), est_d=2.1, est_e=2.1)
 RES_S = perfil((3.1,), (3.1,), est_d=2.7, est_e=2.7, eixo="secc")
 RES1 = perfil((3.2,), (3.2,), est_d=2.1)
 UNICA = perfil((3.3, 3.3), (), est_d=2.2, est_e=2.2)
 COM = perfil((3.3,), (3.3,), est_d=2.2, est_e=2.2)
-BICI = perfil((3.4,), (3.4,), bici_d=1.7, bici_e=1.7)
-IND = perfil((3.8,), (3.8,), bordo=True)
-IND_S = perfil((3.8,), (3.8,), eixo="secc", bordo=True)
+BICI = perfil((3.4,), (3.4,), bici_d=1.7, bici_e=1.7, folga=0.2)
+IND = perfil((3.8,), (3.8,), folga=0.8, bordo=True)
+IND_S = perfil((3.8,), (3.8,), folga=0.8, eixo="secc", bordo=True)
 IND_E = perfil((3.8,), (3.8,), est_d=4.0, est_e=4.0)          # recuo de carga e descarga
-PER = perfil((3.6,), (3.6,), eixo="secc", bordo=True)
+PER = perfil((3.6,), (3.6,), folga=0.5, eixo="secc", bordo=True)
 
 AVENIDA, MIRANTE, ACACIAS, COMERCIO, AGOSTO = "Avenida das Palmeiras", "Rua do Mirante", "Rua das Acácias", "Rua do Comércio", "Rua Quinze de Agosto"
 ESTACAO, OPERARIOS, PERIM = "Rua da Estação", "Rua dos Operários", "Avenida Perimetral"
@@ -75,7 +75,7 @@ NOS = {
     "44": ("light", None, 8, {"verdes": [16, 24], "offset": 20}), "54": ("light", None, 10, {"verdes": [16, 22], "offset": 30}),
     "64": ("light", None, 12, {"cantos": {("65", "74"): 17}, "verdes": [14, 22], "offset": 6}), "74": ("stop", PERIM, 12, {"cantos": {("64", "75"): 17}}),
     "15": ("stop", MIRANTE, 6, {}), "25": ("stop", LARANJ, 6, {"escola": True}), "35": ("stop", LARANJ, 6, {"escola": True}), "45": ("stop", LARANJ, 6, {}),
-    "55": ("roundabout", None, 14, {"raio": 17.0, "larg": 5.6, "nome": "Rotatória da Estação"}), "65": ("stop", OPERARIOS, 12, {"cantos": {("66", "75"): 17}}), "75": ("stop", PERIM, 13, {}),
+    "55": ("roundabout", None, 14, {"raio": 17.0, "larg": 5.6, "folga": 1.0, "nome": "Rotatória da Estação"}), "65": ("stop", OPERARIOS, 12, {"cantos": {("66", "75"): 17}}), "75": ("stop", PERIM, 13, {}),
     "16": ("none", None, 6, {"zebra": False}), "26": ("none", None, 6, {"zebra": False}), "36": ("yield", JASMINS, 6, {}), "46": ("none", None, 6, {"zebra": False}),
     "56": ("stop", ESTACAO, 11, {}), "66": ("yield", OPERARIOS, 12, {}),
     "27": ("stop", CAMPO, 6, {}), "37": ("yield", CAMPO, 6, {}), "47": ("none", None, 6, {"zebra": False}), "57": ("stop", CAMPO, 13, {}), "67": ("stop", CAMPO, 13, {"cantos": {("75", "66"): 17}}),
