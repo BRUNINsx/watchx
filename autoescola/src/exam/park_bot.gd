@@ -42,7 +42,8 @@ func _plan() -> void:
 	var out := -1.0 if spot.get("curb", "right") == "right" else 1.0
 	if spot.kind == "parallel":
 		var lateral := (xf.affine_inverse() * v.global_position).x
-		var side := maxf(absf(lateral), float(spot.width) * 0.5 + v.size().x * 0.5 + 0.6)
+		var gap := 0.6 if spot.len > len_v * 1.6 or v.is_moto() else 0.35
+		var side := maxf(absf(lateral) if gap > 0.5 else 0.0, float(spot.width) * 0.5 + v.size().x * 0.5 + gap)
 		var hl := float(spot.len) * 0.5
 		if v.is_moto():
 			# CTB, art. 48, § 2º: duas rodas ficam perpendiculares à guia.
@@ -60,18 +61,23 @@ func _plan() -> void:
 		else:
 			# Baliza: emparelha com a frente da vaga, entra de ré em S e ajeita.
 			_slides.append(_s(false, lateral, out * side, hl + len_v * 1.5, hl, -hl - len_v * 0.8))
-			_slides.append(_s(true, out * side, _curb_x(), -hl - 0.1, hl - 0.9, hl - 0.35))
-			_slides.append(_s(false, _curb_x(), _curb_x(), 0.0, -0.1, -len_v * 0.5))
+			# Na vaga justa entra mais fundo: o volante tem limite e o carro sempre fica aquém.
+			var deep := 0.0 if gap > 0.5 else -out * 0.55
+			_slides.append(_s(true, out * side, _curb_x() + deep, -hl - (0.1 if gap > 0.5 else 1.5), hl - (0.9 if gap > 0.5 else 0.4), hl - 0.35))
+			_slides.append(_s(false, _curb_x() + deep, _curb_x() + deep * 0.4, 0.6, -hl + 0.6, -len_v * 0.5 - (0.0 if gap > 0.5 else 0.45)))
 		_slide = _slides.pop_front()
 		return
 	var hl := float(spot.len) * 0.5
 	if nose_out:
-		# Passa da vaga, abre para fora e entra de ré.
+		# Passa da vaga abrindo para fora, até a traseira apontar para ela, e entra de ré.
 		var local := xf.affine_inverse() * v.global_position
 		var way := -signf(local.x) if absf(local.x) > 1.0 else 1.0
-		_legs.append({"p": xf * Vector3(way * len_v * 1.25, 0, hl + len_v * 0.85), "rev": false, "tol": 1.2})
-		_legs.append({"p": xf * Vector3(0, 0, hl + 0.6), "rev": true, "tol": 0.9})
-		_legs.append({"p": xf * Vector3(0, 0, -len_v * 0.5), "rev": true, "tol": 0.4})
+		var far := maxf(len_v * 1.05, 5.4)
+		if (-v.global_basis.z).dot(xf.basis.z) < 0.7:
+			_legs.append({"p": xf * Vector3(way * far * 0.35, 0, local.z), "rev": false, "tol": 1.5})
+			_legs.append({"p": xf * Vector3(way * far * 1.15, 0, local.z + far * 0.5), "rev": false, "tol": 1.0})
+		_legs.append({"p": xf * Vector3(0, 0, hl + 0.4), "rev": true, "tol": 0.8, "line": true})
+		_legs.append({"p": xf * Vector3(0, 0, -len_v * 0.5), "rev": true, "tol": 0.4, "line": true})
 		return
 	_legs.append({"p": xf * Vector3(0, 0, hl + len_v * 0.35), "rev": false, "tol": 1.6})
 	_legs.append({"p": xf * Vector3(0, 0, 0.5), "rev": false, "tol": 1.0})
@@ -120,6 +126,10 @@ func drive(v: SimVehicle, dt: float) -> void:
 	if not _slide.is_empty():
 		if _follow_slide(v, dt):
 			_slide = _slides.pop_front() if not _slides.is_empty() else {}
+			var now := ParkingCheck.at_spot(v, spot)
+			if tries > 0 and now.center_in and now.ids.is_empty():
+				_slide = {}
+				_slides.clear()
 		return
 	if _i < _legs.size():
 		var leg: Dictionary = _legs[_i]
@@ -132,9 +142,10 @@ func drive(v: SimVehicle, dt: float) -> void:
 		pilot.target_speed = minf(SLOW * (2.0 if d > 12.0 else 1.0), sqrt(maxf(2.0 * 0.8 * (d - float(leg.tol) * 0.5), 0.02))) if stop_here else SLOW
 		# Passou do ponto sem acertar: segue para a próxima perna.
 		var along := (nose - (leg.p as Vector3)).dot(-v.global_basis.z) * (-1.0 if leg.rev else 1.0)
-		if d < float(leg.tol) or (along > 0.0 and d < 3.0):
+		if d < float(leg.tol) or (along > 0.0 and (d < 3.0 or leg.get("line", false))):
 			_i += 1
 			_hold = 0.0
+		pilot.line_dir = ax if leg.get("line", _i >= _legs.size() - 2 and not v.is_moto()) else Vector3.ZERO
 		pilot.drive(v, dt)
 		return
 	pilot.target_speed = 0.0
@@ -146,7 +157,7 @@ func drive(v: SimVehicle, dt: float) -> void:
 	if _hold < 0.6:
 		return
 	var c := ParkingCheck.at_spot(v, spot)
-	if (not c.ids.is_empty() or not c.center_in) and tries < 5 and not v.is_moto() and v.trailer_body == null:
+	if (not c.ids.is_empty() or not c.center_in) and tries < 8 and not v.is_moto() and v.trailer_body == null:
 		tries += 1
 		_adjust(c)
 		return
@@ -169,8 +180,10 @@ func _adjust(_c: Dictionary) -> void:
 		# Recua até o fundo da vaga e volta fechando para a guia.
 		var hl := float(spot.len) * 0.5
 		var x := (xf.affine_inverse() * v.global_position).x
-		_slides.append(_s(true, x, x, 0.0, 0.1, hl - 0.3))
-		_slides.append(_s(false, x, _curb_x() + (_curb_x() - x) * 0.6, hl - len_v, -hl + 1.2, -hl + 0.4))
+		var off := _curb_x() - x
+		off = signf(off) * clampf(absf(off) * 2.2, 0.35, 1.3)
+		_slides.append(_s(true, x, x + off * 0.6, hl - 0.3 - (hl * 2.0 - len_v - 0.7), hl - 0.4, hl - 0.3))
+		_slides.append(_s(false, x + off * 0.6, x + off, hl - len_v, -hl + 0.6, -hl + 0.4))
 		_slide = _slides.pop_front()
 	else:
 		_legs.append({"p": xf * Vector3(0, 0, float(spot.len) * 0.5 + len_v * 1.2), "rev": not nose_out, "tol": 0.8})

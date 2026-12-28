@@ -123,8 +123,8 @@ def exercicios(r):
         gs.append(_g(x8, z, S, 2.0))
     curso("oito", "oito", x8, z - 9, S, gs, [(x8 + s * R, z) for s in (-1, 1)] + [(x8 + s * R + (R + 1.4) * math.cos(a), z + (R + 1.4) * math.sin(a)) for s in (-1, 1) for a in (np.radians([60, 120, 240, 300]))])
     # Desvio de obstáculo: 35 m de lançamento e a saída para o lado.
-    curso("desvio", "desvio", -80, z, O, [_g(-117, z, O, 2.2), _g(-126, z - 2.6, O, 2.4), _g(-134, z - 2.6, O, 2.4)],
-          [(-121, z + s) for s in (-1.0, 0.0, 1.0)] + [(-117, z + 1.4), (-117, z - 1.4)], caixa(-141, z - 2.6, O, 4, 2.4))
+    curso("desvio", "desvio", -80, z, O, [_g(-117, z, O, 2.2), _g(-129, z - 2.6, O, 2.4), _g(-134, z - 2.6, O, 2.4)],
+          [(-125, z + s) for s in (-1.0, 0.0, 1.0)] + [(-117, z + 1.4), (-117, z - 1.4)], caixa(-141, z - 2.6, O, 4, 2.4))
     # Ladeira de 12%: sobe 20 m até 2,4 m, patamar de 10 m, desce 20 m.
     z = -80.0
     curso("ladeira", "ladeira", -6, z, O, [_g(-20, z, O, 5.0, 0.3), _g(-40, z, O, 5.0, 2.4)], [], caixa(-30, z, O, 6, 5, 1.2))

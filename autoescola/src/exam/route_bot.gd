@@ -116,7 +116,48 @@ func _scan(law: LawMonitor, dt: float) -> Dictionary:
 		if want < speed:
 			state = "seguindo"
 		speed = minf(speed, maxf(want, 0.0))
-	return {"point": point, "speed": speed}
+	return {"point": _around_bike(law, point), "speed": minf(speed, _bike_speed)}
+
+
+var _bike_speed := INF
+
+## Bicicleta na mesma faixa: abre 1,5 m (CTB, art. 201) se não vem ninguém; senão espera atrás.
+func _around_bike(law: LawMonitor, point: Vector3) -> Vector3:
+	_bike_speed = INF
+	var v := session.vehicle
+	var right := v.global_basis.x
+	for u in session.users.near(v.global_position, 32.0, session.users.player):
+		if u.kind != &"bike" or u.forward.dot(-v.global_basis.z) < 0.5:
+			continue
+		var rel := u.pos - v.global_position
+		var along := rel.dot(-v.global_basis.z)
+		var side := rel.dot(right)
+		if along < -v.size().z or along > 26.0 or absf(side) > 4.0:
+			continue
+		var need := v.size().x * 0.5 + u.half_width + 1.6
+		if absf(side) >= need:
+			continue
+		state = "bicicleta"
+		if _way_free(law, along + 25.0):
+			var shift := need - absf(side)
+			_bike_speed = 30.0 / 3.6
+			return point + right * (-shift if side >= 0.0 else shift)
+		_bike_speed = maxf(u.speed() + (along - v.size().z * 0.5 - u.half_len - 4.0) * 0.4, 0.0)
+	return point
+
+
+## Dá para usar a faixa ao lado pelos próximos metros?
+func _way_free(law: LawMonitor, dist: float) -> bool:
+	var v := session.vehicle
+	for u in session.users.near(v.global_position, dist + 45.0, session.users.player):
+		if u.kind in [&"ped", &"bike"] or u.parked:
+			continue
+		var rel := u.pos - v.global_position
+		var side := rel.dot(v.global_basis.x)
+		var along := rel.dot(-v.global_basis.z)
+		if side < -0.8 and side > -5.5 and along > -8.0 and (along < dist or u.forward.dot(v.global_basis.z) > 0.5):
+			return false
+	return law.lane.junction < 0
 
 
 func _merging(law: LawMonitor) -> bool:

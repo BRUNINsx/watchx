@@ -46,6 +46,21 @@ Testes: `tests/test_<area>_*.gd`. Quem precisa mudar um contrato fala com a dire
 - `assets/vehicles/<model>.json` (gerado junto com o GLB): `{size:[L,A,C], wheels:[{name,pos:[x,y,z],radius,width,steer,drive,trailer?}], eye:[x,y,z], instructor_eye, seats:[[x,y,z]...], cg_hint:[x,y,z], hitch?:[x,y,z], trailer?:{size, wheels, kingpin}, doors:[...], tris:{0:n,1:n,2:n}}`. A física lê daqui as rodas; se faltar, usa `size`.
 - `src/vehicles/vehicle_pilot.gd` (`class_name VehiclePilot`): pilota pelos PEDAIS (embreagem e marchas de verdade): `target_speed` (m/s), `target_point`, `reverse`, `drive(vehicle, delta)`. Usado pela demonstração do instrutor e pelos testes que fazem provas inteiras.
 
+## Cabine em primeira pessoa — `src/cabin`
+
+O jogador mexe nas peças com o dedo; nenhum botão "conclui" um ajuste.
+
+- `Cabin` (`session.cabin`, filho do veículo): gestos, foco e animação das peças. `touch_began/moved/ended(pos, dedo)`,
+  `ids()`, `items()` (lista de preparação com dica), `focus(id)`, `unfocus()`, `actions()`/`act(id, dt)` (ajuste fino),
+  `hint()`, `hot`. `auto(id)` conclui sem gesto e só serve a robôs e testes.
+- `CabinState`: banco (trilho, altura, encosto), altura da pessoa, ângulo de cada espelho. Calcula o olho, se o pé
+  alcança o pedal e o que cada espelho mostra; daí saem `seat_adjusted` e `mirrors_adjusted`, que a fiscalização lê.
+- `MirrorGlass`: reflexo real. Câmera no olho refletido, com recorte deslocado para a borda do vidro. Um espelho
+  redesenha por quadro, conforme `Quality.mirror_count()`; o que está em foco redesenha sempre.
+- `SeatBelt`: fita da coluna ao fecho, presa só no clique. `GearGate`: grade em H ou linha P-R-N-D.
+- O vidro lê o bloco `cabin` do JSON do modelo: `mirrors{c,l,r:{pos,size,yaw,pitch,round}}, belt{top,anchor,buckle}, hip, pedals, seat_range`.
+- No exame e na primeira aula o carro vem desajustado. Depois, cada modelo guarda o ajuste da pessoa (`cabine.json`).
+
 ## Malha viária — `data/maps/<id>.json`
 
 Carregada por `RoadNet`. Coordenadas em metros, `[x, y, z]`; `yaw` em rad em torno de Y (0 = olhando para -Z).

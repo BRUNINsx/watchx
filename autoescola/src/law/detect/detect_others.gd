@@ -143,5 +143,5 @@ func on_crash(kind: StringName, speed: float, other: Node, m: LawMonitor) -> voi
 		# Batida na traseira é falta de distância; o resto, falta de cuidado.
 		var front: bool = other is Node3D and ((other as Node3D).global_position - m.pos).dot(m.fwd) > m.v.size().z * 0.3
 		m.commit("192" if front and speed > 1.0 else "169_atencao", "Houve colisão.", 4.0)
-	elif speed > 1.0:
+	elif speed > 1.0 and not (other and other.is_in_group(&"treino")):
 		m.commit("169_atencao", "Houve colisão.", 4.0)

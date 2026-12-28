@@ -13,6 +13,10 @@ config/quit_on_go_back=false
 boot_splash/bg_color=Color(0.063, 0.106, 0.149, 1)
 boot_splash/show_image=false
 
+[audio]
+
+general/text_to_speech=true
+
 [autoload]
 
 Events="*res://src/core/events.gd"

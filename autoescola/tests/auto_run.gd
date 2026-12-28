@@ -13,6 +13,9 @@ var course: CoursePilot
 var parker: ParkBot
 var _goal: LessonGoal
 var _t := 0.0
+var stuck_after := INF             ## s no mesmo passo de aula até desistir.
+var _step := -1
+var _step_t := 0.0
 
 
 func open(t: SceneTree, cfg: Dictionary) -> void:
@@ -58,6 +61,13 @@ func run(max_seconds: float) -> bool:
 		_t += 1.0 / Engine.physics_ticks_per_second
 		_answer()
 		_drive()
+		if session.mode is LessonMode and stuck_after < INF:
+			# Aula parada no mesmo passo por tempo demais: não vai andar mais.
+			if session.mode.index != _step:
+				_step = session.mode.index
+				_step_t = _t
+			elif _t - _step_t > stuck_after:
+				return false
 		await tree.physics_frame
 	return not report.is_empty()
 
@@ -161,6 +171,7 @@ func _lesson(v: SimVehicle, m: LessonMode) -> void:
 			elif st.do in ["creep", "move", "pull"]:
 				kmh = minf(float(st.get("max", 14.0)) * 0.7, 12.0)
 			_cruise(v, kmh)
+			_free.creep = st.do == "creep"
 			if st.do == "gear":
 				v.shift_to(int(st.gear))
 
@@ -180,6 +191,8 @@ class CruiseBot extends RefCounted:
 	var kmh := 0.0
 	var pilot: RefCounted = load("res://src/vehicles/vehicle_pilot.gd").new()
 	var _wait := 0.0
+	var creep := false                 ## Sem acelerador: solta a embreagem devagar.
+	var _foot := 1.0
 
 	func drive(v: SimVehicle, dt: float) -> void:
 		session.driver.note_look(&"left")
@@ -201,3 +214,12 @@ class CruiseBot extends RefCounted:
 		pilot.target_point = p
 		pilot.target_speed = kmh / 3.6
 		pilot.drive(v, dt)
+		if creep and v.has_clutch() and v.handbrake <= 0.0:
+			if v.gear != 1:
+				_foot = 1.0
+				v.input.clutch = 1.0
+				v.shift_to(1)
+			_foot = move_toward(_foot, 0.0, dt * (0.12 if _foot < 0.75 else 0.6))
+			v.input.clutch = _foot
+			v.input.throttle = 0.0
+			v.input.brake = 0.0

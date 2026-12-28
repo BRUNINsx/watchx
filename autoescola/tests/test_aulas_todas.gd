@@ -21,11 +21,14 @@ func t_aulas() -> bool:
 		var a: Variant = load("res://tests/auto_run.gd").new()
 		await a.open(self, {"kind": "aula", "lesson": l.id, "cat": l.cats[0], "vehicle": l.vehicles[0], "map": l.map, "seed": 5,
 			"traffic": float(_opt("traffic", str(l.traffic))), "peds": float(_opt("peds", str(l.peds))), "climate": l.climate})
+		a.stuck_after = float(_opt("stuck", "110"))
 		var done: bool = await a.run(float(_opt("max", "420")))
 		var m: Variant = a.session.mode
 		check(done and a.report.get("result", "") == "concluida", "%s: %s nota %s em %.0f s, passo %d/%d" % [l.id, a.report.get("result", "sem fim"), a.report.get("score", "-"), a.session.elapsed, m.index, m.steps.size()])
 		if not done or a.report.get("result", "") != "concluida" or one != "":
 			print("   ", "\n   ".join(a.trace.slice(-5)))
+			var v: Variant = a.session.vehicle
+			print("   0s pos=%s vel=%.1f motor=%s caido=%s linha=%s estado=%s" % [v.global_position, v.speed_kmh, v.engine_on, v.fallen, a.course._at if a.course else "-", a.bot.state if a.bot else "-"])
 			for r: Dictionary in a.session.law.records.slice(-4):
 				print("   %.0fs %s %s %s" % [r.time, r.id, r.title, r.note])
 		await a.close()

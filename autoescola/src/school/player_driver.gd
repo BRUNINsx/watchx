@@ -118,10 +118,10 @@ func do_action(a: StringName) -> void:
 
 
 func _shift(dir: int) -> void:
-	if not vehicle.has_clutch():
+	if not vehicle.shifts_by_hand():
 		return
-	var to := clampi(vehicle.gear + dir, -1, vehicle.gear_count())
-	if clutch_help:
+	var to := clampi(vehicle.gear + dir, 0 if vehicle.is_moto() else -1, vehicle.gear_count())
+	if clutch_help and vehicle.has_clutch():
 		_shift_to = to
 		_shift_t = CLUTCH_HELP_SHIFT
 	else:

@@ -115,7 +115,7 @@ func _in_box(p: Vector3) -> bool:
 
 func _past_box() -> bool:
 	var b: Dictionary = course.stop
-	var f := Vector3.FORWARD.rotated(Vector3.UP, float(b.yaw))
+	var f := Vector3.FORWARD.rotated(Vector3.UP, float(b.yaw)) * (-1.0 if step.get("reverse", false) else 1.0)
 	return (v.front_point() - (b.pos as Vector3)).dot(f) > float(b.len) * 0.5 * mode.ease_factor + 0.2
 
 

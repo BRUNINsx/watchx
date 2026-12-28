@@ -68,6 +68,7 @@ func _add_cone(p: Vector3) -> void:
 	var b := RigidBody3D.new()
 	b.mass = 1.6
 	b.collision_layer = Layers.PROPS
+	b.add_to_group(&"treino")       # Cone derrubado conta na aula, não na fiscalização.
 	b.collision_mask = Layers.MASK_PROP
 	b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	b.center_of_mass = Vector3(0, 0.12, 0)
