@@ -16,7 +16,7 @@ static func make(options: Array, current: Variant, per_line := 0, height := floa
 	c.add_theme_constant_override(&"v_separation", 8)
 	c.size_flags_horizontal = SIZE_EXPAND_FILL
 	for o: Array in options:
-		var b := Ui.button(o[1], "", Vector2(0, height), true)
+		var b := Ui.button(o[1], "", Vector2(0, height), o.size() < 3)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.add_theme_font_size_override(&"font_size", Ui.T_BODY)
 		if o.size() > 2:
@@ -47,7 +47,7 @@ func put(id: Variant) -> void:
 		var on: bool = str(k) == str(id) or ((k is int or k is float) and (id is int or id is float) and is_equal_approx(k, id))
 		if on:
 			value = k
-		Ui.paint(_cells[k], "go" if on else "", true)
+		Ui.paint(_cells[k], "go" if on else "", (_cells[k] as Button).icon == null)
 
 
 func _take(id: Variant) -> void:

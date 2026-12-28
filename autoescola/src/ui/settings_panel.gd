@@ -129,7 +129,7 @@ func _tab_controls(c: Control) -> void:
 	range_s.moved.connect(TouchLayout.set_wheel_range)
 	_line(c, "Giro do volante", range_s, "Quanto girar até o fim do curso. Menos graus, direção mais rápida.", true)
 	_choice(c, "Volante na mão", "controls/wheel_side", [["left", "Esquerda"], ["right", "Direita"]])
-	_action(c, "Posição dos botões", "Editar", "info", func() -> void: LayoutEditor.open(_host), "Arraste, aumente e deixe transparente do seu jeito.")
+	_action(c, "Posição dos botões", "Editar", "info", func() -> void: LayoutEditor.open(_host), "Arraste e mude o tamanho de cada um.")
 	_slider(c, "Tamanho dos botões", "controls/scale", 0.7, 1.4)
 	_slider(c, "Opacidade dos botões", "controls/opacity", 0.3, 1.0)
 	_slider(c, "Sensibilidade do olhar", "controls/look_sensitivity", 0.2, 2.5)

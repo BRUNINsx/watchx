@@ -153,6 +153,7 @@ func fluxo_completo() -> bool:
 	if Placard.top:
 		await tap(((Placard.top._buttons[-1]) as Button).text, Placard.top)
 	t.check("B" in NextStep.enrolled(), "matrícula em B")
+	Student.d.theory_read = Catalog.ids("theory").duplicate()
 	Student.d.cats.B.steps = ["requerimento", "biometria", "psicologica", "medico", "toxicologico", "teorico_exame"]
 	menu.cat = "B"
 	menu.home()
@@ -161,7 +162,7 @@ func fluxo_completo() -> bool:
 	var first: Dictionary = Catalog.all("lessons").filter(func(l: Dictionary) -> bool: return "B" in l.cats)[0]
 	await tap(first.title)
 	var started := await tap("Começar")
-	t.check(started, "a primeira aula tem botão de começar")
+	t.check(started, "a primeira aula tem botão de começar %s" % ("" if started else str([first.id, Student.current_step("B"), Student.lesson_open("B", first.id), _all(menu.page, "Button").slice(-3).map(func(b: Button) -> String: return b.text)])))
 	t.check(await _wait_session(), "a aula abre")
 	if Game.session == null:
 		return true

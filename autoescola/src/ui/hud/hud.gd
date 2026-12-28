@@ -26,6 +26,7 @@ func setup(s: Session) -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Input.emulate_mouse_from_touch = false       # Vários dedos: cada um é um toque.
+	_wear_garage()
 	add_child(overlay)
 	overlay.session = s
 	add_child(_frame)
@@ -57,6 +58,13 @@ func setup(s: Session) -> void:
 
 func official() -> bool:
 	return session.config.kind == "exame"
+
+
+## O veículo sai como foi arrumado na garagem.
+func _wear_garage() -> void:
+	var look := Student.garage(_vehicle.spec.get("id", ""))
+	for n: Node in _vehicle.find_children("*", "VehicleVisual", true, false) if not look.is_empty() else []:
+		(n as VehicleVisual).set_look(look)
 
 
 func _build_tools() -> void:
@@ -95,6 +103,7 @@ func _process(delta: float) -> void:
 		return
 	if session.vehicle != _vehicle:
 		_vehicle = session.vehicle
+		_wear_garage()
 		deck.rebuild()
 	if get_tree().paused:
 		return
