@@ -95,7 +95,7 @@
     "bullets": [
      "Linha amarela contínua do seu lado: não ultrapasse",
      "Também é proibido em curvas sem visibilidade, cruzamentos e faixas de pedestres",
-     "Quem está sendo ultrapassado mantém a velocidade e vai para a direita"
+     "Quem está sendo ultrapassado não acelera; se estiver na faixa da esquerda, passa para a direita"
     ],
     "sign": ""
    },
@@ -440,7 +440,7 @@
     "title": "Antes de sair",
     "text": "Uma volta rápida evita problemas.",
     "bullets": [
-     "Pneus calibrados e com sulco de pelo menos 1,6 mm",
+     "Pneus calibrados e com sulco de pelo menos 1,6 mm (Res. CONTRAN 913/2022, art. 4º)",
      "Faróis, lanternas, freios e setas funcionando",
      "Níveis de óleo, água e fluido de freio",
      "Espelhos e banco ajustados, cinto afivelado"
@@ -489,7 +489,7 @@
     "text": "Antes de ajudar, evite um segundo acidente.",
     "bullets": [
      "Pare em local seguro e ligue o pisca-alerta",
-     "Sinalize com o triângulo a pelo menos 30 metros da traseira do veículo",
+     "Sinalize com o triângulo a pelo menos 30 metros da traseira do veículo (Res. CONTRAN 36/1998)",
      "Afaste os curiosos"
     ],
     "sign": ""
