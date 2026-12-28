@@ -373,7 +373,9 @@ func _clear(l: RoadLane, st: Dictionary) -> bool:
 		return true
 	var j: Dictionary = session.net.junctions[int(st.junction)]
 	var r := float(j.radius)
-	for u in session.users.near(j.center, r + 45.0, session.users.player):
+	# Quem é comprido, ou tem um cruzamento largo pela frente, precisa de mais tempo livre.
+	var time := 5.0 + r / 8.0 + session.vehicle.size().z / 6.0
+	for u in session.users.near(j.center, r + 60.0, session.users.player):
 		if u.kind == &"ped" or u.parked or u.lane == l.id or u.lane < 0:
 			continue
 		var ul := session.net.lanes[u.lane]
@@ -382,7 +384,7 @@ func _clear(l: RoadLane, st: Dictionary) -> bool:
 			return false
 		if to.dot(u.forward) < 0.0 or Others._controlled(session.net, u.lane) and st.control != &"none":
 			continue
-		if to.length() / maxf(u.speed(), 1.0) < 6.0 and u.speed() > 0.8:
+		if to.length() / maxf(u.speed(), 1.0) < time and u.speed() > 0.8:
 			return false
 	return true
 
