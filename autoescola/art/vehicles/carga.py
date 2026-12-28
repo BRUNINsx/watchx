@@ -357,7 +357,7 @@ def salao(c):
 def sanfona(c, mod, n):
     """Fole entre as duas partes. (z0, z1, z do pino): cada ponto leva a fração do ângulo."""
     z0, z1, zp = c.f["sanfona"]
-    W, y0, y1 = c.W - 0.05, 0.42, c.f["salao"]["teto"] + 0.16
+    W, y0, y1 = c.W - 0.05, 0.42, c.f["salao"]["teto"] + 0.03
     k = [18, 6, 1][n]
     q0 = contorno([(-W, y0, 0.12), (W, y0, 0.12), (W, y1, 0.2), (-W, y1, 0.2)], 18 if n == 0 else 40)
     if n == 2:

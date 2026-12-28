@@ -86,14 +86,17 @@ def roda_carro(estilo, r, w, seg=30):
     return junta([pneu(r, w, aro, seg), aro_carro(estilo, aro, w, seg)])
 
 
-def roda_pesada(estilo, r, w, dupla, tras=False, seg=36):
+def roda_pesada(estilo, r, w, dupla, tras=False, seg=28):
     """Roda de caminhão: disco fundo na frente e côncavo atrás, com os parafusos e o cubo."""
     aro, um = r * 0.56, (w * 0.46 if dupla else w)
     x0 = (w - um) / 2 if dupla else 0.0
     out = []
     for x in ((x0, -x0) if dupla else (0.0,)):
-        out.append(pneu(r, um, aro, seg).move((x, 0, 0)))
+        dentro = dupla and x < 0                              # o pneu de dentro quase não aparece
+        out.append(pneu(r, um, aro, 16 if dentro else seg).move((x, 0, 0)))
         h = um / 2
+        if dentro:
+            continue
         out.append(torno([(aro + 0.006, h * 0.76), (aro - 0.02, h * 0.64), (aro - 0.026, -h * 0.64), (aro + 0.006, -h * 0.76), (aro - 0.034, -h * 0.6), (aro - 0.034, h * 0.6), (aro + 0.006, h * 0.76)], seg, "rim").move((x, 0, 0)))
     h, m = um / 2, "rim"
     fx = x0 + (-h * 0.55 if tras or dupla else h * 0.62)

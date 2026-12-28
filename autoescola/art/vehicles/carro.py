@@ -95,6 +95,9 @@ class Carro:
         nc = f["nucleo_teto"]
         cab = forma(self.cab_f, (-0.42, 0.42, *nc), g2, "paint", inclina=4)
         s = corpo.mais(cab)
+        if f.get("cacamba"):                                             # caçamba da picape, aberta em cima
+            za, zb, x, y = f["cacamba"]
+            s = s.menos(barra(contorno([(-x, za, 0.06), (x, za, 0.06), (x, zb, 0.06), (-x, zb, 0.06)], 20), "y", y, 3.0, "plastic"))
         seg = [40, 20, 12][n]
         furos = []
         for i, ze in enumerate(self.eixos):
@@ -225,8 +228,8 @@ def _jogador(c):
     ar = c.vazio()
     casco = c.casco()
     aneis = [("y", contorno(f["capo"] + [(-x, z, r) for x, z, r in f["capo"][::-1]], 8), f["cinto"] - 0.42, f["cinto"] + 0.4)]
-    aneis += [("z", contorno(f["tampa"] + [(-x, y, r) for x, y, r in f["tampa"][::-1]], 8), 0.55 * c.comp / 2, c.comp)]
-    aneis += [("x", q, a, b) for q, a, b in f.get("frestas", [])]
+    aneis += [("z", contorno(f["tampa"] + [(-x, y, r) for x, y, r in f["tampa"][::-1]], 8), f.get("tampa_z", 0.55 * c.comp / 2), c.comp)]
+    aneis += [("x", q, a, b) for q, a, b in f.get("frestas", [])] + f.get("aneis", [])
     casco = casco.menos(*c.sulcos(aneis))
     # acabamentos de fora, enquanto o sólido é fechado
     luz, casco = _luzes(c, casco, mod)
@@ -238,7 +241,7 @@ def _jogador(c):
     casco = casco.menos(ar)
     vidros = []
     for chave, q in _aberturas(c).items():
-        faixa = (-1.6, f["meio_vidro"]) if chave == "frente" else (f["meio_vidro"], 3.0)
+        faixa = (c.s["eye"][2] - 1.5, f["meio_vidro"]) if chave == "frente" else (f["meio_vidro"], 3.0)
         alto = barra([(-1, f["cinto"] - 0.06), (1, f["cinto"] - 0.06), (1, 2), (-1, 2)], "z", *faixa)
         borda, casco = c.fura(casco, barra(cresce(q, 0.022), "z", *faixa).comum(alto), "liner")
         p, borda = c.fura(borda.troca(paint="seal", liner="piano"), barra(q, "z", *faixa), "piano")
@@ -518,7 +521,7 @@ def _pinta_vidros(c, s, n):
     for chave in ("parabrisa", "vigia"):
         if not f.get(chave):
             continue
-        faixa = (-1.6, f["meio_vidro"]) if chave == "parabrisa" else (f["meio_vidro"], 3.0)
+        faixa = (c.s["eye"][2] - 1.5, f["meio_vidro"]) if chave == "parabrisa" else (f["meio_vidro"], 3.0)
         q = [(x, y, r if n == 1 else 0) for x, y, r in f[chave]]
         q = contorno(q + [(-x, y, r) for x, y, r in q[::-1]], 20)
         q = np.stack([q[:, 0], np.maximum(q[:, 1], f["cinto"] - 0.03)], 1)

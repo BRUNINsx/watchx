@@ -409,7 +409,7 @@ def carro(c, mod):
         W2 = c.W - 0.2
         inteiro = lambda P: soma(caixa((0, y2 - 0.07, z2 - 0.08), (W2, 0.085, 0.27), 0.06)(P), caixa((0, y2 - 0.11, z2 + 0.0), (W2, 0.06, 0.25), 0.05)(P), 0.03)
         mod.poe("cabin", forma(inteiro, (-W2 + 0.08, W2 - 0.08, y2 - 0.09, y2 - 0.06, z2 - 0.24, z2 + 0.1), (14, 5, 8), tec[0], inclina=3).pinta_onde(lambda p, g: (g[:, 1] > 0.6) & (np.abs(np.abs(p[:, 0]) - 0.34) < 0.17), tec[1]))
-        Mr = giro(0.42, 0, 0)
+        Mr = giro(k.get("encosto_tras", 0.42), 0, 0)
         pr = A([0, y2 - 0.02, z2 + 0.17])
         enc = forma(caixa((0, 0.27, 0), (W2, 0.29, 0.06), 0.05), (-W2 + 0.07, W2 - 0.07, 0.06, 0.48, -0.008, 0.008), (14, 8, 4), tec[0], inclina=3).pinta_onde(lambda p, g: (g[:, 2] < -0.6) & (np.abs(np.abs(p[:, 0]) - 0.34) < 0.17), tec[1])
         cabs = [forma(caixa((x, 0.63, 0.0), (0.12, 0.065, 0.045), 0.04), (x - 0.07, x + 0.07, 0.61, 0.65, -0.005, 0.005), (6, 5, 4), tec[0], alcance=0.2, inclina=3) for x in (-0.38, 0.38)]

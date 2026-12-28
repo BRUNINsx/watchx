@@ -145,6 +145,8 @@ def _casca(c, mod):
     ar = c.solido(esp, "liner", None, piso, z1)
     for p in f.get("portas", []):                                          # degrau embaixo de cada porta
         ar = ar.mais(barra([(p[0] + 0.05, p[2] + 0.06), (p[1] - 0.05, p[2] + 0.06), (p[1] - 0.05, piso + 0.3), (p[0] + 0.05, piso + 0.3)], "x", c.W - 0.42, c.W - 0.06, "rubber"))
+    for a, b in f.get("abertos", []):                                       # ponta ligada à sanfona
+        ar = ar.mais(barra([(-c.W + 0.13, piso), (c.W - 0.13, piso), (c.W - 0.13, f["salao"]["teto"] - 0.04), (-c.W + 0.13, f["salao"]["teto"] - 0.04)], "z", a, b, "rubber"))
     ar = ar.menos(*c.caixas(0.1, "dash"))
     g, dono = ar._faces_n()
     cen = np.stack([np.bincount(dono, ar.v[ar.lv][:, k]) / ar.conta() for k in range(3)], 1)
