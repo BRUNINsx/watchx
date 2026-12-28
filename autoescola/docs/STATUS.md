@@ -1,0 +1,37 @@
+# Situação do projeto
+
+"Provado" quer dizer que um teste automático ou o robô ao volante passou. Nada aqui foi testado em celular de verdade.
+
+## Pronto e provado
+
+| Área | O que existe | Prova |
+|---|---|---|
+| Cabine em 1ª pessoa | Banco, três espelhos com reflexo, cinto até o clique, chave, câmbio em H, P-R-N-D, freio de mão, setas, faróis, limpador, portas; na moto, capacete, viseira e cavalete. Por dedo, teclado e controle | `tests/run.sh cabine` |
+| Física | 27 veículos: embreagem que morre, ladeira, câmbio automático, elétrico com regeneração, moto que inclina e cai, carreta articulada | `tests/run.sh fisica` |
+| Aulas | 50 aulas: ACC, A, B, C, D e E, do ajuste da cabine ao percurso completo | `tools/aulas.sh` |
+| Exame | Percurso na rua, estacionamento final, pontuação da Res. 1.020/2025, relatório, reteste | `tools/exame.sh` |
+| Teoria | Conteúdo, 114 questões com artigo e explicação, prova de 30 com 20 acertos | `tests/run.sh ui` |
+| Fiscalização | 110 infrações catalogadas; 75 detectadas ao volante; as outras aparecem na biblioteca e na teoria | `tests/run.sh core` |
+| Trânsito | Motoristas com perfis, preferência, troca de faixa, vaga, ré, ambulância, viatura, agente, radares, bicicletas | `tests/run.sh transito` |
+| Pedestres | Calçada, faixa, semáforo, grupos, reação e queda por física, sem sangue | `tests/run.sh pessoas` |
+| Mapas | Pista de treino, cidade e serra com rodovia, vale e estrada de terra, carregados por região | `tests/run.sh mundo` |
+| Clima, hora e som | Dia, noite, amanhecer, entardecer, chuva, neblina, pista molhada; 88 sons próprios; voz do aparelho | `tests/run.sh clima` |
+| Telas | Cadastro, matrícula, painel, aulas, prova, simulado, exame, modo livre, sandbox, garagem 3D, histórico, ajustes, botões móveis | `tests/run.sh ui` |
+
+## Diferente do pedido, e por quê
+
+- **Godot no lugar de Unity.** O pedido deixava avaliar a engine. O Godot gera o APK aqui, sem licença nem computador do usuário.
+- **Sem falta eliminatória, sem baliza e sem slalom no exame.** A regra nacional mudou em dezembro de 2025 (`LEGISLACAO.md`).
+  Esses exercícios continuam nas aulas.
+- **Os 12 ambientes pedidos estão em 3 mapas**, não em 12: centro, bairro, avenida, comércio, indústria e zona escolar ficam na
+  cidade; rodovia, estrada rural, montanha e cidade pequena, na serra; o circuito de treino, na pista.
+- **O agente de trânsito só aparece no modo livre.** Nas aulas e no exame quem manda são o semáforo e as placas.
+
+## Falta ou não está garantido
+
+- Celular de verdade: quadros por segundo, aquecimento, memória e toque. As metas de 60, 90 e 120 FPS não foram medidas.
+- Ninguém ouviu os sons; só foram medidos. A voz depende do pacote de português do aparelho.
+- Procedimento local: São Paulo conferido; AM, ES e MS em parte; os outros 23 usam a regra nacional, e o jogo avisa.
+- Questões teóricas próprias: o Banco Nacional de Questões não estava disponível.
+- O motorista-robô às vezes perde 2 pontos com ciclista ou faixa da direita. Isso afeta só os testes.
+- PC e controle Bluetooth: os comandos existem e têm teste, mas não houve teste com controle físico.

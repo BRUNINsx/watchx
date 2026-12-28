@@ -61,4 +61,4 @@ func _one(a: Variant, m: Variant, what: String) -> void:
 	var fine: bool = await a.run(75.0)
 	var c: Variant = load("res://src/law/parking_check.gd").at_spot(v, m.spot)
 	var local: Vector3 = Transform3D(Basis(Vector3.UP, float(m.spot.yaw)), m.spot.pos).affine_inverse() * v.global_position
-	check(fine and c.ids.is_empty(), "%s (%s %.1fx%.1f): %s em %.0f s, faltas %s, posição %.2v" % [what, m.spot.kind, m.spot.len, m.spot.width, "estacionou" if fine else "NÃO TERMINOU", a.session.elapsed, str(c.ids), local])
+	check(fine and c.ids.is_empty(), "%s (%s %.1fx%.1f): %s em %.0f s, faltas %s, posição %.2v, ângulo %.0f" % [what, m.spot.kind, m.spot.len, m.spot.width, "estacionou" if fine else "NÃO TERMINOU", a.session.elapsed, str(c.ids), local, c.angle])

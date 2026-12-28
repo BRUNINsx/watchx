@@ -50,7 +50,7 @@ func _plan() -> void:
 		if v.is_moto():
 			# CTB, art. 48, § 2º: duas rodas ficam perpendiculares à guia.
 			var deep := -out * (float(spot.width) * 0.5 - 0.15)
-			_legs.append({"p": xf * Vector3(out * side, 0, 1.9), "rev": false, "tol": 0.6})
+			_legs.append({"p": xf * Vector3(out * side, 0, 1.3), "rev": false, "tol": 0.6})
 			_legs.append({"p": xf * Vector3(deep + out * 1.5, 0, -0.75), "rev": false, "tol": 0.45})
 			_legs.append({"p": xf * Vector3(deep + out * 0.1, 0, -0.9), "rev": false, "tol": 0.3})
 			return

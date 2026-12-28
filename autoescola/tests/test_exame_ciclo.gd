@@ -26,6 +26,9 @@ func t_exames() -> bool:
 		print("[%s] %s %s pontos=%s km=%.2f t=%.0f" % [cat, "fim" if ended else "NÃO TERMINOU", r.get("result", "-"), r.get("points", "-"), a.session.meters / 1000.0, a.session.elapsed])
 		for i: Dictionary in a.session.law.records:
 			print("   %.0fs %s %s %s" % [i.time, i.id, i.title, i.note])
+		var pk: Dictionary = a.session.mode.parking
+		if not pk.get("ids", []).is_empty():
+			print("   VAGA ", pk)
 		if not ended:
 			var m: Variant = a.session.mode
 			print("   fase=%d faixa=%s prog=%.2f resta=%.0f vel=%.1f pos=%s estado=%s marcha=%d motor=%s fm=%.1f" % [m.phase, str(a.session.law.lane.id) if a.session.law.lane else "fora", m.guide.progress(), m.guide.remaining, v.speed_kmh, str(v.global_position), a.bot.state if a.bot else "", v.gear, str(v.engine_on), v.handbrake])
@@ -34,6 +37,8 @@ func t_exames() -> bool:
 				print("   perto %s v=%.1f lado %.1f frente %.1f faixa_ped %d atravessa=%s espera=%s fx %d" % [u.kind, u.speed(), rel.dot(v.global_basis.x), rel.dot(-v.global_basis.z), u.crosswalk, u.crossing, u.waiting, u.lane])
 		for t: String in a.trace.filter(func(t: String) -> bool: return t.contains(" GUIA ")).slice(0, 12):
 			print("   ", t)
+		if _arg("falta", "") != "":
+			print("   ", "\n   ".join(a.trace.filter(func(t: String) -> bool: return t.contains("FALTA %s" % _arg("falta", "")))))
 		print("   ", "\n   ".join(a.trace.filter(func(t: String) -> bool: return not t.contains("antes")).slice(-8)))
 		check(ended and r.get("result", "") == "aprovado", "categoria %s: exame aprovado dirigindo certo" % cat)
 		await a.close()

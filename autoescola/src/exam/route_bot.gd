@@ -62,8 +62,8 @@ func drive(v: SimVehicle, dt: float) -> void:
 	pilot.target_speed = ahead.speed
 	if _stop_in == INF:
 		pilot.resume()
-	elif pilot.stop_distance == INF:
-		pilot.stop_at(_stop_in)
+	elif pilot.stop_distance == INF or _stop_in > pilot.stop_distance + 3.0:
+		pilot.stop_at(_stop_in)    # Nova, ou outra mais longe: recomeça a conta da freada.
 	else:
 		pilot.stop_distance = maxf(_stop_in, 0.0)
 	_blink(v, law)
@@ -251,7 +251,8 @@ func _around_bike(law: LawMonitor, point: Vector3) -> Vector3:
 		return point
 	state = "bicicleta"
 	if not level:
-		_bike_speed = maxf(best.speed() + (best_along - nose - best.half_len - 4.0) * 0.4, 0.0)
+		var gap := maxf(best_along - nose - best.half_len - 3.0, 0.0)
+		_bike_speed = minf(sqrt(best.speed() * best.speed() + 2.0 * 1.4 * gap), best.speed() + gap * 0.5)
 		return point
 	# Emparelhada sem ultrapassagem: ela que chegou. Deixa seguir; parada, sai devagar.
 	var still := best.speed() < 0.3
@@ -389,6 +390,8 @@ func _clear(l: RoadLane, st: Dictionary) -> bool:
 func _blink(v: SimVehicle, law: LawMonitor) -> void:
 	if _merging(law):
 		v.blinker = _next_hop(law)
+	elif _passing:
+		v.blinker = -1             # Sai da linha para passar a bicicleta.
 	elif guide.next_turn.has("kind") and float(guide.next_turn.dist) < 38.0:
 		match guide.next_turn.kind:
 			&"left":

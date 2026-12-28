@@ -92,8 +92,13 @@ func attach(c: TrafficCar, rng: RandomNumberGenerator) -> void:
 		repaint(PAINT[(c.id * 7919 + 13) % PAINT.size()])
 	_seat_people(rng)
 	_light_key = -1
+	# O corpo vem de outro canto do mapa: sem colisão até assentar, senão a física entende
+	# o salto como um carro a milhares de m/s e acusa batida em quem está no caminho.
+	_settling = true
+	_solid()
 	sync(0.0)
 	reset_physics_interpolation()
+	_settle(c)
 
 
 func repaint(color: String) -> void:
@@ -113,7 +118,7 @@ func detach() -> void:
 	freeze = true
 	knocked = false
 	visible = false
-	_shape.disabled = true
+	set_near(false)
 
 
 ## Motorista (e às vezes um passageiro) sentados: pose fixa, sem custo por quadro.
@@ -167,7 +172,8 @@ func show_people(dist: float) -> void:
 
 ## Perto: modelo bom e colisão. Longe: modelo leve, só desenho.
 func set_near(on: bool) -> void:
-	_shape.disabled = not on
+	_near = on
+	_solid()
 	if _far and on != (_shown == visual):
 		_shown = visual if on else _far
 		for h: Human in [rider, mate]:   # o boneco vai junto com o modelo que aparece
@@ -179,7 +185,23 @@ func set_near(on: bool) -> void:
 
 
 func is_near() -> bool:
-	return not _shape.disabled
+	return _near
+
+
+var _near := false
+var _settling := false             ## Acabou de mudar de lugar no mapa.
+
+
+func _solid() -> void:
+	_shape.disabled = not _near or _settling
+
+
+func _settle(c: TrafficCar) -> void:
+	for i in 3:
+		await get_tree().physics_frame
+	if car == c:
+		_settling = false
+		_solid()
 
 
 ## Leva a pose do trânsito ao corpo.

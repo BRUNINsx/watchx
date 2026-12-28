@@ -237,7 +237,8 @@ func report_hit(state: PhysicsDirectBodyState3D, i: int, before: Vector3) -> voi
 		if absf(n.y) > 0.6:
 			return
 		speed = absf(rel.dot(n))
-	if speed < 0.25:
+	# Acima de 400 km/h não é batida: é corpo que mudou de lugar no mapa.
+	if speed < 0.25 or speed > 110.0:
 		return
 	var now := int(Engine.get_physics_frames() * 1000.0 / Engine.physics_ticks_per_second)
 	var id := other.get_instance_id()
