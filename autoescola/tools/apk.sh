@@ -23,5 +23,6 @@ if [ "${1:-}" = x86 ]; then
 	trap 'printf "%s\n" "$presets" > export_presets.cfg' EXIT
 	sed -i 's#architectures/x86_64=false#architectures/x86_64=true#; s#architectures/arm\(.*\)=true#architectures/arm\1=false#' export_presets.cfg
 fi
+rm -f "$saida"                    # Se a geração falhar, não sobra um APK velho com cara de novo.
 godot --headless --path . --export-release Android "$saida" 2>&1 | grep -E "ERROR|WARN.*export|Signing|DONE" | sort -u | head -20 || true
 ls -la "$saida"

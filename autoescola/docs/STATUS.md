@@ -1,6 +1,17 @@
 # Situação do projeto
 
-"Provado" quer dizer que um teste automático ou o robô ao volante passou. Nada aqui foi testado em celular de verdade.
+"Provado" quer dizer que um teste automático ou o robô ao volante passou. Em celular de verdade só houve o uso relatado na 0.1.0.
+
+## 0.1.1: defeitos relatados no celular
+
+| Defeito | Causa | Prova da correção |
+|---|---|---|
+| Pedal continuava pisado sem o dedo | Ao segurar, o Android repete o "encostou" do mesmo dedo; o jogo tratava como dedo novo e perdia o dono do pedal | `tests/run.sh dedos` (8 veículos, vários dedos) e toque real no Android 11 emulado |
+| "Olhe para os lados" sem retorno | Só existia arrastar o cenário, e a aula não dizia o que faltava | Botões de olhar; a placa mostra "Falta: ..."; primeira aula feita só pelo toque, em carro manual, automático e moto |
+| Automático disparava ao engatar D | Acelerador preso, e nada impedia engatar com ele pisado | D e R não entram com o acelerador pisado; o freio vence o acelerador |
+| Prova anotada antes de começar | O diário abria enquanto a tela clareava | `tests/run.sh core_processo` |
+
+Os exames completos com trânsito e as 50 aulas pelo robô são da 0.1.0 e não foram refeitos na 0.1.1.
 
 Última rodada completa: testes automáticos sem falha, 16 exames com trânsito aprovados (ACC, A, B, C, D e E) e as 50 aulas concluídas.
 No Android 11 emulado, uma cópia em OpenGL instalou, criou a ficha pelo toque, matriculou, abriu a cidade e ajustou o retrovisor.
