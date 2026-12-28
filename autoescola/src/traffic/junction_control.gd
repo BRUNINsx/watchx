@@ -101,6 +101,9 @@ func can_enter(c: Crossing) -> bool:
 		var o := o_car.cross
 		if o == null or o == c or o.junction != c.junction or o.granted or closed(o):
 			continue
+		# Na mesma faixa, a vez é primeiro de quem está na frente.
+		if o.from == c.from and o.line_x - o_car.x < c.line_x - car.x - 0.3:
+			return false
 		if c.yields_to(o) and not _far(c, o, o_car.x, o_car.v, car.margin) and not _gives_way(c, o, o_car):
 			return false
 		# Quem perdeu dois sinais esperando passa: ninguém novo entra na frente dele.

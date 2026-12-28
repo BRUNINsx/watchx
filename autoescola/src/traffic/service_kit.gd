@@ -4,7 +4,7 @@ extends Node3D
 ## As faixas são coladas na lataria: cada ponto vem de um raio lançado na malha.
 
 const KINDS := {
-	&"ambulancia": {"stripes": [["#c81e26", 0.62, 0.80, -0.36, 0.40]], "cross": true, "lamps": ["#ff2a30", "#ff2a30"], "text": ""},
+	&"ambulancia": {"stripes": [["#c81e26", 0.38, 0.46, -0.40, 0.42]], "cross": true, "lamps": ["#ff2a30", "#ff2a30"], "text": ""},
 	&"viatura": {"stripes": [["#f2c318", 0.50, 0.57, -0.40, 0.40], ["#20242b", 0.38, 0.49, -0.40, 0.40]], "cross": false, "lamps": ["#ff2a30", "#2a62ff"], "text": "TRÂNSITO"},
 }
 const COLS := 14
@@ -49,7 +49,7 @@ func _build(b: TrafficBody, what: StringName) -> void:
 			t.font_size = 72
 			t.outline_size = 0
 			t.pixel_size = 0.0021
-			t.modulate = Color("#20242b")
+			t.modulate = Color("#f4f5f4")
 			t.shaded = true
 			t.double_sided = false
 			add_child(t)
@@ -88,7 +88,7 @@ static func _measure(b: TrafficBody, spec: Dictionary) -> Array:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var bands: Array = spec.stripes.duplicate()
 	if spec.cross:
-		bands.append_array([["#c81e26", 0.55, 0.88, 0.205, 0.235], ["#c81e26", 0.68, 0.75, 0.15, 0.29]])
+		bands.append_array([["#1d5fae", 0.53, 0.78, 0.205, 0.235], ["#1d5fae", 0.62, 0.69, 0.165, 0.275]])
 	for row: Array in bands:
 		for side: float in [-1.0, 1.0]:
 			_band(st, shells, side, Color(String(row[0])), size.y * float(row[1]), size.y * float(row[2]), size.z * float(row[3]), size.z * float(row[4]))

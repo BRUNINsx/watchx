@@ -169,7 +169,7 @@ func t_fora_da_faixa() -> bool:
 	var walking := {}
 	var each := func(_dt: float) -> void:
 		for w: Variant in r.people.walkers:
-			if w.state == 2 and w.user.crosswalk == -1:
+			if w.state == 2 and w.user.crosswalk == -1 and (w.user.crossing or walking.has(w)):
 				if not walking.has(w):
 					walking[w] = true
 					var l: RoadLane = r.session.net.nearest(w.pos).lane
