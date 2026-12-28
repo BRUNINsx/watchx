@@ -42,6 +42,8 @@ func _plan() -> void:
 	var out := -1.0 if spot.get("curb", "right") == "right" else 1.0
 	if spot.kind == "parallel":
 		var lateral := (xf.affine_inverse() * v.global_position).x
+		if (-v.global_basis.z).dot(-xf.basis.z) < 0.9 or absf(lateral) > 8.0:
+			lateral = out * float(spot.get("side", 3.0))   # Ainda na rua anterior: vale a faixa da vaga.
 		var gap := 0.6 if spot.len > len_v * 1.6 or v.is_moto() else 0.35
 		var side := maxf(absf(lateral) if gap > 0.5 else 0.0, float(spot.width) * 0.5 + v.size().x * 0.5 + gap)
 		var hl := float(spot.len) * 0.5

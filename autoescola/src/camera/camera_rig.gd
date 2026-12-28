@@ -153,8 +153,13 @@ func _third(xf: Transform3D, yaw: float, delta: float) -> void:
 	_yaw = lerp_angle(_yaw, target_yaw, 1.0 - exp(-4.5 * delta))
 	var dist := 3.2 + size.z * 0.72
 	var height := size.y * 0.75 + 0.9
+	var trailer := session.vehicle.trailer_body
+	if trailer:
+		# Recua até ver o conjunto inteiro, por cima do reboque.
+		dist = trailer.global_position.distance_to(xf.origin) * 2.0 + 9.0
+		height = size.y + 3.0
 	var pivot := xf.origin + Vector3.UP * height
-	var b := Basis(Vector3.UP, _yaw + yaw) * Basis(Vector3.RIGHT, _look.y - 0.13)
+	var b := Basis(Vector3.UP, _yaw + yaw) * Basis(Vector3.RIGHT, _look.y - (0.2 if trailer else 0.13))
 	var want := pivot + b.z * dist
 	_ray.from = pivot
 	_ray.to = want
