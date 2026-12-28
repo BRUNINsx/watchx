@@ -70,11 +70,14 @@ func _shoot() -> void:
 	var n := 0
 	for moment in _opt("at", "1").split_floats(","):
 		while clock < moment:
+			# Sem placa de vídeo, só desenha o fim da espera (precisa de --fixed-fps).
+			RenderingServer.render_loop_enabled = moment - clock < 0.45
 			await process_frame
 			clock += root.get_process_delta_time()
 			if eye:
 				eye.make_current()
 			_press(clock)
+		RenderingServer.render_loop_enabled = true
 		await RenderingServer.frame_post_draw
 		var file := "%s_%d.png" % [_opt("out", "/tmp/foto"), n]
 		root.get_texture().get_image().save_png(file)

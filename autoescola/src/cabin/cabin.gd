@@ -249,8 +249,8 @@ func _turn_mirror(by: Vector2) -> void:
 func auto(id := "") -> void:
 	if id in ["", "banco"] and not v.is_moto():
 		state.fit() if id == "" else _fit_seat()
-	if id in ["", "retrovisores"]:
-		for f: String in state.face_ids():
+	for f: String in state.face_ids():
+		if id in ["", "retrovisores", "espelho_" + f]:
 			state.aim_mirror(f)
 	if id in ["", "porta"] and v.kind != &"bus":
 		v.door_open = false

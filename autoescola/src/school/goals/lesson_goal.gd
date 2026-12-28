@@ -36,10 +36,13 @@ static func make(m: LessonMode, s: Dictionary) -> LessonGoal:
 
 func begin() -> void:
 	_from = v.global_position
+	if step.do == "prep":
+		_show_next()
 
 
 func end() -> void:
-	pass
+	if step.do == "prep" and session.cabin:
+		session.cabin.unfocus()
 
 
 func tick(dt: float) -> StringName:
@@ -74,13 +77,33 @@ func _hold(cond: bool, need: float, dt: float) -> StringName:
 	return &"ok" if _held >= need else &""
 
 
+## O aluno faz com a mão; aqui só se confere. A dica acompanha a peça em foco.
 func _all_ready() -> StringName:
+	var left := _missing()
+	progress = 1.0 - float(left.size()) / maxf(step.ids.size(), 1)
+	var c := session.cabin
+	warn = c.hint() if c and c.focused in left else ""
+	if left.is_empty():
+		return _hold(true, 0.35, 1.0 / 60.0)
+	_held = 0.0
+	if c and c.focused != "" and c.focused not in left and c.focused in step.ids:
+		_show_next()
+	return &""
+
+
+func _missing() -> Array[String]:
 	var left: Array[String] = []
 	for id: String in step.ids:
 		if not session.driver.prep_ok(StringName(id)):
 			left.append(id)
-	progress = 1.0 - float(left.size()) / maxf(step.ids.size(), 1)
-	return &"ok" if left.is_empty() else &""
+	return left
+
+
+## Vira a cabeça do aluno para a próxima peça. Ele pode olhar para outro lado.
+func _show_next() -> void:
+	var left := _missing()
+	if session.cabin and not left.is_empty() and left[0] in session.cabin.ids():
+		session.cabin.focus(left[0])
 
 
 func _travel() -> StringName:

@@ -33,12 +33,49 @@
    },
    {
     "do": "prep",
-    "say": "Prepare o veículo: porta, banco, retrovisores e cinto.",
-    "hint": "Toque em cada item da lista. O banco vem antes dos retrovisores, porque muda a altura dos seus olhos.",
+    "say": "Feche a porta.",
+    "hint": "Arraste a maçaneta para dentro ou toque nela.",
     "ids": [
-     "porta",
-     "banco",
-     "retrovisores",
+     "porta"
+    ]
+   },
+   {
+    "do": "prep",
+    "say": "Ajuste o banco. Arraste para a frente ou para trás e acerte o encosto.",
+    "hint": "No fundo do pedal o joelho ainda fica dobrado, e o pulso alcança o topo do volante.",
+    "ids": [
+     "banco"
+    ]
+   },
+   {
+    "do": "prep",
+    "say": "Retrovisor interno: gire até o vidro traseiro aparecer inteiro.",
+    "hint": "Arraste o espelho e olhe o reflexo mudar.",
+    "ids": [
+     "espelho_c"
+    ]
+   },
+   {
+    "do": "prep",
+    "say": "Espelho esquerdo: um pedacinho da lateral do carro e o horizonte no meio.",
+    "hint": "Carro demais no espelho esconde a faixa ao lado.",
+    "ids": [
+     "espelho_l"
+    ]
+   },
+   {
+    "do": "prep",
+    "say": "Agora o espelho direito, do mesmo jeito.",
+    "hint": "Ele é curvo: o que aparece nele está mais perto do que parece.",
+    "ids": [
+     "espelho_r"
+    ]
+   },
+   {
+    "do": "prep",
+    "say": "Puxe o cinto da coluna e prenda no fecho.",
+    "hint": "Segure a lingueta e arraste até o clique. Se soltar antes, ele recolhe.",
+    "ids": [
      "cinto"
     ]
    },
@@ -968,12 +1005,27 @@
    },
    {
     "do": "prep",
-    "say": "Equipe-se: capacete preso, viseira fechada, retrovisores ajustados e cavalete recolhido.",
-    "hint": "Sem capacete a moto nem deveria ligar.",
+    "say": "Vista o capacete e feche a viseira.",
+    "hint": "Arraste o capacete para cima até a cabeça; depois arraste a viseira para baixo.",
     "ids": [
      "capacete",
-     "viseira",
-     "retrovisores",
+     "viseira"
+    ]
+   },
+   {
+    "do": "prep",
+    "say": "Ajuste os dois espelhos: um pouco do seu ombro e a rua atrás.",
+    "hint": "Arraste cada espelho e olhe o reflexo mudar.",
+    "ids": [
+     "espelho_l",
+     "espelho_r"
+    ]
+   },
+   {
+    "do": "prep",
+    "say": "Recolha o cavalete.",
+    "hint": "Com ele aberto a moto apoia no chão na primeira curva à esquerda.",
+    "ids": [
      "cavalete"
     ]
    },

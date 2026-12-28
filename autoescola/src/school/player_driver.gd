@@ -168,7 +168,7 @@ func prep_ok(id: StringName) -> bool:
 		&"capacete": return v.helmet
 		&"viseira": return v.visor_closed
 		&"cavalete": return not v.stand_down
-	return true
+	return session.cabin == null or session.cabin.is_done(String(id))
 
 
 ## Conclui um item sem o gesto. Só para robôs e demonstração: o jogador usa a cabine.
