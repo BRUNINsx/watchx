@@ -13,6 +13,7 @@ var session: Session
 var last_report: Dictionary = {}
 var last_config: Dictionary = {}
 var _veil: ColorRect
+var _wait_text: Label              ## O que está sendo carregado, sobre a tela escura.
 var _busy := false
 
 
@@ -21,9 +22,15 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	_veil = ColorRect.new()
-	_veil.color = Color(0.06, 0.09, 0.12, 0.0)
+	_veil.color = Color(0.06, 0.09, 0.12)
+	_veil.modulate.a = 0.0
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wait_text = Ui.label("", 30, Color.WHITE)
+	_wait_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wait_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_wait_text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_veil.add_child(_wait_text)
 	layer.add_child(_veil)
 	add_child(layer)
 
@@ -36,6 +43,7 @@ func start_session(cfg: Dictionary) -> void:
 	_busy = true
 	last_config = cfg.duplicate(true)
 	last_report = {}
+	_wait_text.text = "Carregando %s…" % Catalog.get_def("maps", cfg.get("map", "")).get("name", "")
 	await _fade(1.0)
 	_clear()
 	session = Session.new()
@@ -60,6 +68,7 @@ func finish_session(report: Dictionary) -> void:
 		return
 	_busy = true
 	last_report = report
+	_wait_text.text = ""
 	Student.hold_exam({})
 	if not report.is_empty():
 		Student.record_session(report)
@@ -113,10 +122,10 @@ func _clear() -> void:
 func _fade(to: float) -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP if to > 0.5 else Control.MOUSE_FILTER_IGNORE
 	if DisplayServer.get_name() == "headless":
-		_veil.color.a = to
+		_veil.modulate.a = to
 		return
 	var t := create_tween()
-	t.tween_property(_veil, "color:a", to, FADE)
+	t.tween_property(_veil, "modulate:a", to, FADE)
 	await t.finished
 
 

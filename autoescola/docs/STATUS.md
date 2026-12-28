@@ -2,6 +2,10 @@
 
 "Provado" quer dizer que um teste automático ou o robô ao volante passou. Nada aqui foi testado em celular de verdade.
 
+Última rodada completa: testes automáticos sem falha, 16 exames com trânsito aprovados (ACC, A, B, C, D e E) e as 50 aulas concluídas.
+No Android 11 emulado, uma cópia em OpenGL instalou, criou a ficha pelo toque, matriculou, abriu a cidade e ajustou o retrovisor.
+A versão em Vulkan, que é a enviada, não abre nesse emulador: ele não mapeia a memória da placa sem aceleração de hardware.
+
 ## Pronto e provado
 
 | Área | O que existe | Prova |
