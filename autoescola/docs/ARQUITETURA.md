@@ -133,6 +133,11 @@ Lombadas são relevo de verdade. Meio-fio de 15 cm com colisão (rampa curta, d�
 - Botões de preparação: `session.driver.prep_list()` / `do_prep(id)`. Painel: `driver.do_action(ação)`. Câmeras: `session.camera.set_view(id)`.
 - No exame (`config.kind == "exame"`) o HUD não mostra dica, marcador no mundo, linha de percurso nem pontos durante a prova.
 
+## Custo do quadro
+`tools/perf.sh --map=cidade --at=start,exame_2` conta desenhos (alvo: 250 no preset médio, pico 400); `CPU=1` mede cada sistema.
+Camadas visuais (`Layers.VIEW_*`): o espelho externo vê o próprio veículo em malha leve (`VIEW_OWN_LITE`) e a rua sem mapa de
+sombra (`VIEW_MIRROR`); nenhuma câmera comum vê essas duas. Malha de pessoa criada dirigindo sai de um trabalhador (`Human.patient`).
+
 ## Relatório de sessão (dicionário salvo no histórico)
 `{kind, cat, lesson, route, vehicle, map, state, climate, seconds, km, crashes, result, score (0..100),
 points, max_points, infractions:[{id, art, gravity, weight, title, why, how, note, time}], comments:[texto], goals:[{text, ok}]}`
