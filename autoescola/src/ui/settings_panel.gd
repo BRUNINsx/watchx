@@ -136,6 +136,15 @@ func _tab_controls(c: Control) -> void:
 	_switch(c, "Inverter olhar vertical", "controls/invert_y")
 	_switch(c, "Vibração", "controls/vibration")
 	_action(c, "Voltar ao padrão", "Restaurar", "", _reset.bind("controls/"))
+	_keys(c)
+
+
+func _keys(c: Control) -> void:
+	c.add_child(Ui.title("Teclado e controle", Ui.T_HEAD - 4))
+	for action: String in Controls.ACTIONS:
+		var pad := Controls.name_of(action, true)
+		_line(c, Controls.NAMES[action], Ui.label(Controls.name_of(action, false) + (" | " + pad if pad != "" else ""), 20))
+	_line(c, "Olhar em volta", Ui.label("Analógico direito", 20))
 
 
 func _tab_game(c: Control) -> void:

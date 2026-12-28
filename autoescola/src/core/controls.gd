@@ -12,9 +12,18 @@ const ACTIONS := {
 	"gear_up": ["K:E", "B0"], "gear_down": ["K:Q", "B3"],
 	"blinker_left": ["K:Z", "B13"], "blinker_right": ["K:C", "B14"], "hazard": ["K:X"],
 	"lights": ["K:L", "B11"], "wipers": ["K:K", "B12"], "horn": ["K:H", "B7"], "engine": ["K:I", "B4"],
-	"camera": ["K:V", "B8"], "look_left": ["K:Comma"], "look_right": ["K:Period"], "look_back": ["K:B", "B10"],
+	"camera": ["K:V", "B8"], "look_left": ["K:Comma"], "look_right": ["K:Period"], "look_back": ["K:B"],
+	"cabin": ["K:Tab", "B10"],
 	"pause": ["K:Escape", "K:P", "B6"],
 }
+## Nome de cada ação para a lista de atalhos das configurações.
+const NAMES := {"steer_left": "Virar à esquerda", "steer_right": "Virar à direita", "throttle": "Acelerador", "brake": "Freio", "front_brake": "Freio dianteiro (moto)",
+	"clutch": "Embreagem", "handbrake": "Freio de mão", "gear_up": "Marcha acima", "gear_down": "Marcha abaixo", "blinker_left": "Seta à esquerda", "blinker_right": "Seta à direita",
+	"hazard": "Pisca-alerta", "lights": "Farol", "wipers": "Limpador", "horn": "Buzina", "engine": "Ligar ou desligar o motor", "camera": "Trocar a câmera",
+	"look_left": "Olhar à esquerda", "look_right": "Olhar à direita", "look_back": "Olhar para trás", "cabin": "Arrumar a cabine (banco, cinto, espelhos, câmbio)", "pause": "Pausa"}
+const PAD_NAMES := {"B0": "A", "B1": "B", "B2": "X", "B3": "Y", "B4": "Select", "B6": "Start", "B7": "L3", "B8": "R3", "B9": "LB", "B10": "RB", "B11": "Direcional para cima",
+	"B12": "Direcional para baixo", "B13": "Direcional à esquerda", "B14": "Direcional à direita", "-0": "Analógico esquerdo", "+0": "Analógico esquerdo", "+4": "LT", "+5": "RT"}
+const KEY_NAMES := {"Left": "Seta esquerda", "Right": "Seta direita", "Up": "Seta para cima", "Down": "Seta para baixo", "Space": "Espaço", "Comma": "Vírgula", "Period": "Ponto", "Escape": "Esc"}
 const DEAD_STICK := 0.14
 const HEAD_RATE := 2.3             ## rad/s com o analógico direito no fim do curso.
 const HAND_RATE := 1.7             ## Teclado: curso do volante por segundo.
@@ -35,6 +44,10 @@ func _enter_tree() -> void:
 		InputMap.add_action(action, DEAD_STICK)
 		for code: String in ACTIONS[action]:
 			InputMap.action_add_event(action, _event(code))
+	# O Godot não liga botão de controle a confirmar e voltar: sem isto, o menu só
+	# anda com o direcional e nada se aperta.
+	InputMap.action_add_event("ui_accept", _event("B0"))
+	InputMap.action_add_event("ui_cancel", _event("B1"))
 
 
 static func _event(code: String) -> InputEvent:
@@ -52,6 +65,16 @@ static func _event(code: String) -> InputEvent:
 	m.axis = int(code.substr(1)) as JoyAxis
 	m.axis_value = -1.0 if code[0] == "-" else 1.0
 	return m
+
+
+## "Tab", "RB": o atalho escrito como está no aparelho. "" quando não existe.
+static func name_of(action: String, gamepad: bool) -> String:
+	var out: Array[String] = []
+	for code: String in ACTIONS[action]:
+		if code.begins_with("K:") != gamepad:
+			var key := code.substr(2)
+			out.append(PAD_NAMES[code] if gamepad else KEY_NAMES.get(key, key))
+	return " ou ".join(out)
 
 
 func _input(event: InputEvent) -> void:

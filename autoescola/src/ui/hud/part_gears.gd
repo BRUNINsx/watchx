@@ -46,19 +46,9 @@ func ended() -> void:
 	if to == null or to == current:
 		return
 	if not selector:
-		shift(session, to)
+		session.driver.ask_gear(to)
 	elif not session.vehicle.set_selector(to):
 		Events.toast.emit("Pise no freio para mover a alavanca.")
-
-
-## Com a ajuda ligada, quem pisa na embreagem é o jogo.
-static func shift(s: Session, to: int) -> void:
-	if s.driver.clutch_help:
-		s.driver._shift_to = to
-		s.driver._shift_t = PlayerDriver.CLUTCH_HELP_SHIFT
-	elif not s.vehicle.shift_to(to):
-		Events.toast.emit("Pise na embreagem até o fim para trocar a marcha." if s.vehicle.has_clutch() else "Reduza antes de trocar.")
-		Controls.vibrate(40)
 
 
 ## Marcha sob o ponto (espaço da peça); null fora do quadro.

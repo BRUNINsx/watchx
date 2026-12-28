@@ -24,6 +24,7 @@ const GESTURE := {"porta": "Puxe a porta para fechar.", "cinto": "Segure a lingu
 	"limpador": "Toque para mudar a velocidade.", "vidro": "Arraste para baixo para abrir.", "quebra_sol": "Arraste para baixar.",
 	"capacete": "Arraste o capacete para cima até a cabeça.", "viseira": "Arraste para baixo para fechar.", "cavalete": "Toque para recolher."}
 ## Peças que dá para usar dirigindo.
+const KEYS := -1                   ## "Dedo" do teclado e do controle em `_touch`.
 const DRIVING_OK := ["freio_mao", "cambio", "setas", "limpador", "alerta", "buzina", "vidro", "quebra_sol", "viseira", "espelho_c", "espelho_l", "espelho_r"]
 
 var session: Session
@@ -33,11 +34,13 @@ var gate := GearGate.new()
 var belt: SeatBelt
 var glasses := {}                  ## l|c|r -> MirrorGlass
 var focused := ""
+var by_keys := false               ## Cabine pelo teclado ou controle: ver CabinKeys.
 var hot := {}
 var key_pos := 0.0                 ## 0 desligada, 1 ligada, 2 partida (volta sozinha).
 var push_button := false           ## Partida por botão no lugar da chave.
 var helmet_t := 0.0
 var visor_t := 0.0
+var _outside := &""                ## Câmera externa em uso antes do foco: volta no fim.
 var _meta: Dictionary = {}
 var _spots := {}                   ## id -> posição de fábrica, quando não há peça no modelo
 var _rest := {}                    ## parte -> Transform3D original
@@ -290,12 +293,20 @@ func focus(id: String) -> void:
 	if not can_use(id):
 		Events.toast.emit("Pare o veículo para mexer nisso.")
 		return
+	if session.camera and session.camera.view != &"first":
+		_outside = session.camera.view         # De fora, o gesto não teria onde pegar.
+		session.camera.set_view(&"first")
 	focused = id
 	focus_changed.emit(id)
 
 
 func unfocus() -> void:
+	key_drop()
+	by_keys = false
 	focused = ""
+	if _outside != &"":
+		session.camera.set_view(_outside)
+		_outside = &""
 	focus_changed.emit("")
 
 
@@ -319,10 +330,15 @@ func touch_began(at: Vector2, index: int) -> bool:
 	if not can_use(id):
 		Events.toast.emit("Pare o veículo para mexer nisso.")
 		return true
-	_touch[index] = {"id": id, "from": at, "at": at, "time": 0.0, "moved": 0.0, "free": gate.pos}
+	by_keys = false
+	_hold(id, at, index)
 	hot = {"id": id, "label": LABEL[id], "pos": at}
-	_grab(id)
 	return true
+
+
+func _hold(id: String, at: Vector2, index: int) -> void:
+	_touch[index] = {"id": id, "from": at, "at": at, "time": 0.0, "moved": 0.0}
+	_grab(id)
 
 
 func touch_moved(at: Vector2, index: int) -> void:
@@ -347,6 +363,33 @@ func touch_ended(at: Vector2, index: int) -> void:
 		_tap(t.id)
 	_release(t.id)
 	_sync_flags()
+
+
+## O mesmo gesto do dedo, feito por tecla ou botão: segura a peça e arrasta aos
+## poucos (`by` em px de 720 linhas); vetor zero é um toque.
+func key_grab(id: String) -> void:
+	if can_use(id) and not session.driver.controls_locked:
+		_hold(id, Vector2.ZERO, KEYS)
+
+
+func key_drag(by: Vector2) -> void:
+	if _touch.has(KEYS):
+		_drag(_touch[KEYS].id, by, _touch[KEYS])
+
+
+func key_drop() -> void:
+	if _touch.has(KEYS):
+		var id: String = _touch[KEYS].id
+		_touch.erase(KEYS)
+		_release(id)
+		_sync_flags()
+
+
+func key_tap(id: String) -> void:
+	key_grab(id)
+	if _touch.has(KEYS):
+		_tap(id)
+		key_drop()
 
 
 ## Peça sob o dedo: a mais perto na tela, à frente do olho e fora do HUD.
@@ -408,7 +451,8 @@ func _drag(id: String, by: Vector2, t: Dictionary) -> void:
 					_sound(&"cinto_clique")
 					Controls.vibrate(25)
 					_sync_flags()
-					unfocus.call_deferred()
+					if not by_keys:
+						unfocus.call_deferred()
 		"chave":
 			_turn_key(by.x / 90.0)
 		"freio_mao":
@@ -578,24 +622,24 @@ func _sound(id: StringName) -> void:
 func _process(delta: float) -> void:
 	for t: Dictionary in _touch.values():
 		t.time += delta
-	if not _holding("cinto") and belt:
+	if not holding("cinto") and belt:
 		belt.pull = move_toward(belt.pull, 1.0 if v.belt else 0.0, delta * (6.0 if v.belt else 2.2))
-	if not _holding("setas"):
+	if not holding("setas"):
 		_lever.stalk_l = move_toward(_lever.stalk_l, -v.blinker * 0.8, delta * 9.0)
 	if _crank > 0.0:
 		_crank -= delta
-	elif not _holding("chave"):
+	elif not holding("chave"):
 		var on := 1.0 if v.engine_on or key_pos >= 0.5 else 0.0
 		key_pos = move_toward(key_pos, on, delta * 6.0)
-	if not _holding("cambio"):
+	if not holding("cambio"):
 		if v.has_selector():
 			gate.pos.y = lerpf(gate.pos.y, gate.selector_y(v.selector), 1.0 - exp(-16.0 * delta))
 		else:
 			gate.pos = _along_gate(gate.pos, gate.seat_of(v.gear), delta * 9.0)
 	if v.is_moto():
-		if not _holding("capacete"):
+		if not holding("capacete"):
 			helmet_t = move_toward(helmet_t, 1.0 if v.helmet else 0.0, delta * 2.5)
-		if not _holding("viseira"):
+		if not holding("viseira"):
 			visor_t = move_toward(visor_t, 1.0 if v.visor_closed else 0.0, delta * 4.0)
 	if focused != "" and not can_use(focused):
 		unfocus()
@@ -603,7 +647,7 @@ func _process(delta: float) -> void:
 	_draw_mirrors()
 
 
-func _holding(id: String) -> bool:
+func holding(id: String) -> bool:
 	return _touch.values().any(func(t: Dictionary) -> bool: return t.id == id)
 
 
@@ -618,7 +662,7 @@ func _pose() -> void:
 	_set_part(&"driver_seat", Vector3(0, state.lift, state.slide), Vector3.ZERO)
 	_set_part(&"seat_back", Vector3.ZERO, Vector3(state.recline - 0.12, 0, 0))
 	_set_part(&"key", Vector3.ZERO, Vector3(0, 0, -key_pos * 0.7))
-	_set_part(&"start_button", Vector3(0, 0, -0.003 if _holding("partida") else 0.0), Vector3.ZERO)
+	_set_part(&"start_button", Vector3(0, 0, -0.003 if holding("partida") else 0.0), Vector3.ZERO)
 	_set_part(&"handbrake", Vector3.ZERO, Vector3(v.handbrake * 0.42, 0, 0))
 	_set_part(&"shifter", Vector3.ZERO, Vector3(gate.pos.y * 0.2, 0, -gate.pos.x * 0.17))
 	_set_part(&"stalk_l", Vector3.ZERO, Vector3(0, 0, _lever.stalk_l * 0.16))

@@ -91,7 +91,6 @@ func _button(id: StringName) -> PartButton:
 			b.look_of = func(_v: SimVehicle) -> Array: return ["buzina", "night"]
 		&"gear_up", &"gear_down":
 			var by := 1 if id == &"gear_up" else -1
-			b.push = func() -> void: PartGears.shift(session, clampi(session.vehicle.gear + by, 0 if session.vehicle.is_moto() else -1, session.vehicle.gear_count()))
 			b.look_of = func(_v: SimVehicle) -> Array: return ["mais" if by > 0 else "menos", "night"]
 		&"blinker_left":
 			b.look_of = func(v: SimVehicle) -> Array: return ["seta_esq", "go" if v.blinker == -1 and _blink() else "night"]

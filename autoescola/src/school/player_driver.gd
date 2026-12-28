@@ -71,7 +71,11 @@ func _read_controls(delta: float) -> void:
 	i.front_brake = Controls.pedal(&"front_brake")
 	i.lean = Controls.lean()
 	i.clutch = _help_clutch(delta) if clutch_help else Controls.pedal(&"clutch")
-	vehicle.horn = Input.is_action_pressed("horn")
+	var hands_off := session.cabin != null and session.cabin.by_keys
+	if hands_off:                   # As setas do teclado estão escolhendo peças, não dirigindo.
+		i.steer = 0.0
+		i.throttle = 0.0
+	vehicle.horn = Input.is_action_pressed("horn") or session.cabin != null and session.cabin.holding("buzina")
 	if Input.is_action_pressed("look_left"):
 		note_look(&"left")
 	if Input.is_action_pressed("look_right"):
@@ -83,6 +87,8 @@ func _read_controls(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if pilot or controls_locked or not event.is_pressed() or event.is_echo():
 		return
+	if session.cabin and session.cabin.by_keys:
+		return                      # Espaço e A apertam o botão em foco e também chegam aqui.
 	for a: StringName in [&"gear_up", &"gear_down", &"blinker_left", &"blinker_right", &"hazard", &"lights", &"wipers", &"engine", &"handbrake"]:
 		if event.is_action_pressed(a):
 			do_action(a)
@@ -118,14 +124,24 @@ func do_action(a: StringName) -> void:
 
 
 func _shift(dir: int) -> void:
-	if not vehicle.shifts_by_hand():
-		return
-	var to := clampi(vehicle.gear + dir, 0 if vehicle.is_moto() else -1, vehicle.gear_count())
+	if vehicle.shifts_by_hand():
+		ask_gear(clampi(vehicle.gear + dir, 0 if vehicle.is_moto() else -1, vehicle.gear_count()))
+
+
+## Pede uma marcha: tecla, alavanca do HUD e painel da cabine passam por aqui. Com
+## a ajuda ligada, quem pisa na embreagem é o jogo. Devolve false se não entrou.
+func ask_gear(to: int) -> bool:
+	if to == vehicle.gear:
+		return true
 	if clutch_help and vehicle.has_clutch():
 		_shift_to = to
 		_shift_t = CLUTCH_HELP_SHIFT
-	else:
-		vehicle.shift_to(to)
+		return true
+	if vehicle.shift_to(to):
+		return true
+	Events.toast.emit("Pise na embreagem até o fim para trocar a marcha." if vehicle.has_clutch() else "Reduza antes de trocar.")
+	Controls.vibrate(40)
+	return false
 
 
 ## Embreagem automática de treino: aperta para trocar e quando o giro cai.
