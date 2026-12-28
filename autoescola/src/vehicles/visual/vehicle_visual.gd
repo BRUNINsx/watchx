@@ -84,8 +84,10 @@ func _assemble(model_name: String, unit_name: String, lod: int, data: Dictionary
 			var at: Transform3D = lib[id][1]
 			_add(id, mesh, at)
 	var hang: Dictionary = HANG_MOTO if _nodes.has("fork") else HANG
+	var fixed: Array = meta.get("fixed", [])   # presas à carenagem: não viram com o guidão
 	for id: String in hang:
-		_attach(id, String(hang[id]))
+		if id not in fixed:
+			_attach(id, String(hang[id]))
 	if detail == 0:
 		_add_wheels(lib)
 		_add_markers()
@@ -111,7 +113,7 @@ func _add(id: String, mesh: Mesh, at: Transform3D) -> void:
 			mi.set_instance_shader_parameter(&"smoke", 0.7)
 		return
 	mi.material_override = VehicleMeshes.material("body" if detail == 0 else "far")
-	mi.visible = not (id.begins_with("acc_") or id.begins_with("school"))
+	mi.visible = not (id.trim_prefix("glass_").begins_with("acc_") or id.begins_with("school"))
 	_painted.append(mi)
 
 
@@ -340,8 +342,9 @@ func set_look(look: Dictionary) -> void:
 			_tires[i].mesh = lib[id][0]
 	var extras: Array = look.get("accessories", [])
 	for id: String in _nodes:
-		if id.begins_with("acc_"):
-			(_nodes[id] as Node3D).visible = id.trim_prefix("acc_") in extras
+		var extra := id.trim_prefix("glass_")
+		if extra.begins_with("acc_"):
+			(_nodes[id] as Node3D).visible = extra.trim_prefix("acc_") in extras
 	for mi in _painted:
 		mi.set_instance_shader_parameter(&"paint", tint)
 		mi.set_instance_shader_parameter(&"rim", Color(String(RIMS.get(style, "#a8abb0"))))

@@ -318,6 +318,8 @@ def _motor(m, mod):
             pcs2.append(bloco(e + A([0.02, 0.03, -0.5 - i * 0.016]), (0.16, 0.13, 0.006), 0.003, "iron", 0))
         mod.poe("swing", pcs2, m.T + A([0, 0.08, -0.45]))
         m.saida = [e + A([0.04, -0.03, -0.55])]
+    if t == "nenhum":
+        m.saida = [c + A([0, 0, -0.1])]
     if t != "cvt":
         mod.poe("cabin", pcs)
 
@@ -403,18 +405,19 @@ def _mola(a, b, r=0.026):
 
 def _campo_corpo(m, bl):
     """Bloco de carenagem: elipses, cápsulas e caixas somadas com mistura macia."""
+    if "campo" in bl:                                       # campo próprio, no referencial do bloco
+        return em(bl["campo"], bl.get("pos", (0, 0, 0)), giro(*bl.get("giro", (0, 0, 0))))
     fs = []
-    for t, *p in bl["partes"]:
+    for t, *p in bl.get("partes", []):
         fs.append({"elipse": elipse, "caixa": caixa, "capsula": capsula}[t](*p))
     k = bl.get("k", 0.05)
-    M = bl.get("incl")
 
     def f(P):
         Q = P.copy()
         Q[:, 0] = np.abs(Q[:, 0]) if bl.get("espelha", True) else Q[:, 0]
-        v = fs[0](Q)
-        for g in fs[1:]:
-            v = soma(v, g(Q), k)
+        v = None
+        for g in fs:
+            v = g(Q) if v is None else soma(v, g(Q), k)
         for t, *p in bl.get("tira", []):
             g = {"elipse": elipse, "caixa": caixa, "capsula": capsula}[t](*p)
             v = -soma(-v, g(Q), bl.get("kt", 0.03))
@@ -422,9 +425,8 @@ def _campo_corpo(m, bl):
             pl = bl.setdefault("_pl", Plano(contorno(bl["lado"], 6)))
             esp = bl["larg"] if callable(bl["larg"]) else (lambda y, z: bl["larg"])
             v2 = juntos(pl(Q[:, 2], Q[:, 1]), Q[:, 0] - esp(Q[:, 1], Q[:, 2]), bl.get("r", 0.03))
-            v = v2 if bl["partes"][0][0] == "elipse" and bl["partes"][0][2][0] == 0 else soma(v, v2, k)
+            v = v2 if v is None else soma(v, v2, k)
         return v
-    del M
     return f
 
 
@@ -435,7 +437,12 @@ def bloco_corpo(m, bl):
     elif m.nivel == 2:
         n = tuple(max(2, int(x * 0.22)) for x in n)
     f = _campo_corpo(m, bl)
+    if "campo" in bl:
+        f = bl["campo"]
     s = forma(f, bl["nucleo"], n, bl.get("mat", "paint"), alcance=bl.get("alcance", 0.6), inclina=bl.get("inclina", 3))
+    if "campo" in bl:
+        s = s.move(bl.get("pos", (0, 0, 0)), giro(*bl.get("giro", (0, 0, 0))))
+        f = _campo_corpo(m, bl)
     for q, mat in bl.get("faixas", []):
         if m.nivel == 2:
             break
@@ -471,7 +478,8 @@ def _estribos(m, mod):
         if f.get("pedal_cambio", True):
             mod.poe("pedal_gear", [cano(curva3([gp + A([0, 0, 0.0]), gp + A([-0.035, -0.012, -0.07]), gp + A([-0.055, 0.004, -0.13])], 4), 0.0075, 8, "satin"), cano([gp + A([-0.055, 0.004, -0.13]), gp + A([-0.1, 0.006, -0.132])], 0.0105, 8, "rubber")], gp)
         bp = P + A([-0.01, 0.0, -0.02])
-        mod.poe("pedal_brake", [cano(curva3([bp, bp + A([0.04, -0.015, -0.08]), bp + A([0.06, 0.0, -0.13])], 4), 0.0085, 8, "satin"), bloco(bp + A([0.075, 0.004, -0.14]), (0.05, 0.012, 0.032), 0.004, "rubber", 1)], bp)
+        if f.get("pedal_freio", True):
+            mod.poe("pedal_brake", [cano(curva3([bp, bp + A([0.04, -0.015, -0.08]), bp + A([0.06, 0.0, -0.13])], 4), 0.0085, 8, "satin"), bloco(bp + A([0.075, 0.004, -0.14]), (0.05, 0.012, 0.032), 0.004, "rubber", 1)], bp)
     # cavalete lateral: desenhado abaixado; o Z local é o eixo lateral, então recolhe para trás
     sp = A(f.get("cavalete", (-0.13, 0.27, 0.12)), float)
     Ms = np.stack([A([0, 0, -1.0]), A([0, 1.0, 0]), A([1.0, 0, 0])], 1)
@@ -483,7 +491,7 @@ def _estribos(m, mod):
 def _jogador(m):
     f = m.f
     mod = Modelo(m.nome)
-    mod.poe("cabin", bloco((0, 0.5, 0.0), (0.02, 0.02, 0.02), 0, "frame"))
+    mod.poe("cabin", bloco((0, 0.34, 0.02), (0.02, 0.02, 0.02), 0, "frame"))
     _garfo(m, mod)
     _motor(m, mod)
     _escape(m, mod)
@@ -491,6 +499,8 @@ def _jogador(m):
     for pts, r in f.get("tubos", []):
         for s in ((-1, 1) if abs(A(pts)[:, 0]).max() > 0.001 else (1,)):
             mod.poe("cabin", cano(curva3(A(pts, float) * A([s, 1, 1]), 5), r, 8, f.get("quadro_mat", "frame")))
+    for pts, r, mat in f.get("tubos_garfo", []):
+        mod.poe("fork", cano(curva3(A(pts, float), 4), r, 10, mat), m.P, m.M)
     for no, bl in f["blocos"]:
         s = bloco_corpo(m, bl)
         mod.poe(no, s.enxuga(0.8), m.P if no == "fork" else (0, 0, 0), m.M if no == "fork" else None)
@@ -513,7 +523,7 @@ def _jogador(m):
     mod.poe("cabin", luz)
     pp = A(f["placa"], float)
     Mp = giro(-0.25, 0, 0)
-    mod.poe("cabin", [placa(f"plate{m.s['plate']}", pp + Mp @ A([0, 0, 0.004]), 0.19, 0.075, Mp), bloco(pp, (0.2, 0.085, 0.006), 0.002, "plastic", 1, Mp), cano([pp + A([0, 0.03, -0.01]), pp + A([0, 0.1, -0.06])], 0.012, 6, "plastic", chato=2.0)])
+    mod.poe("cabin", [placa(f"plate{m.s['plate']}", pp + Mp @ A([0, 0, 0.004]), 0.19, 0.075, Mp), bloco(pp, (0.2, 0.085, 0.006), 0.002, "plastic", 1, Mp), cano([pp + A([0, 0.03, -0.01]), A(f.get("placa_topo", pp + A([0, 0.1, -0.06])), float)], 0.012, 6, "plastic", chato=2.0)])
     if f.get("pl_tras"):
         mod.poe(f.get("pl_tras_no", "cabin"), _paralama(m, m.T, m.rt, m.wt, f["pl_tras"], f.get("pl_tras_mat", "plastic"), f.get("pl_tras_alto", 0.03)))
     # rodas
@@ -533,10 +543,10 @@ def _jogador(m):
     # vidro: para-brisa de fábrica (esportiva, trail)
     if f.get("bolha"):
         mod.poe("glass", _bolha(m, f["bolha"]).pinta("glass"))
-    e = m.s["eye"]
     mod.cabine = {"mirrors": mod.espelhos, "belt": {}, "hip": [0, m.s["seats"][0][1], m.s["seats"][0][2]], "pedals": [f.get("pedaleira", (0.13, 0.3, 0.13))[k] * (0 if k == 0 else 1) for k in range(3)], "seat_range": [-0.12, 0.12]}
     mod.medidas = {"headlight": [0, round(float(f["farol"][1][1]), 3), round(float(f["farol"][1][2]) - 0.03, 3)]}
-    del e
+    if f.get("fixos"):
+        mod.medidas["fixed"] = f["fixos"]                   # peças presas à carenagem, não ao guidão
     return mod
 
 
@@ -629,7 +639,7 @@ def _transito(m):
         if n == 1:
             out.append(bloco(A(f["espelho"]) * A([s, 1, 1]), (0.13, 0.085, 0.03), 0.01, "plastic", 1))
     c = A(f.get("motor_pos", (0, 0.36, -0.02)), float)
-    if f.get("motor") != "cvt":
+    if f.get("motor") not in ("cvt", "nenhum"):
         out.append(bloco(c + A([0, 0.05, 0]), (0.24, 0.3, 0.36), 0.05 if n == 1 else 0, "engine", 1))
     out.append(cano([A(f.get("pivo_balanca", (0, 0.36, 0.2)), float) + A([0.06, 0, 0]), m.T + A([0.07, 0, 0])], 0.03, k, "frame"))
     if f.get("escape"):
