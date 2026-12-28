@@ -16,6 +16,7 @@ var parking := CarParking.new()
 var impacts := TrafficImpacts.new()
 var cameras := SpeedCameras.new()
 var player := PlayerWatch.new()
+var horn := StreetHorn.new()
 var rng := RandomNumberGenerator.new()
 
 var cars: Array[TrafficCar] = []
@@ -55,6 +56,7 @@ func setup(s: Session) -> void:
 	parking.setup(self)
 	impacts.setup(self)
 	cameras.setup(self)
+	add_child(horn)
 	_watch(0.1)
 	parked.refresh()
 	for i in target() * 3:

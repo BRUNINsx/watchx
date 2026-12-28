@@ -28,7 +28,7 @@ func step(c: TrafficCar, want: float, dt: float) -> float:
 	if c.pass_user:
 		return _keep_passing(c, home)
 	c.d_goal = home
-	_horn(c, dt)
+	_horn(c)
 	var b := c.blocker
 	if b == null or net.lanes[c.lane_id].junction >= 0:
 		return INF
@@ -244,8 +244,7 @@ func gap_in(c: TrafficCar, t: RoadLane) -> bool:
 # --- Buzina -------------------------------------------------------------------------
 
 ## Uma buzinada curta, de vez em quando, só para quem dorme com a pista livre.
-func _horn(c: TrafficCar, dt: float) -> void:
-	c.honk = maxf(c.honk - dt, 0.0)
+func _horn(c: TrafficCar) -> void:
 	if c.v > 0.3 or c.blocker == null or c.kind == &"bike" or not c.blocker.is_player or mind.lead_gap > 9.0:
 		return
 	var pw := sys.player
@@ -255,4 +254,4 @@ func _horn(c: TrafficCar, dt: float) -> void:
 		if sys.junctions.closed(o):
 			return
 	sys.last_honk = sys.clock
-	c.honk = 0.45
+	sys.horn.sound(c)
