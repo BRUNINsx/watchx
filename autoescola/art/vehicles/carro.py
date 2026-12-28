@@ -165,7 +165,10 @@ class Carro:
                 lo, hi = q.min(0), q.max(0)
                 e = [0, 0, 0]
                 e[k] = 1
-                p.texto(mat[1:], (e, lo[0], hi[0]), ((0, 1, 0), lo[1], hi[1]))
+                ex = (e, lo[0], hi[0])
+                if mat == "#sign" and faixa[0] < 0:            # letreiro da frente: lê-se de fora
+                    ex = ([-1, 0, 0], -hi[0], -lo[0])
+                p.texto(mat[1:], ex, ((0, 1, 0), lo[1], hi[1]))
             else:
                 p.pinta(mat)
             livres.append(p.afasta(-fundo) if fundo else p)
@@ -190,7 +193,7 @@ def _aberturas(c):
 def _luzes(c, corpo, mod):
     """Faróis, lanternas, grade e para-choques, dos dois lados."""
     f = c.f
-    zf, zt = -c.comp / 2, c.comp / 2
+    zf, zt = getattr(c, "zf", -c.comp / 2), getattr(c, "zt", c.comp / 2)
     pecas = []
     for lado in (-1, 1):
         for chave, faixa in (("frente_d", (zf - 0.2, zf + f.get("prof_farol", 0.5))), ("tras_d", (zt - f.get("prof_lanterna", 0.45), zt + 0.2))):
@@ -339,9 +342,10 @@ def _espelho(c, mod, lado, tag):
 
 def _limpadores(c, mod):
     f = c.f
-    for tag, x, comp in (("l", 0.03, 0.56), ("r", 0.62, 0.5)):
-        p = c.raio_ate((x * 0.85, f["cinto"] + 0.05, -0.2), (0, 0.0, -1), c.cab_f)
-        q = c.raio_ate((x * 0.85, f["cinto"] + 0.25, -0.2), (0, 0.0, -1), c.cab_f)
+    z0, yb = f.get("dentro_z", -0.2), f.get("limpador_y", f["cinto"])
+    for tag, x, comp in f.get("limpadores", (("l", 0.03, 0.56), ("r", 0.62, 0.5))):
+        p = c.raio_ate((x * 0.85, yb + 0.05, z0), (0, 0.0, -1), c.cab_f)
+        q = c.raio_ate((x * 0.85, yb + 0.25, z0), (0, 0.0, -1), c.cab_f)
         cima = (q - p) / np.linalg.norm(q - p)
         z = np.cross((1, 0, 0), cima)
         M = np.stack([A([1.0, 0, 0]), cima, z], 1)

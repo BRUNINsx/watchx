@@ -33,7 +33,9 @@ void vertex() {
 		VERTEX = p + CUSTOM0.xyz;
 	} else if (role == 3) {
 		// Cada gomo da sanfona acompanha uma fração do ângulo, em torno do pino.
+		VERTEX.z -= CUSTOM0.z;
 		VERTEX.xz = turn(VERTEX.xz, pose.z * CUSTOM0.x);
+		VERTEX.z += CUSTOM0.z;
 	}
 }
 

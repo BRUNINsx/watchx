@@ -148,6 +148,15 @@ def freio_mao(mod, piv, comp=0.25):
     mod.poe("cabin", [bloco(piv + A([0, -0.02, -0.03]), (0.05, 0.045, 0.13), 0.014, "dash", 2), bloco(piv + A([0, 0.0025, -0.035]), (0.03, 0.004, 0.1), 0.001, "rubber", 1)])
 
 
+def valvula(mod, pos, M):
+    """Freio de estacionamento dos pesados: alavanca curta numa caixa no painel."""
+    pos = A(pos, float)
+    L = lambda x, y, z: pos + M @ A([x, y, z])
+    mod.poe("cabin", [bloco(pos, (0.07, 0.075, 0.03), 0.008, "piano", 1, M), placa("icon_brake", L(0, 0.026, 0.0153), 0.014, 0.014, M)])
+    piv = L(0, -0.006, 0.014)
+    mod.poe("handbrake", [cano([piv, piv + M @ A([0, 0.004, 0.035])], 0.006, 8, "chrome"), forma(elipse(piv + M @ A([0, 0.006, 0.047]), (0.017, 0.017, 0.02)), (piv[0] - 0.005, piv[0] + 0.005, piv[1] - 0.002, piv[1] + 0.012, piv[2] + 0.042, piv[2] + 0.05), (6, 6, 6), "red", alcance=0.1, inclina=1.5)], piv)
+
+
 def difusor(centro, w, h, M, laminas=5, peca=None):
     """Saída de ar: moldura, lâminas e a rodinha."""
     c = A(centro, float)
@@ -282,6 +291,9 @@ def carro(c, mod):
     f, s = c.f, c.s
     ex, ey, ez = s["eye"]
     k = f.get("cabine", {})
+    pesado = k.get("pesado", False)
+    X0 = k.get("centro", 0.0)                                                 # eixo do console: nos pesados vem para perto do motorista
+    xm = k.get("painel_ate", 9.0)                                             # no ônibus o painel acaba antes da porta
     E = A([ex, ey, ez])
     piso = f["vao"][2]
     vao = lambda p, d: c.raio_ate(p, d, c.vao_f, 2.0)
@@ -300,49 +312,55 @@ def carro(c, mod):
     lado = Plano(perfil)
     W = c.W - 0.05
     hood = caixa((0, 0.025, -0.06), (0.196, 0.088, 0.105), 0.05)
-    console = caixa((0, topo - 0.2, borda - 0.05), (0.135, 0.19, 0.085), 0.03)
+    console = caixa((X0, topo - 0.2, borda - 0.05), (0.135, 0.19, 0.085), 0.03)
 
     def fp(P):
         base = juntos(lado(P[:, 2] + 0.05 * (P[:, 0] / W) ** 2, P[:, 1] + 0.02 * (P[:, 0] / W) ** 2), np.abs(P[:, 0]) - W, 0.03)
+        base = juntos(base, P[:, 0] - xm, 0.04) if xm < 9 else base
         base = soma(base, em(hood, Q, Mq)(P), 0.05)
         return soma(base, console(P), 0.03)
+    xd = min(W - 0.05, xm - 0.05)
     gx = np.concatenate([np.linspace(-1, (ex - 0.24) / (W - 0.05), 4)[:-1], np.linspace((ex - 0.24) / (W - 0.05), (ex + 0.24) / (W - 0.05), 13)[:-1], np.linspace((ex + 0.24) / (W - 0.05), 1, 12)])
-    corpo = forma(fp, (-W + 0.05, W - 0.05, topo - 0.38, topo - 0.09, zv - 0.1, borda - 0.13), (gx, 12, 8), "dash", alcance=0.6, inclina=3)
-    corpo.pinta_onde(lambda p, g: (p[:, 1] < topo - 0.09) & (p[:, 1] > topo - 0.45) & (g[:, 2] > 0.3) & (np.abs(p[:, 0]) > 0.15), "soft")
+    if xm < 9:
+        gx = 20
+    corpo = forma(fp, (-W + 0.05, xd, topo - 0.38, topo - 0.09, zv - 0.1, borda - 0.13), (gx, 12, 8), "dash", alcance=0.6, inclina=3)
+    corpo.pinta_onde(lambda p, g: (p[:, 1] < topo - 0.09) & (p[:, 1] > topo - 0.45) & (g[:, 2] > 0.3) & (np.abs(p[:, 0] - X0) > 0.15), "soft")
     corpo = corpo.menos(barra(_ret(0.34, 0.142, 0.05), "z", 0.0, 0.5, "piano").move(Q, Mq))
     quadro(mod, Q + Mq @ A([0, 0, 0.002]), Mq, 0.122, k.get("giros", "rpm_car"), k.get("vel", "speed_car"))
     # --- frisos, porta-luvas, difusores e console central
     face = lambda x, y: c.raio_ate((x, y, zv), (0, 0, 1), fp, 0.9)
     yd = topo - 0.105
     Mv = giro(-0.12, 0, 0)
-    for x in (-W + 0.105, -0.068, 0.068, W - 0.105):
-        if abs(x) > 0.1 and abs(abs(x) - abs(ex)) < 0.12:
+    for x in (-W + 0.105, X0 - 0.068, X0 + 0.068, W - 0.105):
+        if x > xm - 0.07 or (abs(x - X0) > 0.1 and abs(abs(x) - abs(ex)) < 0.12):
             continue
         p = face(x, yd)
-        w = 0.105 if abs(x) < 0.1 else 0.115
+        w = 0.105 if abs(x - X0) < 0.1 else 0.115
         corpo = corpo.menos(barra(_ret(w + 0.004, 0.056, 0.009), "z", -0.03, 0.2, "void").move(p, Mv))
         mold, lam = difusor(p + A([0, 0, 0.0015]), w, 0.052, Mv)
-        mod.poe("vent_c" if x == -0.068 else "cabin", [mold, lam], p if x == -0.068 else (0, 0, 0), Mv if x == -0.068 else None)
-    pg = face(0.42, topo - 0.27)
-    luva = barra(_ret(0.36, 0.17, 0.025), "z", -0.2, 0.2).move((0.42, topo - 0.265, borda - 0.05))
-    porta_l, corpo = c.fura(corpo, luva, "void")
-    porta_l = porta_l.sem("_tampa").comum if False else porta_l.sem("_tampa").so("dash", "soft")
-    porta_l.v = (porta_l.v - A([0.42, topo - 0.265, 0])) * A([0.982, 0.965, 1]) + A([0.42, topo - 0.265, 0])
-    mod.poe("cabin", [porta_l, bloco(face(0.42, topo - 0.2) + A([0, 0, 0.004]), (0.085, 0.018, 0.014), 0.005, "satin", 2)])
+        mod.poe("vent_c" if x == X0 - 0.068 else "cabin", [mold, lam], p if x == X0 - 0.068 else (0, 0, 0), Mv if x == X0 - 0.068 else None)
+    if xm > 1:
+        xl = k.get("luvas", 0.42)
+        luva = barra(_ret(0.36, 0.17, 0.025), "z", -0.2, 0.2).move((xl, topo - 0.265, borda - 0.05))
+        porta_l, corpo = c.fura(corpo, luva, "void")
+        porta_l = porta_l.sem("_tampa").so("dash", "soft")
+        eixo_l = A([xl, topo - 0.265, 0])
+        porta_l.v = (porta_l.v - eixo_l) * A([0.982, 0.965, 1]) + eixo_l
+        mod.poe("cabin", [porta_l, bloco(face(xl, topo - 0.2) + A([0, 0, 0.004]), (0.085, 0.018, 0.014), 0.005, "satin", 2)])
     # friso acetinado de ponta a ponta e linha de costura no tampo
     for y, mat, r, chato in ((topo - 0.155, "insert", 0.0055, 0.8),):
-        xs = np.concatenate([np.linspace(0.17, W - 0.06, 12)])
-        mod.poe("cabin", cano([face(x, y) for x in xs], r, 6, mat, chato=chato))
+        xs = np.linspace(X0 + 0.17, W - 0.06, 12)
+        if xm > 1:
+            mod.poe("cabin", cano([face(x, y) for x in xs], r, 6, mat, chato=chato))
         if k.get("friso_esq", True):
             mod.poe("cabin", cano([face(x, y) for x in np.linspace(-W + 0.06, ex - 0.2, 5)], r, 6, mat, chato=chato))
     tampo = lambda x, z: c.raio_ate((x, topo - 0.2, z), (0, 1, 0), fp, 0.5)
-    mod.poe("cabin", cano([tampo(x, borda - 0.075) for x in np.linspace(0.02, W - 0.05, 14)], 0.0016, 4, "stitch"))
-    mod.poe("cabin", [bloco(tampo(x, zv + 0.12) + A([0, 0.001, 0]), (0.3, 0.004, 0.035), 0.0015, "piano", 1) for x in (-0.36, 0.36)])     # saída do desembaçador
+    mod.poe("cabin", cano([tampo(x, borda - 0.075) for x in np.linspace(max(ex + 0.3, 0.02) if xm > 1 else ex + 0.24, xd, 14)], 0.0016, 4, "stitch"))
+    mod.poe("cabin", [bloco(tampo(x, zv + 0.12) + A([0, 0.001, 0]), (0.3, 0.004, 0.035), 0.0015, "piano", 1) for x in ((-0.36, 0.36) if xm > 1 else (ex,))])     # saída do desembaçador
     ar = c.ar.copia()
     mod.poe("cabin", corpo.comum(ar.pinta("_tampa")).sem("_tampa"))
-    zc = face(0, topo - 0.24)[2] + 0.001
     Mc = giro(-0.1, 0, 0)
-    cen = lambda x, y, d=0.0: A([x, topo - y, face(x, topo - y)[2] + d])
+    cen = lambda x, y, d=0.0: A([X0 + x, topo - y, face(X0 + x, topo - y)[2] + d])
     tela = k.get("tela", "radio")
     ht = 0.1 if tela == "radio" else 0.125
     mod.poe("cabin", [bloco(cen(0, 0.205, 0.0), (0.225, ht + 0.012, 0.014), 0.006, "piano", 2, Mc), placa(tela, cen(0, 0.205, 0.0) + Mc @ A([0, 0, 0.0076]), 0.21, ht, Mc)])
@@ -359,33 +377,35 @@ def carro(c, mod):
     yc = k.get("console_y", ey - 0.71)
     tun = contorno([(borda - 0.2, piso - 0.02), (ez + 0.42, piso - 0.02), (ez + 0.42, yc + 0.07, 0.04), (ez + 0.16, yc + 0.07, 0.05), (ez + 0.1, yc - 0.015, 0.04), (zs + 0.1, yc, 0.05), (zs - 0.1, yc + 0.015, 0.06), (borda - 0.12, yc + 0.09, 0.03), (borda - 0.2, yc + 0.1)], 10)
     tl = Plano(tun)
-    fc = lambda P: juntos(tl(P[:, 2], P[:, 1]), np.abs(P[:, 0]) - 0.088 + 0.06 * (P[:, 1] - piso), 0.022)
-    cons = forma(fc, (-0.05, 0.05, piso + 0.03, yc - 0.05, borda - 0.13, ez + 0.36), (6, 6, 26), "dash", alcance=0.5, inclina=3)
+    fc = lambda P: juntos(tl(P[:, 2], P[:, 1]), np.abs(P[:, 0] - X0) - 0.088 + 0.06 * (P[:, 1] - piso), 0.022)
+    cons = forma(fc, (X0 - 0.05, X0 + 0.05, piso + 0.03, yc - 0.05, borda - 0.13, ez + 0.36), (6, 6, 26), "dash", alcance=0.5, inclina=3)
     for zc_ in (ez - 0.115, ez - 0.205):                                     # porta-copos
-        cons = cons.menos(torno([(0, -0.06), (0.036, -0.06), (0.039, 0.2), (0, 0.2)], 28, "plastic", "y").move((0.0, yc - 0.005, zc_)))
-    mod.poe("cabin", [cons, bloco((0, yc + 0.072, ez + 0.29), (0.15, 0.04, 0.25), 0.018, "vinyl", 2)])
+        cons = cons.menos(torno([(0, -0.06), (0.036, -0.06), (0.039, 0.2), (0, 0.2)], 28, "plastic", "y").move((X0, yc - 0.005, zc_)))
+    mod.poe("cabin", [cons, bloco((X0, yc + 0.072, ez + 0.29), (0.15, 0.04, 0.25), 0.018, "vinyl", 2)])
     auto = f.get("auto", False)
-    mod.poe("cabin", bloco((0, yc + 0.003, zs), (0.135, 0.012, 0.16), 0.005, "piano" if auto else "satin", 2))
+    mod.poe("cabin", bloco((X0, yc + 0.003, zs), (0.135, 0.012, 0.16), 0.005, "piano" if auto else "satin", 2))
     if auto:
-        mod.poe("cabin", [placa("gearauto", (-0.045, yc + 0.0095, zs), 0.022, 0.1, giro(-PI / 2, 0, 0)), bloco((0.0, yc + 0.0095, zs), (0.03, 0.002, 0.12), 0.0008, "void", 1)])
-    cambio(mod, (0, yc + 0.008, zs), k.get("alt_cambio", 0.17), "gear6" if k.get("marchas") == 6 else "gear5", "punho" if auto else "pomo")
-    freio_mao(mod, (0.0, yc + 0.03, zh + 0.05), 0.23)
+        mod.poe("cabin", [placa("gearauto", (X0 - 0.045, yc + 0.0095, zs), 0.022, 0.1, giro(-PI / 2, 0, 0)), bloco((X0, yc + 0.0095, zs), (0.03, 0.002, 0.12), 0.0008, "void", 1)])
+    cambio(mod, (X0, yc + 0.008, zs), k.get("alt_cambio", 0.17), "gear6" if k.get("marchas") == 6 else "gear5", "punho" if auto else "pomo")
+    if pesado:
+        valvula(mod, cen(-0.075, y2 + 0.105, 0.0), Mc)
+    else:
+        freio_mao(mod, (X0, yc + 0.03, zh + 0.05), 0.23)
     # chave: no painel, à direita da coluna, fora da sombra do aro
     pk = A([ex + 0.215, topo - 0.185, 0])
     pk[2] = face(pk[0], pk[1])[2] + 0.004
     chave(mod, pk, giro(-0.15, 0, 0), k.get("botao", False))
     mod.poe("cabin", [bloco(face(ex - 0.2, topo - 0.2) + A([0, 0, 0.002]), (0.075, 0.03, 0.008), 0.003, "piano", 1), placa("switches", face(ex - 0.2, topo - 0.2) + A([0, 0, 0.0065]), 0.068, 0.02, giro(0, 0, 0))])
-    pedais(mod, ex, piso, k.get("pedal_z", ez - 0.86), not auto)
+    pedais(mod, ex, piso, k.get("pedal_z", ez - 0.86), not auto, larg=1.25 if pesado else 1.0)
     # --- bancos
     sy, sz = s["seats"][0][1], s["seats"][0][2]
     tec = k.get("tecido", ("cloth", "cloth2"))
     lb = k.get("banco", 0.49)
     banco(mod, ex, piso, sy + 0.02, sz, True, lb, tecido=tec)
-    banco(mod, -ex, piso, sy + 0.02, sz, False, lb, tecido=tec)
+    if len(s["seats"]) > 1:
+        banco(mod, -ex, piso, sy + 0.02, sz, False, lb, tecido=tec)
     if len(s["seats"]) > 2:
         y2, z2 = s["seats"][2][1], s["seats"][2][2]
-        for x in (-0.44, 0.0, 0.44):
-            pass
         W2 = c.W - 0.2
         inteiro = lambda P: soma(caixa((0, y2 - 0.07, z2 - 0.08), (W2, 0.085, 0.27), 0.06)(P), caixa((0, y2 - 0.11, z2 + 0.0), (W2, 0.06, 0.25), 0.05)(P), 0.03)
         mod.poe("cabin", forma(inteiro, (-W2 + 0.08, W2 - 0.08, y2 - 0.09, y2 - 0.06, z2 - 0.24, z2 + 0.1), (14, 5, 8), tec[0], inclina=3).pinta_onde(lambda p, g: (g[:, 1] > 0.6) & (np.abs(np.abs(p[:, 0]) - 0.34) < 0.17), tec[1]))
@@ -393,9 +413,9 @@ def carro(c, mod):
         pr = A([0, y2 - 0.02, z2 + 0.17])
         enc = forma(caixa((0, 0.27, 0), (W2, 0.29, 0.06), 0.05), (-W2 + 0.07, W2 - 0.07, 0.06, 0.48, -0.008, 0.008), (14, 8, 4), tec[0], inclina=3).pinta_onde(lambda p, g: (g[:, 2] < -0.6) & (np.abs(np.abs(p[:, 0]) - 0.34) < 0.17), tec[1])
         cabs = [forma(caixa((x, 0.63, 0.0), (0.12, 0.065, 0.045), 0.04), (x - 0.07, x + 0.07, 0.61, 0.65, -0.005, 0.005), (6, 5, 4), tec[0], alcance=0.2, inclina=3) for x in (-0.38, 0.38)]
-        mod.poe("cabin", junta([enc] + cabs).move(pr, Mr).comum(c.ar.copia().pinta("_tampa")).sem("_tampa") if False else junta([enc] + cabs).move(pr, Mr))
+        mod.poe("cabin", junta([enc] + cabs).move(pr, Mr))
     # --- tapetes com frisos
-    for x in (ex, -ex):
+    for x in (ex, -ex)[:len(s["seats"])]:
         zt = ez - 0.6
         mod.poe("cabin", [bloco((x, piso + 0.006, zt), (0.4, 0.012, 0.5), 0.004, "rubber", 1)] + [bloco((x, piso + 0.0135, zt + d), (0.33, 0.003, 0.012), 0, "plastic") for d in np.linspace(-0.2, 0.2, 9)])
     # --- teto: espelho interno, quebra-sóis, luz e alças
@@ -407,14 +427,14 @@ def carro(c, mod):
     mod.poe("cabin", haste)
     carcaca(mod, "c", pe, (0.235, 0.062), E, "plastic", None, borda=0.007, fundo=0.03, cantos=0.024)
     zq = k.get("quebra_z", f["parabrisa_topo"] + 0.05)
-    for nome, x in (("sun_visor_l", ex), ("cabin", -ex)):
+    for nome, x in (("sun_visor_l", ex), ("cabin", -ex))[:len(s["seats"])]:
         t = vao((x, ey, zq), (0, 1, 0))
         quebra_sol(mod, nome, t + A([0, -0.024, 0.0]), 0.36, 0.15, k.get("quebra_incl", -0.06))
-    t = vao((0, ey, zq + 0.16), (0, 1, 0))
+    t = vao((X0, ey, zq + 0.16), (0, 1, 0))
     mod.poe("cabin", [bloco(t + A([0, -0.008, 0]), (0.13, 0.022, 0.1), 0.008, "liner", 2), bloco(t + A([0, -0.0195, 0]), (0.07, 0.004, 0.04), 0.002, "white", 1)])
     for lado in (-1, 1):
         z = ez + 0.12
-        p = vao((0.3 * lado, ey + 0.1, z), (lado, 0.62, 0))
+        p = vao(((c.W - 0.55) * lado, ey + 0.1, z), (lado, 0.62, 0))
         mod.poe("cabin", cano(curva3([p + A([0, -0.01, -0.1]), p + A([-0.03 * lado, -0.03, -0.075]), p + A([-0.03 * lado, -0.03, 0.075]), p + A([0, -0.01, 0.1])], 4), 0.009, 8, "liner", chato=0.7))
     # --- acabamento das colunas da frente: uma peça contínua entre o vidro e a porta
     pb, jn = f["parabrisa"], sorted(f["janela"], key=lambda p: p[0])[:2]
@@ -424,7 +444,7 @@ def carro(c, mod):
         for t in np.linspace(-0.06, 1.0, 9):
             y = f["cinto"] + 0.03 + (pb[1][1] - f["cinto"] - 0.02) * t
             xw = np.interp(y, [pb[0][1], pb[1][1]], [pb[0][0], pb[1][0]])
-            a = c.raio_ate((xw, y, -0.1), (0, 0, -1), c.cab_f)
+            a = c.raio_ate((xw, y, f.get("dentro_z", -0.1)), (0, 0, -1), c.cab_f)
             zj = np.interp(y, [jb[1], jt[1]], [jb[0], jt[0]])
             b = c.raio_ate((0.2, y, zj), (1, 0, 0), c.cab_f)
             meio.append(((a + b) / 2, np.linalg.norm(a - b)))
@@ -432,14 +452,19 @@ def carro(c, mod):
             pts = A([m * A([lado, 1, 1]) + A([-lado * 0.02, -0.004, 0.016]) for m, _ in meio])
             mod.poe("cabin", cano(curva3(pts, 2), np.interp(np.linspace(0, 1, 17), np.linspace(0, 1, 9), [w * 0.29 for _, w in meio]), 12, "dash", chato=0.42, cima=(lado * 0.75, 0.1, 0.65)))
     # --- portas por dentro
-    for lado, tag in ((-1, "l"), (1, "r")):
+    for lado, tag in k.get("forros", ((-1, "l"), (1, "r"))):
         _forro_porta(c, mod, lado, tag, vao, E, topo, piso)
     # --- cinto e medidas para src/cabin
     zb = k.get("coluna_b", ez + 0.3)
-    ombro = vao((ex * 0.5, ey - 0.1, zb), (-1, 0, 0))
+    ombro = vao((ex * 0.5, ey - 0.1, zb), (-1, 0, 0)) if not pesado else A([ex - 0.29, ey - 0.12, zb])
     argola(mod, ombro + A([0.004, 0, 0]), -1)
-    argola(mod, ombro * A([-1, 1, 1]) - A([0.004, 0, 0]), 1)
-    chao = vao((ex, piso + 0.12, zb - 0.02), (-1, 0, 0))
+    if len(s["seats"]) > 1:
+        argola(mod, ombro * A([-1, 1, 1]) - A([0.004, 0, 0]), 1)
+    if pesado:                                                                # poste do cinto atrás do banco
+        for x in (-1, 1)[:len(s["seats"])]:
+            p = ombro * A([-x, 1, 1]) if x > 0 else ombro
+            mod.poe("cabin", cano([p + A([0, 0.09, 0.02]), A([p[0], piso, p[2] + 0.02])], 0.022, 8, "plastic"))
+    chao = vao((ex, piso + 0.12, zb - 0.02), (-1, 0, 0)) if not pesado else A([ex - 0.31, piso + 0.12, zb - 0.02])
     fe = A([ex + lb / 2 + 0.012, sy + 0.035, sz + 0.08])
     fecho(mod, fe)
     r3 = lambda v: [round(float(q), 4) for q in v]
