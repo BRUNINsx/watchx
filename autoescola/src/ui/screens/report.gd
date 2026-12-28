@@ -140,9 +140,8 @@ func _tips(c: Control) -> void:
 		return
 	var wrong := {}
 	for e: Dictionary in _r.get("infractions", []):
-		wrong[e.id] = true
-	var found := Student.lessons_for(cat).filter(func(l: Dictionary) -> bool:
-		return l.id != _r.get("lesson", "") and (l.get("trains", []) as Array).any(func(t: String) -> bool: return wrong.has(t)))
+		wrong[e.id] = int(wrong.get(e.id, 0)) + int(e.weight)
+	var found := Student.lessons_against(cat, wrong, 4).filter(func(l: Dictionary) -> bool: return l.id != _r.get("lesson", ""))
 	if found.is_empty():
 		return
 	c.add_child(Ui.title("Aulas que treinam isso"))

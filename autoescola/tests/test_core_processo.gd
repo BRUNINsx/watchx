@@ -261,3 +261,20 @@ func t_exame_interrompido() -> bool:
 	check(st.settle_exam().get("result", "") == "aprovado" and st.licensed("B"), "aprovado que fechou na última caixa continua aprovado")
 	check(st.settle_exam().is_empty(), "registra uma vez só")
 	return true
+
+
+## Reprovar leva às aulas: toda falta que o fiscal anota tem aula em toda categoria.
+func t_toda_falta_tem_aula() -> bool:
+	_new()
+	var law := root.get_node("Law")
+	var lost := []
+	for cat: String in root.get_node("Catalog").ids("categories"):
+		for e: Dictionary in law.infractions():
+			if e.detected and cat in e.cats:
+				st.d.history = [{"cat": cat, "infractions": [law.record(e.id)]}]
+				if st.suggestions(cat).is_empty():
+					lost.append(cat + " " + e.id)
+	check(lost.is_empty(), "%d faltas sem aula indicada: %s" % [lost.size(), lost.slice(0, 8)])
+	st.d.history = [{"cat": "C", "infractions": [law.record("181_XI")]}]
+	check(st.suggestions("C")[0].id == "c_vaga", "falta de estacionamento indica a aula de vaga")
+	return true

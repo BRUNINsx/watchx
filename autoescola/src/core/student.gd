@@ -353,18 +353,29 @@ func suggestions(id: String, max_count := 3) -> Array[Dictionary]:
 		seen += 1
 		if seen >= 5:
 			break
-	var ranked: Array = []
-	for l in lessons_for(id):
-		var w := 0
-		for t: String in l.get("trains", []):
-			w += int(errors.get(t, 0))
-		if w > 0:
-			ranked.append([w, l])
-	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	var out: Array[Dictionary] = []
-	for r: Array in ranked.slice(0, max_count):
-		out.append(r[1])
-	return out
+	return lessons_against(id, errors, max_count)
+
+
+## Aulas da categoria que treinam estas faltas ({id: peso}), da mais útil para a menos.
+func lessons_against(id: String, errors: Dictionary, max_count := 3) -> Array[Dictionary]:
+	var score := {}
+	for error: String in errors:
+		for l: Dictionary in _lessons_for_error(id, error):
+			score[l.id] = int(score.get(l.id, 0)) + int(errors[error])
+	var out := lessons_for(id).filter(func(l: Dictionary) -> bool: return score.has(l.id))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return score[a.id] > score[b.id])
+	return out.slice(0, max_count)
+
+
+## Falta sem aula própria nesta categoria: as de estacionamento (art. 181) vão para as
+## aulas de vaga; as outras, para as aulas na rua, onde a situação aparece.
+func _lessons_for_error(id: String, error: String) -> Array:
+	var all := lessons_for(id)
+	var own := all.filter(func(l: Dictionary) -> bool: return error in l.get("trains", []))
+	if own.is_empty() and error.begins_with("181_"):
+		own = all.filter(func(l: Dictionary) -> bool:
+			return l.get("trains", []).any(func(t: String) -> bool: return t.begins_with("181_")))
+	return own if not own.is_empty() else all.filter(func(l: Dictionary) -> bool: return l.get("map", "") == "cidade")
 
 
 func can_simulate(id: String) -> bool:
