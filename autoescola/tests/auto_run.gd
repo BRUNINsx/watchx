@@ -34,6 +34,8 @@ func open(t: SceneTree, cfg: Dictionary) -> void:
 				for g: StringName in ph.groups:
 					session.net.set_light(g, &"green")
 	session.begin()
+	tree.root.get_node("Events").infraction.connect(func(r: Dictionary) -> void:
+		trace.append("%.0fs FALTA %s, antes:\n      %s" % [_t, r.get("id", "?"), "\n      ".join(_front.filter(func(t: String) -> bool: return t.contains(" EU ")).slice(-12))]))
 	session.vehicle.crashed.connect(func(kind: StringName, speed: float, other: Node) -> void:
 		var v := session.vehicle
 		var rel := (other as Node3D).global_position * v.global_transform if other is Node3D else Vector3.ZERO

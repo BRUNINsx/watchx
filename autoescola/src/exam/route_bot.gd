@@ -93,14 +93,15 @@ func _scan(law: LawMonitor, dt: float) -> Dictionary:
 		if hop:
 			# Ainda sinalizando ou sem espaço: segue nesta e, no fim dela, espera.
 			state = "esperando para mudar de faixa"
-			_stop_in = minf(_stop_in, maxf(dist + l.length - v.size().z * 0.5 - 14.0, 0.0))
+			_stop_in = minf(_stop_in, maxf(dist + maxf(l.length - 14.0, l.length * 0.7) - v.size().z * 0.5, 0.0))
 			speed = minf(speed, _controls(l, dist, i, dt))
 			if not got:
 				point = l.point(clampf(look - dist, 0.0, l.length))
 			got = true
 			break
 		if not got and dist + l.length >= look:
-			point = l.point(maxf(look - dist, 0.0))
+			var ps := maxf(look - dist, 0.0)
+			point = l.point(ps) + _inside(l, ps)
 			got = true
 		var k := maxf(-dist, 0.0)
 		while k < l.length and dist + k < 45.0:
@@ -125,6 +126,23 @@ func _scan(law: LawMonitor, dt: float) -> Dictionary:
 	return {"point": _around_bike(law, point), "speed": minf(speed, _bike_speed)}
 
 
+## Veículo comprido leva o meio por dentro da curva, para a frente não invadir a outra mão.
+func _inside(l: RoadLane, at: float) -> Vector3:
+	var v := session.vehicle
+	var here := session.law.lane
+	if v.trailer_body or v.size().z < 6.5:
+		return Vector3.ZERO
+	# Vale também enquanto o corpo ainda está saindo da curva.
+	if l.curvature(at) < 0.02:
+		at = session.law.s
+		l = here
+		if l.curvature(at) < 0.02:
+			return Vector3.ZERO
+	var side := l.dir(at).cross(Vector3.UP)
+	var turn := (l.dir(minf(at + 2.0, l.length)) - l.dir(maxf(at - 2.0, 0.0))).dot(side)
+	return side * signf(turn) * clampf((v.size().z - 5.0) * 0.2, 0.0, 1.0)
+
+
 ## Quem está, ou vai estar, no caminho dos próximos metros: pedestre fora da faixa,
 ## carro que cruza, veículo parado torto. Freia para parar antes.
 func _corridor() -> float:
@@ -133,6 +151,8 @@ func _corridor() -> float:
 	var nose := v.size().z * 0.5
 	var reach := nose + sp * 1.2 + sp * sp / (2.0 * BRAKE) + 4.0
 	var out := INF
+	# Se ninguém pode sair do lugar, passa devagar com a folga que existe de verdade.
+	_care = move_toward(_care, 0.0 if sp < 0.1 else 1.0, 1.0 / Engine.physics_ticks_per_second * (0.12 if sp < 0.1 else 0.05))
 	var who := session.users.near(v.global_position, reach + 12.0, session.users.player)
 	if who.is_empty():
 		return out
@@ -155,7 +175,7 @@ func _corridor() -> float:
 			# Veículo comprido abre a frente na curva: precisa de mais lado livre.
 			if l.curvature(k) > 0.03:
 				bent = d
-			var swing := clampf((v.size().z - 5.0) * 0.14, 0.0, 1.2) if d - bent < v.size().z else 0.0
+			var swing := clampf((v.size().z - 5.0) * 0.26, 0.0, 2.0) * _care if d - bent < v.size().z else 0.0
 			var t := minf((d - nose) / maxf(sp, 2.0), 2.5)
 			for u in who:
 				if u.kind == &"bike":
@@ -165,7 +185,7 @@ func _corridor() -> float:
 				for q: Vector3 in [u.pos, u.pos + u.forward * ends, u.pos - u.forward * ends, u.pos + u.forward * (u.speed() * t + ends)]:
 					var gap := Vector2(at.x - q.x, at.z - q.z).length()
 					if gap < need:
-						var room := d - nose - 1.5 - (0.0 if u.kind == &"ped" else 1.0)
+						var room := d - nose - 1.5 - (0.0 if u.kind == &"ped" else 1.0 + swing)
 						var lim := sqrt(2.0 * BRAKE * maxf(room, 0.0)) if room > 0.4 else 0.0
 						if lim < out:
 							out = lim
@@ -178,6 +198,7 @@ func _corridor() -> float:
 
 
 var _bike_speed := INF
+var _care := 1.0                   ## Folga extra na curva, de 0 a 1.
 
 ## Bicicleta na mesma faixa: abre 1,5 m (CTB, art. 201) se não vem ninguém; senão espera atrás.
 func _around_bike(law: LawMonitor, point: Vector3) -> Vector3:
