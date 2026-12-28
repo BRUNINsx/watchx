@@ -46,7 +46,7 @@ func _ready() -> void:
 
 ## Piso de oficina com a vaga pintada.
 func _floor() -> void:
-	for f: Array in [[Vector2(60, 60), Color("77827e"), 0.0], [Vector2(0.12, 26), Ui.YELLOW, 0.004], [Vector2(0.12, 26), Ui.YELLOW, 0.004]]:
+	for f: Array in [[Vector2(60, 60), Color("454d4a"), 0.0], [Vector2(0.12, 26), Ui.YELLOW, 0.004], [Vector2(0.12, 26), Ui.YELLOW, 0.004]]:
 		var m := MeshInstance3D.new()
 		var plane := PlaneMesh.new()
 		plane.size = f[0]
