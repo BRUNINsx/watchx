@@ -38,6 +38,18 @@ jogo avisa que o procedimento local não foi conferido. Para mudar um estado, ac
 - As questões teóricas são próprias, com o artigo citado. O Banco Nacional de Questões não foi importado: o arquivo oficial não
   estava disponível em canal acessível.
 
+## Critérios que são do jogo
+
+A regra oficial usa termos abertos ("imperícia reiterada", "instabilidade"). O jogo precisou de números, que não são da lei:
+
+- O motor morrer 8 vezes conta como imperícia reiterada e interrompe a prova.
+- Colisão acima de 4 km/h e qualquer contato com pedestre interrompem a prova: resultado "não concluído", sem nota.
+- Desistir no meio com mais de 10 pontos já anotados conta como reprovação.
+- Moto estaciona perpendicular à guia (CTB, art. 48, § 2º). A lei não dá tolerância de ângulo; o jogo aceita 30°.
+- Vaga torta: mais de 12° para carro e pesados.
+- Espelho e banco: o jogo confere pela geometria (pé no fundo do pedal com o joelho dobrado; lateral do carro ocupando uma
+  faixa fina do espelho). O MBEDV pede o ajuste, sem medida.
+
 ## Atualizar sem mexer em código
 
 Edite `data/lei/infracoes.json` e `perfis.json`. O jogo também lê uma cópia em `user://lei/`, que substitui a de dentro do APK.
