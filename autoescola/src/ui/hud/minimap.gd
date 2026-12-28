@@ -1,7 +1,7 @@
 class_name MiniMap
 extends Control
-## Mapa pequeno com o caminho pintado. As ruas viram um desenho só, montado uma vez;
-## andar é mover esse desenho, não redesenhar.
+## Mapa pequeno com o caminho pintado. As ruas viram uma malha só, montada uma vez;
+## andar é mover essa malha, não redesenhar.
 
 const SIDE := 150.0
 const ZOOM := 0.62                 ## px por metro
@@ -20,12 +20,10 @@ func setup(s: Session) -> void:
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_streets)
-	for l in s.net.lanes:
-		var line := Line2D.new()
-		line.points = flat(l.pts)
-		line.width = l.width + 0.6
-		line.default_color = Color("8f9a96")
-		_streets.add_child(line)
+	var roads := MeshInstance2D.new()
+	roads.mesh = ribbons(s.net.lanes)
+	roads.modulate = Color("8f9a96")
+	_streets.add_child(roads)
 	_way.width = 7.0
 	_way.default_color = Color("38b27f")
 	_way.joint_mode = Line2D.LINE_JOINT_ROUND
@@ -41,6 +39,40 @@ static func flat(pts: PackedVector3Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p in pts:
 		out.append(Vector2(p.x, p.z))
+	return out
+
+
+## Todas as faixas numa malha: uma Line2D por faixa custava uns 400 desenhos na cidade.
+static func ribbons(lanes: Array[RoadLane]) -> ArrayMesh:
+	var verts := PackedVector2Array()
+	var index := PackedInt32Array()
+	for l in lanes:
+		var pts := thin(flat(l.pts))
+		for i in pts.size():
+			var before := pts[i] - pts[maxi(i - 1, 0)]
+			var after := pts[mini(i + 1, pts.size() - 1)] - pts[i]
+			var side := (before.normalized() + after.normalized()).normalized().orthogonal() * (l.width + 0.6) * 0.5
+			var k := verts.size()
+			verts.append(pts[i] + side)
+			verts.append(pts[i] - side)
+			if i > 0:
+				index.append_array([k - 2, k - 1, k, k - 1, k + 1, k])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = verts
+	a[Mesh.ARRAY_INDEX] = index
+	var m := ArrayMesh.new()
+	if not verts.is_empty():
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+## Tira os pontos do meio de cada trecho reto.
+static func thin(pts: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in pts.size():
+		if i == 0 or i == pts.size() - 1 or absf((pts[i] - out[-1]).angle_to(pts[i + 1] - pts[i])) > 0.02:
+			out.append(pts[i])
 	return out
 
 
