@@ -5,6 +5,7 @@ extends RefCounted
 ## travessia e nunca fica verde junto com os carros que passam pela faixa dele.
 
 const WALK := 1.0                   ## m/s: quem já começou precisa terminar.
+const EVERY := 0.1                  ## As cores mudam em segundos: conferir a cada quadro é desperdício.
 const MIN_PED_GREEN := 4.0
 
 var net: RoadNet
@@ -13,6 +14,7 @@ var _units: Array[Dictionary] = []
 var _unit_of := {}                  ## grupo -> unidade
 var flashing := {}                  ## Cruzamentos em amarelo piscante (há um agente no comando).
 var _beat := 0.0
+var _due := 0.0
 var _clear := {}                    ## grupo de pedestre -> tempo de travessia (s)
 
 
@@ -66,6 +68,11 @@ func step(dt: float) -> void:
 	_beat = fposmod(_beat + dt, 1.0)
 	for u in _units:
 		u.t = fposmod(u.t + dt, u.cycle)
+	_due -= dt
+	if _due > 0.0:
+		return
+	_due = EVERY
+	for u in _units:
 		if flashing.has(u.junction):
 			for g: StringName in u.groups:
 				net.set_light(g, &"yellow" if _beat < 0.5 and not _clear.has(g) else &"off")

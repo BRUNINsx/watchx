@@ -8,6 +8,7 @@ extends RefCounted
 signal light_changed(group: StringName, state: StringName)
 
 const CELL := 20.0
+const ZONE_CELL := 48.0
 
 var lanes: Array[RoadLane] = []
 ## {lane, s, control: stop|yield|light|none, group, junction}
@@ -39,6 +40,7 @@ var courses: Dictionary = {}
 
 var _light: Dictionary = {}         ## grupo -> &"green" | &"yellow" | &"red" | &"off"
 var _grid: Dictionary = {}          ## Vector2i -> PackedInt32Array de faixas
+var _zone_grid: Dictionary = {}    ## Vector2i -> Array de zonas que tocam a célula, na ordem do mapa
 var _stops_by_lane: Dictionary = {}
 var _cross_by_lane: Dictionary = {} ## faixa -> [[s, índice em crosswalks]]
 var _parking_by_id: Dictionary = {}
@@ -97,6 +99,7 @@ func from_dict(d: Dictionary) -> RoadNet:
 	for z: Dictionary in d.get("zones", []):
 		var r: Array = z.rect
 		zones.append({"kind": StringName(z.kind), "rect": Rect2(r[0], r[1], r[2], r[3]), "limit": float(z.get("limit", 0))})
+		_index_zone(zones[-1])
 	for s: Dictionary in d.get("signs", []):
 		var e := s.duplicate()
 		e.pos = v3(s.pos)
@@ -144,6 +147,18 @@ func _build_grid() -> void:
 						list.append(lane.id)
 						_grid[c] = list
 			s += CELL * 0.5
+
+
+## São centenas de zonas (guias, pontos, hospitais) e a consulta é a cada quadro.
+func _index_zone(z: Dictionary) -> void:
+	var r: Rect2 = z.rect
+	for x in range(floori(r.position.x / ZONE_CELL), floori(r.end.x / ZONE_CELL) + 1):
+		for y in range(floori(r.position.y / ZONE_CELL), floori(r.end.y / ZONE_CELL) + 1):
+			(_zone_grid.get_or_add(Vector2i(x, y), []) as Array).append(z)
+
+
+func _zones_near(pos: Vector3) -> Array:
+	return _zone_grid.get(Vector2i(floori(pos.x / ZONE_CELL), floori(pos.z / ZONE_CELL)), [])
 
 
 # --- Consultas ------------------------------------------------------------------
@@ -219,7 +234,7 @@ func parking_by_id(id: String) -> Dictionary:
 
 
 func zone_at(pos: Vector3, kind: StringName) -> Dictionary:
-	for z in zones:
+	for z: Dictionary in _zones_near(pos):
 		if z.kind == kind and (z.rect as Rect2).has_point(Vector2(pos.x, pos.z)):
 			return z
 	return {}
@@ -228,7 +243,7 @@ func zone_at(pos: Vector3, kind: StringName) -> Dictionary:
 ## Limite em km/h no ponto: o da faixa, ou o da zona se for menor.
 func limit_at(lane: RoadLane, pos: Vector3) -> float:
 	var out := lane.limit
-	for z in zones:
+	for z: Dictionary in _zones_near(pos):
 		if z.limit > 0.0 and z.limit < out and (z.rect as Rect2).has_point(Vector2(pos.x, pos.z)):
 			out = z.limit
 	return out

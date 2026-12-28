@@ -20,6 +20,7 @@ var _was_done := false
 var _ok: Button
 var _tip := Ui.label("", 20, Ui.WHITE)
 var _typed := false                ## A última mão estava no teclado.
+var _due := 0.0                    ## A lista de preparação é refeita 10 vezes por segundo.
 
 
 func setup(s: Session) -> void:
@@ -74,7 +75,10 @@ func update(delta: float) -> void:
 		_bar.offset_bottom = -10.0 if still else -250.0
 		_bar.offset_top = _bar.offset_bottom
 		_bar.custom_minimum_size.x = 1000.0 if still else 620.0
-	_list(still)
+	_due -= delta
+	if _due <= 0.0:
+		_due = 0.1
+		_list(still)
 
 
 func _list(still: bool) -> void:
