@@ -5,3 +5,5 @@ android/
 export_credentials.cfg
 keystore/
 __pycache__/
+# A raiz ignora `screens/` (capturas de tela); aqui são as telas do jogo.
+!src/ui/screens/
