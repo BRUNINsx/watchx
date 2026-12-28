@@ -178,7 +178,7 @@ def _casca(c, mod):
     for lado, tag in f.get("portas_cab", ()):                                # portas de caminhão
         qp = contorno(f["porta"], 6)
         porta = casco.comum(c.lateral(qp, lado, "seal", x0=c.W - 0.25))
-        casco = casco.menos(c.lateral(cresce(qp, 0.0065), lado, "paint", x0=c.W - 0.25))
+        casco = casco.menos(c.lateral(cresce(qp, 0.0065), lado, "seal", x0=c.W - 0.25))
         b_, v, porta = _corta_vidro(c, porta, contorno(f["janela"], 6), lambda q, l=lado: c.lateral(q, l), 0.024)
         porta = junta([porta, b_])
         zd = min(p[0] for p in f["porta"])
@@ -207,7 +207,7 @@ def _casca(c, mod):
     for i, p in enumerate(f.get("portas", [])):                            # portas de ônibus: duas folhas de vidro
         qp = contorno([(p[0], p[2], 0.03), (p[1], p[2], 0.03), (p[1], p[3], 0.05), (p[0], p[3], 0.05)], 12)
         porta = casco.comum(c.lateral(qp, 1, "seal", x0=c.W - 0.12))
-        casco = casco.menos(c.lateral(cresce(qp, 0.006), 1, "paint", x0=c.W - 0.12))
+        casco = casco.menos(c.lateral(cresce(qp, 0.006), 1, "seal", x0=c.W - 0.12))
         gl = []
         for q in folhas(p):
             b_, v, porta = _corta_vidro(c, porta, contorno(q, 8), lambda q_: c.lateral(q_, 1), 0.02)

@@ -4,7 +4,7 @@ As funções servem a carro, caminhão e ônibus; `carro()` monta a cabine dos c
 import numpy as np
 
 from campo import A, Plano, caixa, capsula, contorno, elipse, em, giro, juntos, soma
-from solido import barra, bloco, cano, curva3, forma, junta, placa, torno
+from solido import barra, bloco, cano, curva3, forma, junta, placa, quads, torno
 
 PI = np.pi
 
@@ -440,22 +440,36 @@ def carro(c, mod):
     pb, jn = f["parabrisa"], sorted(f["janela"], key=lambda p: p[0])[:2]
     if k.get("coluna_a", True):
         jb, jt = sorted(jn, key=lambda p: p[1])
-        meio = []
-        for t in np.linspace(-0.06, 1.0, 9):
-            y = f["cinto"] + 0.03 + (pb[1][1] - f["cinto"] - 0.02) * t
-            xw = np.interp(y, [pb[0][1], pb[1][1]], [pb[0][0], pb[1][0]])
-            a = c.raio_ate((xw, y, f.get("dentro_z", -0.1)), (0, 0, -1), c.cab_f)
-            zj = np.interp(y, [jb[1], jt[1]], [jb[0], jt[0]])
-            b = c.raio_ate((0.2, y, zj), (1, 0, 0), c.cab_f)
-            meio.append(((a + b) / 2, np.linalg.norm(a - b)))
+        z0 = f.get("dentro_z", -0.1)
+
+        def cola(P, folga):
+            """Leva os pontos à face interna da casca, `folga` para dentro."""
+            for _ in range(6):
+                g = np.stack([(c.vao_f(P + e) - c.vao_f(P - e)) / 2e-3 for e in np.eye(3) * 1e-3], 1)
+                P = P - g * ((c.vao_f(P) + folga) / np.maximum((g * g).sum(1), 0.2))[:, None]
+            return P
+        filas = []
+        for y in np.linspace(f["cinto"] - 0.03, pb[1][1] + 0.05, 18):
+            xw = np.interp(y, [pb[0][1], pb[1][1]], [pb[0][0], pb[1][0]]) - 0.012
+            zj = np.interp(y, [jb[1], jt[1]], [jb[0], jt[0]]) + 0.012
+            if max(c.vao_f(A([[xw, y, z0], [0.2, y, zj]]))) > -0.012:             # já dentro do forro do teto
+                break
+            a, b = c.raio_ate((xw, y, z0), (0, 0, -1), c.vao_f), c.raio_ate((0.2, y, zj), (1, 0, 0), c.vao_f)
+            if filas and np.linalg.norm(a - b) > 2.2 * np.linalg.norm(filas[-1][0] - filas[-1][-1]):
+                break
+            u = np.linspace(0, 1, 9)[:, None]
+            filas.append(cola(a * (1 - u) + b * u, 0.009 + 0.006 * np.sin(u[:, 0] * PI)))
+        filas = A(filas)
+        nl, nc = filas.shape[:2]
+        q = [[i * nc + j, i * nc + j + 1, (i + 1) * nc + j + 1, (i + 1) * nc + j] for i in range(nl - 1) for j in range(nc - 1)]
+        nv = np.cross(np.gradient(filas, axis=1), np.gradient(filas, axis=0)).reshape(-1, 3)
+        nv /= np.linalg.norm(nv, axis=1)[:, None]
+        nv *= np.sign(((E * A([0, 1, 1]) - filas.reshape(-1, 3)) * nv).sum(1).mean())      # virada para dentro
         for lado in (-1, 1):
-            pts = A([m * A([lado, 1, 1]) + A([-lado * 0.02, -0.004, 0.016]) for m, _ in meio])
-            t = cano(curva3(pts, 2), np.interp(np.linspace(0, 1, 17), np.linspace(0, 1, 9), [w * 0.29 for _, w in meio]), 12, "dash", chato=0.42, cima=(lado * 0.75, 0.1, 0.65))
-            for _ in range(5):                                              # o que passaria da chapa volta para dentro dela
-                d = np.clip(c.cab_f(t.v) + 0.008, 0, None)
-                g = np.stack([(c.cab_f(t.v + e) - c.cab_f(t.v - e)) / 2e-3 for e in np.eye(3) * 1e-3], 1)
-                t.v = t.v - g * d[:, None]
-            mod.poe("cabin", t)
+            e = A([lado, 1, 1])
+            v, n = filas.reshape(-1, 3) * e, nv * e
+            fila = q if np.dot(np.cross(v[q[0][1]] - v[q[0][0]], v[q[0][2]] - v[q[0][0]]), n[q[0][0]]) > 0 else [k[::-1] for k in q]
+            mod.poe("cabin", [quads(v, fila, "dash", n), quads(v, [k[::-1] for k in fila], "dash", -n)])
     # --- portas por dentro
     for lado, tag in k.get("forros", ((-1, "l"), (1, "r"))):
         _forro_porta(c, mod, lado, tag, vao, E, topo, piso)
@@ -539,4 +553,7 @@ def _forro_porta(c, mod, lado, tag, vao, E, topo, piso):
     q = q + (q - q.mean(0)) / np.linalg.norm(q - q.mean(0), axis=1)[:, None] * 0.02
     volta = [vao((E[0] * 0.3 if lado < 0 else 0.0, yy, zz), (lado, 0, 0)) for zz, yy in np.vstack([q, q[:1]])]
     pcs.append(cano(volta, 0.011, 6, "seal"))                                 # guarnição: fecha a borda do vão
+    q = contorno(f["janela"], 6)
+    fora = [c.raio_ate((0.3 * lado, yy, zz), (lado, 0, 0), c.cab_f) - A([lado * 0.005, 0, 0]) for zz, yy in np.vstack([q, q[:1]])]
+    pcs.append(cano(fora, 0.0095, 6, "seal"))                                 # e a borracha de fora, que segue a curva exata
     mod.poe(nome, pcs, piv)

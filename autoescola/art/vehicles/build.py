@@ -1,12 +1,12 @@
-"""Gera os veículos: /opt/blender-venv/bin/python -I art/vehicles/build.py [modelo ...] [--lod=0,1,2]
+"""Gera os veículos: /opt/blender-venv/bin/python -I art/vehicles/build.py [modelo ...] [--sem-atlas] [--pecas]
 Escreve assets/vehicles/<modelo>.glb, _lod1.glb, _lod2.glb e o JSON de medidas."""
-import os
+import argparse
 import sys
 import time
+from pathlib import Path
 
-AQUI = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, AQUI)
-import bpy  # noqa: E402  (tem de vir antes de mathutils)
+sys.path.append(str(Path(__file__).resolve().parent))    # o -I tira a pasta do caminho
+import bpy  # noqa: E402  (antes de quem usa mathutils)
 
 import atlas  # noqa: E402
 import saida  # noqa: E402
@@ -29,10 +29,14 @@ def familia(nome):
 
 
 def main():
-    nomes = [a for a in sys.argv[1:] if not a.startswith("--")] or list(specs.S)
-    if "--sem-atlas" not in sys.argv:
-        atlas.draw(os.path.join(specs.OUT, "atlas.png"))
-    for nome in nomes:
+    ler = argparse.ArgumentParser()
+    ler.add_argument("modelos", nargs="*", choices=[[], *specs.S], default=[])
+    ler.add_argument("--sem-atlas", action="store_true")
+    ler.add_argument("--pecas", action="store_true", help="lista as peças mais pesadas")
+    op = ler.parse_args()
+    if not op.sem_atlas:
+        atlas.draw(str(Path(specs.OUT) / "atlas.png"))
+    for nome in op.modelos or specs.S:
         t = time.time()
         bpy.ops.wm.read_factory_settings(use_empty=True)
         fn, ficha = familia(nome)
@@ -49,7 +53,7 @@ def main():
             extra["cabin"] = mods[0].cabine
         extra.update(getattr(mods[0], "medidas", {}))
         specs.write_meta(nome, extra)
-        if "--pecas" in sys.argv:
+        if op.pecas:
             print(sorted(((p[0].tris(), n) for n, p in mods[0].pecas.items()), reverse=True)[:24])
         for a in solido.AVISOS:
             print("  aviso:", a)

@@ -251,7 +251,7 @@ def _jogador(c):
     for lado, tag in ((-1, "l"), (1, "r")):
         qp = contorno(f["porta"], 6)
         porta = casco.comum(c.lateral(qp, lado, "seal", x0=0.5))
-        casco = casco.menos(c.lateral(cresce(qp, 0.0055), lado, "paint", x0=0.5))
+        casco = casco.menos(c.lateral(cresce(qp, 0.0055), lado, "seal", x0=0.5))
         qj = contorno(f["janela"], 6)
         borda, porta = c.fura(porta, c.lateral(cresce(qj, 0.02), lado), "soft")
         v, borda = c.fura(borda.troca(paint="piano", liner="piano", dash2="piano"), c.lateral(qj, lado), "seal")

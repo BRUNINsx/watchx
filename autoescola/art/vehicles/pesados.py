@@ -54,7 +54,7 @@ def onibus(nome, piso, alto, frisos, portas, **k):
     base = k.pop("base", 0.32)
     jb, jt = k.pop("vidros", (1.42, alto - 0.62))
     pb, pt = k.pop("para", (b - 0.32, alto - 0.5))
-    mot = [(zf + 0.55, jb - 0.02, 0.06), (ez + 0.42, jb - 0.02, 0.06), (ez + 0.42, jt, 0.06), (zf + 0.57, jt, 0.08)]
+    mot = [(zf + 0.42, jb - 0.02, 0.06), (ez + 0.42, jb - 0.02, 0.06), (ez + 0.42, jt, 0.06), (zf + 0.44, jt, 0.08)]
     out = [([(a, jb, 0.05), (c, jb, 0.05), (c, jt, 0.05), (a, jt, 0.05)], l) for a, c, l in frisos]
     f = {
         "W": W, "cinto": b, "quina": 0.12, "coroa": 0.05, "tomba": 0.02, "parede": 0.05,
@@ -122,7 +122,7 @@ FICHAS = {
     "micro_onibus": onibus("micro_onibus", 0.82, 2.8, pares(-2.35, 3.65, 5, -1) + pares(-2.75, 3.65, 5, 1), [(-3.7, -2.9, 0.36, 2.35)], base=0.3, vidros=(1.35, 2.3), para=(1.18, 2.32),
         fileiras=[-1.8, -0.95, -0.1, 0.75, 1.6, 2.45, 3.3], corrimao=(-2.3, 3.6), salao={"alto": True, "colunas": (-0.82, -0.4, 0.4, 0.82), "tecido": ("cloth", "blue")}),
     "onibus_rodoviario": onibus("onibus_rodoviario", 0.92, 3.64, pares(-4.75, 6.2, 6, 0, 0.05), [(-6.32, -5.25, 0.4, 2.55)], vidros=(2.12, 3.12), para=(1.3, 2.9),
-        janela=[(-6.05, 1.5, 0.06), (-5.35, 1.5, 0.06), (-5.35, 2.5, 0.08), (-6.03, 2.5, 0.08)], fileiras=[-4.3 + 0.86 * i for i in range(12)], corrimao=(-4.7, 6.2), basculas=False, faixa_y=1.72,
+        janela=[(-6.18, 1.5, 0.06), (-5.35, 1.5, 0.06), (-5.35, 2.5, 0.08), (-6.16, 2.5, 0.08)], fileiras=[-4.3 + 0.86 * i for i in range(12)], corrimao=(-4.7, 6.2), basculas=False, faixa_y=1.72,
         longe=[([(-6.3, 1.5), (-5.0, 1.5), (-4.75, 2.12), (6.2, 2.12), (6.2, 3.12), (-6.2, 3.12)], 0)], frestas=[("x", [(a + 0.04, 0.55, 0.05), (a + 1.42, 0.55, 0.05), (a + 1.42, 1.5, 0.05), (a + 0.04, 1.5, 0.05)], 0.9 * l, 1.5 * l) for a in (-2.95, -1.45, -0.0) for l in (-1, 1)],
         frente_c=[([(0.55, 0.62, 0.04), (0.52, 0.8, 0.04)], "#grille", 0.02), ([(0.8, 2.98, 0.03), (0.76, 3.2, 0.03)], "#sign", 0.012)], vigia=[(0.8, 2.3, 0.1), (0.76, 3.05, 0.12)],
         salao={"alto": True, "piso": 1.55, "alto_z": (-4.85, 6.5), "tecido": ("cloth", "blue"), "divisoria": (-5.0, -1.24, -0.35, 1.9)}, cabine={"espelho": (0.55, 0.42, -0.6)}),
