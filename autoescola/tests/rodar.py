@@ -30,7 +30,7 @@ def main():
     pasta = pathlib.Path(tempfile.mkdtemp(prefix="testes_"))
     if os.environ.get("REIMPORT") or not (RAIZ / ".godot/imported").is_dir():
         godot("--import", limite=600)
-    lista = [a for a in sorted((RAIZ / "tests").glob("test_*.gd")) if a.stem != "test_base" and filtro.search(str(a))]
+    lista = [a for a in sorted((RAIZ / "tests").glob("test_*.gd")) if a.stem not in ("test_base", "test_aulas_todas") and filtro.search(str(a))]
     ruins = 0
     with cf.ThreadPoolExecutor(int(os.environ.get("JOBS", "3"))) as p:
         for nome, bom, cod, res, erros in p.map(lambda a: testar(a, pasta), lista):

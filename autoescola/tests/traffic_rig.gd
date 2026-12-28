@@ -20,7 +20,7 @@ var _last := {}                     ## carro -> [faixa, s, menor velocidade pert
 var _touching := {}
 
 
-func open(t: SceneTree, map: String, at: Vector3, traffic_level: float, peds := 0.0, sd := 7) -> void:
+func open(t: SceneTree, map: String, at: Vector3, traffic_level: float, peds := -1.0, sd := 7) -> void:
 	tree = t
 	session = Session.new()
 	session.config = {"map": map, "traffic": traffic_level, "peds": peds, "seed": sd, "kind": "livre"}
@@ -35,7 +35,7 @@ func open(t: SceneTree, map: String, at: Vector3, traffic_level: float, peds := 
 	session.add_child(traffic)
 	session.traffic = traffic
 	traffic.setup(session)
-	if peds > 0.0:
+	if peds >= 0.0:
 		people = load("res://src/people/people_system.gd").new()
 		session.add_child(people)
 		session.people = people

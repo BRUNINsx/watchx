@@ -136,3 +136,14 @@ func t_arrancada_por_veiculo() -> bool:
 		check(t >= d[1] and t <= d[2], "%s de 0 a %d em %.1f s" % [id, d[0], t])
 		v.free()
 	return true
+
+
+## Alavanca da cabine: CVT e elétrica de duas rodas não têm marcha nem H.
+func t_alavanca_sem_marchas() -> bool:
+	var gate: RefCounted = load("res://src/cabin/gear_gate.gd").new()
+	gate.setup(0, false)
+	gate.push(Vector2(0.4, 0.9))
+	check(gate.gear() == 0 and gate.columns.is_empty(), "sem marchas a alavanca fica no neutro")
+	gate.setup(5, false)
+	check(gate.seat_of(-1).y == 1.0, "com 5 marchas a ré fica embaixo da quinta coluna")
+	return true

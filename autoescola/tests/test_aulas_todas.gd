@@ -1,0 +1,32 @@
+extends TestBase
+## Todas as aulas têm fim e podem ser concluídas. `--parte=1/8` roda um pedaço,
+## `--lesson=b_baliza` uma só. Use tools/aulas.sh para rodar tudo em paralelo.
+
+func _opt(n: String, def: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % n):
+			return a.get_slice("=", 1)
+	return def
+
+
+func t_aulas() -> bool:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/lessons.json"))
+	var all: Array = data if data is Array else data.lessons
+	var one := _opt("lesson", "")
+	var part := _opt("parte", "1/%d" % all.size()).split("/")
+	for i in all.size():
+		var l: Dictionary = all[i]
+		if one != "" and l.id != one or one == "" and i % int(part[1]) != int(part[0]) - 1:
+			continue
+		var a: Variant = load("res://tests/auto_run.gd").new()
+		await a.open(self, {"kind": "aula", "lesson": l.id, "cat": l.cats[0], "vehicle": l.vehicles[0], "map": l.map, "seed": 5,
+			"traffic": float(_opt("traffic", str(l.traffic))), "peds": float(_opt("peds", str(l.peds))), "climate": l.climate})
+		var done: bool = await a.run(float(_opt("max", "420")))
+		var m: Variant = a.session.mode
+		check(done and a.report.get("result", "") == "concluida", "%s: %s nota %s em %.0f s, passo %d/%d" % [l.id, a.report.get("result", "sem fim"), a.report.get("score", "-"), a.session.elapsed, m.index, m.steps.size()])
+		if not done or a.report.get("result", "") != "concluida" or one != "":
+			print("   ", "\n   ".join(a.trace.slice(-5)))
+			for r: Dictionary in a.session.law.records.slice(-4):
+				print("   %.0fs %s %s %s" % [r.time, r.id, r.title, r.note])
+		await a.close()
+	return true

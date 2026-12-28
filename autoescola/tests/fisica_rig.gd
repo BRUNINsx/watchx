@@ -1,7 +1,7 @@
 class_name TestBaseFisica
 extends TestBase
 ## Base dos testes de veículo: pista plana ou em rampa e atalhos de direção.
-## (O nome começa com test_base para o run.sh não tratar como teste.)
+## (Sem "test_" no nome: não é um teste, é a base deles.)
 
 var ground: StaticBody3D
 

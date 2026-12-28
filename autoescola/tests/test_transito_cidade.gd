@@ -14,7 +14,7 @@ func _seed() -> int:
 
 func t_regras_e_batidas() -> bool:
 	var r: Variant = load("res://tests/traffic_rig.gd").new()
-	await r.open(self, "cidade", _spot(), 1.0, 0.0, _seed())
+	await r.open(self, "cidade", _spot(), 1.0, -1.0, _seed())
 	print("  carros: ", r.traffic.count(), " alvo ", r.traffic.target())
 	var t0 := Time.get_ticks_msec()
 	await r.run(300.0)
