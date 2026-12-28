@@ -6,7 +6,7 @@
 
 | Área | O que existe | Prova |
 |---|---|---|
-| Cabine em 1ª pessoa | Banco, três espelhos com reflexo, cinto até o clique, chave, câmbio em H, P-R-N-D, freio de mão, setas, faróis, limpador, portas; na moto, capacete, viseira e cavalete. Por dedo, teclado e controle | `tests/run.sh cabine` |
+| Cabine em 1ª pessoa | Banco, espelhos com reflexo, cinto até o clique, chave, câmbio em H, P-R-N-D, freio de mão, setas, faróis, limpador, portas; na moto, capacete, viseira e cavalete. Por dedo, teclado e controle | `tests/run.sh cabine` |
 | Física | 27 veículos: embreagem que morre, ladeira, câmbio automático, elétrico com regeneração, moto que inclina e cai, carreta articulada | `tests/run.sh fisica` |
 | Aulas | 50 aulas: ACC, A, B, C, D e E, do ajuste da cabine ao percurso completo | `tools/aulas.sh` |
 | Exame | Percurso na rua, estacionamento final, pontuação da Res. 1.020/2025, relatório, reteste | `tools/exame.sh` |
@@ -16,6 +16,7 @@
 | Pedestres | Calçada, faixa, semáforo, grupos, reação e queda por física, sem sangue | `tests/run.sh pessoas` |
 | Mapas | Pista de treino, cidade e serra com rodovia, vale e estrada de terra, carregados por região | `tests/run.sh mundo` |
 | Clima, hora e som | Dia, noite, amanhecer, entardecer, chuva, neblina, pista molhada; 88 sons próprios; voz do aparelho | `tests/run.sh clima` |
+| Desempenho | Regiões, três níveis de detalhe, espelhos leves, resolução dinâmica, controle de calor | `tests/run.sh perf` |
 | Telas | Cadastro, matrícula, painel, aulas, prova, simulado, exame, modo livre, sandbox, garagem 3D, histórico, ajustes, botões móveis | `tests/run.sh ui` |
 
 ## Diferente do pedido, e por quê
@@ -25,11 +26,17 @@
   Esses exercícios continuam nas aulas.
 - **Os 12 ambientes pedidos estão em 3 mapas**, não em 12: centro, bairro, avenida, comércio, indústria e zona escolar ficam na
   cidade; rodovia, estrada rural, montanha e cidade pequena, na serra; o circuito de treino, na pista.
+- **Infração grave na Permissão só gera aviso** em Documentos: o jogo não cancela a CNH do aluno.
 - **O agente de trânsito só aparece no modo livre.** Nas aulas e no exame quem manda são o semáforo e as placas.
 
 ## Falta ou não está garantido
 
 - Celular de verdade: quadros por segundo, aquecimento, memória e toque. As metas de 60, 90 e 120 FPS não foram medidas.
+  O que se mede aqui (`tools/perf.sh`): 167 a 262 desenhos por quadro no preset médio, em 1ª pessoa com espelhos e trânsito.
+- Carro do jogador com 63 a 88 mil triângulos no nível mais detalhado, acima do alvo de 60 mil.
+- O APK leva o motor para 32 e 64 bits (25 MB cada). Tirar o de 32 deixa o arquivo menor, mas exclui celulares antigos.
+- Volante por inclinação: sentido e sensibilidade só se conferem no aparelho.
+- Não confirmado na fonte: se a Res. CONTRAN 36/1998 (triângulo a 30 m) ainda está em vigor.
 - Ninguém ouviu os sons; só foram medidos. A voz depende do pacote de português do aparelho.
 - Procedimento local: São Paulo conferido; AM, ES e MS em parte; os outros 23 usam a regra nacional, e o jogo avisa.
 - Questões teóricas próprias: o Banco Nacional de Questões não estava disponível.
