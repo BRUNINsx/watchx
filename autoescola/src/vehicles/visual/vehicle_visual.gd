@@ -139,11 +139,16 @@ func _add_wheels(lib: Dictionary) -> void:
 		hub.position = Vector3(w.pos[0], w.pos[1], w.pos[2])
 		rig.add_child(hub)
 		var flip := hub.position.x < -0.01
-		var fixed := "hubr" if not bool(w.steer) and lib.has("hubr") else "hub"
+		var fixed := "hubr" if _rear_wheel(w) and lib.has("hubr") else "hub"
 		if lib.has(fixed):
 			_wheel_mesh(hub, lib[fixed][0], flip)
 		_tires.append(_wheel_mesh(hub, null, flip))
 		_hubs.append(hub)
+
+
+## Roda de trás tem malha própria; o eixo auxiliar de rodado simples (rodoviário) usa a da frente.
+func _rear_wheel(w: Dictionary) -> bool:
+	return not bool(w.steer) and (bool(w.get("dual", false)) or float(w.width) < 0.28)
 
 
 func _wheel_mesh(hub: Node3D, mesh: Mesh, flip: bool) -> MeshInstance3D:
@@ -336,7 +341,7 @@ func set_look(look: Dictionary) -> void:
 	var lib := VehicleMeshes.parts(unit, detail)
 	for i in _tires.size():
 		var id := "wheel_" + style
-		if not bool(meta.wheels[i].steer) and lib.has("wheelr_" + style):
+		if _rear_wheel(meta.wheels[i]) and lib.has("wheelr_" + style):
 			id = "wheelr_" + style
 		if lib.has(id):
 			_tires[i].mesh = lib[id][0]

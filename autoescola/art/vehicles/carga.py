@@ -64,7 +64,8 @@ def chassi(d, n, eixos, s):
     out += por_baixo([a for a in eixos if not a["steer"]], z0, z1, n, y)
     # para-choque traseiro, faixa refletiva e lanternas
     zt = d["z"][1]
-    out.append(caixa(-1.15, 1.15, 0.5, 0.62, zt - 0.14, zt - 0.06, "iron", 0.01))
+    px = d.get("meia", 1.15)
+    out.append(caixa(-px, px, 0.5, 0.62, zt - 0.14, zt - 0.06, "iron", 0.01))
     if n == 0:
         for i in range(8):
             x = -1.0 + i * 2 / 7
@@ -103,7 +104,7 @@ def chassi(d, n, eixos, s):
         for l in (-1, 1):
             for yy in ((0.5, 0.78) if n == 0 else (0.64,)):
                 h = 0.05 if n == 0 else 0.18
-                x = l * 1.14
+                x = l * (d.get("meia", 1.15) - 0.01)
                 out.append(caixa(x - 0.015, x + 0.015, yy - h, yy + h, a, b, "alu", 0.0))
     return out
 

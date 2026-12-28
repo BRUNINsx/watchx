@@ -450,10 +450,17 @@ def carro(c, mod):
             meio.append(((a + b) / 2, np.linalg.norm(a - b)))
         for lado in (-1, 1):
             pts = A([m * A([lado, 1, 1]) + A([-lado * 0.02, -0.004, 0.016]) for m, _ in meio])
-            mod.poe("cabin", cano(curva3(pts, 2), np.interp(np.linspace(0, 1, 17), np.linspace(0, 1, 9), [w * 0.29 for _, w in meio]), 12, "dash", chato=0.42, cima=(lado * 0.75, 0.1, 0.65)))
+            t = cano(curva3(pts, 2), np.interp(np.linspace(0, 1, 17), np.linspace(0, 1, 9), [w * 0.29 for _, w in meio]), 12, "dash", chato=0.42, cima=(lado * 0.75, 0.1, 0.65))
+            for _ in range(5):                                              # o que passaria da chapa volta para dentro dela
+                d = np.clip(c.cab_f(t.v) + 0.008, 0, None)
+                g = np.stack([(c.cab_f(t.v + e) - c.cab_f(t.v - e)) / 2e-3 for e in np.eye(3) * 1e-3], 1)
+                t.v = t.v - g * d[:, None]
+            mod.poe("cabin", t)
     # --- portas por dentro
     for lado, tag in k.get("forros", ((-1, "l"), (1, "r"))):
         _forro_porta(c, mod, lado, tag, vao, E, topo, piso)
+    if not k.get("forros", True):
+        _comandos_lado(mod, vao, E, topo)
     # --- cinto e medidas para src/cabin
     zb = k.get("coluna_b", ez + 0.3)
     ombro = vao((ex * 0.5, ey - 0.1, zb), (-1, 0, 0)) if not pesado else A([ex - 0.29, ey - 0.12, zb])
@@ -470,6 +477,18 @@ def carro(c, mod):
     r3 = lambda v: [round(float(q), 4) for q in v]
     mod.cabine = {"mirrors": mod.espelhos, "belt": {"top": r3(ombro + A([0.024, -0.026, 0])), "anchor": r3(chao + A([0.03, 0, 0])), "buckle": r3(fe)},
                   "hip": r3([ex, sy + 0.02, sz]), "pedals": r3([ex, piso + 0.17, k.get("pedal_z", ez - 0.86)]), "seat_range": [-0.12, 0.12]}
+
+
+def _comandos_lado(mod, vao, E, topo):
+    """Ônibus: caixa sob a janela com o botão do vidro e a alavanca da porta de embarque."""
+    z, y = E[2] - 0.34, topo - 0.1
+    p = vao((E[0] * 0.8, y, z), (-1, 0, 0))
+    mod.poe("cabin", [bloco(p + A([0.06, -0.03, 0]), (0.13, 0.07, 0.4), 0.015, "dash", 2), bloco(p + A([0.062, 0.006, 0]), (0.085, 0.004, 0.34), 0.0015, "piano", 1)])
+    Mw = giro(-PI / 2, 0, 0)
+    sw = p + A([0.062, 0.012, 0.1])
+    mod.poe("window_switch", [bloco(sw, (0.026, 0.012, 0.04), 0.003, "soft", 2), placa("icon_window", sw + A([0, 0.0063, 0]), 0.018, 0.018, Mw)], sw)
+    a = p + A([0.062, 0.008, -0.08])
+    mod.poe("door_handle_in", [torno([(0, 0.012), (0.02, 0.01), (0.024, 0), (0, 0)], 18, "satin", "y").move(a), cano([a, a + A([0, 0.05, 0.012])], 0.006, 8, "chrome"), bloco(a + A([0, 0.062, 0.014]), (0.028, 0.034, 0.028), 0.012, "red", 3)], a)
 
 
 def _forro_porta(c, mod, lado, tag, vao, E, topo, piso):
@@ -516,4 +535,8 @@ def _forro_porta(c, mod, lado, tag, vao, E, topo, piso):
     al = junta(al)
     pcs.append((al.espelha() if lado > 0 else al).move(pa))
     pcs.append(cano([par(topo + 0.02, ez + 0.16) + A([-lado * 0.012, -0.03, 0]), par(topo + 0.02, ez + 0.16) + A([-lado * 0.012, 0.014, 0])], [0.004, 0.005], 8, "plastic"))
+    q = contorno(f["janela"], 10)
+    q = q + (q - q.mean(0)) / np.linalg.norm(q - q.mean(0), axis=1)[:, None] * 0.02
+    volta = [vao((E[0] * 0.3 if lado < 0 else 0.0, yy, zz), (lado, 0, 0)) for zz, yy in np.vstack([q, q[:1]])]
+    pcs.append(cano(volta, 0.011, 6, "seal"))                                 # guarnição: fecha a borda do vão
     mod.poe(nome, pcs, piv)

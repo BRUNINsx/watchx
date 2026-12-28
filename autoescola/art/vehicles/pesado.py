@@ -169,8 +169,12 @@ def _casca(c, mod):
     for nome, a, b in (("parabrisa", c.zf - 0.5, c.zf + 0.7), ("vigia", c.zt - 0.6, c.zt + 0.5)):
         if f.get(nome):
             b_, v, casco = _corta_vidro(c, casco, contorno(esp2(f[nome]), 8), lambda q, a=a, b=b: barra(q, "z", a, b))
+            lat = [c.lateral(cresce(contorno(q, 8), 0.012), l, x0=c.W - 0.3) for q, l0 in c.janelas()[(1 if f.get("portas_cab") else 0):len(c.janelas()) - 2 * len(f.get("portas", []))] for l in ((-1, 1) if l0 == 0 else (l0,))]
+            lat += [c.lateral(contorno([(p[0], p[2]), (p[1], p[2]), (p[1], p[3]), (p[0], p[3])], 12), 1, x0=c.W - 0.3) for p in f.get("portas", [])]
+            lat += [c.lateral(contorno(f["porta"], 6), l, x0=c.W - 0.25) for l, _ in f.get("portas_cab", ())]
+            b_ = b_.menos(*lat) if lat else b_                             # a moldura não pode tapar o vidro do lado
             extra.append(b_)
-            vid.append(v.afasta(-0.004))
+            vid.append(v.menos(*lat).afasta(-0.004) if lat else v.afasta(-0.004))
     for lado, tag in f.get("portas_cab", ()):                                # portas de caminhão
         qp = contorno(f["porta"], 6)
         porta = casco.comum(c.lateral(qp, lado, "seal", x0=c.W - 0.25))
@@ -190,6 +194,10 @@ def _casca(c, mod):
         for l in ((-1, 1) if l0 == 0 else (l0,)):
             b_, v, casco = _corta_vidro(c, casco, contorno(q, 8), lambda q_, l=l: c.lateral(q_, l, x0=c.W - 0.3), 0.012)
             extra.append(b_)
+            if q is f["janela"] and f.get("volante", True) and c.ax[0]["steer"]:     # a do motorista desce
+                m = v.v[v.lv].mean(0)
+                mod.poe("window_l", v.enxuga(1.2).afasta(-0.012), (m[0], f["cinto"], m[2]))
+                continue
             vid.append(v.afasta(-0.005))
             zs, ys = [p[0] for p in q], [p[1] for p in q]
             if f.get("basculas", True) and max(zs) - min(zs) > 0.7:         # travessa da janela de correr

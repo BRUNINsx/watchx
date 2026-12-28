@@ -54,7 +54,7 @@ def onibus(nome, piso, alto, frisos, portas, **k):
     base = k.pop("base", 0.32)
     jb, jt = k.pop("vidros", (1.42, alto - 0.62))
     pb, pt = k.pop("para", (b - 0.32, alto - 0.5))
-    mot = [(zf + 0.2, jb - 0.02, 0.06), (ez + 0.42, jb - 0.02, 0.06), (ez + 0.42, jt, 0.06), (zf + 0.3, jt, 0.1)]
+    mot = [(zf + 0.55, jb - 0.02, 0.06), (ez + 0.42, jb - 0.02, 0.06), (ez + 0.42, jt, 0.06), (zf + 0.57, jt, 0.08)]
     out = [([(a, jb, 0.05), (c, jb, 0.05), (c, jt, 0.05), (a, jt, 0.05)], l) for a, c, l in frisos]
     f = {
         "W": W, "cinto": b, "quina": 0.12, "coroa": 0.05, "tomba": 0.02, "parede": 0.05,
@@ -113,20 +113,20 @@ FICHAS = {
         cabine={"marchas": 6}, outras=[], defletor=(-2.6, -1.0, 3.38, 3.86, 1.1),
         carga={"tipo": "cavalo", "chassi": (-2.2, 2.62), "chassi_y": 0.9, "z": (0, 2.7), "luz_y": 0.72, "luz_x": 0.75, "quinta": (1.3, 1.17), "passarela": (-0.8, 0.45), "tanques": [(-1, -0.95, 0.75, 0.66, 0.3, "alu"), (1, -0.95, 0.55, 0.66, 0.3, "alu")], "tanque_x": 0.86},
         trailer={"carga": {"tipo": "sider", "chassi": (-0.9, 12.4), "chassi_y": 1.05, "z": (-1.2, 12.47), "y": (1.2, 3.9), "x": 1.275, "luz_y": 0.95, "pes": 2.3, "saias": [(2.8, 5.9)], "caixas": [(-1, 10.0, 11.2, 0.6, 1.0, "frame")], "escola": (1.275, 2.3, -1.1, 12.4)}}),
-    "onibus_urbano": onibus("onibus_urbano", 0.86, 3.14, pares(-4.6, 5.55, 8, -1) + pares(-4.35, -1.0, 3, 1) + pares(0.35, 4.25, 3, 1), [(-5.72, -4.45, 0.38, 2.62), (-0.9, 0.3, 0.38, 2.62), (4.35, 5.5, 0.38, 2.62)],
+    "onibus_urbano": onibus("onibus_urbano", 0.86, 3.14, auto=True, frisos= pares(-4.6, 5.55, 8, -1) + pares(-4.35, -1.0, 3, 1) + pares(0.35, 4.25, 3, 1), portas=[(-5.72, -4.45, 0.38, 2.62), (-0.9, 0.3, 0.38, 2.62), (4.35, 5.5, 0.38, 2.62)],
         fileiras=[-3.6, -2.75, -1.9, 1.1, 1.95, 2.8, 3.65, 5.3], postes=[-4.1, -2.3, -1.1, 0.5, 2.4, 4.2], corrimao=(-4.0, 5.6)),
     "caminhao_leve": cabine_avancada("caminhao_leve", -1.62, 0.36, 0.8, 2.3, W=1.0,
-        carga={"tipo": "grade", "chassi": (-2.3, 3.3), "chassi_y": 0.76, "z": (-1.5, 3.37), "y": (0.93, 1.42), "x": 1.05, "malhal": 2.15, "luz_y": 0.8, "luz_x": 0.7, "tanques": [(1, -1.35, -0.6, 0.56, 0.18, "frame")], "tanque_x": 0.72, "saias": [(-0.4, 0.9)], "escola": (1.105, 1.18, -1.45, 3.33), "faixa_fora": 0.035}),
+        carga={"tipo": "grade", "chassi": (-2.3, 3.3), "chassi_y": 0.76, "z": (-1.5, 3.37), "y": (0.93, 1.42), "x": 1.03, "meia": 1.06, "malhal": 2.15, "luz_y": 0.8, "luz_x": 0.7, "tanques": [(1, -1.35, -0.6, 0.56, 0.18, "frame")], "tanque_x": 0.72, "saias": [(-0.4, 0.9)], "escola": (1.083, 1.18, -1.45, 3.33), "faixa_fora": 0.035}),
     "caminhao_truck": cabine_avancada("caminhao_truck", -3.35, 0.42, 1.2, 2.86,
         carga={"tipo": "basculante", "chassi": (-4.2, 5.0), "z": (-3.1, 5.36), "y": (1.2, 2.95), "x": 1.21, "pala": -4.35, "luz_y": 0.95, "tanques": [(-1, -2.9, -1.9, 0.66, 0.27, "alu")], "caixas": [(1, -2.9, -2.1, 0.48, 0.95, "frame")], "saias": [(-1.7, 0.4)], "escola": (1.275, 2.0, -2.9, 5.1), "faixa_fora": 0.05}),
     "micro_onibus": onibus("micro_onibus", 0.82, 2.8, pares(-2.35, 3.65, 5, -1) + pares(-2.75, 3.65, 5, 1), [(-3.7, -2.9, 0.36, 2.35)], base=0.3, vidros=(1.35, 2.3), para=(1.18, 2.32),
         fileiras=[-1.8, -0.95, -0.1, 0.75, 1.6, 2.45, 3.3], corrimao=(-2.3, 3.6), salao={"alto": True, "colunas": (-0.82, -0.4, 0.4, 0.82), "tecido": ("cloth", "blue")}),
     "onibus_rodoviario": onibus("onibus_rodoviario", 0.92, 3.64, pares(-4.75, 6.2, 6, 0, 0.05), [(-6.32, -5.25, 0.4, 2.55)], vidros=(2.12, 3.12), para=(1.3, 2.9),
-        janela=[(-6.38, 1.5, 0.06), (-5.35, 1.5, 0.06), (-5.35, 2.5, 0.08), (-6.28, 2.5, 0.1)], fileiras=[-4.3 + 0.86 * i for i in range(12)], corrimao=(-4.7, 6.2), basculas=False, faixa_y=1.72,
+        janela=[(-6.05, 1.5, 0.06), (-5.35, 1.5, 0.06), (-5.35, 2.5, 0.08), (-6.03, 2.5, 0.08)], fileiras=[-4.3 + 0.86 * i for i in range(12)], corrimao=(-4.7, 6.2), basculas=False, faixa_y=1.72,
         longe=[([(-6.3, 1.5), (-5.0, 1.5), (-4.75, 2.12), (6.2, 2.12), (6.2, 3.12), (-6.2, 3.12)], 0)], frestas=[("x", [(a + 0.04, 0.55, 0.05), (a + 1.42, 0.55, 0.05), (a + 1.42, 1.5, 0.05), (a + 0.04, 1.5, 0.05)], 0.9 * l, 1.5 * l) for a in (-2.95, -1.45, -0.0) for l in (-1, 1)],
         frente_c=[([(0.55, 0.62, 0.04), (0.52, 0.8, 0.04)], "#grille", 0.02), ([(0.8, 2.98, 0.03), (0.76, 3.2, 0.03)], "#sign", 0.012)], vigia=[(0.8, 2.3, 0.1), (0.76, 3.05, 0.12)],
         salao={"alto": True, "piso": 1.55, "alto_z": (-4.85, 6.5), "tecido": ("cloth", "blue"), "divisoria": (-5.0, -1.24, -0.35, 1.9)}, cabine={"espelho": (0.55, 0.42, -0.6)}),
-    "onibus_articulado": onibus("onibus_articulado", 0.86, 3.19, pares(-4.15, 3.95, 6, -1) + pares(-3.9, -1.4, 2, 1) + pares(0.1, 3.95, 3, 1), [(-5.27, -4.05, 0.38, 2.64), (-1.25, -0.02, 0.38, 2.64)], vigia=None, abertos=[(3.8, 4.4)], sanfona=(4.1, 5.05, 4.55),
+    "onibus_articulado": onibus("onibus_articulado", 0.86, 3.19, auto=True, frisos= pares(-4.15, 3.95, 6, -1) + pares(-3.9, -1.4, 2, 1) + pares(0.1, 3.95, 3, 1), portas=[(-5.27, -4.05, 0.38, 2.64), (-1.25, -0.02, 0.38, 2.64)], vigia=None, abertos=[(3.8, 4.4)], sanfona=(4.1, 5.05, 4.55),
         fileiras=[-3.2, -2.35, 0.9, 1.75, 2.6, 3.45], postes=[-3.7, -1.5, 0.3, 2.2, 3.9], corrimao=(-3.6, 4.0), tras_d=[], tras_c=[]),
 }
 

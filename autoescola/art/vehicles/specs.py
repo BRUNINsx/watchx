@@ -46,7 +46,7 @@ def moto(size, zf, zr, rf, wf, rr, wr, eye, seat, colors, wheels, acc=(), gauges
 
 def heavy(kind, size, axles, eye, seats, colors, wheels, acc=(), front=None, gauges=(140, 3000), hitch=None, trailer=None, doors=("l", "r"), plate=2, rear=None):
     return {"kind": kind, "size": size, "axles": axles, "eye": eye, "instructor_eye": [-eye[0] if kind != "bus" else 0.55, eye[1], eye[2]],
-            "seats": seats, "doors": list(doors), "colors": colors, "wheels": wheels, "acc": list(acc), "gauges": gauges, "plate": plate,
+            "seats": seats, "doors": list(doors) if kind != "bus" else ["r"], "colors": colors, "wheels": wheels, "acc": list(acc), "gauges": gauges, "plate": plate,
             "front": -size[2] / 2 if front is None else front, "rear": rear, "hitch": hitch, "trailer": trailer}
 
 

@@ -434,7 +434,7 @@ def _avulsos(c, mod):
         z = f["antena"]
         p = c.raio_ate((0, 1.0, z), (0, 1, 0), c.cab_f)
         out.append(cano([p, p + A([0, 0.02, 0.015])], [0.018, 0.009], 8, "plastic"))
-        out.append(cano([p + A([0, 0.02, 0.015]), p + A([0, 0.16, 0.15])], 0.003, 5, "plastic"))
+        out.append(cano([p + A([0, 0.02, 0.015]), p + A([0, 0.07, 0.2])], 0.003, 5, "plastic"))
     mod.poe("cabin", out)
     acc = c.s["acc"]
     topo = lambda x, z: c.raio_ate((x, f["cinto"] + 0.1, z), (0, 1, 0), c.cab_f)

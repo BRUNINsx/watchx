@@ -3,7 +3,7 @@
 FICHAS = {
     "moto_street": {
         "mesa_y": 0.84, "guidao": [(0.0, 1.035, -0.36), (0.07, 1.035, -0.36), (0.16, 1.075, -0.33), (0.25, 1.085, -0.29), (0.37, 1.07, -0.235)],
-        "painel": (0.0, 1.085, -0.485, 0.75), "relogio": 0.092, "espelho": (0.3, 1.245, -0.36),
+        "painel": (0.0, 1.07, -0.482, 0.75), "relogio": 0.092, "espelho": (0.3, 1.245, -0.36),
         "farol": ("facho", (0, 0.905, -0.6), [(-0.075, -0.075, 0.04), (0.075, -0.075, 0.04), (0.1, 0.055, 0.03), (0.0, 0.075, 0.05), (-0.1, 0.055, 0.03)]), "farol_mat": "paint",
         "setas_f": ((0, 0.9, -0.53), 0.15), "setas_t": ((0, 0.74, 0.86), 0.09), "lanterna": ((0, 0.815, 0.9), (0.15, 0.055)), "placa": (0, 0.6, 0.955),
         "motor": "mono", "motor_pos": (0, 0.36, -0.02), "cilindro": 0.32,
@@ -63,7 +63,7 @@ FICHAS["scooter"] = {
 FICHAS["motoneta"] = {
     "mesa_y": 0.62, "garfo_topo": 0.05, "garfo_x": 0.08, "grampo": False, "disco": False,
     "tubos_garfo": [([(0, 0.62, -0.397), (0, 0.8, -0.307), (0, 1.0, -0.215)], 0.022, "frame")],
-    "guidao": [(0.0, 1.03, -0.25), (0.1, 1.04, -0.25), (0.2, 1.05, -0.235), (0.34, 1.035, -0.18)], "painel": (0.0, 1.115, -0.335, 0.66), "painel_tipo": "solo", "relogio": 0.1, "suporte": False,
+    "guidao": [(0.0, 1.03, -0.25), (0.1, 1.04, -0.25), (0.2, 1.05, -0.235), (0.34, 1.035, -0.18)], "painel": (0.0, 1.086, -0.335, 0.66), "painel_tipo": "solo", "relogio": 0.1, "suporte": False,
     "chave": (0.1, 0.8, -0.262), "espelho": (0.3, 1.255, -0.28),
     "farol": ("facho", (0, 0.985, -0.42), [(-0.07, -0.06, 0.04), (0.07, -0.06, 0.04), (0.09, 0.03, 0.03), (0.0, 0.05, 0.08), (-0.09, 0.03, 0.03)]),
     "setas_f": ((0, 0.93, -0.36), 0.12), "setas_t": ((0, 0.7, 0.88), 0.09), "lanterna": ((0, 0.76, 0.915), (0.15, 0.06)), "placa": (0, 0.57, 0.95),
@@ -84,7 +84,7 @@ FICHAS["motoneta"] = {
 FICHAS["ciclomotor"] = {
     "mesa_y": 0.6, "garfo_topo": 0.05, "garfo_x": 0.075, "grampo": False, "disco": False, "suspensao": "sanfona", "pl_alto": 0.01,
     "tubos_garfo": [([(0, 0.6, -0.377), (0, 0.8, -0.28), (0, 0.98, -0.2)], 0.022, "chrome")],
-    "guidao": [(0.0, 0.995, -0.21), (0.06, 1.0, -0.215), (0.16, 1.05, -0.22), (0.32, 1.035, -0.13)], "guidao_mat": "chrome", "painel": (0.0, 1.035, -0.31, 0.72), "painel_tipo": "solo", "relogio": 0.092, "copo_mat": "chrome", "suporte": False,
+    "guidao": [(0.0, 0.995, -0.21), (0.06, 1.0, -0.215), (0.16, 1.043, -0.22), (0.32, 1.028, -0.13)], "guidao_mat": "chrome", "painel": (0.0, 1.023, -0.31, 0.72), "painel_tipo": "solo", "relogio": 0.092, "copo_mat": "chrome", "suporte": False,
     "chave": (0.085, 0.985, -0.255), "espelho": (0.29, 1.215, -0.24), "haste_mat": "chrome", "espelho_mat": "chrome", "espelho_tam": (0.1, 0.1), "espelho_canto": 0.049,
     "farol": ("redondo", (0, 0.95, -0.4), 0.07), "setas_f": ((0, 0.9, -0.34), 0.11), "setas_t": ((0, 0.68, 0.8), 0.09), "lanterna": ((0, 0.66, 0.845), (0.09, 0.07)), "placa": (0, 0.53, 0.875),
     "motor": "deitado", "motor_pos": (0, 0.31, 0.06), "aletas": 5, "cilindro": 1.45, "escape": {"tubo": [(0.05, 0.23, -0.06), (0.11, 0.21, 0.08), (0.12, 0.23, 0.2)], "silencioso": ((0.125, 0.235, 0.24), (0.13, 0.3, 0.7)), "rs": 0.036, "mat": "chrome", "r": 0.014},
@@ -164,7 +164,7 @@ FICHAS["moto_custom"] = {
 
 FICHAS["moto_sport"] = {
     "mesa_y": 0.83, "garfo_topo": 0.13, "suspensao": "invertida", "disco_duplo": True, "disco_t": True, "garfo_x": 0.105, "grampo": False,
-    "guidao": [(0.105, 0.955, -0.375), (0.2, 0.95, -0.36), (0.36, 0.925, -0.29)], "painel": (0.0, 1.03, -0.5, 0.75), "painel_tipo": "largo", "relogio": 0.098, "painel_fixo": True, "fixos": ["needle_speed", "needle_rpm", "mirror_l", "mirror_r"], "chave": (0, 0.965, -0.34),
+    "guidao": [(0.105, 0.955, -0.375), (0.2, 0.95, -0.36), (0.342, 0.925, -0.29)], "painel": (0.0, 1.03, -0.5, 0.75), "painel_tipo": "largo", "relogio": 0.098, "painel_fixo": True, "fixos": ["needle_speed", "needle_rpm", "mirror_l", "mirror_r"], "chave": (0, 0.965, -0.34),
     "espelho": (0.32, 1.15, -0.44), "espelho_base": (0.17, 1.02, -0.58), "espelho_mat": "paint", "farol_no": "cabin",
     "farol": ("facho", (0, 0.865, -0.8), [(-0.03, -0.045, 0.01), (0.03, -0.045, 0.01), (0.14, 0.025, 0.02), (0.13, 0.05, 0.02), (0.0, 0.0, 0.02), (-0.13, 0.05, 0.02), (-0.14, 0.025, 0.02)]), "farol_mascara": 0.01, "farol_prof": 0.2,
     "setas_f": ((0, 0.82, -0.52), 0.21), "setas_t": ((0, 0.72, 0.88), 0.08), "lanterna": ((0, 0.93, 0.9), (0.13, 0.035)), "placa": (0, 0.66, 0.955), "placa_topo": (0, 0.9, 0.8),

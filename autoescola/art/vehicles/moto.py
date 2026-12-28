@@ -141,7 +141,7 @@ def _comandos(m, mod):
             mod.poe(nome, [cano(curva3(pts, 4), np.interp(np.linspace(0, 1, 17), [0, 0.2, 0.9, 1], [0.009, 0.0065, 0.006, 0.009]), 8, f.get("manete_mat", "satin"), chato=0.62, cima=(0, 1, 0)), torno([(0, 0.008), (0.011, 0.008), (0.011, -0.008), (0, -0.008)], 10, "iron", "y").move(piv)], piv)
         punho += manete
         if tag == "r" and f.get("disco", True):              # reservatório do freio
-            res = q(p0 - d * 0.085) + A([0, 0.034, -0.008])
+            res = q(p0 - d * 0.085) + A([0, 0.02, -0.02])
             punho += [torno([(0, 0.016), (0.021, 0.015), (0.023, 0.011), (0.023, -0.014), (0, -0.016)], 18, "plastic", "y").move(res), torno([(0, 0.002), (0.017, 0.0015), (0.018, 0), (0, 0)], 18, "satin", "y").move(res + A([0, 0.016, 0]))]
         if tag == "l":
             mod.poe("stalk_l", [bloco(face + Mb @ A([0, -0.008, 0.004]), (0.02, 0.008, 0.012), 0.0035, "gray", 1, Mb), placa("icon_left", face + Mb @ A([-0.014, -0.008, 0.0007]), 0.007, 0.007, Mb), placa("icon_right", face + Mb @ A([0.015, -0.008, 0.0007]), 0.007, 0.007, Mb)], face + Mb @ A([0, -0.008, 0]), Mb)
