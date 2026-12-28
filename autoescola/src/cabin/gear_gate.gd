@@ -20,6 +20,8 @@ func setup(gears: int, automatic: bool) -> void:
 		return
 	for g in range(1, gears + 1, 2):
 		columns.append([g, g + 1 if g + 1 <= gears else NONE])
+	if columns.is_empty():
+		return                         # CVT e elétrica de duas rodas: não há alavanca.
 	# Ré: embaixo da quinta quando há lugar; senão, coluna própria à direita.
 	if columns[-1][1] == NONE:
 		columns[-1][1] = -1
@@ -50,6 +52,8 @@ func seat_of(gear: int) -> Vector2:
 
 ## Move com o dedo, respeitando as paredes do H.
 func push(by: Vector2) -> void:
+	if columns.is_empty() and line.is_empty():
+		return
 	if not line.is_empty():
 		pos.y = clampf(pos.y + by.y, -1.0, 1.0)
 		return
@@ -66,7 +70,7 @@ func push(by: Vector2) -> void:
 
 ## Marcha em que a alavanca está: 0 no meio, NONE entre uma coisa e outra.
 func gear() -> int:
-	if absf(pos.y) < ENTER:
+	if absf(pos.y) < ENTER or columns.is_empty():
 		return 0
 	if absf(pos.y) < ENGAGE:
 		return NONE

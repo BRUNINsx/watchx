@@ -117,7 +117,13 @@ func _extra_torque(xf: Transform3D, _vel: Vector3, ang: Vector3, dt: float) -> V
 	var most := m * VehicleParams.G * h * 0.9
 	var right := xf.basis.x
 	var pitch := -ang.dot(right) * params.inertia.x * 3.0
-	return fwd * clampf(roll, -most, most) + right * pitch
+	var out := fwd * clampf(roll, -most, most) + right * pitch
+	if chassis.wheels[1].locked and v > 1.0:
+		# Traseira travada em linha reta: o piloto segura o rabo da moto no corpo e
+		# no guidão. Já deitada na curva, não há o que segurar.
+		var save := clampf(1.0 - absf(lean) * 4.0, 0.0, 1.0)
+		out -= xf.basis.y * ang.dot(xf.basis.y) * params.inertia.y * 12.0 * save
+	return out
 
 
 func _update_foot(v: float) -> void:
