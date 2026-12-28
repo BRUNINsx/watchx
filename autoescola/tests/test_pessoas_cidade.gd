@@ -22,7 +22,7 @@ func t_convivio() -> bool:
 			if w.state == S.CROSS and state.get(w, -1) != S.CROSS:
 				var c: int = w.user.crosswalk
 				begun[c] = begun.get(c, 0) + 1
-				if c >= 0 and r.session.net.crosswalks[c].group != &"" and r.session.net.light(r.session.net.crosswalks[c].group) != &"green":
+				if c >= 0 and not r.people.watch.may_walk(c):       # semáforo ou agente
 					red.append(str(c))
 			state[w] = w.state
 	var t0 := Time.get_ticks_msec()
@@ -144,4 +144,46 @@ func t_queda_e_api() -> bool:
 	var left: Array = r.people.walkers.filter(func(w: Variant) -> bool: return w.pos.distance_to(c) < 15.0)
 	check(left.is_empty(), "clear_around esvazia o lugar")
 	await r.close()
+	return true
+
+
+## Passagem tomada por um veículo parado: ninguém fica plantado no meio da pista.
+func t_ninguem_para_no_meio() -> bool:
+	for on_crosswalk: bool in [true, false]:
+		var r: Variant = await _rig(0.0, 0.0)
+		var net: RoadNet = r.session.net
+		var id := -1
+		for c in net.crosswalks:
+			if c.group == &"" and c.lanes.size() == 2 and net.lanes[int(c.lanes[0][0])].junction < 0:
+				id = c.id
+				break
+		var cw: Dictionary = net.crosswalks[id]
+		r.me.pos = cw.a + (cw.a - cw.b).normalized() * 25.0
+		r.people.make_wait_at(id)
+		var w: Variant = r.people.walkers[-1]
+		w.pinned = false
+		for i in 60 * 8:
+			await physics_frame
+			if w.user.crossing and w.pos.distance_to(w.curb_a) > 2.5:
+				break
+		check(w.user.crossing, "entrou na pista")
+		if not on_crosswalk:
+			w.edge = -1
+			w.set_flags(true, false, -1)
+		# Um ônibus para atravessado bem na frente dela.
+		var ahead: Vector3 = (w.curb_b - w.curb_a).normalized()
+		var bus := RoadUser.new()
+		bus.kind = &"bus"
+		bus.half_len = 6.0
+		bus.half_width = 1.25
+		bus.pos = w.pos + ahead * 2.6
+		bus.forward = ahead.cross(Vector3.UP)
+		r.session.users.add(bus)
+		var on_road := 0.0
+		for i in 60 * 20:
+			await physics_frame
+			if w.user.crossing:
+				on_road += 1.0 / 60.0
+		check(w.human != null and on_road < 12.0 and not w.user.crossing, "%s: sai da pista em %.0f s" % ["na faixa" if on_crosswalk else "fora da faixa", on_road])
+		await r.close()
 	return true

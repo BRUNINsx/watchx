@@ -102,3 +102,53 @@ func t_batida_do_jogador() -> bool:
 	check(c.mode == 3 and not c.body.freeze, "batido, vira corpo solto")
 	await r.close()
 	return true
+
+
+## Carreta dobrada: os blocos seguem o reboque e o NPC para antes dele.
+func t_reboque() -> bool:
+	var c: Variant = await _road(60.0, 8.0)
+	var v: Variant = load("res://src/vehicles/vehicle_factory.gd").build("carreta")
+	r.session.add_child(v)
+	v.freeze = true
+	v.trailer_body.freeze = true
+	var s: float = c.lane_s + 38.0
+	# O cavalo já dobrou para fora da via; só o reboque continua nela.
+	var pin := lane.point(s + 9.0)
+	var fwd := lane.dir(s)
+	v.global_transform = Transform3D(Basis.looking_at(fwd.rotated(Vector3.UP, -1.2), Vector3.UP), pin + fwd.cross(Vector3.UP) * 3.0)
+	v.trailer_body.global_transform = Transform3D(Basis.looking_at(fwd, Vector3.UP), pin)
+	r.me.node = v
+	r.me.half_len = v.size().z * 0.5
+	r.me.pos = v.global_position
+	r.me.forward = -v.global_basis.z
+	r.me.vel = Vector3.ZERO
+	await sim(0.2)
+	var tail: Variant = r.traffic.player.tail
+	check(tail.parts.size() == 3 and r.me.half_len < 5.0, "reboque em 3 blocos, cavalo com o próprio tamanho (%.1f m)" % (r.me.half_len * 2.0))
+	var rear := INF
+	for t: RoadUser in tail.parts:
+		rear = minf(rear, lane.project(t.pos).x - t.half_len)
+	var gap := INF
+	for i in 60 * 5:
+		await physics_frame
+		gap = minf(gap, rear - c.lane_s)
+	check(gap > 0.8 and gap < 12.0, "o carro para atrás do reboque (%.1f m)" % gap)
+	check(not c.body.knocked, "sem raspar nele")
+	await r.close()
+	return true
+
+
+## Preso de frente para um NPC: ele dá ré uns metros.
+func t_da_espaco() -> bool:
+	var c: Variant = await _road(60.0, 6.0)
+	var s: float = c.lane_s + 16.0
+	r.me.pos = lane.point(s)
+	r.me.forward = -lane.dir(s)
+	r.me.half_width = 4.5            # sem passagem pelo lado
+	r.me.vel = Vector3.ZERO
+	await sim(5.0)
+	var was: float = c.lane_s
+	await sim(12.0)
+	check(was - c.lane_s > 3.0, "recua para abrir espaço (%.1f m)" % (was - c.lane_s))
+	await r.close()
+	return true

@@ -125,8 +125,9 @@ func _wait(w: Walker, dt: float) -> void:
 	w.wait += dt
 	_turn(w, _flat(w.curb_b - w.curb_a), 0.25)
 	w.human.gaze = sin(w.wait * 1.9) * 0.9       # olha para os dois lados
-	w.set_flags(false, watch.may_walk(id) and not watch.covered(id), id)
-	if w.wait > 1.0 and watch.clear(id, w.pace):
+	var free := not watch.covered(id)
+	w.set_flags(false, free and watch.may_walk(id), id)
+	if w.wait > 1.0 and free and watch.clear(id, w.pace):
 		w.state = S.CROSS
 		w.pinned = false
 		w.human.gaze = 0.0
@@ -292,7 +293,7 @@ func _room(w: Walker, dir: Vector3) -> Vector2:
 		if along > -deep and along < deep + 1.4 and absf(side) < wide:
 			if wide - absf(side) < 1.1:
 				out.x += -0.9 if side >= 0.0 else 0.9
-			if along < deep + 0.25:
+			if along > 0.0 and along < deep + 0.25:      # o que ficou para trás não prende
 				out.y = 0.0 if wide - absf(side) > 0.5 else 0.4
 	out.x = clampf(out.x, -1.2, 1.2)
 	return out
