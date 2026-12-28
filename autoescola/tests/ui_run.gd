@@ -305,3 +305,69 @@ func editor_de_botoes() -> bool:
 	t.check(not TouchLayout.saved().has("throttle"), "padrão desfaz")
 	t.check(await tap("Concluir", e) and not is_instance_valid(e), "concluir fecha")
 	return true
+
+
+# --- Exame teórico e garagem -----------------------------------------------------------
+
+## Responde a prova inteira (certa ou errada), revisa e entrega com toques.
+func _sit_theory(official: bool, right: bool) -> Page:
+	menu.open("quiz", {"cat": "B", "official": official})
+	await t.process_frame
+	await tap("Começar o")
+	var q: Page = menu.page
+	for i in q.paper.items.size():
+		var good := int(q.paper.items[i].answer)
+		q.paper.answers[i] = good if right else (good + 1) % 4
+	await tap("Revisar e entregar")
+	await tap("Entregar a prova")
+	return q
+
+
+func exame_teorico() -> bool:
+	Student.reset()
+	Student.create("Rui", "BR", 20, {})
+	await _open_menu()
+	Student.enroll("B")
+	Student.d.theory_read = Catalog.ids("theory").duplicate()
+	Student.d.cats.B.steps = ["requerimento", "biometria", "psicologica", "medico", "toxicologico"]
+	var rule := Law.theory("BR")
+	var q := await _sit_theory(false, true)
+	t.check(q.approved and "teorico_exame" not in Student.d.cats.B.steps, "simulado certo não grava aprovação")
+	t.check(q.paper.items.size() == int(rule.questions), "a prova tem %d questões" % q.paper.items.size())
+	q = await _sit_theory(true, false)
+	t.check(not q.approved and "teorico_exame" not in Student.d.cats.B.steps, "exame errado reprova")
+	q = await _sit_theory(true, true)
+	t.check(q.approved and "teorico_exame" in Student.d.cats.B.steps, "exame certo aprova e grava")
+	return true
+
+
+func garagem() -> bool:
+	Student.reset()
+	Student.create("Rui", "BR", 20, {})
+	await _open_menu()
+	menu.open("garage", {"vehicle": "hatch_manual"})
+	await t.process_frame
+	var g: Page = menu.page
+	var s: GarageStage = g._stage
+	t.check(not menu.ground.visible, "o fundo do menu sai da frente do 3D")
+	var from := s.yaw
+	await finger(Vector2(420, 380), true)
+	await drag(Vector2(420, 380), Vector2(560, 380))
+	await finger(Vector2(560, 380), false)
+	t.check(absf(s.yaw - from) > 0.1, "arrastar gira o veículo")
+	if s.visual.has_mesh():
+		await tap("Motor")
+		await tap("Interior")
+		t.check(s.engine and s.inside, "motor e interior respondem ao toque")
+	g._wear("color", "#1d4f91")
+	t.check(Student.garage("hatch_manual").color == "#1d4f91", "a cor fica guardada")
+	for id: String in Catalog.ids("vehicles"):
+		g._show(id)
+		for tab: String in ["look", "specs", "versus"]:
+			g._tab = tab
+			g._fill()
+	t.check(true, "ficha e comparação de todos os veículos")
+	menu.home()
+	await t.process_frame
+	t.check(menu.ground.visible, "o fundo volta ao sair")
+	return true

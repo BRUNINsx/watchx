@@ -17,3 +17,11 @@ func t_telas_aluno_adiantado() -> bool:
 
 func t_fluxo_completo() -> bool:
 	return await _ui(&"fluxo_completo")
+
+
+func t_exame_teorico() -> bool:
+	return await _ui(&"exame_teorico")
+
+
+func t_garagem() -> bool:
+	return await _ui(&"garagem")
