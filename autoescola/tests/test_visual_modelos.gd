@@ -3,7 +3,7 @@ extends TestBase
 ## medidas pedidas e a contagem de triângulos que o Android aguenta.
 
 const CAR := ["cabin", "wheel", "handbrake", "shifter", "stalk_l", "stalk_r", "hazard", "pedal_brake", "pedal_throttle", "driver_seat", "seat_back",
-	"mirror_c", "mirror_l", "mirror_r", "window_switch", "vent_c", "defog", "sun_visor_l", "needle_speed", "needle_rpm", "wiper_l", "eye", "instructor_eye", "glass"]
+	"mirror_l", "mirror_r", "window_switch", "vent_c", "defog", "sun_visor_l", "needle_speed", "needle_rpm", "wiper_l", "eye", "instructor_eye", "glass"]
 const DOOR := ["door_l", "window_l", "door_handle_in"]
 const BIKE := ["cabin", "fork", "wheel", "mirror_l", "mirror_r", "key", "lever_clutch", "lever_brake", "stand", "start_button", "stalk_l", "headlight_switch", "needle_speed", "eye"]
 const MAX_TRIS: Array[int] = [90000, 6000, 900]
@@ -83,6 +83,9 @@ func t_pecas() -> bool:
 			want.append_array(DOOR)
 		if not bike and d.transmission == "manual":
 			want.append("pedal_clutch")
+		if not bike:                    # atrás da cabine do caminhão só há parede: dois espelhos
+			var lorry: bool = d.kind == "truck" or d.id == "carreta"
+			check((v.part(&"mirror_c") == null) == lorry and (v.meta.cabin.mirrors as Dictionary).has("c") != lorry, "%s: espelho central só onde se vê a traseira" % d.id)
 		var missing := want.filter(func(p: String) -> bool: return v.part(StringName(p)) == null)
 		check(missing.is_empty(), "%s tem as peças do contrato %s" % [d.id, missing])
 		if not bike:
@@ -145,6 +148,17 @@ func t_movimento() -> bool:
 		check(spots.size() in [1, 2], "%s: %d fachos acesos" % [id, spots.size()])
 		v.set_lights(0, false, false, 0, false)
 		check(not spots.any(func(s: Node) -> bool: return (s as SpotLight3D).visible), id + ": fachos apagam")
+		_free(v)
+	return true
+
+
+## Res. 1.020, art. 128: a faixa dá a volta no veículo.
+func t_faixa_em_volta() -> bool:
+	for d: Dictionary in _vehicles():
+		var v := VehicleVisual.create(d.id, 0)
+		if (v.part(&"door_l") or v.part(&"door_r")) and v.trailer == null and d.kind != "truck":
+			var b := (v.part(&"school") as MeshInstance3D).mesh.get_aabb()
+			check(b.size.z > float(d.size[2]) * 0.9 and b.size.x > float(d.size[0]) * 0.9, "%s: faixa em volta (%.1f m de %.1f)" % [d.id, b.size.z, d.size[2]])
 		_free(v)
 	return true
 

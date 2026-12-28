@@ -368,16 +368,15 @@ def _limpadores(c, mod):
 
 
 def _escola(c, mod, casco):
-    """Faixa amarela de 20 cm em volta, copiada da própria chapa e afastada 2 mm."""
+    """Faixa amarela de 20 cm em volta, copiada da própria chapa e afastada 4,5 mm."""
     f = c.f
     y0 = f["faixa_y"]
     y1 = y0 + 0.2
-    cinta = barra([(-1.4, y0), (1.4, y0), (1.4, y1), (-1.4, y1)], "z", -3.5, 3.5)
     zc = f.get("faixa_z", 0.1)
     texto = [(zc - 0.8, zc + 0.8)]
 
     def veste(sol, nome, pivo):
-        s = sol.comum(cinta.copia().pinta("_tampa")).so("paint", "seal", "plastic")
+        s = sol.apara(y0, y1).so("paint", "seal", "plastic")
         cen = s.v[s.lv[s.ini]]
         g, _ = s._faces_n()
         s = s.filtra((np.abs(g[:, 1]) < 0.75) & (np.abs(cen[:, 0]) + np.abs(cen[:, 2]) * 0.3 > 0.5))
@@ -385,7 +384,7 @@ def _escola(c, mod, casco):
             m = s.filtra((np.sign(s.v[s.lv[s.ini]][:, 0]) == lado))
             if not len(m.lv):
                 continue
-            mod.poe(nome, m.pinta("school").enxuga(2.0).afasta(0.0022), pivo)
+            mod.poe(nome, m.pinta("school").enxuga(1.0).afasta(0.0045), pivo)
     veste(casco, "school", (0, 0, 0))
     for tag in "lr":
         s, p, _ = mod.pecas["door_" + tag]
@@ -400,7 +399,7 @@ def _escola(c, mod, casco):
                 continue
             nz, ny = max(2, int((b - a) / 0.05)), 5
             zs, ys = np.linspace(a, b, nz + 1), np.linspace(y0, y1, ny + 1)
-            pts = A([c.raio_ate((0, y, z), (lado, 0, 0), c.corpo_f) + A([lado * 0.0042, 0, 0]) for z in zs for y in ys])
+            pts = A([c.raio_ate((0, y, z), (lado, 0, 0), c.corpo_f) + A([lado * 0.0068, 0, 0]) for z in zs for y in ys])
             q, t = [], []
             for i in range(nz):
                 for j in range(ny):

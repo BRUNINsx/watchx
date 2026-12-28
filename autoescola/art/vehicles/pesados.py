@@ -37,7 +37,7 @@ def cabine_avancada(nome, zt, base, piso, alto, **k):
         "canos": [([(W + 0.0, b - 0.35, dr + 0.05), (W + 0.05, b - 0.3, dr + 0.05), (W + 0.05, alto - 0.5, dr + 0.05), (W - 0.02, alto - 0.45, dr + 0.05)], 0.014, "chrome")],
         "defletor": (zf + 0.45, zt - 0.05, alto - 0.05, alto + 0.42, W - 0.12),
         "cabine": {"pesado": True, "centro": ex + 0.6, "raio": 0.215, "incl": 0.62, "raios": "4", "volante": (0, -0.41, -0.44), "quadro": (0, -0.425, -0.72), "giros": "rpm_truck", "vel": "speed_truck", "tela": "radio",
-                   "luvas": W - 0.42, "marchas": 6, "alt_cambio": 0.3, "console_y": piso + 0.5, "cambio_z": ez - 0.3, "espelho": (0.5, 0.16, zf + 0.26 - ez), "banco": 0.52, "coluna_b": ez + 0.36, "quebra_incl": -0.04, "pedal_z": ez - 0.82},
+                   "luvas": W - 0.42, "marchas": 6, "alt_cambio": 0.3, "console_y": piso + 0.5, "cambio_z": ez - 0.3, "espelho": None, "banco": 0.52, "coluna_b": ez + 0.36, "quebra_incl": -0.04, "pedal_z": ez - 0.82},
     }
     cab = k.pop("cabine", {})
     f.update(k)
@@ -75,7 +75,7 @@ def onibus(nome, piso, alto, frisos, portas, **k):
         "espelho": (W + 0.14, ey + 0.02, zf - 0.12), "espelho_base": (W - 0.14, pt + 0.06, zf + 0.2), "espelho_tam": (0.2, 0.34), "espelho_baixo": False, "mat_espelho": "plastic",
         "limpadores": (("l", -0.05, 0.85), ("r", W - 0.15, 0.85)), "headlight": [round(W - 0.27, 3), 0.73, round(zf - 0.02, 3)],
         "sliding": {"r": [0.09, 0, portas[0][1] - portas[0][0] - 0.05]} if portas else {}, "fixed": ["mirror_l", "mirror_r"],
-        "faixa_y": 1.12, "faixa_l": [(zf + 0.5, -0.8, False), (-0.8, 0.8, True), (0.8, zt - 0.2, False)], "faixa_tras": None,
+        "faixa_y": 1.12, "faixa_l": [(zf + 0.5, -0.8, False), (-0.8, 0.8, True), (0.8, zt - 0.2, False)], "faixa_tras": (W - 0.27, 1.31), "faixa_frente": (W - 0.3, 0.97),
         "salao": {"teto": alto - 0.06, "fileiras": k.pop("fileiras"), "postes": k.pop("postes", []), "corrimao": k.pop("corrimao"), "divisoria": (ez + 0.62, -W + 0.06, ex + 0.34, ey - 0.15)},
         "cabine": {"pesado": True, "centro": ex + 0.47, "painel_ate": ex + 0.64, "raio": 0.225, "incl": 0.75, "raios": "4", "volante": (0, -0.42, -0.4), "quadro": (0, -0.4, -0.6), "borda": ez - 0.54, "giros": "rpm_truck", "vel": "speed_truck",
                    "forros": (), "alt_cambio": 0.12, "console_y": piso + 0.62, "cambio_z": ez - 0.22, "espelho": (0.55, 0.36, zf + 0.26 - ez), "coluna_a": False, "banco": 0.5, "coluna_b": ez + 0.36, "pedal_z": ez - 0.66, "tecido": ("cloth", "blue"), "friso_esq": False},
@@ -95,8 +95,8 @@ def onibus(nome, piso, alto, frisos, portas, **k):
     f.update(k)
     f["salao"].update(sal)
     f["cabine"].update(cab)
-    if s["trailer"] is None:
-        f["faixa_tras"] = (W - 0.1, 1.55) if False else None
+    if s["trailer"]:                                                        # atrás desta parte vem a sanfona
+        f["faixa_tras"] = None
     return f
 
 
@@ -122,7 +122,7 @@ FICHAS = {
     "micro_onibus": onibus("micro_onibus", 0.82, 2.8, pares(-2.35, 3.65, 5, -1) + pares(-2.75, 3.65, 5, 1), [(-3.7, -2.9, 0.36, 2.35)], base=0.3, vidros=(1.35, 2.3), para=(1.18, 2.32),
         fileiras=[-1.8, -0.95, -0.1, 0.75, 1.6, 2.45, 3.3], corrimao=(-2.3, 3.6), salao={"alto": True, "colunas": (-0.82, -0.4, 0.4, 0.82), "tecido": ("cloth", "blue")}),
     "onibus_rodoviario": onibus("onibus_rodoviario", 0.92, 3.64, pares(-4.75, 6.2, 6, 0, 0.05), [(-6.32, -5.25, 0.4, 2.55)], vidros=(2.12, 3.12), para=(1.3, 2.9),
-        janela=[(-6.18, 1.5, 0.06), (-5.35, 1.5, 0.06), (-5.35, 2.5, 0.08), (-6.16, 2.5, 0.08)], fileiras=[-4.3 + 0.86 * i for i in range(12)], corrimao=(-4.7, 6.2), basculas=False, faixa_y=1.72,
+        janela=[(-6.18, 1.5, 0.06), (-5.35, 1.5, 0.06), (-5.35, 2.5, 0.08), (-6.16, 2.5, 0.08)], fileiras=[-4.3 + 0.86 * i for i in range(12)], corrimao=(-4.7, 6.2), basculas=False, faixa_y=1.72, faixa_l=[(-5.28, -0.8, False), (-0.8, 0.8, True), (0.8, 6.4, False)],
         longe=[([(-6.3, 1.5), (-5.0, 1.5), (-4.75, 2.12), (6.2, 2.12), (6.2, 3.12), (-6.2, 3.12)], 0)], frestas=[("x", [(a + 0.04, 0.55, 0.05), (a + 1.42, 0.55, 0.05), (a + 1.42, 1.5, 0.05), (a + 0.04, 1.5, 0.05)], 0.9 * l, 1.5 * l) for a in (-2.95, -1.45, -0.0) for l in (-1, 1)],
         frente_c=[([(0.55, 0.62, 0.04), (0.52, 0.8, 0.04)], "#grille", 0.02), ([(0.8, 2.98, 0.03), (0.76, 3.2, 0.03)], "#sign", 0.012)], vigia=[(0.8, 2.3, 0.1), (0.76, 3.05, 0.12)],
         salao={"alto": True, "piso": 1.55, "alto_z": (-4.85, 6.5), "tecido": ("cloth", "blue"), "divisoria": (-5.0, -1.24, -0.35, 1.9)}, cabine={"espelho": (0.55, 0.42, -0.6)}),
@@ -140,7 +140,7 @@ _f["trailer"] = {
     "longe": [([(0.7, 1.42), (8.1, 1.42), (8.1, 2.57), (0.7, 2.57)], 0)], "faixas": [([(0.0, 0.0), (9.0, 0.0), (9.0, 0.46), (0.0, 0.46)], "plastic")],
     "frente_d": [], "frente_c": [], "tras_c": [([(0.62, 0.66, 0.03), (0.62, 1.1, 0.03)], "#grille", 0.015)], "prof_lanterna": 0.3, "abertos": [(0.2, 0.9)], "baixo": True,
     "tras_d": onibus("onibus_urbano", 0.86, 3.14, [], [], fileiras=[], corrimao=(0, 1))["tras_d"], "placas": [("plate", (0, 0.56, 8.51), 0.4, 0.13, 0)],
-    "faixa_y": 1.12, "faixa_l": [(0.55, 3.7, False), (3.7, 5.3, True), (5.3, 8.3, False)], "faixa_r": [(0.55, 1.32, False), (2.63, 3.7, False), (3.7, 5.3, True), (5.3, 6.47, False), (7.78, 8.3, False)],
+    "faixa_y": 1.12, "faixa_tras": (1.0, 1.31), "faixa_l": [(0.55, 3.7, False), (3.7, 5.3, True), (5.3, 8.3, False)], "faixa_r": [(0.55, 1.32, False), (2.63, 3.7, False), (3.7, 5.3, True), (5.3, 6.47, False), (7.78, 8.3, False)],
     "salao": {"teto": 3.13, "fileiras": [3.1, 3.95, 5.9, 8.0], "postes": [0.9, 2.7, 4.6, 6.4], "corrimao": (0.8, 8.2)},
 }
 for _q in _f["trailer"]["tras_d"]:

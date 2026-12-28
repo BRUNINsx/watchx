@@ -420,12 +420,13 @@ def carro(c, mod):
         mod.poe("cabin", [bloco((x, piso + 0.006, zt), (0.4, 0.012, 0.5), 0.004, "rubber", 1)] + [bloco((x, piso + 0.0135, zt + d), (0.33, 0.003, 0.012), 0, "plastic") for d in np.linspace(-0.2, 0.2, 9)])
     # --- teto: espelho interno, quebra-sóis, luz e alças
     from carro import carcaca
-    pe = E + A(k.get("espelho", (-ex, 0.12, -0.45)))
-    teto = vao((pe[0], ey, pe[2] - 0.0), (0, 1, 0))
-    vidro = vao((pe[0], pe[1] + 0.03, pe[2]), (0, 0, -1))
-    haste = [cano(curva3([vidro + A([0, 0.012, 0.004]), vidro + A([0, 0.004, 0.03]), pe + A([0, 0.012, -0.028])], 4), 0.0085, 8, "plastic"), bloco(vidro + A([0, 0.012, 0.004]), (0.035, 0.05, 0.012), 0.005, "plastic", 1, giro(0.7, 0, 0))]
-    mod.poe("cabin", haste)
-    carcaca(mod, "c", pe, (0.235, 0.062), E, "plastic", None, borda=0.007, fundo=0.03, cantos=0.024)
+    if k.get("espelho", True):                                               # caminhão não tem: atrás só há parede
+        pe = E + A(k.get("espelho", (-ex, 0.12, -0.45)))
+        teto = vao((pe[0], ey, pe[2] - 0.0), (0, 1, 0))
+        vidro = vao((pe[0], pe[1] + 0.03, pe[2]), (0, 0, -1))
+        haste = [cano(curva3([vidro + A([0, 0.012, 0.004]), vidro + A([0, 0.004, 0.03]), pe + A([0, 0.012, -0.028])], 4), 0.0085, 8, "plastic"), bloco(vidro + A([0, 0.012, 0.004]), (0.035, 0.05, 0.012), 0.005, "plastic", 1, giro(0.7, 0, 0))]
+        mod.poe("cabin", haste)
+        carcaca(mod, "c", pe, (0.235, 0.062), E, "plastic", None, borda=0.007, fundo=0.03, cantos=0.024)
     zq = k.get("quebra_z", f["parabrisa_topo"] + 0.05)
     for nome, x in (("sun_visor_l", ex), ("cabin", -ex))[:len(s["seats"])]:
         t = vao((x, ey, zq), (0, 1, 0))
@@ -458,7 +459,7 @@ def carro(c, mod):
             if filas and np.linalg.norm(a - b) > 2.2 * np.linalg.norm(filas[-1][0] - filas[-1][-1]):
                 break
             u = np.linspace(0, 1, 9)[:, None]
-            filas.append(cola(a * (1 - u) + b * u, 0.009 + 0.006 * np.sin(u[:, 0] * PI)))
+            filas.append(cola(a * (1 - u) + b * u, (0.034 if pesado else 0.009) + 0.006 * np.sin(u[:, 0] * PI)))
         filas = A(filas)
         nl, nc = filas.shape[:2]
         q = [[i * nc + j, i * nc + j + 1, (i + 1) * nc + j + 1, (i + 1) * nc + j] for i in range(nl - 1) for j in range(nc - 1)]

@@ -227,6 +227,35 @@ class Solido:
         s = Solido(self.v, self.lv[laco], np.concatenate([[0], np.cumsum(c2)[:-1]]) if len(c2) else [], [x for x, y in zip(self.m, k) if y], self.n[laco], self.t[laco])
         return s
 
+    def apara(self, y0, y1):
+        """Só a fatia entre duas alturas, face a face: não depende de a malha ser fechada."""
+        dados, ini, m = [], [], []
+        for i, (a, c) in enumerate(zip(self.ini, self.conta())):
+            k = self.lv[a:a + c]
+            p = np.hstack([self.v[k], self.n[a:a + c], self.t[a:a + c]])
+            for corte, sinal in ((y0, 1), (y1, -1)):
+                d, novo = (p[:, 1] - corte) * sinal, []
+                for j in range(len(p)):
+                    b = (j + 1) % len(p)
+                    if d[j] >= 0:
+                        novo.append(p[j])
+                    if (d[j] >= 0) != (d[b] >= 0):
+                        novo.append(p[j] + (p[b] - p[j]) * d[j] / (d[j] - d[b]))
+                p = A(novo).reshape(-1, 8)
+                if len(p):                                                      # pontos colados travam a limpeza do Blender
+                    p = p[np.linalg.norm(p[:, :3] - np.roll(p[:, :3], 1, 0), axis=1) > 1e-4]
+                if len(p) < 3:
+                    break
+            if len(p) >= 3:
+                ini.append(sum(map(len, dados)))
+                dados.append(p)
+                m.append(self.m[i])
+        if not dados:
+            return self.filtra([False] * len(self.m))
+        q = np.vstack(dados)
+        v, lv = np.unique(np.round(q[:, :3], 6), axis=0, return_inverse=True)
+        return Solido(v, lv.ravel(), ini, m, q[:, 3:6], q[:, 6:])
+
     def sem(self, *mats):
         return self.filtra([x not in mats for x in self.m])
 

@@ -28,7 +28,7 @@ def _faixa(d):
     m = (z0 + z1) / 2
     for l in (-1, 1):
         for a, b, r in ((z0, m - 0.8, "=school"), (m - 0.8, m + 0.8, "band"), (m + 0.8, z1, "=school")):
-            out.append(placa(r, (l * (x + 0.005), y, (a + b) / 2), b - a, 0.2, giro(0, l * PI / 2, 0)))
+            out.append(placa(r, (l * (x + 0.0135), y, (a + b) / 2), b - a, 0.2, giro(0, l * PI / 2, 0)))
     zt = d["z"][1]
     for a, b, r in ((-x + 0.02, -0.8, "=school"), (-0.8, 0.8, "band"), (0.8, x - 0.02, "=school")):
         out.append(placa(r, ((a + b) / 2, y, zt + d.get("faixa_fora", 0.03)), b - a, 0.2))

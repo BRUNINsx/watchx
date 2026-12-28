@@ -5,7 +5,7 @@ import numpy as np
 import cabine
 import carga
 import rodas
-from campo import A, Plano, contorno, cresce, juntos
+from campo import A, Plano, contorno, cresce, giro, juntos
 from carro import Carro, _limpadores, _luzes, _puxador, carcaca, marcador_rodas
 from saida import Modelo
 from solido import barra, bloco, cano, curva3, forma, junta, placa, quads, torno
@@ -266,12 +266,15 @@ def _faixa_escola(c, mod):
     for lado, trechos in ((-1, f["faixa_l"]), (1, f["faixa_r"])):
         for z0, z1, txt in trechos:
             mod.poe("school", tira(c, lado, z0, z1, y, txt))
-    if f.get("faixa_tras"):
-        x, yt = f["faixa_tras"]
-        for a, b, m in ((-x, -0.8, "=school"), (-0.8, 0.8, "band"), (0.8, x, "=school")):
+    for chave, d in (("faixa_tras", 1), ("faixa_frente", -1)):
+        if not f.get(chave):
+            continue
+        x, yt = f[chave]
+        m = min(x, 0.8)
+        for a, b, r in ((-x, -m, "=school"), (-m, m, "band"), (m, x, "=school")):
             if b - a > 0.01:
-                p = c.raio_ate((0, yt, c.zt - 0.4), (0, 0, 1))
-                mod.poe("school", placa(m, ((a + b) / 2, yt, p[2] + 0.006), b - a, 0.2))
+                fora = max((c.raio_ate((0, yy, d * -0.4 + (c.zt if d > 0 else c.zf)), (0, 0, d)) * d)[2] for yy in (yt - 0.1, yt, yt + 0.1))
+                mod.poe("school", placa(r, ((a + b) / 2, yt, d * (fora + 0.006)), b - a, 0.2, giro(0, 0 if d > 0 else PI, 0)))
 
 
 def _carroceria(c, mod):
