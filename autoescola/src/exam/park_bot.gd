@@ -140,6 +140,9 @@ func drive(v: SimVehicle, dt: float) -> void:
 		var d := Vector2(nose.x - leg.p.x, nose.z - leg.p.z).length()
 		pilot.reverse = leg.rev
 		pilot.target_point = leg.p
+		if v.is_moto() and spot.kind == "parallel" and _i == 0 and d > 7.0:
+			# Ainda longe: segue reto pela faixa, sem ir fechando em cima de quem está estacionado.
+			pilot.target_point = (leg.p as Vector3) + ax * (d - 6.0)
 		var stop_here: bool = _i == _legs.size() - 1 or _legs[_i + 1].rev != leg.rev
 		pilot.target_speed = minf(SLOW * (2.0 if d > 12.0 else 1.0), sqrt(maxf(2.0 * 0.8 * (d - float(leg.tol) * 0.5), 0.02))) if stop_here else SLOW
 		# Passou do ponto sem acertar: segue para a próxima perna.

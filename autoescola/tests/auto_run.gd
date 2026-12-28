@@ -192,7 +192,7 @@ func _lesson(v: SimVehicle, m: LessonMode) -> void:
 			var zone := session.net.zone_at(v.global_position, StringName(st.zone))
 			var center: Vector2 = (zone.rect as Rect2).get_center() if not zone.is_empty() else Vector2.ZERO
 			var there: bool = not zone.is_empty() and (Vector3(center.x, 0, center.y) - v.global_position).dot(-v.global_basis.z) < 4.0
-			_cruise(v, 0.0 if there or v.door_open else 10.0)
+			_cruise(v, 0.0 if there or v.door_open else 8.0)
 			if there and v.speed_kmh < 0.2:
 				v.door_open = not (g as GoalRoute)._boarded
 		"gear", "creep", "move", "pull", "speed", "stop":

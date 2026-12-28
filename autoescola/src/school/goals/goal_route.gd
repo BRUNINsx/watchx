@@ -66,6 +66,10 @@ func tick(dt: float) -> StringName:
 	var until := float(step.get("until", 1.0))
 	progress = clampf(guide.progress() / until, 0.0, 1.0)
 	if step.has("until_zone"):
+		# Só na faixa junto à guia: na do meio ainda falta trocar de faixa.
+		var lane := session.law.lane
+		if lane == null or lane.junction >= 0 or lane.right >= 0:
+			return &""
 		return &"ok" if not session.net.zone_at(v.front_point() - v.global_basis.z * 12.0, StringName(step.until_zone)).is_empty() else &""
 	if step.get("finish", false):
 		var spot := session.net.parking_by_id(route.get("park", ""))

@@ -9,6 +9,7 @@ Conferida em 27/12/2026. Tudo o que é regra legal está em `data/lei/`; o códi
 | [Resolução CONTRAN 1.020, de 1º/12/2025](https://www.in.gov.br/web/dou/-/resolucao-contran-n-1.020-de-1-de-dezembro-de-2025-674131330) | Etapas do processo, exame teórico, carga mínima, pontuação e limite do exame, requisitos de C, D e E |
 | Manual Brasileiro de Exames de Direção Veicular (MBEDV) v1.0, Senatran, jan/2026 (gov.br/transportes) | Conduta do examinador, percurso, estacionamento final e as 82 fichas de infração |
 | [Código de Trânsito Brasileiro compilado](http://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm) | Gravidade, multa (art. 258), pontos na CNH (art. 259), regras de circulação |
+| [Resolução CONTRAN 798/2020](https://www.normasbrasil.com.br/norma/resolucao-798-2020_401145.html) | Radares: distância da R-19 (anexo IV), placa junto do medidor e dos dois lados (arts. 10 e 11) |
 | Lei 15.153/2025 | Exame toxicológico também na primeira habilitação A e B (CTB, art. 148-A, § 10) |
 
 ## O que a regra atual diz e o que mudou
@@ -45,6 +46,7 @@ A regra oficial usa termos abertos ("imperícia reiterada", "instabilidade"). O 
 - O motor morrer 8 vezes conta como imperícia reiterada e interrompe a prova.
 - Colisão acima de 4 km/h e qualquer contato com pedestre interrompem a prova: resultado "não concluído", sem nota.
 - Desistir no meio com mais de 10 pontos já anotados conta como reprovação.
+- Desobedecer ao agente (art. 195) só conta 3 s depois de ele mandar parar, para quem já não conseguia frear.
 - Moto estaciona perpendicular à guia (CTB, art. 48, § 2º). A lei não dá tolerância de ângulo; o jogo aceita 30°.
 - Vaga torta: mais de 12° para carro e pesados.
 - Espelho e banco: o jogo confere pela geometria (pé no fundo do pedal com o joelho dobrado; lateral do carro ocupando uma
