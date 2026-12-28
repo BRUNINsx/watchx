@@ -126,8 +126,7 @@ func _scan(law: LawMonitor, dt: float) -> Dictionary:
 	return {"point": _around_bike(law, point), "speed": minf(speed, _bike_speed)}
 
 
-## Reparte a folga na curva: entre-eixos curto leva o meio um pouco para dentro (a frente
-## sobra para fora); ônibus, com a traseira cortando por dentro, abre.
+## Veículo comprido leva o meio da carroceria um pouco para dentro da curva.
 func _inside(l: RoadLane, at: float) -> Vector3:
 	var v := session.vehicle
 	var here := session.law.lane
@@ -141,7 +140,9 @@ func _inside(l: RoadLane, at: float) -> Vector3:
 			return Vector3.ZERO
 	var side := l.dir(at).cross(Vector3.UP)
 	var turn := (l.dir(minf(at + 2.0, l.length)) - l.dir(maxf(at - 2.0, 0.0))).dot(side)
-	return side * signf(turn) * clampf(0.75 - v.params.wheelbase * v.params.wheelbase * 0.032, -0.8, 0.5)
+	# Reparte a varredura: a frente sobra para fora e a traseira corta por dentro.
+	var give := lerpf(0.8, 0.5, clampf((l.curvature(at) - 0.05) / 0.05, 0.0, 1.0)) if turn > 0.0 else 0.35
+	return side * signf(turn) * give
 
 
 ## Quem está, ou vai estar, no caminho dos próximos metros: pedestre fora da faixa,
@@ -176,7 +177,7 @@ func _corridor() -> float:
 			# Veículo comprido abre a frente na curva: precisa de mais lado livre.
 			if l.curvature(k) > 0.03:
 				bent = d
-			var swing := clampf((v.size().z - 5.0) * 0.26, 0.0, 2.0) * _care if d - bent < v.size().z else 0.0
+			var swing := clampf((v.size().z - 5.0) * 0.24, 0.0, 1.8) * _care if d - bent < v.size().z else 0.0
 			var t := minf((d - nose) / maxf(sp, 2.0), 2.5)
 			for u in who:
 				if u.kind == &"bike":
@@ -201,29 +202,88 @@ func _corridor() -> float:
 var _bike_speed := INF
 var _care := 1.0                   ## Folga extra na curva, de 0 a 1.
 
-## Bicicleta na mesma faixa: abre 1,5 m (CTB, art. 201) se não vem ninguém; senão espera atrás.
+var _passing: RoadUser             ## Bicicleta sendo ultrapassada agora.
+var _beside := 0.0                 ## s parado ao lado de uma bicicleta também parada.
+
+## Bicicleta na mesma faixa: abre 1,5 m (CTB, art. 201) em trecho reto e com a mão
+## contrária livre; senão segue atrás. Começou a passar, só volta depois de deixá-la para trás.
 func _around_bike(law: LawMonitor, point: Vector3) -> Vector3:
 	_bike_speed = INF
 	var v := session.vehicle
 	var right := v.global_basis.x
-	for u in session.users.near(v.global_position, 32.0, session.users.player):
-		if u.kind != &"bike" or u.forward.dot(-v.global_basis.z) < 0.5:
+	var ahead := -v.global_basis.z
+	var nose := v.size().z * 0.5
+	var best: RoadUser = null
+	var best_along := INF
+	for u in session.users.near(v.global_position, 34.0, session.users.player):
+		if u.kind != &"bike" or u.forward.dot(ahead) < 0.5:
 			continue
 		var rel := u.pos - v.global_position
-		var along := rel.dot(-v.global_basis.z)
-		var side := rel.dot(right)
-		if along < -v.size().z or along > 20.0 + v.size().z or absf(side) > 4.5:
+		var along := rel.dot(ahead)
+		var behind := along < -(nose + u.half_len + 2.0)
+		if u == _passing and behind:
+			_passing = null
+		if behind or along > nose + 22.0 or along > best_along or absf(rel.dot(right)) > 4.5:
 			continue
-		var need := v.size().x * 0.5 + u.half_width + (1.65 if v.size().z < 6.5 else 2.0)
-		if absf(side) >= need:
-			continue
-		state = "bicicleta"
-		if _way_free(law, along + 25.0):
-			var shift := need - absf(side)
+		best = u
+		best_along = along
+	if best == null:
+		_passing = null
+		_beside = 0.0
+		return point
+	var side := (best.pos - v.global_position).dot(right)
+	var need := v.size().x * 0.5 + best.half_width + (1.65 if v.size().z < 6.5 else 2.0)
+	var level := best_along < nose + best.half_len
+	if _passing == null and not level:
+		# Quanto se anda até poder voltar, na diferença de velocidade entre os dois.
+		var go := minf(session.net.limit_at(law.lane, law.pos) / 3.6 * 0.88, 30.0 / 3.6)
+		var time := (best_along + nose + best.half_len + 4.0) / maxf(go - best.speed(), 0.5)
+		if absf(side) < need and _straight(law, go * time + 6.0) and _way_free(law, go * time + 14.0 * time):
+			_passing = best
+	if _passing == best:
+		if not level and not _way_free(law, best_along + nose + 25.0):
+			_passing = null        # Ainda atrás dela e surgiu alguém: desiste.
+		else:
+			state = "passando bicicleta"
 			_bike_speed = 30.0 / 3.6
-			return point + right * (-shift if side >= 0.0 else shift)
-		_bike_speed = maxf(u.speed() + (along - v.size().z * 0.5 - u.half_len - 4.0) * 0.4, 0.0)
+			return _keep_off(point, best, need, right)
+	if absf(side) >= need:
+		return point
+	state = "bicicleta"
+	if not level:
+		_bike_speed = maxf(best.speed() + (best_along - nose - best.half_len - 4.0) * 0.4, 0.0)
+		return point
+	# Emparelhada sem ultrapassagem: ela que chegou. Deixa seguir; parada, sai devagar.
+	var still := best.speed() < 0.3
+	_beside = _beside + 1.0 / Engine.physics_ticks_per_second if still else 0.0
+	_bike_speed = 1.5 if _beside > 2.0 or best_along < -nose * 0.5 else maxf(best.speed() - 1.5, 0.0)
 	return point
+
+
+## Mantém a distância lateral enquanto ela ainda está ao lado.
+func _keep_off(point: Vector3, u: RoadUser, need: float, right: Vector3) -> Vector3:
+	var gap := (u.pos - point).dot(right)
+	return point + right * minf(gap - need, 0.0) if gap >= 0.0 else point + right * maxf(gap + need, 0.0)
+
+
+## O caminho à frente é reto e sem cruzamento por `dist` metros?
+func _straight(law: LawMonitor, dist: float) -> bool:
+	if law.lane.junction >= 0:
+		return false
+	var i := guide.index
+	var left := dist + law.s
+	while i < guide.path.size() and left > 0.0:
+		var l := session.net.lanes[guide.path[i]]
+		if l.junction >= 0 or (i + 1 < guide.path.size() and not l.next.has(guide.path[i + 1])):
+			return false
+		var k := law.s if i == guide.index else 0.0
+		while k < minf(l.length, left):
+			if l.curvature(k) > 0.02:
+				return false
+			k += 4.0
+		left -= l.length
+		i += 1
+	return left <= 0.0
 
 
 ## Dá para usar a faixa ao lado pelos próximos metros?

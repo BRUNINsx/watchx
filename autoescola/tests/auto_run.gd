@@ -73,6 +73,7 @@ func run(max_seconds: float) -> bool:
 		_drive()
 		if i % 30 == 0:
 			_note_front()
+		_note_curb()
 		if session.mode is LessonMode and stuck_after < INF:
 			# Aula parada no mesmo passo por tempo demais: não vai andar mais.
 			if session.mode.index != _step:
@@ -187,8 +188,12 @@ func _lesson(v: SimVehicle, m: LessonMode) -> void:
 		"wiper":
 			v.wiper = 1
 		"boarding":
-			_cruise(v, 0.0)
-			if v.speed_kmh < 0.2:
+			# Segue devagar até o meio do ponto; só então para e abre as portas.
+			var zone := session.net.zone_at(v.global_position, StringName(st.zone))
+			var center: Vector2 = (zone.rect as Rect2).get_center() if not zone.is_empty() else Vector2.ZERO
+			var there: bool = not zone.is_empty() and (Vector3(center.x, 0, center.y) - v.global_position).dot(-v.global_basis.z) < 4.0
+			_cruise(v, 0.0 if there or v.door_open else 10.0)
+			if there and v.speed_kmh < 0.2:
 				v.door_open = not (g as GoalRoute)._boarded
 		"gear", "creep", "move", "pull", "speed", "stop":
 			var kmh := 0.0
@@ -249,3 +254,16 @@ class CruiseBot extends RefCounted:
 			v.input.clutch = _foot
 			v.input.throttle = 0.0
 			v.input.brake = 0.0
+
+
+var _curb := -9.0
+## Roda na guia: qual, em que ponto da faixa e a que distância do eixo dela.
+func _note_curb() -> void:
+	var v := session.vehicle
+	for w in v.surfaces.size():
+		if v.surfaces[w] in [&"sidewalk", &"grass"] and _t - _curb > 2.0 and not session.law.loc.is_empty():
+			_curb = _t
+			var wp: Vector3 = v.global_transform * v.params.wheels[w].anchor
+			var l := session.law.lane
+			var side := l.project(wp).y if l else 99.0
+			trace.append("%.0fs GUIA roda %d %s em (%.1f, %.1f) faixa %d (%s) s %.1f/%.1f lateral %.2f meio %.2f %s" % [_t, w, v.params.wheels[w].anchor.snapped(Vector3.ONE * 0.1), wp.x, wp.z, l.id if l else -1, l.turn if l else "", session.law.s, l.length if l else 0.0, side, float(session.law.loc.get("side", 99.0)), v.surfaces[w]])

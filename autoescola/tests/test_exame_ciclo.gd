@@ -32,6 +32,8 @@ func t_exames() -> bool:
 			for u in a.session.users.near(v.global_position, 25.0, a.session.users.player):
 				var rel: Vector3 = u.pos - v.global_position
 				print("   perto %s v=%.1f lado %.1f frente %.1f faixa_ped %d atravessa=%s espera=%s fx %d" % [u.kind, u.speed(), rel.dot(v.global_basis.x), rel.dot(-v.global_basis.z), u.crosswalk, u.crossing, u.waiting, u.lane])
+		for t: String in a.trace.filter(func(t: String) -> bool: return t.contains(" GUIA ")).slice(0, 12):
+			print("   ", t)
 		print("   ", "\n   ".join(a.trace.filter(func(t: String) -> bool: return not t.contains("antes")).slice(-8)))
 		check(ended and r.get("result", "") == "aprovado", "categoria %s: exame aprovado dirigindo certo" % cat)
 		await a.close()

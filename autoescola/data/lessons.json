@@ -2823,7 +2823,7 @@
    {
     "do": "boarding",
     "say": "Encoste no ponto, abra as portas, espere o embarque e feche.",
-    "hint": "Pare com as rodas a menos de 50 cm da guia. Portas só com o ônibus parado.",
+    "hint": "Pare com o meio do ônibus dentro da área marcada, junto à guia. Portas só com o ônibus parado.",
     "zone": "bus_stop"
    },
    {
