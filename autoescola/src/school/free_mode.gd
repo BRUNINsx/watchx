@@ -15,6 +15,9 @@ func setup(s: Session) -> void:
 	Events.infraction.connect(func(r: Dictionary) -> void:
 		Events.toast.emit("%s · multa simulada de %s" % [r.title, brl(Law.fine(r.id))]))
 	Events.player_crashed.connect(_on_crash)
+	Events.speed_camera.connect(func(who: Node3D, kmh: float, limit: float) -> void:
+		if who == s.vehicle:
+			Events.toast.emit("Radar: %d km/h onde o limite é %d. O auto de infração chega pelo correio." % [roundi(kmh), roundi(limit)]))
 	s.vehicle.fell.connect(_fell)
 	if s.config.get("sandbox", false):
 		sandbox = Sandbox.new()

@@ -58,6 +58,14 @@ func _watch_line(m: LawMonitor, dt: float) -> void:
 func _crossed(m: LawMonitor) -> void:
 	if m.v.forward_speed < 0.2:
 		return
+	# A ordem do agente prevalece sobre o semáforo e as placas (CTB, art. 89, I).
+	var traffic: Variant = m.session.traffic
+	var order: StringName = traffic.agent_order(_line_lane) if traffic else &""
+	if order != &"":
+		if traffic.agent_held(_line_lane) > 3.0:
+			m.commit("195", "Passou com o agente mandando parar.", 3.0)
+		_enter = {"control": &"light", "time": 0.0, "lane": _line_lane, "junction": _line.junction}
+		return
 	match _line.control:
 		&"light":
 			if m.net.light(_line.group) == &"red":

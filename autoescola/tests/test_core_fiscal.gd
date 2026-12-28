@@ -185,3 +185,23 @@ func t_ultrapassagem_pela_direita() -> bool:
 		check(r.ids() == (["199"] if back else []), "passar pela direita %s: %s" % ["e voltar à faixa" if back else "seguindo na própria faixa", str(r.ids())])
 		r.free_all()
 	return true
+
+
+## Agente de trânsito: a ordem dele vale mais que o semáforo (CTB, arts. 89, I e 195).
+func t_agente() -> bool:
+	for c: Array in [[&"stop", 9.0, &"green", ["195"]], [&"go", 0.0, &"red", []], [&"stop", 1.0, &"green", []]]:
+		var r: Variant = Rig.new(self, Rig.cross("light"))
+		var g := GDScript.new()
+		g.source_code = "extends Node\nvar ordem := &\"\"\nvar ha := 0.0\nfunc agent_order(l: int) -> StringName:\n\treturn ordem if l == 0 else &\"\"\nfunc agent_held(l: int) -> float:\n\treturn ha if l == 0 else 0.0\n"
+		g.reload()
+		var t: Node = g.new()
+		t.set("ordem", c[0])
+		t.set("ha", c[1])
+		r.session.add_child(t)
+		r.session.traffic = t
+		r.session.net.set_light(&"G", c[2])
+		r.run(_path(60, -20), 30)
+		var ids: Array = r.ids()
+		check(ids.has("195") == c[3].has("195") and not ids.has("208_vermelho"), "agente %s há %.0f s com sinal %s: %s" % [c[0], c[1], c[2], ids])
+		r.free_all()
+	return true

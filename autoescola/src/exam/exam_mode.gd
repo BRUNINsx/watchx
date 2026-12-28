@@ -113,7 +113,10 @@ func _physics_process(delta: float) -> void:
 		var near: bool = not spot.is_empty() and law.pos.distance_to(spot.pos) < PARK_NEAR and guide.remaining < 90.0
 		if guide.done or near:
 			phase = Phase.PARK
-			_direct("Estacione na vaga à frente, %s. Use quantas manobras precisar. Quando terminar, puxe o freio de mão e desligue o motor." % _spot_name())
+			if spot.is_empty():
+				_direct("Terminamos o percurso. Estacione em local permitido, puxe o freio de mão e desligue o motor.")
+			else:
+				_direct("Estacione na vaga à frente, %s. Use quantas manobras precisar. Quando terminar, puxe o freio de mão e desligue o motor." % _spot_name())
 	elif phase == Phase.PARK:
 		_check_park(delta)
 
@@ -133,7 +136,10 @@ func _check_park(delta: float) -> void:
 	_still = _still + delta if v.speed_kmh < 0.5 and secured else 0.0
 	if _still < 1.2:
 		return
-	parking = ParkingCheck.at_spot(v, spot)
+	if spot.is_empty():
+		parking = {"center_in": true, "ids": ParkingCheck.anywhere(v, session.net, session.users), "tips": []}
+	else:
+		parking = ParkingCheck.at_spot(v, spot)
 	if not parking.center_in:
 		_still = -4.0
 		_direct("A vaga é a indicada, um pouco adiante. Pode ligar e continuar.")

@@ -126,7 +126,8 @@ func _scan(law: LawMonitor, dt: float) -> Dictionary:
 	return {"point": _around_bike(law, point), "speed": minf(speed, _bike_speed)}
 
 
-## Veículo comprido leva o meio por dentro da curva, para a frente não invadir a outra mão.
+## Reparte a folga na curva: entre-eixos curto leva o meio um pouco para dentro (a frente
+## sobra para fora); ônibus, com a traseira cortando por dentro, abre.
 func _inside(l: RoadLane, at: float) -> Vector3:
 	var v := session.vehicle
 	var here := session.law.lane
@@ -140,7 +141,7 @@ func _inside(l: RoadLane, at: float) -> Vector3:
 			return Vector3.ZERO
 	var side := l.dir(at).cross(Vector3.UP)
 	var turn := (l.dir(minf(at + 2.0, l.length)) - l.dir(maxf(at - 2.0, 0.0))).dot(side)
-	return side * signf(turn) * clampf((v.size().z - 5.0) * 0.2, 0.0, 1.0)
+	return side * signf(turn) * clampf(0.75 - v.params.wheelbase * v.params.wheelbase * 0.032, -0.8, 0.5)
 
 
 ## Quem está, ou vai estar, no caminho dos próximos metros: pedestre fora da faixa,
@@ -211,9 +212,9 @@ func _around_bike(law: LawMonitor, point: Vector3) -> Vector3:
 		var rel := u.pos - v.global_position
 		var along := rel.dot(-v.global_basis.z)
 		var side := rel.dot(right)
-		if along < -v.size().z or along > 26.0 or absf(side) > 4.0:
+		if along < -v.size().z or along > 20.0 + v.size().z or absf(side) > 4.5:
 			continue
-		var need := v.size().x * 0.5 + u.half_width + 1.6
+		var need := v.size().x * 0.5 + u.half_width + (1.65 if v.size().z < 6.5 else 2.0)
 		if absf(side) >= need:
 			continue
 		state = "bicicleta"
@@ -270,7 +271,10 @@ func _controls(l: RoadLane, dist: float, i: int, dt: float) -> float:
 		if d < -2.0 or _cleared.has(i):
 			continue
 		var must := false
-		match st.control:
+		var order: StringName = session.traffic.agent_order(l.id) if session.traffic else &""
+		match st.control if order == &"" else &"agent":
+			&"agent":
+				must = order == &"stop"
 			&"light":
 				var c := session.net.light(st.group)
 				must = c == &"red" or (c == &"yellow" and d > v.forward_speed * v.forward_speed / 5.0)
