@@ -243,6 +243,6 @@ func _wrap_up() -> void:
 
 func hud_state() -> Dictionary:
 	var st: Dictionary = steps[index] if index >= 0 and index < steps.size() else {}
-	return {"title": lesson.title, "objective": st.get("say", ""), "detail": st.get("hint", ""), "coach": true,
+	return {"title": lesson.title, "objective": st.get("say", ""), "detail": goal.detail if goal and goal.detail != "" else st.get("hint", ""), "coach": true,
 		"progress": goal.progress if goal else -1.0, "marker": goal.marker if goal else null, "warn": goal.warn if goal else "",
 		"cones": cones_down, "step": index + 1, "steps": steps.size(), "points": -1, "max_points": -1, "timer": -1, "score": score}

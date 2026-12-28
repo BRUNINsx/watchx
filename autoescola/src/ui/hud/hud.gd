@@ -218,7 +218,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if session == null or _pause:
 		return
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _box == null:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		deck.release_all()              # O dedo levantado fora do jogo não avisa.
+		Controls.release_all()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and _box == null:
 		open_pause()
 	elif what == NOTIFICATION_APPLICATION_RESUMED and Game.mode == Game.Mode.PAUSED:
 		_show_pause()

@@ -123,6 +123,7 @@ func _fade(to: float) -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP if to > 0.5 else Control.MOUSE_FILTER_IGNORE
 	if DisplayServer.get_name() == "headless":
 		_veil.modulate.a = to
+		await get_tree().process_frame   # Quem pediu a troca pode ser a própria sessão: ela termina o quadro antes de sair.
 		return
 	var t := create_tween()
 	t.tween_property(_veil, "modulate:a", to, FADE)

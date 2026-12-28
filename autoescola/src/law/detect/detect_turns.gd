@@ -43,7 +43,7 @@ func _pull_out(m: LawMonitor) -> void:
 		return
 	if not m.signaled(-1, 0.6) and not m.signaled(1, 0.6):
 		m.commit("196", "Começou a andar sem ligar a seta.")
-	if not (m.session.driver.looked_recently(&"left", 12.0) and m.session.driver.looked_recently(&"right", 12.0)):
+	if not (m.session.driver.looked_recently(&"left", PlayerDriver.LOOK_START) and m.session.driver.looked_recently(&"right", PlayerDriver.LOOK_START)):
 		m.commit("169_retrovisor")
 
 

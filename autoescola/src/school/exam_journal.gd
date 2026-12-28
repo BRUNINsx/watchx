@@ -17,8 +17,9 @@ func setup(s: Session) -> void:
 
 
 func _process(_delta: float) -> void:
-	# A prova só existe depois do "Estou pronto", quando a fiscalização liga.
-	if not _open and session.law.enabled:
+	# A prova só existe depois do "Estou pronto", quando a fiscalização liga;
+	# enquanto a tela clareia a sessão ainda não corre.
+	if not _open and session.running and session.law.enabled:
 		_open = true
 		_note()
 

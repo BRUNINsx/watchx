@@ -40,7 +40,7 @@ static func wanted(v: SimVehicle) -> Array[StringName]:
 	match String(Settings.get_value("controls/steer_mode")):
 		"wheel": out.append(&"wheel")
 		"buttons": out.append_array([&"steer_left", &"steer_right"])
-	out.append_array([&"throttle", &"brake", &"blinker_left", &"blinker_right", &"engine", &"lights"])
+	out.append_array([&"look_left", &"look_right", &"throttle", &"brake", &"blinker_left", &"blinker_right", &"engine", &"lights"])
 	if v.has_clutch():
 		out.append(&"clutch")
 	if v.is_moto():
@@ -85,6 +85,13 @@ func _button(id: StringName) -> PartButton:
 			b.push = func() -> void: Input.action_press(id)
 			b.drop = func() -> void: Input.action_release(id)
 			b.look_of = func(_v: SimVehicle) -> Array: return ["seta_esq" if to < 0.0 else "seta_dir", "night"]
+		&"look_left", &"look_right":
+			b.push = func() -> void: Input.action_press(id)
+			b.drop = func() -> void: Input.action_release(id)
+			var icon := "olhar_esq" if id == &"look_left" else "olhar_dir"
+			var side := &"left" if id == &"look_left" else &"right"
+			# Verde enquanto o olhar ainda vale para a saída.
+			b.look_of = func(_v: SimVehicle) -> Array: return [icon, "go" if session.driver.looked_recently(side, PlayerDriver.LOOK_START) else "night"]
 		&"horn":
 			b.push = func() -> void: Input.action_press(id)
 			b.drop = func() -> void: Input.action_release(id)
@@ -146,13 +153,23 @@ func update(delta: float) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			_down(event.position, event.index)
+			_press(event)
 		else:
 			_up(event.position, event.index)
 		accept_event()
 	elif event is InputEventScreenDrag:
 		_drag(event)
 		accept_event()
+
+
+## Segurar parado faz o Android mandar um segundo "encostou" do mesmo dedo, sem soltar
+## antes (`long_press`). O dono do dedo não muda; se mudasse, o antigo ficaria pisado.
+func _press(event: InputEventScreenTouch) -> void:
+	if event.long_press:
+		return
+	if _fingers.has(event.index):
+		_up(event.position, event.index)
+	_down(event.position, event.index)
 
 
 func _down(at: Vector2, index: int) -> void:
@@ -172,7 +189,7 @@ func _down(at: Vector2, index: int) -> void:
 func _drag(event: InputEventScreenDrag) -> void:
 	var owner_of: Variant = _fingers.get(event.index)
 	if owner_of is TouchPart:
-		if is_instance_valid(owner_of):
+		if is_instance_valid(owner_of) and owner_of.held:
 			owner_of.moved(event.position - owner_of.position)
 	elif owner_of == &"cabin":
 		session.cabin.touch_moved(event.position, event.index)
@@ -184,7 +201,8 @@ func _up(at: Vector2, index: int) -> void:
 	var owner_of: Variant = _fingers.get(index)
 	_fingers.erase(index)
 	if owner_of is TouchPart:
-		_drop_part(owner_of)
+		if is_instance_valid(owner_of):
+			_drop_part(owner_of)
 	elif owner_of == &"cabin":
 		session.cabin.touch_ended(at, index)
 

@@ -608,9 +608,8 @@ func _start() -> void:
 func _try_gear() -> void:
 	if v.has_selector():
 		var s := gate.selector()
-		if s != v.selector and not v.set_selector(s):
+		if s != v.selector and not session.driver.ask_selector(s):
 			gate.pos.y = gate.selector_y(v.selector)
-			Events.toast.emit("Pise no freio para mover a alavanca.")
 		elif s == v.selector:
 			_sound(&"cambio")
 		return

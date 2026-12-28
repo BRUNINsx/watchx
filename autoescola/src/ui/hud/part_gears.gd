@@ -47,8 +47,8 @@ func ended() -> void:
 		return
 	if not selector:
 		session.driver.ask_gear(to)
-	elif not session.vehicle.set_selector(to):
-		Events.toast.emit("Pise no freio para mover a alavanca.")
+	else:
+		session.driver.ask_selector(to)
 
 
 ## Marcha sob o ponto (espaço da peça); null fora do quadro.

@@ -6,6 +6,8 @@ extends Node
 signal prep_done(id: StringName)
 
 const LOOK_MEMORY := 6.0            ## Olhar para o lado vale por este tempo (s).
+const LOOK_START := 20.0           ## Para sair do lugar: tempo de olhar, soltar o freio e arrancar.
+const FOOT_OFF := 0.08             ## Pedal abaixo disto está solto.
 const PREP := {
 	&"porta": "Fechar a porta", &"banco": "Ajustar o banco", &"retrovisores": "Ajustar os retrovisores",
 	&"cinto": "Colocar o cinto", &"capacete": "Colocar o capacete", &"viseira": "Fechar a viseira",
@@ -69,6 +71,9 @@ func _read_controls(delta: float) -> void:
 	i.throttle = Controls.pedal(&"throttle")
 	i.brake = Controls.pedal(&"brake")
 	i.front_brake = Controls.pedal(&"front_brake")
+	# Pedais juntos no automático: o freio vence, como nos carros atuais.
+	if vehicle.has_selector() and i.brake > 0.15:
+		i.throttle = 0.0
 	i.lean = Controls.lean()
 	i.clutch = _help_clutch(delta) if clutch_help else Controls.pedal(&"clutch")
 	var hands_off := session.cabin != null and session.cabin.by_keys
@@ -141,6 +146,19 @@ func ask_gear(to: int) -> bool:
 		return true
 	Events.toast.emit("Pise na embreagem até o fim para trocar a marcha." if vehicle.has_clutch() else "Reduza antes de trocar.")
 	Controls.vibrate(40)
+	return false
+
+
+## Alavanca do automático. Com o acelerador pisado ela não engata D nem R: o carro
+## sairia em disparada assim que o freio aliviasse.
+func ask_selector(to: StringName) -> bool:
+	if to in [&"D", &"R"] and to != vehicle.selector and Controls.pedal(&"throttle") > FOOT_OFF:
+		Events.toast.emit("Tire o pé do acelerador antes de engatar.")
+		Controls.vibrate(40)
+		return false
+	if vehicle.set_selector(to):
+		return true
+	Events.toast.emit("Ligue o motor e pise no freio para mover a alavanca.")
 	return false
 
 

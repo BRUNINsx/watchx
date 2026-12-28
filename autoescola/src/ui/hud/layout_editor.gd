@@ -26,7 +26,7 @@ func _ready() -> void:
 		_moto = Game.session.vehicle.is_moto()
 		_ids = TouchDeck.wanted(Game.session.vehicle)
 	else:
-		_ids.assign([&"throttle", &"brake", &"clutch", &"gate", &"blinker_left", &"blinker_right", &"hazard", &"handbrake", &"engine", &"lights", &"wipers"])
+		_ids.assign([&"throttle", &"brake", &"clutch", &"gate", &"blinker_left", &"blinker_right", &"hazard", &"handbrake", &"engine", &"lights", &"wipers", &"look_left", &"look_right"])
 		if Settings.get_value("controls/steer_mode") == "wheel":
 			_ids.append(&"wheel")
 		elif Settings.get_value("controls/steer_mode") == "buttons":

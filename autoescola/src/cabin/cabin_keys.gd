@@ -142,8 +142,7 @@ static func press(cab: Cabin, a: Dictionary) -> void:
 	elif a.has("gear_by"):
 		cab.session.driver.do_action(&"gear_up" if a.gear_by > 0 else &"gear_down")
 	elif a.has("selector"):
-		if not v.set_selector(a.selector):
-			Events.toast.emit("Pise no freio para mover a alavanca.")
+		cab.session.driver.ask_selector(a.selector)
 	elif a.has("drag"):
 		cab.key_grab(cab.focused)
 

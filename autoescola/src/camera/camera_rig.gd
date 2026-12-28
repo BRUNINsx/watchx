@@ -16,6 +16,7 @@ var cam := Camera3D.new()
 var view := &"first"
 var fixed_target: Node3D                    ## Cenas de demonstração olham para cá.
 var _look := Vector2.ZERO
+var _glance := 0.0                          ## Botão de olhar para o lado: -1 a 1, com o tempo do pescoço.
 var _idle := 0.0
 var _yaw := 0.0
 var _shake := 0.0
@@ -86,9 +87,13 @@ func _process(delta: float) -> void:
 	if _idle > RECENTER_DELAY and v.speed_kmh > 3.0:
 		_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-3.0 * delta))
 	var side := Input.get_action_strength("look_left") - Input.get_action_strength("look_right")
-	var yaw := _look.x + side * deg_to_rad(72.0)
+	_glance = move_toward(_glance, side, delta * 5.0)
+	var yaw := _look.x + _glance * deg_to_rad(72.0)
 	if Input.is_action_pressed("look_back"):
 		yaw = PI if view != &"first" else deg_to_rad(125.0)
+	# Encarar um espelho também é olhar para aquele lado.
+	if view == &"first" and session.cabin.focused in ["espelho_l", "espelho_r"]:
+		session.driver.note_look(&"left" if session.cabin.focused == "espelho_l" else &"right")
 	if yaw > LOOK_AT_SIDE:
 		session.driver.note_look(&"left")
 	elif yaw < -LOOK_AT_SIDE:

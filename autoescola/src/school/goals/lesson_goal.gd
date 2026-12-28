@@ -10,6 +10,7 @@ var v: SimVehicle
 var step: Dictionary
 var reason := ""
 var warn := ""
+var detail := ""                   ## Troca a dica do passo quando há algo mais exato a dizer.
 var progress := -1.0
 var marker: Variant = null
 var _held := 0.0
@@ -116,4 +117,24 @@ func _travel() -> StringName:
 	if step.do == "creep" and v.input.throttle > 0.05:
 		warn = "Sem acelerador: só a embreagem."
 		_from = v.global_position
+	if step.do == "pull":
+		detail = _before_leaving() if d < 1.0 else ""
 	return &"ok" if d >= float(step.dist) else &""
+
+
+## O que falta para sair do lugar, pelo mesmo critério que a fiscalização usa.
+func _before_leaving() -> String:
+	var left: Array[String] = []
+	if not v.engine_on:
+		left.append("ligar o motor")
+	if v.blinker == 0:
+		left.append("dar seta")
+	if not session.driver.looked_recently(&"left", PlayerDriver.LOOK_START):
+		left.append("olhar à esquerda")
+	if not session.driver.looked_recently(&"right", PlayerDriver.LOOK_START):
+		left.append("olhar à direita")
+	if v.handbrake > 0.5:
+		left.append("soltar o freio de mão")
+	if left.is_empty():
+		return "Tudo certo: pode sair devagar."
+	return "Falta: %s." % ", ".join(left)

@@ -10,6 +10,7 @@ const CAR := {
 	&"wheel": [-1, 112, 108, 208, 208], &"steer_left": [-1, 62, 100, 108, 130], &"steer_right": [-1, 176, 100, 108, 130],
 	&"blinker_left": [0, -368, 42, 86, 84], &"hazard": [0, -280, 42, 86, 84], &"blinker_right": [0, -192, 42, 86, 84],
 	&"lights": [0, -104, 42, 86, 84], &"wipers": [0, -16, 42, 86, 84], &"handbrake": [0, 72, 42, 86, 84], &"engine": [0, 160, 42, 86, 84],
+	&"look_left": [-1, 56, 272, 92, 88], &"look_right": [1, 56, 272, 92, 88],
 	&"throttle": [1, 56, 92, 94, 172], &"brake": [1, 156, 86, 94, 160], &"clutch": [1, 256, 86, 94, 160],
 	&"gate": [1, 352, 50, 86, 88], &"selector": [1, 352, 50, 86, 88], &"gear_up": [1, 352, 142, 86, 88], &"gear_down": [1, 352, 50, 86, 88],
 }
@@ -31,7 +32,8 @@ static func place(id: StringName, moto: bool, canvas: Vector2) -> Rect2:
 	var own: Dictionary = saved().get(String(id), {})
 	var k := float(Settings.get_value("controls/scale")) * float(own.get("s", 1.0))
 	var side: int = d[0]
-	if Settings.get_value("controls/wheel_side") == "right":
+	# Olhar para a esquerda fica sempre à esquerda.
+	if Settings.get_value("controls/wheel_side") == "right" and id not in [&"look_left", &"look_right"]:
 		side = -side
 	# A distância do canto cresce junto com o tamanho: os vizinhos não se atropelam.
 	var g := float(Settings.get_value("controls/scale"))
