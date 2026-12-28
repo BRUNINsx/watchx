@@ -8,6 +8,7 @@ const B := preload("res://src/people/person_builder.gd")
 const SHADE := Color(0.72, 0.72, 0.72)
 
 static var _made := {}
+static var _asked := {}             ## chave -> quem espera a malha (Callable)
 static var _mat: ShaderMaterial
 
 
@@ -18,14 +19,42 @@ static func material() -> ShaderMaterial:
 	return _mat
 
 
+static func _key(look: Dictionary, fine: bool) -> String:
+	return "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [look.build, look.top, look.bottom, look.hair, look.hat, look.beard, look.bag, look.helmet, fine]
+
+
 static func mesh(look: Dictionary, fine: bool) -> ArrayMesh:
-	var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [look.build, look.top, look.bottom, look.hair, look.hat, look.beard, look.bag, look.helmet, fine]
+	var key := _key(look, fine)
 	if not _made.has(key):
-		_made[key] = _draw(look, fine)
+		_made[key] = _draw(look, fine).finish(material())
 	return _made[key]
 
 
-static func _draw(look: Dictionary, fine: bool) -> ArrayMesh:
+## A malha, se já existe; senão null, e um trabalhador a desenha e chama `then`.
+## Desenhar leva de 2 a 10 ms num PC: no meio da direção seria uma travada.
+static func mesh_soon(look: Dictionary, fine: bool, then: Callable) -> ArrayMesh:
+	var key := _key(look, fine)
+	if _made.has(key):
+		return _made[key]
+	if not _asked.has(key):
+		var mine := look.duplicate()
+		_asked[key] = [WorkerThreadPool.add_task(func() -> void: _hand_over.call_deferred(key, _draw(mine, fine)))]
+	(_asked[key] as Array).append(then)
+	return null
+
+
+static func _hand_over(key: String, b: PersonBuilder) -> void:
+	var waiting: Array = _asked[key]
+	_asked.erase(key)
+	WorkerThreadPool.wait_for_task_completion(waiting.pop_front())
+	if not _made.has(key):
+		_made[key] = b.finish(material())
+	for c: Callable in waiting:
+		if c.is_valid():
+			c.call()
+
+
+static func _draw(look: Dictionary, fine: bool) -> PersonBuilder:
 	var b := PersonBuilder.new()
 	b.fine = fine
 	var w: float = [0.92, 1.0, 1.14][look.build]
@@ -45,7 +74,7 @@ static func _draw(look: Dictionary, fine: bool) -> ArrayMesh:
 	if look.bag == "mochila":
 		b.tube([[Vector3(0, 1.02, 0.17), 0.12, 0.055, F.CHEST, F.WAIST, 0.4], [Vector3(0, 1.08, 0.175), 0.14, 0.075, F.CHEST, F.CHEST, 0.0],
 			[Vector3(0, 1.30, 0.17), 0.13, 0.065, F.CHEST, F.CHEST, 0.0], [Vector3(0, 1.38, 0.15), 0.09, 0.035, F.CHEST, F.CHEST, 0.0]], B.PLAIN, 10, Color("#27435f"), 0, 0.6)
-	return b.finish(material())
+	return b
 
 
 static func _trunk(b: PersonBuilder, look: Dictionary, w: float, belly: float) -> void:

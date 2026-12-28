@@ -149,7 +149,7 @@ func _person(h: Human, wanted: bool, rng: RandomNumberGenerator) -> Human:
 	look.hat = ""
 	look.bag = ""
 	if h == null:
-		h = Human.create(look)
+		h = Human.create(look, false)
 	else:
 		h.set_look(look)
 	h.visible = true
@@ -212,7 +212,7 @@ func sync(dt: float) -> void:
 	if _wheels > 0 and dt > 0.0:
 		for i in _wheels:
 			_spin[i] = fmod(_spin[i] + car.v * dt / _radius * (-1.0 if car.back else 1.0), TAU)
-		_shown.call("set_wheels", clampf(_steer(), -0.6, 0.6), _spin, _travel)
+		_shown.call("set_wheels", clampf(_steer(), -0.6, 0.6) if is_near() else 0.0, _spin, _travel)
 	elif visual is BikeVisual:
 		(visual as BikeVisual).roll(car.v * dt)
 	_lights()

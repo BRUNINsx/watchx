@@ -87,7 +87,7 @@ func nearby(w: Walker) -> Array[RoadUser]:
 func _add(look: Dictionary, at: Vector3, guest := false) -> Walker:
 	var w := Walker.new()
 	if _spare.is_empty() or guest:
-		w.human = Human.create(look)
+		w.human = Human.create(look, false)
 		add_child(w.human)
 	else:
 		w.human = _spare.pop_back()

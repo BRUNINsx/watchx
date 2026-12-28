@@ -75,7 +75,12 @@ func build() -> void:
 ## Chamado quando a tela clareia.
 func begin() -> void:
 	running = true
+	Human.patient = true
 	mode.start()
+
+
+func _exit_tree() -> void:
+	Human.patient = false
 
 
 func _part(id: String) -> Node:

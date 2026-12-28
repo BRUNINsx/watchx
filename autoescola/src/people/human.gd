@@ -30,10 +30,14 @@ var _fine := true
 var _grips: Array = []              ## [primeiro osso do membro, nó, ponto no nó]
 var _wheel: Node3D
 static var _count := 0
+## Dirigindo, a malha nova é desenhada fora do quadro e chega instantes depois. Na
+## carga, na garagem e nos testes de peça ela sai na hora.
+static var patient := false
 
 
-static func create(with: Dictionary = {}) -> Human:
+static func create(with: Dictionary = {}, fine := true) -> Human:
 	var h := Human.new()
+	h._fine = fine
 	h.skeleton = PersonFrame.skeleton()
 	h.add_child(h.skeleton)
 	h.skeleton.add_child(h.body)
@@ -72,7 +76,9 @@ func set_helmet(on: bool) -> void:
 
 
 func _dress() -> void:
-	body.mesh = PersonShape.mesh(look, _fine)
+	var ready: ArrayMesh = PersonShape.mesh_soon(look, _fine, _dress) if patient else PersonShape.mesh(look, _fine)
+	if ready:
+		body.mesh = ready
 
 
 ## Pose parada: calcula uma vez e para de gastar (motoristas do trânsito).
