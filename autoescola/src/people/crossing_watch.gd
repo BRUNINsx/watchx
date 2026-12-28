@@ -23,7 +23,7 @@ func clear(id: int, pace: float) -> bool:
 		if net.light(c.group) != &"green":
 			return false
 		var t := _traffic()
-		if t and t.lights.clearance_left(c.group) < need:
+		if t and (t.lights.green_left(c.group) < 0.5 or t.lights.clearance_left(c.group) < need):
 			return false
 	var t := _traffic()
 	if t:

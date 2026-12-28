@@ -149,11 +149,20 @@ func _landed(w: Walker) -> void:
 	_arrive(w)
 
 
+func _open(crosswalk: int) -> bool:
+	var g: StringName = net.crosswalks[crosswalk].group
+	return g == &"" or net.light(g) == &"green"
+
+
 ## Acompanha o par: mesmo passo, um ao lado do outro.
 func _beside(w: Walker) -> void:
 	var l := w.leader
 	if l.human == null or not l.on_feet() or l.pos.distance_squared_to(w.pos) > 400.0:
 		w.leader = null
+		sys.join_sidewalk(w)
+		return
+	if l.state == S.CROSS and w.state != S.CROSS and (l.pos.distance_to(w.pos) > 2.5 or l.user.crosswalk >= 0 and not _open(l.user.crosswalk)):
+		w.leader = null               # ficou para trás: não entra na pista atrás do outro
 		sys.join_sidewalk(w)
 		return
 	w.goal = l.pos + l.facing.cross(Vector3.UP) * 0.75 + l.facing * minf(l.v, 1.0) * 0.8
