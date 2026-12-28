@@ -35,7 +35,7 @@ def caminho(lanes, a, b):
     return out[::-1]
 
 
-def rota(rede, id, nome, cats, nos, spot, park, spot_s=8.0):
+def rota(rede, id, nome, cats, nos, spot, park, spot_s=8.0, exame=True):
     """nos = ["45", "44", ...]: a prova começa na rua do 1º ao 2º nó e acaba na do penúltimo ao último."""
     via = []
     for k, (a, b) in enumerate(zip(nos, nos[1:])):
@@ -69,7 +69,7 @@ def rota(rede, id, nome, cats, nos, spot, park, spot_s=8.0):
     info += f", raio mínimo {min(raio_min(np.array(L[i]['pts'])[:, [0, 2]]) for i in todo if L[i]['junction'] >= 0):.1f} m"
     justo = min((i for i in todo if L[i]["junction"] >= 0), key=lambda i: raio_min(np.array(L[i]["pts"])[:, [0, 2]]))
     info += f" ({L[justo]['road']} {L[justo]['turn']} {L[justo]['pts'][0]})"
-    if not pare or not cruz or "right" not in vira or "left" not in vira:
+    if exame and (not pare or not cruz or "right" not in vira or "left" not in vira):
         raise ValueError("percurso incompleto " + info)
     print("  ", info)
     rede.routes.append({"id": id, "name": nome, "cats": cats, "start": spot, "via": via, "park": park, "km": round(metros / 1000, 2)})

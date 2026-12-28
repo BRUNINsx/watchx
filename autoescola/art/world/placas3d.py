@@ -109,6 +109,18 @@ class Rua3D:
                         m.quad((s * 0.12, yy, -0.11), (s * 0.12, yy - 0.16, -0.11), (s * 0.12, yy - 0.12, -0.22), (s * 0.12, yy - 0.03, -0.30), "liso", PRETO, dupla=True)
                 m.t = velho
 
+    def radares(self, lista):
+        m = self.m
+        for p, giro, dy in lista:
+            y = self.piso.h(*p) + dy
+            velho = m.base(p[0], y, p[1], math.degrees(giro))
+            m.tubo((0, -0.2, 0), (0, 3.6, 0), 0.08, 8, cor="#d9dcdd")
+            m.caixa(-0.26, 3.4, -0.28, 0.26, 4.0, 0.28, "liso", "#e8c22c", "nsewud")
+            m.caixa(-0.17, 3.52, -0.30, 0.17, 3.86, -0.28, "liso", "#15181a", "nsewud")
+            m.t = velho
+            self.ocupa(p[0], p[1], 0.6)
+            self.cena.caixa(p[0], y, p[1], 0.2, 4.0, 0.2)
+
     # --- postes e fios ---
     def postes(self, passo=31.0, sem=()):
         for e in self.r.ruas:

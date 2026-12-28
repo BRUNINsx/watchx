@@ -83,6 +83,8 @@ def medir(rede, n):
         else:
             q.T = max(q.borda + 2.5, q.rt)
         q.walk = q.zebra or q.T
+        # Retenção recuada: abre espaço para a frente do ônibus na conversão.
+        q.T += n.op.get("recua", {}).get(q.outro.id, 0.0)
     _pontas(n)
 
 
@@ -207,6 +209,9 @@ def _caminho(rede, n, q, d, x, y, tipo, kind):
     rmax = 1e9
     if tipo == "right":
         rmax = _raio_canto(n, q, d) + min(_dist_guia(q, x, 1), _dist_guia(d, y, 1))
+    rec = n.op.get("recua", {}).get(d.outro.id, 0.0)
+    if tipo == "left" and rec:                             # a curva acaba antes da retenção recuada
+        rmax = max(9.0, abs(float((y[2] - x[2]) @ y[3])) - rec)
     pts = ligacao(x[2], x[3], y[2], y[3], rmax)
     lid = rede.nova_faixa(pts, road=q.e.nome, width=min(rede.lanes[x[1]]["width"], rede.lanes[y[1]]["width"]), kind=kind,
                           limit=min(q.e.lim, d.e.lim), junction=n.j, turn=tipo if n.j >= 0 else "straight", next=[y[1]], one_way=True)
@@ -315,7 +320,7 @@ def _travessias(rede, n):
     ps = n.pernas
     for k, i in enumerate(ps):
         j = ps[(k + 1) % len(ps)]
-        if i is j:
+        if i is j or not (i.e.perf["guia"] and j.e.perf["guia"]):
             continue
         a, b = i.ponto(i.walk, i.hd + c), j.ponto(j.walk, -(j.he + c))
         na, nb = rede.no_calcada(a), rede.no_calcada(b)

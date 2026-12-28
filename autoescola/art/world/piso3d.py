@@ -7,6 +7,7 @@ import shapely
 from shapely.geometry import LineString, Polygon, box
 from shapely.ops import unary_union
 
+from chao2d import _linhas
 from linha import dire
 from malha3d import Malha
 
@@ -267,7 +268,9 @@ def chao(piso, rede, c, lotes_piso=(), piso_quadra="grama"):
     # Sarjeta de concreto junto da guia.
     borda = unary_union([LineString(g) for g in c.guias()])
     piso.sarjeta = borda.buffer(0.30, cap_style="flat").intersection(asf)
-    piso.deita(asf.union(pat).difference(piso.sarjeta), "asfalto", col="asphalt")
+    piso.deita(asf.union(pat).difference(piso.sarjeta).difference(c.terra), "asfalto", col="asphalt")
+    if not c.terra.is_empty:
+        piso.deita(c.terra, "terra", "#b9b2a6", col="dirt")
     piso.deita(piso.sarjeta, "concreto", "#a9a59c", col="asphalt")
     cal = c.calcada.difference(unary_union([r.poli for r in rb])) if rb else c.calcada
     piso.deita(cal, "ladrilho", "#e6e1d6", ALTO, col="sidewalk")
@@ -279,6 +282,14 @@ def chao(piso, rede, c, lotes_piso=(), piso_quadra="grama"):
     if lotes_piso:
         q = q.difference(unary_union([p for p, *_ in lotes_piso]).buffer(0.001))
     piso.deita(q, piso_quadra, 1.0, ALTO, col="grass")
+    if getattr(c, "margem", None) is not None:             # beira de estrada, no nível do pavimento
+        piso.deita(c.margem, "grama", 1.0, 0.0, col="grass")
+        alta = q.union(unary_union([p for p, *_ in lotes_piso])).union(c.calcada)
+        for g in _linhas(c.margem.buffer(0.02).intersection(alta.boundary)):      # degrau até a quadra
+            for a, b in zip(g.coords, g.coords[1:]):
+                ya, yb = piso.h(*a), piso.h(*b)
+                for (i, y0), (j, y1) in (((a, ya), (b, yb)), ((b, yb), (a, ya))):
+                    piso.quad((i[0], y0 + ALTO, i[1]), (i[0], y0 - 0.02, i[1]), (j[0], y1 - 0.02, j[1]), (j[0], y1 + ALTO, j[1]), "terra", "#9a8f78", col="grass")
     for p, camada, cor, sup in lotes_piso:
         piso.deita(p, camada, cor, ALTO, col=sup)
     for e in rede.ruas:

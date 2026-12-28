@@ -80,14 +80,21 @@ NOS = {
     "56": ("stop", ESTACAO, 11, {}), "66": ("yield", OPERARIOS, 12, {}),
     "27": ("stop", CAMPO, 6, {}), "37": ("yield", CAMPO, 6, {}), "47": ("none", None, 6, {"zebra": False}), "57": ("stop", CAMPO, 13, {}), "67": ("stop", CAMPO, 13, {"cantos": {("75", "66"): 17}}),
 }
+# Percursos de ônibus e caminhão, por nós. Onde eles viram, a retenção de quem espera na rua de destino recua.
+PESADOS = [q.split() for q in ("56 57 67 66 65 64 54 53 63 64 74 75 65 75", "57 67 66 65 55 54 53 63 64 74 75 65 55 56 66", "57 67 66 65 64 74 75 67 66 65 75")]
 DESLOCA = {"16": (0, 30)}
 
 
 def rede():
     r = Rede("cidade", altura)
+    recua = {}
+    for via in PESADOS:
+        for a, b, c in zip(via, via[1:], via[2:]):
+            if (a[0] == b[0]) != (b[0] == c[0]) and NOS[b][0] != "roundabout":
+                recua.setdefault(b, {})[c] = 7.0
     for k, (ctl, pref, raio, op) in NOS.items():
         dx, dz = DESLOCA.get(k, (0, 0))
-        r.no(k, X[int(k[0]) - 1] + dx, Z[int(k[1]) - 1] + dz, ctl, raio, **({"pref": pref} if pref else {}), **op)
+        r.no(k, X[int(k[0]) - 1] + dx, Z[int(k[1]) - 1] + dz, ctl, raio, **({"pref": pref} if pref else {}), **({"recua": recua[k]} if k in recua else {}), **op)
 
     def u(nome, nos, perf, lim=40, **op):
         for a, b in zip(nos, nos[1:]):

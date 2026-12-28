@@ -118,6 +118,7 @@ def vagas_de_rua(rede, ocupa=0.5, comp=5.6):
             meia = e.perf["hd"] if sd > 0 else e.perf["he"]
             bloq = [(s - g / 2 - 0.4, s + g / 2 + 0.4) for s, q, g in e.guias if q == sd]
             bloq += [(t["s"] - 7.5, t["s"] + 7.5) for t in e.op.get("travessias", [])]
+            bloq += [(s - 7.2, s + 7.2) for s in travessias_em(rede, e)]      # CTB, art. 181: 5 m livres
             bloq += [(s - 3.0, s + 3.0) for s in e.op.get("lombadas", [])]
             bloq += [(s - 15, s + 12) if sd > 0 else (s - 12, s + 15) for s, q in e.op.get("onibus", []) if q == sd]
             bloq += [(a, b) for a, b, q in e.op.get("sem_vaga", []) if q == sd]
@@ -149,6 +150,19 @@ def vagas_de_rua(rede, ocupa=0.5, comp=5.6):
     for e in rede.ruas:
         for vid, m, sd, c in e.op.get("vaga_exame", []):
             vaga_exame(rede, e, vid, m, sd, c)
+
+
+def travessias_em(rede, e):
+    """Posição, no eixo da rua, de toda faixa de pedestres que a cruza (as de rotatória também)."""
+    out = []
+    ss = np.arange(0, e.eixo.L + 0.5, 0.5)
+    P = np.array([e.eixo.em(s)[0] for s in ss])
+    for c in rede.crosswalks:
+        m = np.array([(c["a"][0] + c["b"][0]) / 2, (c["a"][2] + c["b"][2]) / 2])
+        d = np.hypot(*(P - m).T)
+        if d.min() < 2.0:
+            out.append(float(ss[int(d.argmin())]))
+    return out
 
 
 def vaga_exame(rede, e, vid, m, sd, comp):

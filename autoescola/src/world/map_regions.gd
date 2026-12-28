@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 	_falta -= delta
 	if _falta > 0.0:
 		return
-	_falta = ESPERA
+	_falta = ESPERA if _pedidos.is_empty() else 0.1
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return

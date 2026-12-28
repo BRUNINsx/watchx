@@ -282,7 +282,7 @@ class Pintura:
     COR = {"branca": "#f2f1ea", "amarela": "#f7c21a", "vermelha": "#a8372c", "azul": "#1d5aa8"}
 
     def deita(self, piso, area=None):
-        lim = self.c.asfalto if area is None else area
+        lim = (self.c.asfalto if area is None else area).difference(self.c.terra)
         fora = getattr(piso, "sarjeta", None)
         cima = Polygon()
         for cor in ("branca", "amarela", "azul", "vermelha"):  # a de cima recorta a de baixo

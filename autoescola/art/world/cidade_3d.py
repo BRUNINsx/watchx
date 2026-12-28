@@ -31,6 +31,7 @@ def gera():
     rua = Rua3D(r, c, piso, miu, cena, rb, rng)
     rua.placas()
     rua.semaforos(s.semaforos)
+    rua.radares(s.radares)
     rua.onibus()
     rua.postes()
     rua.espalha(PECAS, rng)

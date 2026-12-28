@@ -75,6 +75,13 @@ class Chao:
         cal = rede.calcada
         fora = self.pista.buffer(cal, 16).difference(self.pista)
         self.calcada = fora.difference(pat).intersection(self.limite)
+        # Estrada: sem guia nem calçada; o mato encosta no pavimento.
+        sem = [self.tiras[e.k].buffer(cal + 2, cap_style="flat") for e in rede.ruas if not e.perf["guia"]]
+        sem += [Point(*n.p).buffer(max(q.T for q in n.pernas) + 6) for n in rede.nos.values() if n.op.get("guia") is False]
+        self.semguia = unary_union(sem) if sem else Polygon()
+        self.calcada = self.calcada.difference(self.semguia)
+        terra = [self.tiras[e.k] for e in rede.ruas if e.perf["piso"] == "terra"]
+        self.terra = unary_union(terra).intersection(self.asfalto) if terra else Polygon()
         self.quadras = [g for g in _polis(self.limite.difference(self.pista.buffer(cal, 16)).difference(pat)) if g.area > 2]
 
     def quadra(self, x, z):
@@ -91,6 +98,8 @@ class Chao:
         dentro = borda.intersection(self.limite.buffer(-0.05))
         if pat is not None:
             dentro = dentro.difference(pat)
+        if not self.semguia.is_empty:
+            dentro = dentro.difference(self.semguia.difference(self.elevado.buffer(0.05)))
         for g in _linhas(shapely.line_merge(dentro) if dentro.geom_type != "LineString" else dentro):
             if g.length > 0.3:
                 linhas.append(np.array(g.coords))

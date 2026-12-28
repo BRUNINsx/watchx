@@ -14,10 +14,10 @@ from linha import Eixo, dire, unit, yaw
 ZEBRA = 4.0
 
 
-def perfil(f=(3.3,), r=(3.3,), canteiro=0.0, est_d=0.0, est_e=0.0, bici_d=0.0, bici_e=0.0, folga=0.0, eixo="cont", bordo=False, piso="asfalto"):
+def perfil(f=(3.3,), r=(3.3,), canteiro=0.0, est_d=0.0, est_e=0.0, bici_d=0.0, bici_e=0.0, folga=0.0, eixo="cont", bordo=False, piso="asfalto", guia=True):
     """Seção da rua. f = faixas no sentido em que ela é desenhada, r = no contrário
     (vazio: mão única); sempre do eixo para o meio-fio. folga = pavimento livre entre a
-    faixa e a guia, para a traseira de caminhão e ônibus."""
+    faixa e a guia, para a traseira de caminhão e ônibus. guia = False: estrada sem meio-fio nem calçada."""
     out, hd, he = [], 0.0, 0.0
     ini = canteiro / 2 if r else -sum(f) / 2
     x = ini
@@ -35,7 +35,7 @@ def perfil(f=(3.3,), r=(3.3,), canteiro=0.0, est_d=0.0, est_e=0.0, bici_d=0.0, b
         out.append({"kind": "bike", "sent": -1, "i": len(r), "off": -(x + bici_e / 2), "w": bici_e})
     he = x + bici_e + est_e + folga
     return {"faixas": out, "hd": hd, "he": he, "canteiro": canteiro if r else 0.0, "est_d": est_d, "est_e": est_e,
-            "bici_d": bici_d, "bici_e": bici_e, "folga": folga, "eixo": eixo, "bordo": bordo, "unica": not r, "nf": len(f), "nr": len(r), "piso": piso}
+            "bici_d": bici_d, "bici_e": bici_e, "folga": folga, "eixo": eixo, "bordo": bordo, "unica": not r, "nf": len(f), "nr": len(r), "piso": piso, "guia": guia}
 
 
 class No:
@@ -53,7 +53,7 @@ class Rua:
     def faixa_em(self, i, s):
         """(id, s na faixa) da faixa `i` do perfil no ponto `s` do eixo."""
         for s0, s1, ids in self.secoes:
-            if s0 - 1e-6 <= s <= s1 + 1e-6:
+            if s0 - 2e-3 <= s <= s1 + 2e-3:
                 f = self.perf["faixas"][i]
                 return ids[i], (s - s0 if f["sent"] > 0 else s1 - s)
         raise ValueError(f"{self.nome}: s={s:.1f} fora de {self.Ta:.1f}..{self.eixo.L - self.Tb:.1f}")
@@ -201,6 +201,8 @@ class Rede:
             self.walk_e.append([a, b, tipo] if cw is None else [a, b, tipo, cw])
 
     def _calcadas(self, e):
+        if not e.perf["guia"]:
+            return
         for lado in (1, -1):
             meia = e.perf["hd"] if lado > 0 else e.perf["he"]
             off = lado * (meia + self.calcada * 0.5)

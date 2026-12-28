@@ -17,7 +17,7 @@ class Sinais:
     def __init__(self, rede):
         self.r = rede
         self.semaforos = []                                # suportes: {pos, yaw, braco, altura, cabecas}
-        self.usado = []
+        self.usado, self.radares = [], []
 
     # --- colocação ---
     def poe(self, code, e, s, sent, value=None, lado=1, recuo=RECUO, contra=False):
@@ -38,10 +38,25 @@ class Sinais:
         i = e.da_ponta(sent) if any(f["sent"] == sent for f in e.perf["faixas"]) else e.da_ponta(-sent)
         lane, sl = e.faixa_em(i, s)
         olha = d * sent * (1 if contra else -1)
-        self.r.signs.append({"code": code, "pos": self.r.p3(q, 0.15), "yaw": round(yaw(olha), 4), "lane": lane, "s": round(sl, 2), "value": value})
+        self.r.signs.append({"code": code, "pos": self.r.p3(q, 0.15 if e.perf["guia"] else 0.0), "yaw": round(yaw(olha), 4), "lane": lane, "s": round(sl, 2), "value": value})
 
     def avulsa(self, code, x, z, y, lane=-1, value=None, dy=0.15):
         self.r.signs.append({"code": code, "pos": self.r.p3((x, z), dy), "yaw": round(y, 4), "lane": lane, "s": 0.0, "value": value})
+
+    def radar(self, a, b, m):
+        """Radar fixo a `m` metros depois de entrar na rua a-b, à direita. A R-19 que o avisa é
+        a do começo da via (Res. CONTRAN 798/2020: 100 a 300 m antes em via urbana de menos de 80 km/h)."""
+        e = self.r.entre(a, b)
+        t = 1 if e.a.id == a else -1
+        s = e.Ta + m if t > 0 else e.eixo.L - e.Tb - m
+        for i, f in enumerate(e.perf["faixas"]):
+            if f["sent"] == t and f["kind"] == "drive":
+                lane, sl = e.faixa_em(i, s)
+                self.r.cameras.append({"lane": lane, "s": round(sl, 1), "limit": e.lim})
+        p, d = e.eixo.em(s + t * 4)
+        q = p + dire(d) * t * ((e.perf["hd"] if t > 0 else e.perf["he"]) + 1.1)
+        self.usado.append((q[0], q[1]))
+        self.radares.append((q, yaw(-d * t), 0.15 if e.perf["guia"] else 0.0))
 
     def afasta(self, chao, folga=1.05):
         """Nenhum poste a menos de `folga` da guia: nas esquinas largas a carroceria varre a borda."""
@@ -195,7 +210,9 @@ class Sinais:
             for t in sentidos:
                 em = lambda m: s0 + m if t > 0 else s1 - m  # noqa: B023 (m metros depois de entrar)
                 self._velocidade(e, t, em)
-                if L > 45 and not e.perf["est_d" if t > 0 else "est_e"]:
+                if not e.perf["guia"]:
+                    pass
+                elif L > 45 and not e.perf["est_d" if t > 0 else "est_e"]:
                     self.poe("R-6c" if e.perf["canteiro"] else "R-6a", e, em(min(24, L * 0.45)), t)
                 elif e.perf["est_d" if t > 0 else "est_e"] >= 2.2 and L > 40:
                     self.poe("R-6b", e, em(9), t)

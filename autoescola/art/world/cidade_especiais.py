@@ -300,7 +300,8 @@ FACES = {"praca": "s", "escola": "n", "hospital": "w", "conjunto": "w", "autoesc
 def constroi(m, miu, cena, piso, esp, chao):
     out = []
     for nome, ret in esp.items():
-        o = Esp(m, miu, cena, piso, ret, FACES[nome], len(nome))
+        face = ret[4] if len(ret) > 4 else FACES[nome]     # 5º valor: frente diferente da cidade
+        o = Esp(m, miu, cena, piso, ret[:4], face, len(nome))
         o.quadra = chao.quadra((ret[0] + ret[2]) / 2, (ret[1] + ret[3]) / 2)
         globals()[nome](o)
         usado = Polygon()

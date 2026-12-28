@@ -6,6 +6,7 @@ const MODELOS := "res://assets/world/arvores.glb"
 const FOLHA := preload("res://src/world/folhagem.gdshader")
 const BLOCO := 80.0
 const TROCA := 70.0
+const MATA := 1500                   ## Com mais árvores que isto, blocos maiores: menos desenhos.
 
 var _perto: Array[MultiMeshInstance3D] = []
 
@@ -20,9 +21,11 @@ func setup(arvores: Array, _cenario: ShaderMaterial) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = FOLHA
 	mat.set_shader_parameter(&"folhas", load("res://assets/world/folhas.webp"))
+	var bloco := BLOCO if arvores.size() < MATA else 144.0
+	var troca := TROCA if arvores.size() < MATA else 100.0
 	var grupos := {}
 	for a: Array in arvores:
-		var k := "%s|%d|%d" % [a[5], floori(a[0] / BLOCO), floori(a[2] / BLOCO)]
+		var k := "%s|%d|%d" % [a[5], floori(a[0] / bloco), floori(a[2] / bloco)]
 		(grupos.get_or_add(k, []) as Array).append(a)
 	for k: String in grupos:
 		var lista: Array = grupos[k]
@@ -45,9 +48,9 @@ func setup(arvores: Array, _cenario: ShaderMaterial) -> void:
 			mi.material_override = mat
 			mi.layers = WorldMap.CAMADA
 			if nivel.is_empty():
-				mi.visibility_range_end = TROCA
+				mi.visibility_range_end = troca
 				_perto.append(mi)
 			else:
-				mi.visibility_range_begin = TROCA
+				mi.visibility_range_begin = troca
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
