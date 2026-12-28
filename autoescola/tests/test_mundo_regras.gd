@@ -66,23 +66,74 @@ func _retencoes(id: String, net: RoadNet) -> void:
 	check(curtas.is_empty(), "%s: retenção perto da conversão dos pesados: %s" % [id, curtas.slice(0, 6)])
 
 
+## Res. CONTRAN 798/2020. Anexo IV: intervalo entre a R-19 e o medidor, [até 79 km/h, 80 ou mais].
+const URBANA := [[100.0, 300.0], [400.0, 500.0]]
+const RURAL := [[300.0, 1000.0], [1000.0, 2000.0]]
+const JUNTO := 10.0
+
+
 func _radares(id: String, net: RoadNet) -> void:
 	if id != "pista":
 		check(not net.cameras.is_empty(), "%s: tem radar" % id)
 	for c in net.cameras:
 		var l := net.lanes[c.lane]
 		var p := l.point(c.s)
-		check(is_equal_approx(l.limit, c.limit), "%s: radar com o limite da faixa" % id)
-		var minimo := 100.0 if c.limit < 80 else 1000.0
-		if id == "serra" and c.limit < 80:
-			minimo = 300.0
-		var maior := 0.0
+		var nome := "%s: radar de %d em (%.0f, %.0f)" % [id, c.limit, p.x, p.z]
+		check(is_equal_approx(l.limit, c.limit), nome + " tem o limite da faixa")
+		var par: Array = (RURAL if id == "serra" else URBANA)[1 if c.limit >= 80 else 0]
+		var duplo := _tem_vizinha(net, l)
+		# [metros até o medidor, está à direita, faixa]
+		var placas: Array = []
+		var junto := {}
 		for s in net.signs:
-			if s.code != "R-19" or float(s.value) != c.limit or s.lane < 0 or net.lanes[s.lane].road != l.road:
+			if s.code != "R-19" or s.lane < 0 or float(s.value) != c.limit:
 				continue
+			var q := Vector3(s.pos[0], s.pos[1], s.pos[2])
+			var ls := net.lanes[s.lane]
+			if ls.dir(s.s).dot(-Basis(Vector3.UP, s.yaw).z) > -0.7:
+				continue                                   # não olha para quem chega
+			var direita := (q - ls.point(s.s)).dot(ls.dir(s.s).cross(Vector3.UP)) > 0.0
+			if q.distance_to(p) < JUNTO + 8.0 and absf((q - p).dot(l.dir(c.s))) < JUNTO and ls.road == l.road:
+				junto[direita] = true
 			var d := _ate(net, s.lane, s.s, c.lane, c.s)
-			maior = maxf(maior, d if d < 2500.0 else 0.0)
-		check(maior >= minimo, "%s: placa R-19 de %d a pelo menos %d m antes do radar em (%.0f, %.0f), achei a %.0f m" % [id, c.limit, minimo, p.x, p.z, maior])
+			if ls.road == l.road and d < 2500.0:
+				placas.append([d, direita, s.lane])
+		check(_lados(junto, duplo), nome + " sem R-19 junto do medidor (art. 10, § 2º) %s" % junto)
+		var antes := {}
+		var de := -1
+		for q: Array in placas:
+			if q[0] >= par[0] and q[0] <= par[1]:
+				antes[q[1]] = true
+				de = q[2]
+		check(_lados(antes, duplo), nome + " sem R-19 entre %d e %d m antes (anexo IV): %s" % [par[0], par[1], placas.map(func(q: Array) -> int: return roundi(q[0]))])
+		if de < 0:
+			continue
+		# Último acesso de outra via entre a placa e o medidor: tem de haver R-19 depois dele.
+		var via := net.path(de, c.lane)
+		var acesso := -1.0
+		for i in via.size():
+			var v := net.lanes[via[i]]
+			if v.junction >= 0:
+				acesso = _ate(net, via[i], v.length, c.lane, c.s)
+		if acesso < 0.0:
+			continue
+		var depois := {}
+		for q: Array in placas:
+			if q[0] < acesso and q[0] > JUNTO:
+				depois[q[1]] = true
+		check(_lados(depois, duplo), nome + " sem R-19 depois do acesso a %d m (art. 11, § 2º)" % acesso)
+
+
+func _tem_vizinha(net: RoadNet, l: RoadLane) -> bool:
+	for v: int in [l.left, l.right]:
+		if v >= 0 and net.lanes[v].kind == &"drive":
+			return true
+	return false
+
+
+## Com 2 ou mais faixas no sentido, a placa vai dos dois lados da pista (art. 11, § 1º).
+func _lados(tem: Dictionary, duplo: bool) -> bool:
+	return tem.has(true) and (not duplo or tem.has(false))
 
 
 ## Metros rodando da placa até o laço do radar (INF se a placa está depois).

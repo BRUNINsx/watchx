@@ -38,8 +38,13 @@ func _initialize() -> void:
 	quit(1 if bad else 0)
 
 
+## Relógio de verdade: com --fixed-fps os quadros correm soltos e o carregamento, não.
 func _espera(reg: Variant) -> void:
-	for i in 60:                                       # até 15 s de relógio
-		await create_timer(0.25).timeout
-		if i > 4 and reg._pedidos.is_empty():
+	var t0 := Time.get_ticks_msec()
+	var quadros := 0
+	while Time.get_ticks_msec() - t0 < 30000:
+		await process_frame
+		quadros += 1
+		OS.delay_msec(2)
+		if quadros > 90 and reg._pedidos.is_empty():
 			return

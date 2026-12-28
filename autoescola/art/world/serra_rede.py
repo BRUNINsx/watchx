@@ -190,9 +190,9 @@ def montar():
     s.nos()
     s.ruas()
     _curvas(r, s)
-    # Fora da cidade o aviso vem de longe: 300 m a 1 km abaixo de 80 km/h, 1 a 2 km daí para cima.
+    # Fora da cidade a R-19 vem de longe: 300 a 1000 m até 79 km/h, 1000 a 2000 m de 80 em diante.
     s.radar("T", "O", 520)
-    s.radar("V", "U", 460)
+    s.radar("V", "U", 485)
     s.afasta(c)
     sinais.zonas_de_rua(r)
     return r, c, ls, esp, s

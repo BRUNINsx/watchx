@@ -20,15 +20,16 @@ class Sinais:
         self.usado, self.radares = [], []
 
     # --- colocação ---
-    def poe(self, code, e, s, sent, value=None, lado=1, recuo=RECUO, contra=False):
+    def poe(self, code, e, s, sent, value=None, lado=1, recuo=RECUO, contra=False, centro=False):
         """Placa ao lado da rua `e` em `s`, voltada para quem segue no sentido `sent`.
-        lado = 1 à direita do motorista, -1 à esquerda. contra = olha para o outro lado."""
+        lado = 1 à direita do motorista, -1 à esquerda. contra = olha para o outro lado.
+        centro = no canteiro central."""
         sd = sent * lado
         recuo += 0.25 if e.perf["folga"] else 0.0
         meia = e.perf["hd"] if sd > 0 else e.perf["he"]
         for _ in range(14):                                # foge de guia rebaixada e de outra placa
             p, d = e.eixo.em(s)
-            q = p + dire(d) * sd * (meia + recuo)
+            q = p if centro else p + dire(d) * sd * (meia + recuo)
             livre = all(not (o == sd and abs(s - a) < g / 2 + 0.7) for a, o, g in getattr(e, "guias", []))
             if livre and all(math.hypot(q[0] - x, q[1] - z) > 1.3 for x, z in self.usado):
                 break
@@ -43,9 +44,20 @@ class Sinais:
     def avulsa(self, code, x, z, y, lane=-1, value=None, dy=0.15):
         self.r.signs.append({"code": code, "pos": self.r.p3((x, z), dy), "yaw": round(y, 4), "lane": lane, "s": 0.0, "value": value})
 
+    def r19(self, e, s, sent, lim):
+        """Limite de velocidade; com 2 ou mais faixas no sentido, dos dois lados da pista
+        (Res. CONTRAN 798/2020, art. 11, § 1º): a da esquerda vai no canteiro ou na outra guia."""
+        self.poe("R-19", e, s, sent, lim)
+        if sum(f["sent"] == sent and f["kind"] == "drive" for f in e.perf["faixas"]) > 1:
+            self.poe("R-19", e, s, sent, lim, lado=-1, centro=bool(e.perf["canteiro"]))
+
     def radar(self, a, b, m):
-        """Radar fixo a `m` metros depois de entrar na rua a-b, à direita. A R-19 que o avisa é
-        a do começo da via (Res. CONTRAN 798/2020: 100 a 300 m antes em via urbana de menos de 80 km/h)."""
+        """Radar fixo a `m` metros depois de entrar na rua a-b, à direita.
+        Res. CONTRAN 798/2020: uma R-19 junto do medidor (art. 10, § 2º), que é posta aqui, e
+        outra antes, no intervalo do anexo IV: até 79 km/h, 100 a 300 m em via urbana e 300 a
+        1000 m em rural; de 80 km/h em diante, 400 a 500 m e 1000 a 2000 m. Essa, e a que vem
+        depois de cada acesso (art. 11, § 2º), são as do começo de cada trecho (`_velocidade`):
+        `m` é escolhido para caber, e tests/test_mundo_regras.gd confere."""
         e = self.r.entre(a, b)
         t = 1 if e.a.id == a else -1
         s = e.Ta + m if t > 0 else e.eixo.L - e.Tb - m
@@ -57,6 +69,7 @@ class Sinais:
         q = p + dire(d) * t * ((e.perf["hd"] if t > 0 else e.perf["he"]) + 1.1)
         self.usado.append((q[0], q[1]))
         self.radares.append((q, yaw(-d * t), 0.15 if e.perf["guia"] else 0.0))
+        self.r19(e, s + t * 2, t, e.lim)
 
     def afasta(self, chao, folga=1.05):
         """Nenhum poste a menos de `folga` da guia: nas esquinas largas a carroceria varre a borda."""
@@ -237,13 +250,16 @@ class Sinais:
                         self.poe("I-BUS", e, q + t * 5.5, t)
                 self._curvas(e, t, s0, s1)
                 for m, code, val in e.op.get("placas", {}).get(t, []):
-                    self.poe(code, e, em(m), t, val)
+                    if code == "R-19":
+                        self.r19(e, em(m), t, val)
+                    else:
+                        self.poe(code, e, em(m), t, val)
 
     def _velocidade(self, e, t, em):
         ini = e.a if t > 0 else e.b
         antes = [q.e for q in ini.pernas if q.e is not e and q.e.nome == e.nome]
         if not antes or any(o.lim != e.lim for o in antes) or e.lim >= 60 or e.lim == 30:
-            self.poe("R-19", e, em(9 if e.eixo.L > 60 else 4), t, e.lim)
+            self.r19(e, em(9 if e.eixo.L > 60 else 4), t, e.lim)
 
     def _curvas(self, e, t, s0, s1):
         arcos = [q for q in e.eixo.tr if q[1] == "a" and q[3] > 12]
