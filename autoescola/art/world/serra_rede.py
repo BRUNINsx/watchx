@@ -55,13 +55,14 @@ def malha(altura=lambda x, z: 0.0):
     r.rua(RIB, "33", "V", TERRA, 40, via=[(-190, 400, 40), (-90, 470, 40), (40, 380, 40), (190, 480, 45), (330, 430, 40)])
     u = lambda nome, nos, perf, lim=40, **op: [r.rua(nome, a, b, perf, lim, **op) for a, b in zip(nos, nos[1:])]
     r.rua(ENTRADA, "O", "11", AVEN, 40)
-    u(ENTRADA, ["11", "12"], RUA)
+    u(ENTRADA, ["11", "12"], RUA, vaga_exame=[("vaga_rodovia", 50, -1, 7.2)])
     r.rua(ENTRADA, "12", "23", RUA, 40, via=[(CX[0], CZ[2], 22)])
     u(FONTE, ["21", "22", "23"], RUA)
     u(COLEGIO, ["32", "33"], RUA)
-    r.rua(FLORES, "11", "21", RUA, 40)
+    r.rua(FLORES, "11", "21", RUA, 40, vaga_exame=[("vaga_serra", 70, 1, 7.2)])
     r.rua(FLORES, "21", "32", RUA, 30, via=[(CX[2], CZ[0], 22)], cortes=[108], travessias=[{"s": 70, "escola": True}], lombadas=[45, 95])
-    u(MATRIZ, ["12", "22", "32"], RUA, onibus=[])
+    r.rua(MATRIZ, "12", "22", RUA, 40, vaga_exame=[("vaga_rural", 60, -1, 7.2)])
+    u(MATRIZ, ["22", "32"], RUA)
     u("Rua Dom Anselmo", ["23", "33"], RUA)
     return r
 
@@ -183,7 +184,7 @@ def montar():
     n = str.split
     for id, nome, nos, spot in (("rodovia", "Rodovia e vale", n("O A B L V U 32 22 12 11"), "start_rodovia"), ("serra", "Subida e descida da serra", n("L T O 11 21"), "start_serra"),
                                 ("rural", "Estrada de terra", n("33 V U 32 22 12"), "start_rural")):
-        rota(r, id, nome, ["B", "A", "C", "D"], nos, spot, None, 40, exame=False)
+        rota(r, id, nome, ["B", "A"], nos, spot, "vaga_" + id, 40, exame=False)
         r.routes[-1]["start"] = spot
     s = sinais.Sinais(r)
     s.nos()

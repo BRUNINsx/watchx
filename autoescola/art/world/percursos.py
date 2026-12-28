@@ -72,5 +72,5 @@ def rota(rede, id, nome, cats, nos, spot, park, spot_s=8.0, exame=True):
     if exame and (not pare or not cruz or "right" not in vira or "left" not in vira):
         raise ValueError("percurso incompleto " + info)
     print("  ", info)
-    rede.routes.append({"id": id, "name": nome, "cats": cats, "start": spot, "via": via, "park": park, "km": round(metros / 1000, 2)})
+    rede.routes.append({"id": id, "name": nome, "cats": cats, "start": spot, "via": via, "park": park or "", "km": round(metros / 1000, 2)})
     return todo

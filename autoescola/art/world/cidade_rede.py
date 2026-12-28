@@ -75,7 +75,7 @@ NOS = {
     "44": ("light", None, 8, {"verdes": [16, 24], "offset": 20}), "54": ("light", None, 10, {"verdes": [16, 22], "offset": 30}),
     "64": ("light", None, 12, {"cantos": {("65", "74"): 17}, "verdes": [14, 22], "offset": 6}), "74": ("stop", PERIM, 12, {"cantos": {("64", "75"): 17}}),
     "15": ("stop", MIRANTE, 6, {}), "25": ("stop", LARANJ, 6, {"escola": True}), "35": ("stop", LARANJ, 6, {"escola": True}), "45": ("stop", LARANJ, 6, {}),
-    "55": ("roundabout", None, 19, {"raio": 17.0, "larg": 5.6, "folga": 1.4, "nome": "Rotatória da Estação"}), "65": ("stop", OPERARIOS, 12, {"cantos": {("66", "75"): 17}}), "75": ("stop", PERIM, 13, {}),
+    "55": ("roundabout", None, 24, {"raio": 17.0, "larg": 5.6, "folga": 1.4, "nome": "Rotatória da Estação"}), "65": ("stop", OPERARIOS, 12, {"cantos": {("66", "75"): 17}}), "75": ("stop", PERIM, 13, {}),
     "16": ("none", None, 6, {"zebra": False}), "26": ("none", None, 6, {"zebra": False}), "36": ("yield", JASMINS, 6, {}), "46": ("none", None, 6, {"zebra": False}),
     "56": ("stop", ESTACAO, 11, {}), "66": ("yield", OPERARIOS, 12, {}),
     "27": ("stop", CAMPO, 6, {}), "37": ("yield", CAMPO, 6, {}), "47": ("none", None, 6, {"zebra": False}), "57": ("stop", CAMPO, 13, {}), "67": ("stop", CAMPO, 13, {"cantos": {("75", "66"): 17}}),
