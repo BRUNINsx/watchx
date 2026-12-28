@@ -1,12 +1,14 @@
 class_name Dash
 extends Control
-## Painel resumido: velocidade, marcha, giro, luzes-espia e limite da via. Guarda o
-## que está na tela e só redesenha quando algum número muda.
+## Vista de fora: velocidade, marcha, giro, luzes-espia e limite da via. De dentro o
+## carro tem instrumentos, então vira uma linha com marcha e limite (e a velocidade,
+## se o modelo ainda não tiver cabine). Só redesenha quando algum número muda.
 
 const SIZE := Vector2(276, 132)
 
 var session: Session
 var limit := 0                     ## 0 = não mostrar (prova oficial ou fora da via).
+var line := false                  ## Vista de dentro.
 var _seen: Array = []
 
 
@@ -18,7 +20,7 @@ func _init() -> void:
 func sync(v: SimVehicle) -> void:
 	var tick := TouchDeck._blink()
 	var now := [roundi(v.speed_kmh), v.gear, v.selector, int(v.rpm / 100.0), v.blinker if tick else 0, v.hazard and tick, v.headlight, v.wiper > 0,
-		v.handbrake > 0.5, _strapped(v), v.engine_on, int(v.energy_level * 100.0), int(v.regen * 10.0), limit]
+		v.handbrake > 0.5, _strapped(v), v.engine_on, int(v.energy_level * 100.0), int(v.regen * 10.0), limit, line]
 	if now != _seen:
 		_seen = now
 		queue_redraw()
@@ -38,6 +40,9 @@ func _draw() -> void:
 	if session == null or _seen.is_empty():
 		return
 	var v := session.vehicle
+	if line:
+		_draw_line(v)
+		return
 	draw_style_box(SignBox.make(Ui.NIGHT, Ui.WHITE, 12, 4, 2.5), Rect2(Vector2.ZERO, SIZE))
 	var speed: int = _seen[0]
 	var over := limit > 0 and speed > limit
@@ -56,6 +61,21 @@ func _draw() -> void:
 	else:
 		_charge(v)
 	_lamps(v)
+
+
+func _draw_line(v: SimVehicle) -> void:
+	var speak := v.part(&"cabin") == null and v.part(&"needle_speed") == null
+	var w := 62.0 + (56.0 if limit > 0 else 0.0) + (108.0 if speak else 0.0)
+	draw_style_box(Ui.sheet(Color(Ui.NIGHT, 0.5), 8, 0), Rect2(0, 0, w, 50))
+	_text(gear_text(v), Vector2(31, 36), 32, Ui.WHITE, 1)
+	var x := 62.0
+	if limit > 0:
+		draw_circle(Vector2(x + 24, 25), 21, Ui.WHITE, true, -1.0, true)
+		draw_circle(Vector2(x + 24, 25), 18.5, Ui.RED, false, 5.0, true)
+		_text(str(limit), Vector2(x + 24, 32), 19, Ui.BLACK, 1)
+		x += 56.0
+	if speak:
+		_text("%d km/h" % int(_seen[0]), Vector2(x + 4, 34), 23, Ui.YELLOW if limit > 0 and int(_seen[0]) > limit else Ui.WHITE)
 
 
 ## Texto por âncora: 0 esquerda, 1 centro, 2 direita.

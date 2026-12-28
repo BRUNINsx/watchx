@@ -40,11 +40,11 @@ static func wanted(v: SimVehicle) -> Array[StringName]:
 	match String(Settings.get_value("controls/steer_mode")):
 		"wheel": out.append(&"wheel")
 		"buttons": out.append_array([&"steer_left", &"steer_right"])
-	out.append_array([&"throttle", &"brake", &"blinker_left", &"blinker_right", &"look_left", &"look_right", &"look_back", &"horn", &"engine", &"lights"])
+	out.append_array([&"throttle", &"brake", &"blinker_left", &"blinker_right", &"engine", &"lights"])
 	if v.has_clutch():
 		out.append(&"clutch")
 	if v.is_moto():
-		out.append_array([&"front_brake", &"lean"])
+		out.append_array([&"front_brake", &"lean", &"horn"])
 	else:
 		out.append_array([&"handbrake", &"wipers", &"hazard"])
 	if v.has_selector():
@@ -68,6 +68,7 @@ func _make(id: StringName, v: SimVehicle) -> TouchPart:
 		return p
 	if id in [&"gate", &"selector"]:
 		var g := PartGears.new()
+		g.z_index = 1
 		g.selector = id == &"selector"
 		g.columns = session.cabin.gate.columns
 		return g
@@ -77,17 +78,17 @@ func _make(id: StringName, v: SimVehicle) -> TouchPart:
 func _button(id: StringName) -> PartButton:
 	var b := PartButton.new()
 	b.push = func() -> void: session.driver.do_action(id)
+	b.thin = TouchLayout.default_of(id, session.vehicle.is_moto())[0] == 0
 	match id:
 		&"steer_left", &"steer_right":
 			var to := -1.0 if id == &"steer_left" else 1.0
 			b.push = func() -> void: Input.action_press(id)
 			b.drop = func() -> void: Input.action_release(id)
 			b.look_of = func(_v: SimVehicle) -> Array: return ["seta_esq" if to < 0.0 else "seta_dir", "night"]
-		&"look_left", &"look_right", &"look_back", &"horn":
+		&"horn":
 			b.push = func() -> void: Input.action_press(id)
 			b.drop = func() -> void: Input.action_release(id)
-			var art: String = {&"look_left": "olhar_esq", &"look_right": "olhar_dir", &"look_back": "olhar_tras", &"horn": "buzina"}[id]
-			b.look_of = func(_v: SimVehicle) -> Array: return [art, "night"]
+			b.look_of = func(_v: SimVehicle) -> Array: return ["buzina", "night"]
 		&"gear_up", &"gear_down":
 			var by := 1 if id == &"gear_up" else -1
 			b.push = func() -> void: PartGears.shift(session, clampi(session.vehicle.gear + by, 0 if session.vehicle.is_moto() else -1, session.vehicle.gear_count()))
@@ -156,7 +157,10 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _down(at: Vector2, index: int) -> void:
-	for id: StringName in parts:
+	# A alavanca aberta passa por cima das vizinhas.
+	var order := parts.keys()
+	order.sort_custom(func(a: StringName, b: StringName) -> bool: return a in [&"gate", &"selector"] and b not in [&"gate", &"selector"])
+	for id: StringName in order:
 		var p: TouchPart = parts[id]
 		if p.visible and not p.held and p.hits(at - p.position):
 			_fingers[index] = p

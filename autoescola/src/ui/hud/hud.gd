@@ -34,9 +34,6 @@ func setup(s: Session) -> void:
 	_frame.add_child(deck)
 	deck.setup(s)
 	dash.session = s
-	dash.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	dash.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	dash.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_frame.add_child(dash)
 	if not official():
 		map = MiniMap.new()
@@ -108,6 +105,7 @@ func _process(delta: float) -> void:
 	deck.show_driving(not (focused and still))
 	deck.update(delta)
 	dash.visible = not (focused and still)
+	_place_dash()
 	dash.limit = _limit()
 	dash.sync(v)
 	cabin_panel.update(delta)
@@ -118,6 +116,16 @@ func _process(delta: float) -> void:
 		map.visible = not cabin_panel.pending and not focused and not notices.busy_corner() and (palette == null or not palette.visible)
 	_park.visible = not official() and v.speed_kmh < 15.0 and v.engine_on
 	_show_fps()
+
+
+func _place_dash() -> void:
+	dash.line = session.camera.view == &"first"
+	if dash.line:
+		dash.scale = Vector2.ONE
+		dash.position = Vector2(_tools.size.x + 14.0, 17.0)
+	else:
+		dash.scale = Vector2.ONE * 0.8
+		dash.position = Vector2(_frame.size.x * 0.5 - Dash.SIZE.x * 0.4, _frame.size.y - 66.0 - Dash.SIZE.y * 0.8)
 
 
 func _limit() -> int:

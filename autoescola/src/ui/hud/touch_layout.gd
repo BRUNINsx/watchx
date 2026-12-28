@@ -4,22 +4,21 @@ class_name TouchLayout
 ## em `controls/layout` ({id: {dx, dy, s}}; o giro do volante vai em "wheel_range").
 
 const KEY := "controls/layout"
-## id -> [lado (-1 esquerda, 1 direita), x do canto, y do chão, largura, altura]
+## O meio da tela e a faixa dos espelhos ficam livres: tudo mora na borda de baixo.
+## id -> [lado (-1 esquerda, 0 meio, 1 direita), x do lado, y do chão, largura, altura]
 const CAR := {
-	&"wheel": [-1, 160, 158, 284, 284], &"steer_left": [-1, 88, 120, 130, 150], &"steer_right": [-1, 236, 120, 130, 150],
-	&"blinker_left": [-1, 60, 352, 88, 84], &"hazard": [-1, 158, 352, 88, 84], &"blinker_right": [-1, 256, 352, 88, 84],
-	&"look_left": [-1, 60, 446, 88, 84], &"look_back": [-1, 158, 446, 88, 84], &"look_right": [-1, 256, 446, 88, 84],
-	&"handbrake": [-1, 358, 52, 88, 84], &"horn": [-1, 358, 146, 88, 84],
-	&"throttle": [1, 70, 122, 114, 220], &"brake": [1, 194, 112, 114, 200], &"clutch": [1, 318, 112, 114, 200],
-	&"engine": [1, 428, 52, 88, 84], &"lights": [1, 428, 146, 88, 84], &"wipers": [1, 428, 240, 88, 84],
-	&"gate": [1, 160, 342, 292, 204], &"selector": [1, 160, 300, 296, 100],
-	&"gear_up": [1, 70, 290, 104, 92], &"gear_down": [1, 184, 290, 104, 92],
+	&"wheel": [-1, 112, 108, 208, 208], &"steer_left": [-1, 62, 100, 108, 130], &"steer_right": [-1, 176, 100, 108, 130],
+	&"blinker_left": [0, -368, 42, 86, 84], &"hazard": [0, -280, 42, 86, 84], &"blinker_right": [0, -192, 42, 86, 84],
+	&"lights": [0, -104, 42, 86, 84], &"wipers": [0, -16, 42, 86, 84], &"handbrake": [0, 72, 42, 86, 84], &"engine": [0, 160, 42, 86, 84],
+	&"throttle": [1, 56, 92, 94, 172], &"brake": [1, 156, 86, 94, 160], &"clutch": [1, 256, 86, 94, 160],
+	&"gate": [1, 352, 50, 86, 88], &"selector": [1, 352, 50, 86, 88], &"gear_up": [1, 352, 142, 86, 88], &"gear_down": [1, 352, 50, 86, 88],
 }
 ## Na moto a mão esquerda tem a embreagem, e o corpo entra na conta.
 const MOTO := {
-	&"wheel": [-1, 160, 190, 300, 170], &"lean": [-1, 160, 52, 300, 84], &"steer_left": [-1, 88, 190, 130, 130], &"steer_right": [-1, 236, 190, 130, 130],
-	&"clutch": [1, 440, 112, 114, 200], &"front_brake": [1, 194, 112, 114, 200], &"brake": [1, 318, 112, 114, 200],
-	&"horn": [-1, 358, 52, 88, 84], &"engine": [-1, 358, 146, 88, 84], &"lights": [-1, 358, 240, 88, 84],
+	&"wheel": [-1, 136, 62, 248, 112], &"lean": [-1, 136, 164, 248, 84], &"steer_left": [-1, 66, 62, 116, 112], &"steer_right": [-1, 190, 62, 116, 112],
+	&"front_brake": [1, 156, 86, 94, 160], &"brake": [1, 256, 86, 94, 160], &"clutch": [1, 356, 86, 94, 160],
+	&"gear_up": [1, 156, 214, 94, 84], &"gear_down": [1, 256, 214, 94, 84],
+	&"blinker_left": [0, -260, 42, 86, 84], &"blinker_right": [0, -172, 42, 86, 84], &"lights": [0, -84, 42, 86, 84], &"horn": [0, 4, 42, 86, 84], &"engine": [0, 92, 42, 86, 84],
 }
 
 
@@ -37,7 +36,10 @@ static func place(id: StringName, moto: bool, canvas: Vector2) -> Rect2:
 	# A distância do canto cresce junto com o tamanho: os vizinhos não se atropelam.
 	var g := float(Settings.get_value("controls/scale"))
 	var from_edge := float(d[1]) * g
-	var c := Vector2(from_edge if side < 0 else canvas.x - from_edge, canvas.y - float(d[2]) * g)
+	var x := from_edge if side < 0 else canvas.x - from_edge
+	if side == 0:
+		x = canvas.x * 0.5 + from_edge * (-1.0 if Settings.get_value("controls/wheel_side") == "right" else 1.0)
+	var c := Vector2(x, canvas.y - float(d[2]) * g)
 	c += Vector2(float(own.get("dx", 0.0)), float(own.get("dy", 0.0)))
 	var box := Vector2(d[3], d[4]) * k
 	var half := box * 0.5

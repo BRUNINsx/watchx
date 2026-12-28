@@ -26,8 +26,7 @@ func _ready() -> void:
 		_moto = Game.session.vehicle.is_moto()
 		_ids = TouchDeck.wanted(Game.session.vehicle)
 	else:
-		_ids.assign([&"throttle", &"brake", &"clutch", &"gate", &"blinker_left", &"blinker_right", &"hazard", &"look_left", &"look_right", &"look_back",
-			&"horn", &"handbrake", &"engine", &"lights", &"wipers"])
+		_ids.assign([&"throttle", &"brake", &"clutch", &"gate", &"blinker_left", &"blinker_right", &"hazard", &"handbrake", &"engine", &"lights", &"wipers"])
 		if Settings.get_value("controls/steer_mode") == "wheel":
 			_ids.append(&"wheel")
 		elif Settings.get_value("controls/steer_mode") == "buttons":
@@ -83,7 +82,7 @@ func _paint() -> void:
 
 const NAMES := {&"wheel": "Volante", &"steer_left": "Virar esquerda", &"steer_right": "Virar direita", &"throttle": "Acelerador", &"brake": "Freio",
 	&"front_brake": "Freio dianteiro", &"clutch": "Embreagem", &"gate": "Câmbio", &"selector": "Câmbio", &"gear_up": "Subir marcha", &"gear_down": "Descer marcha",
-	&"blinker_left": "Seta esq.", &"blinker_right": "Seta dir.", &"hazard": "Pisca", &"look_left": "Olhar esq.", &"look_right": "Olhar dir.", &"look_back": "Olhar trás",
+	&"blinker_left": "Seta esq.", &"blinker_right": "Seta dir.", &"hazard": "Pisca",
 	&"horn": "Buzina", &"handbrake": "Freio mão", &"engine": "Motor", &"lights": "Farol", &"wipers": "Limpador", &"lean": "Corpo"}
 
 

@@ -15,5 +15,5 @@ func t_telas_aluno_adiantado() -> bool:
 	return await _ui(&"telas_aluno_adiantado")
 
 
-func t_fluxo_ate_o_relatorio() -> bool:
-	return await _ui(&"fluxo_ate_o_relatorio")
+func t_fluxo_completo() -> bool:
+	return await _ui(&"fluxo_completo")

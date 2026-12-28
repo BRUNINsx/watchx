@@ -42,7 +42,7 @@ func hold(on: bool) -> void:
 
 ## Chapa de fundo comum às peças: placa noturna com filete.
 func plate(rect: Rect2, fill := Ui.NIGHT, ink := Ui.WHITE) -> void:
-	draw_style_box(SignBox.make(fill, ink, 12, 4, 2.5), rect)
+	draw_style_box(SignBox.make(Color(fill, 0.42) if fill == Ui.NIGHT else fill, Color(ink, 0.7), 10, 3, 2.0), rect)
 
 
 func picture(name_of: String, center: Vector2, side: float, ink: Color) -> void:

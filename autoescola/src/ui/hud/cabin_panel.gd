@@ -6,7 +6,7 @@ extends Control
 
 var session: Session
 var pending := false               ## Há item por fazer com o veículo parado.
-var _row := Ui.row(8)
+var _row := Ui.row(2)
 var _bar: PanelContainer
 var _hint := Ui.para("", 24, Ui.WHITE, 700)
 var _tools := Ui.row(8)
@@ -20,11 +20,11 @@ func setup(s: Session) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_row.anchor_right = 1.0
-	_row.offset_top = 112
-	_row.offset_bottom = 112 + Ui.TOUCH
+	_row.offset_top = 92
+	_row.offset_bottom = 92 + Ui.TOUCH
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(_row)
-	var made := Ui.panel(SignBox.make(Ui.NIGHT, Ui.WHITE, 14, 5, 3).margin(18), 10)
+	var made := Ui.panel(SignBox.make(Color(Ui.NIGHT, 0.72), Ui.WHITE, 14, 5, 2.5).margin(16), 10)
 	_bar = made[0]
 	_bar.mouse_filter = MOUSE_FILTER_STOP
 	_bar.anchor_left = 0.5
@@ -64,20 +64,18 @@ func update(delta: float) -> void:
 
 
 func _list(still: bool) -> void:
-	var todo: Array = cab_items().filter(func(i: Dictionary) -> bool: return not i.done)
-	pending = still and not todo.is_empty()
+	var items := cab_items()
+	pending = still and items.any(func(i: Dictionary) -> bool: return not i.done)
 	_row.visible = pending and _focused.is_empty()
-	var ids := todo.map(func(i: Dictionary) -> String: return i.id)
-	if ids == _listed:
+	var now := items.map(func(i: Dictionary) -> Array: return [i.id, i.done])
+	if now == _listed:
 		return
-	_listed = ids
+	_listed = now
 	Ui.clear(_row)
-	for i: Dictionary in todo:
-		var b := Ui.button(i.label, "warn", Vector2(150, Ui.TOUCH), true)
-		b.add_theme_font_size_override(&"font_size", 20)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.pressed.connect(_touch_item.bind(String(i.id)))
-		_row.add_child(b)
+	for i: Dictionary in items:
+		var c := PrepChip.make(i.label, i.done)
+		c.pressed.connect(_touch_item.bind(String(i.id)))
+		_row.add_child(c)
 
 
 ## Itens da cabine e, no ônibus parado, as portas dos passageiros (um comando de painel).

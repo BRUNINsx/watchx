@@ -49,4 +49,4 @@ func _draw() -> void:
 		var y := room.position.y + room.size.y * (0.2 + 0.13 * i)
 		draw_line(Vector2(size.x * 0.28, y), Vector2(size.x * 0.72, y), Color(Ui.WHITE, 0.55), 4.0)
 	var text: String = "Freio tras." if moto and axis == &"brake" else NAMES[axis]
-	word(text, Vector2(size.x * 0.5, size.y - 26), 17, Ui.WHITE, 700)
+	word(text, Vector2(size.x * 0.5, size.y - 22), 15, Ui.WHITE, 700)

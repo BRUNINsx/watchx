@@ -3,7 +3,7 @@ extends TouchPart
 ## Botão do painel. `push` roda ao encostar; `drop`, ao tirar o dedo. `look_of` diz
 ## a cada quadro [pictograma, papel de placa] conforme o veículo.
 
-var spoken := ""
+var thin := false
 var push := Callable()
 var drop := Callable()
 var look_of := Callable()
@@ -29,6 +29,10 @@ func sync(v: SimVehicle, _delta: float) -> void:
 
 
 func _draw() -> void:
+	if _look[0] == "":
+		return
 	var paper: Array = Ui.PAPERS[_look[1]]
-	plate(Rect2(Vector2.ZERO, size), (paper[0] as Color).lerp(Ui.WHITE, 0.25) if held else paper[0], paper[1])
-	picture(_look[0], size * 0.5, minf(size.x, size.y) * 0.56, paper[1])
+	# A placa é fina para não tapar a cabine; o alvo de toque é a peça inteira.
+	var box := Rect2(3, size.y - 54, size.x - 6, 50) if thin else Rect2(Vector2.ZERO, size)
+	plate(box, (paper[0] as Color).lerp(Ui.WHITE, 0.25) if held else paper[0], paper[1])
+	picture(_look[0], box.get_center(), 34.0 if thin else minf(size.x, size.y) * 0.56, paper[1])

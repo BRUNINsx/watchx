@@ -1,6 +1,7 @@
 class_name PartWheel
 extends TouchPart
 ## Volante (ou guidão): o dedo gira o aro pelo ângulo de verdade e, solto, ele volta.
+## No carro, o miolo é a buzina.
 
 const RETURN := 2.6                ## Cursos por segundo na volta ao centro.
 
@@ -8,6 +9,7 @@ var angle := 0.0                   ## graus, + = direita
 var travel := 270.0
 var bars := false                  ## Guidão de moto.
 var _last := 0.0
+var _horn := false
 var _drawn := INF
 
 
@@ -21,9 +23,20 @@ func hits(at: Vector2) -> bool:
 
 func began(at: Vector2) -> void:
 	_last = _bearing(at)
+	_horn = not bars and at.distance_to(size * 0.5) < size.x * 0.17
+	if _horn:
+		Input.action_press("horn")
+
+
+func ended() -> void:
+	if _horn:
+		Input.action_release("horn")
+	_horn = false
 
 
 func moved(at: Vector2) -> void:
+	if _horn:
+		return
 	var now := _bearing(at)
 	if bars:
 		angle = clampf(angle + (now - _last), -travel, travel)
@@ -53,14 +66,15 @@ func _draw() -> void:
 		_draw_bars(c)
 		return
 	var r := size.x * 0.5
-	draw_circle(c, r * 0.86, Color(Ui.BLACK, 0.16 if not held else 0.3), false, r * 0.23, true)
-	draw_circle(c, r * 0.86, Ui.NIGHT, false, r * 0.17, true)
-	draw_circle(c, r * 0.95, Color(Ui.WHITE, 0.75), false, 2.0, true)
+	draw_circle(c, r * 0.86, Color(Ui.NIGHT, 0.75 if held else 0.5), false, r * 0.2, true)
+	draw_circle(c, r * 0.96, Color(Ui.WHITE, 0.7), false, 2.0, true)
+	draw_circle(c, r * 0.76, Color(Ui.WHITE, 0.35), false, 1.5, true)
 	draw_set_transform(c, deg_to_rad(angle))
 	for a: float in [0.0, 90.0, 180.0]:
 		var d := Vector2.from_angle(deg_to_rad(a))
-		draw_line(d * r * 0.2, d * r * 0.8, Ui.NIGHT, r * 0.15, true)
-	draw_circle(Vector2.ZERO, r * 0.27, Ui.NIGHT, true, -1.0, true)
+		draw_line(d * r * 0.3, d * r * 0.76, Color(Ui.NIGHT, 0.5), r * 0.15, true)
+	draw_circle(Vector2.ZERO, r * 0.3, Color(Ui.NIGHT, 0.5), true, -1.0, true)
+	picture("buzina", Vector2.ZERO, r * 0.32, Ui.WHITE)
 	# Marca do topo: mostra quantas voltas o volante já deu.
 	draw_line(Vector2(0, -r * 0.94), Vector2(0, -r * 0.78), Ui.YELLOW, r * 0.09, true)
 	draw_set_transform(Vector2.ZERO)
