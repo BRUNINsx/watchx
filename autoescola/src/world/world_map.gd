@@ -5,7 +5,7 @@ extends Node3D
 
 const DIR := "res://assets/world/"
 const SHADER := preload("res://src/world/cenario.gdshader")
-const CAMADA := 1 << 9               ## Camada visual do cenário: as luzes de poste pulam ela.
+const CAMADA := Layers.VIEW_WORLD | Layers.VIEW_MIRROR
 ## Distância em que cada tipo de bloco some (m). 0 = nunca.
 const ALCANCE := {"miudo": 230.0}
 const SEM_SOMBRA := ["chao", "fundo"]

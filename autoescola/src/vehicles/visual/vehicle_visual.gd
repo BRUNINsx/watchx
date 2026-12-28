@@ -26,6 +26,7 @@ var model := ""
 var unit := ""                       ## Nome do arquivo; o reboque tem o próprio.
 var detail := 0
 var rig := Node3D.new()              ## Tudo fica aqui dentro: é o que inclina na moto.
+var _lite: VehicleVisual             ## Dublê leve que só os espelhos de fora veem.
 var trailer: VehicleVisual           ## Reboque: quem monta o conjunto o põe na cena, com a origem no pino-rei.
 var lamps := VehicleLamps.new()
 
@@ -37,6 +38,7 @@ var _tires: Array[MeshInstance3D] = []
 var _wiper_mode := 0
 var _wiper_phase := 0.0
 var _pose := Vector4.ZERO
+var _look := {}
 
 
 static func create(vehicle_id: String, lod: int) -> VehicleVisual:
@@ -194,6 +196,24 @@ func has_mesh() -> bool:
 	return not _painted.is_empty()
 
 
+## Os espelhos de fora mostram só o flanco, pequeno: ali o veículo do jogador aparece
+## na malha de trânsito, e a completa (60 mil triângulos) fica para a vista e o interno.
+func split_for_mirrors() -> void:
+	if _lite or detail > 0 or not VehicleMeshes.has(unit, 1):
+		return
+	for n: Node in find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).layers = Layers.VIEW_OWN
+	_lite = VehicleVisual.new()
+	_lite._assemble(model, unit, 1, meta)
+	_lite.set_look(_look)
+	for n: Node in _lite.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).layers = Layers.VIEW_OWN_LITE
+		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rig.add_child(_lite)
+	if trailer:
+		trailer.split_for_mirrors()
+
+
 # --- Movimento -----------------------------------------------------------------------
 
 ## Na ordem de meta.wheels. As rodas do reboque (marcadas `trailer`) vêm no fim da lista.
@@ -332,6 +352,7 @@ func _process(delta: float) -> void:
 ## {color: "#rrggbb" ou Color, wheels: id, accessories: [ids]}, valores de meta.look_options.
 ## O que faltar volta ao padrão do modelo.
 func set_look(look: Dictionary) -> void:
+	_look = look
 	var options: Dictionary = VehicleMeshes.meta(model).get("look_options", {})
 	var colors: Array = options.get("colors", [])
 	var styles: Array = options.get("wheels", [])
@@ -355,6 +376,8 @@ func set_look(look: Dictionary) -> void:
 		mi.set_instance_shader_parameter(&"rim", Color(String(RIMS.get(style, "#a8abb0"))))
 	if trailer:
 		trailer.set_look(look)
+	if _lite:
+		_lite.set_look(look)
 
 
 ## Faixa amarela AUTOESCOLA (Res. Contran 1.020, art. 128).

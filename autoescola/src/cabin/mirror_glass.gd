@@ -43,6 +43,17 @@ func set_pixels(wide: int) -> void:
 	view.size = Vector2i(wide, maxi(int(wide * _size.y / _size.x), 32))
 
 
+## O que este espelho enxerga. `full` = tudo como na vista (ajuste do espelho e níveis
+## altos); senão o de fora vê o próprio veículo em malha leve e a rua sem sombra.
+func set_sight(full: bool) -> void:
+	var common := Layers.VIEW_COMMON
+	if not full:
+		common = (common & ~Layers.VIEW_WORLD) | Layers.VIEW_MIRROR
+		if id != "c":
+			common = (common & ~Layers.VIEW_OWN) | Layers.VIEW_OWN_LITE
+	cam.cull_mask = common
+
+
 ## `eye` no mundo. Desenha um quadro do reflexo.
 func refresh(eye: Vector3) -> void:
 	var f := global_transform.orthonormalized()

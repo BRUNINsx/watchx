@@ -106,6 +106,7 @@ func setup_sun(sun: DirectionalLight3D, env: Environment) -> void:
 	sun.directional_shadow_max_distance = get_level("sun_reach")
 	sun.shadow_blur = 1.0 if int(get_level("sun_soft")) > 1 else 0.6
 	sun.shadow_normal_bias = 2.0
+	sun.shadow_caster_mask = Layers.VIEW_COMMON
 	if env:
 		env.glow_enabled = get_level("shine")
 
@@ -134,3 +135,14 @@ func ragdoll_limit() -> int:
 ## Espelhos com imagem ao mesmo tempo (0 = desligados nas preferências).
 func mirror_count() -> int:
 	return get_level("mirrors") if Settings.get_value("gfx/mirrors") else 0
+
+
+## Nos níveis leves o espelho mostra a rua sem o mapa de sombra dela, que custaria
+## tanto quanto a própria imagem.
+func mirror_shadows() -> bool:
+	return _i > 1
+
+
+## O aparelho não está dando conta (quente ou já com menos pontos)?
+func strained() -> bool:
+	return pacer.sharpness < 0.8 or pacer.heat >= 2

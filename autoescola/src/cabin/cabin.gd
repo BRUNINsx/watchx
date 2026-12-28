@@ -723,6 +723,9 @@ func _build_glasses() -> void:
 		add_child(g)
 		g.setup(f, state.face_size(f), state.face_round(f), get_viewport())
 		glasses[f] = g
+	var art := v.find_children("*", "VehicleVisual", true, false)
+	for n: Node in art:
+		(n as VehicleVisual).split_for_mirrors()
 	_mirror_pixels()
 	Quality.changed.connect(_mirror_pixels)
 
@@ -751,13 +754,20 @@ func _draw_mirrors() -> void:
 	if seen.is_empty() or limit == 0:
 		return
 	if focused.begins_with("espelho_") and focused.right(1) in seen:
-		(glasses[focused.right(1)] as MirrorGlass).refresh(cam.global_position)
+		var near: MirrorGlass = glasses[focused.right(1)]
+		near.set_sight(true)
+		near.refresh(cam.global_position)
+		return
+	# Aparelho no limite: espelhos um quadro sim, outro não.
+	if Quality.strained() and Engine.get_process_frames() % 2 == 1:
 		return
 	if seen.size() > limit:
 		seen.sort_custom(func(a: String, b: String) -> bool: return _off_center(cam, a) < _off_center(cam, b))
 		seen.resize(limit)
 	_turn += 1
-	(glasses[seen[_turn % seen.size()]] as MirrorGlass).refresh(cam.global_position)
+	var next: MirrorGlass = glasses[seen[_turn % seen.size()]]
+	next.set_sight(Quality.mirror_shadows())
+	next.refresh(cam.global_position)
 
 
 func _off_center(cam: Camera3D, f: String) -> float:
