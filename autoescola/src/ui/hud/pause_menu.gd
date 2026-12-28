@@ -89,7 +89,11 @@ func _restart() -> void:
 
 
 func leave() -> void:
-	var text := "O exame conta como não concluído." if session.config.kind == "exame" else "Esta sessão não será registrada."
+	var text := "Esta sessão não será registrada."
+	if session.config.kind == "exame" and session.law.enabled:
+		text = "A prova para aqui: até %d pontos, conta como não concluída; acima disso, como reprovação." % Law.max_points(Student.state_id())
+	elif session.config.kind == "simulado" and session.law.enabled:
+		text = "O simulado termina aqui e o relatório mostra o que foi anotado."
 	if await Placard.confirm(self, "Sair agora?", text, "Sair", "stop", "Ficar"):
 		Game.set_paused(false)
 		session.mode.quit()

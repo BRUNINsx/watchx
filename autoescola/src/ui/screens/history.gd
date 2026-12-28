@@ -87,7 +87,7 @@ func _cat(parent: Control, id: String) -> void:
 	var step := Student.current_step(id)
 	var status := "Falta: %s" % String(Student.STEP_NAMES.get(step, "")).to_lower()
 	if Student.licensed(id):
-		status = "CNH definitiva" if rec.definitive else "Permissão para Dirigir"
+		status = ("Autorização definitiva" if id == "ACC" else "CNH definitiva") if rec.definitive else "Permissão para Dirigir"
 	x.add_child(Ui.label(status))
 	x.add_child(Ui.para("%d min de aula, %s, %s de exame" % [int(rec.minutes), Fmt.count(int(rec.sims), "simulado", "simulados"),
 		Fmt.count(int(rec.exam_tries), "tentativa", "tentativas")], Ui.T_NOTE, Ui.MUTED))

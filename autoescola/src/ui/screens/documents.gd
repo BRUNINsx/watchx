@@ -16,6 +16,9 @@ func compose() -> void:
 		if Student.licensed(id):
 			any = true
 			c.add_child(LicenseCard.make(id))
+	var bad := Student.permit_breaches()
+	if not bad.is_empty():
+		notice(c, "Você cometeu %s no modo livre durante a Permissão. De verdade, confirmada a infração, a CNH seria cancelada e o processo recomeçaria (Res. 1.020, arts. 49 e 51). O jogo só avisa." % Fmt.count(bad.size(), "infração impeditiva", "infrações impeditivas"))
 	if any:
 		c.add_child(Ui.para("Cartões fictícios, desenhados para o jogo. Não têm valor legal nem reproduzem o documento oficial.", Ui.T_NOTE + 1, Ui.MUTED))
 	else:

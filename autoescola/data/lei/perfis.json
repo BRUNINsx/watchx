@@ -26,9 +26,13 @@
       "E": {"min_age": 21, "any_of": [{"cat": "C", "days": 365}], "max_gravissimas_12m": 1, "basis": "Res. 1.020, art. 53, II, b"}
     },
     "process": {
+      "acc": ["requerimento", "teorico_curso", "biometria", "psicologica", "medico", "teorico_exame", "praticas", "exame", "permissao"],
       "first": ["requerimento", "teorico_curso", "biometria", "psicologica", "medico", "toxicologico", "teorico_exame", "praticas", "exame", "permissao"],
-      "change": ["requerimento", "toxicologico", "medico", "praticas", "exame", "cnh"]
-    }
+      "add": ["requerimento", "medico", "praticas", "exame", "cnh"],
+      "change": ["requerimento", "toxicologico", "medico", "praticas", "exame", "cnh"],
+      "basis": {"acc": "Res. 1.020, art. 12; o toxicológico do CTB, art. 148-A, § 10, alcança só as categorias A e B", "first": "Res. 1.020, art. 12; CTB, art. 148-A, § 10", "add": "Res. 1.020, arts. 62 a 65", "change": "Res. 1.020, arts. 52 a 61"}
+    },
+    "medical_years": [[50, 10], [70, 5], [200, 3]]
   },
   "fines": {"leve": 88.38, "media": 130.16, "grave": 195.23, "gravissima": 293.47, "basis": "CTB, art. 258"},
   "cnh_points": {"leve": 3, "media": 4, "grave": 5, "gravissima": 7, "basis": "CTB, art. 259"},

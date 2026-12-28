@@ -103,6 +103,7 @@ func _enroll(c: VBoxContainer, id: String) -> void:
 	way.add_child(Ui.title("O que você vai fazer"))
 	var names: Array = Student.process(id).map(func(s: String) -> String: return Student.STEP_NAMES[s])
 	way.add_child(Ui.para(Fmt.list(names) + "."))
+	way.add_child(Ui.para("Base legal: %s." % Law.rules(Student.state_id()).process.basis[Student.process_kind(id)], Ui.T_NOTE, Ui.MUTED))
 	var minutes := Law.lesson_minutes(id, Student.state_id())
 	way.add_child(Ui.para("Aulas práticas dispensadas para esta categoria." if minutes == 0 else "Mínimo de %s de aula prática." % Fmt.duration(minutes * 60)))
 	way.add_child(Ui.para("Taxa simulada do exame de direção: %s. A segunda tentativa é gratuita." % Fmt.money(Law.attempt_fee("exame", 1, Student.state_id())), Ui.T_NOTE, Ui.MUTED))

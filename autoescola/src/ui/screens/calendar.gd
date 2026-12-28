@@ -48,11 +48,10 @@ func compose() -> void:
 static func waiting() -> Array:
 	var out := []
 	var today := int(Student.d.day)
-	var permit := int(Law.rules(Student.state_id()).permit_days)
 	for id: String in NextStep.enrolled():
 		var c := Student.cat(id)
 		if int(c.licensed_day) >= 0 and not c.definitive:
-			out.append({"title": "CNH definitiva na categoria %s" % id, "days": maxi(int(c.licensed_day) + permit - today, 1)})
+			out.append({"title": "Autorização definitiva para ciclomotor" if id == "ACC" else "CNH definitiva na categoria %s" % id, "days": maxi(Student.permit_until(id) - today, 1)})
 	for def in Catalog.all("categories"):
 		if Student.enrolled(def.id):
 			continue

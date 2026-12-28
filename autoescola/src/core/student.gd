@@ -7,6 +7,7 @@ const VERSION := 1
 const HISTORY_MAX := 200
 const DAYS_PER_LESSON := 1
 const DAYS_PER_EXAM := 3
+const RETRY := 5.0                 ## s até repetir uma gravação que falhou.
 
 ## Etapas do processo (Res. 1.020, art. 12 e art. 52), na ordem.
 const STEP_NAMES := {
@@ -20,8 +21,11 @@ const STEP_NAMES := {
 	"praticas": "Aulas práticas",
 	"exame": "Exame de direção",
 	"permissao": "Permissão para Dirigir",
-	"cnh": "CNH com a nova categoria",
+	"cnh": "Documento com a nova categoria",
 }
+## Etapas de quem é uma pessoa só: num primeiro processo de A e B ao mesmo tempo,
+## vale a coleta ou o exame já feito no outro.
+const PERSONAL_STEPS := ["biometria", "psicologica", "medico", "toxicologico"]
 ## Resolvidas com um toque na recepção: o jogo não simula consulta nem laboratório.
 const DESK_STEPS := ["requerimento", "biometria", "psicologica", "medico", "toxicologico"]
 
@@ -37,7 +41,7 @@ func _blank() -> Dictionary:
 	return {"version": VERSION, "created": false, "name": "", "state": "BR", "age": 18, "look": {}, "day": 0,
 		"cats": {}, "history": [], "infractions": [], "spent": 0, "fines": 0.0,
 		"stats": {"km": 0.0, "seconds": 0.0, "sessions": 0, "approved": 0, "failed": 0, "crashes": 0},
-		"theory_read": [], "garage": {}}
+		"theory_read": [], "garage": {}, "running_exam": {}}
 
 
 func load_file() -> void:
@@ -46,6 +50,7 @@ func load_file() -> void:
 	for k: String in saved:
 		if d.has(k) and typeof(saved[k]) == typeof(d[k]) or (d.get(k) is int and saved[k] is float):
 			d[k] = saved[k]
+	d.stats.merge(_blank().stats)      # Gravação antiga pode não ter todos os contadores.
 	d.day = int(d.day)
 
 
@@ -58,7 +63,10 @@ func save() -> void:
 
 func _flush() -> void:
 	_dirty = false
-	Save.write_json(FILE, d)
+	if not Save.write_json(FILE, d) and is_inside_tree():
+		# Sem espaço ou disco ocupado: a vaga anterior continua boa; tenta de novo.
+		await get_tree().create_timer(RETRY).timeout
+		save()
 
 
 func reset() -> void:
@@ -144,14 +152,35 @@ func _recent_gravissimas() -> int:
 func enroll(id: String) -> bool:
 	if not can_enroll(id).ok:
 		return false
-	d.cats[id] = {"steps": ["requerimento"], "minutes": 0, "lessons": {}, "theory_tries": 0, "exam_tries": 0,
+	d.cats[id] = {"process": _process_now(id), "steps": ["requerimento"], "minutes": 0, "lessons": {}, "theory_tries": 0, "exam_tries": 0,
 		"theory_best": 0, "sims": 0, "licensed_day": -1, "definitive": false}
 	save()
 	return true
 
 
+## Qual processo a lei manda para quem está nesta situação: mudança (C, D, E),
+## adição (já tem Permissão ou CNH), autorização de ciclomotor ou primeira habilitação.
+func _process_now(id: String) -> String:
+	if Catalog.get_def("categories", id).process == "change":
+		return "change"
+	if not _held_cnh(id).is_empty():
+		return "add"
+	return "acc" if id == "ACC" else "first"
+
+
+## Fica gravado na matrícula: ser aprovado em B não muda o processo de A em curso.
+func process_kind(id: String) -> String:
+	var c := cat(id)
+	return _process_now(id) if c.is_empty() else String(c.get("process", Catalog.get_def("categories", id).process))
+
+
 func process(id: String) -> Array:
-	return Law.rules(d.state).process[Catalog.get_def("categories", id).process]
+	return Law.rules(d.state).process[process_kind(id)]
+
+
+## Outras categorias da CNH ou da Permissão. A ACC sozinha não é CNH.
+func _held_cnh(id: String) -> Array:
+	return d.cats.keys().filter(func(o: String) -> bool: return o != id and o != "ACC" and licensed(o))
 
 
 ## [{id, title, done, open, info}] na ordem legal. `open`: é a etapa que falta agora.
@@ -182,7 +211,30 @@ func step_done(id: String, step: String) -> bool:
 			return licensed(id)
 		"permissao", "cnh":
 			return licensed(id)
-	return step in c.steps
+	return step in c.steps or step in PERSONAL_STEPS and _done_elsewhere(id, step)
+
+
+## Exame médico ainda válido se aproveita sempre (Res. 1.020, arts. 52, § 1º, e 62,
+## parágrafo único). O resto, só entre dois primeiros processos.
+func _done_elsewhere(id: String, step: String) -> bool:
+	var fresh := process_kind(id) in ["first", "acc"]
+	for other: String in d.cats:
+		var o: Dictionary = d.cats[other]
+		if other == id or step not in o.steps:
+			continue
+		if step == "medico":
+			if o.has("medico_day") and int(d.day) - int(o.medico_day) < _medical_days():
+				return true
+		elif fresh and process_kind(other) in ["first", "acc"]:
+			return true
+	return false
+
+
+func _medical_days() -> int:
+	for band: Array in Law.rules(d.state).medical_years:
+		if age() < int(band[0]):
+			return int(band[1]) * 365
+	return 0
 
 
 func _theory_passed_elsewhere(id: String) -> bool:
@@ -219,7 +271,9 @@ func do_desk_step(id: String, step: String) -> bool:
 	if step not in DESK_STEPS or current_step(id) != step:
 		return false
 	d.cats[id].steps.append(step)
-	d.day += 1
+	if step == "medico":
+		d.cats[id].medico_day = int(d.day)
+	_pass(1)
 	save()
 	return true
 
@@ -254,7 +308,7 @@ func record_theory(id: String, right: int, total: int, wrong_ids: Array) -> bool
 	var ok := right >= int(Law.theory(d.state).pass)
 	if ok:
 		c.steps.append("teorico_exame")
-	d.day += DAYS_PER_EXAM
+	_pass(DAYS_PER_EXAM)
 	_push_history({"kind": "teorico", "cat": id, "result": "aprovado" if ok else "reprovado", "right": right,
 		"total": total, "wrong": wrong_ids})
 	save()
@@ -348,7 +402,7 @@ func record_session(r: Dictionary) -> void:
 	var id: String = r.get("cat", "")
 	var c: Dictionary = d.cats.get(id, {})
 	for i: Dictionary in r.get("infractions", []):
-		d.infractions.append({"id": i.id, "gravity": i.gravity, "day": int(d.day), "kind": r.kind, "licensed": r.kind == "livre" and licensed(id)})
+		d.infractions.append({"id": i.id, "gravity": i.gravity, "day": int(d.day), "kind": r.kind, "licensed": r.kind == "livre" and licensed(id) and _public_road(r)})
 	while d.infractions.size() > HISTORY_MAX * 3:
 		d.infractions.pop_front()
 	match String(r.kind):
@@ -362,16 +416,16 @@ func record_session(r: Dictionary) -> void:
 					c.minutes = int(c.minutes) + int(Catalog.get_def("lessons", r.lesson).get("minutes", 20))
 					c.needs_training = false
 				c.lessons[r.lesson] = s
-			d.day += DAYS_PER_LESSON
+			_pass(DAYS_PER_LESSON)
 		"simulado":
 			if not c.is_empty() and r.result != "nao_concluido":
 				c.sims = int(c.sims) + 1
 				c.needs_training = false
-			d.day += DAYS_PER_LESSON
+			_pass(DAYS_PER_LESSON)
 		"exame":
 			if not c.is_empty():
 				_record_exam(id, c, r)
-			d.day += DAYS_PER_EXAM
+			_pass(DAYS_PER_EXAM)
 		"livre":
 			for i: Dictionary in r.get("infractions", []):
 				d.fines += Law.fine(i.id)
@@ -386,10 +440,45 @@ func _record_exam(id: String, c: Dictionary, r: Dictionary) -> void:
 	c.exam_tries = int(c.exam_tries) + 1
 	if r.result == "aprovado":
 		c.licensed_day = int(d.day)
+		_issue(id, c)
 		d.stats.approved += 1
 	elif r.result in ["reprovado", "nao_concluido"]:
 		c.needs_training = true
 		d.stats.failed += 1
+
+
+## Documento da nova categoria. Mudança para C, D ou E já sai como CNH (art. 61). Na
+## adição, quem tem CNH recebe CNH; quem está na Permissão recebe outra com a mesma
+## validade da anterior (art. 65, § 3º).
+func _issue(id: String, c: Dictionary) -> void:
+	c.permit_day = int(c.licensed_day)
+	c.definitive = process_kind(id) == "change"
+	for other: String in _held_cnh(id):
+		var o: Dictionary = d.cats[other]
+		c.definitive = c.definitive or bool(o.definitive)
+		c.permit_day = mini(int(c.permit_day), int(o.get("permit_day", o.licensed_day)))
+	_ripen()
+
+
+func _public_road(r: Dictionary) -> bool:
+	return bool(Catalog.get_def("maps", r.get("map", "")).get("traffic", true))
+
+
+## Prova oficial em andamento, para o caso de o aparelho fechar o jogo. {} limpa.
+func hold_exam(r: Dictionary) -> void:
+	if d.running_exam.is_empty() and r.is_empty():
+		return
+	d.running_exam = r
+	save()
+
+
+## Ao abrir o jogo: registra a prova que ficou pela metade e devolve o relatório.
+func settle_exam() -> Dictionary:
+	var r: Dictionary = d.running_exam
+	if not r.is_empty():
+		d.running_exam = {}
+		record_session(r)
+	return r
 
 
 func _push_history(r: Dictionary) -> void:
@@ -416,12 +505,40 @@ func evolution(id := "", count := 20) -> Array[float]:
 ## Tempo passa no jogo só quando o jogador pede ou faz uma atividade: serve para
 ## cumprir a Permissão de um ano e a carência das categorias C, D e E.
 func advance(days: int) -> void:
+	_pass(days)
+	save()
+
+
+func _pass(days: int) -> void:
 	d.day += days
+	_ripen()
+
+
+## Um ano de Permissão vira documento definitivo, sem pedido (Res. 1.020, art. 50).
+func _ripen() -> void:
 	for id: String in d.cats:
 		var c: Dictionary = d.cats[id]
-		if int(c.licensed_day) >= 0 and not c.definitive and int(d.day) - int(c.licensed_day) >= int(Law.rules(d.state).permit_days):
+		if int(c.licensed_day) >= 0 and not c.definitive and int(d.day) >= permit_until(id):
 			c.definitive = true
-	save()
+
+
+## Dia em que a Permissão desta categoria vence.
+func permit_until(id: String) -> int:
+	var c := cat(id)
+	return int(c.get("permit_day", c.get("licensed_day", 0))) + int(Law.rules(d.state).permit_days)
+
+
+## Infrações no modo livre que, durante a Permissão, custariam a CNH: grave,
+## gravíssima ou mais de uma média (Res. 1.020, arts. 49 e 51). O jogo só avisa.
+func permit_breaches() -> Array:
+	var ends := -1                  # O documento é um só: a Permissão mais antiga manda.
+	for id: String in d.cats:
+		if licensed(id):
+			ends = permit_until(id) if ends < 0 else mini(ends, permit_until(id))
+	var seen: Array = d.infractions.filter(func(i: Dictionary) -> bool: return i.get("licensed", false) and int(i.day) < ends)
+	var medium := seen.filter(func(i: Dictionary) -> bool: return i.gravity == "media")
+	var out := seen.filter(func(i: Dictionary) -> bool: return i.gravity in ["grave", "gravissima"])
+	return out + medium if medium.size() > 1 else out
 
 
 # --- Veículos ---------------------------------------------------------------------

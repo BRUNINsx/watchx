@@ -37,6 +37,8 @@ func _ready() -> void:
 		restart("signup")
 		return
 	restart("home")
+	if Game.last_report.is_empty():
+		Game.last_report = Student.settle_exam()   # Prova que o aparelho interrompeu.
 	if not Game.last_report.is_empty():
 		open("report", {"report": Game.last_report})
 		Game.last_report = {}

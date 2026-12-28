@@ -25,7 +25,7 @@ func _build(cat: String) -> void:
 	var t := Ui.col(0)
 	t.size_flags_horizontal = SIZE_EXPAND_FILL
 	head.add_child(t)
-	t.add_child(Ui.title("CNH de treino" if definitive else "Permissão de treino", Ui.T_HEAD + 3, Ui.BLUE))
+	t.add_child(Ui.title(("ACC de treino" if cat == "ACC" else "CNH de treino") if definitive else "Permissão de treino", Ui.T_HEAD + 3, Ui.BLUE))
 	t.add_child(Ui.label("Autoescola 3D, cartão de simulação", Ui.T_NOTE, Ui.MUTED))
 	head.add_child(CatPlate.make(cat, 72))
 	var mid := Ui.row(24)
@@ -43,9 +43,8 @@ func _build(cat: String) -> void:
 	g.add_theme_constant_override("v_separation", 6)
 	mid.add_child(g)
 	var day := int(rec.get("licensed_day", 0))
-	var permit := int(Law.rules(Student.state_id()).permit_days)
 	var facts := [["Nome", Student.d.name], ["Estado", Law.state(Student.state_id()).name], ["Aprovado em", Fmt.day(day)],
-		["Situação", "Definitiva" if definitive else "Permissão até %s" % Fmt.day(day + permit).to_lower()]]
+		["Situação", "Definitiva" if definitive else "Permissão até %s" % Fmt.day(Student.permit_until(cat)).to_lower()]]
 	for f: Array in facts:
 		var cell := Ui.col(-2)
 		cell.size_flags_horizontal = SIZE_EXPAND_FILL

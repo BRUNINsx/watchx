@@ -44,6 +44,8 @@ func start_session(cfg: Dictionary) -> void:
 	get_tree().root.add_child(session)
 	get_tree().current_scene = session
 	await session.build()
+	if cfg.kind == "exame":
+		ExamJournal.new().setup(session)
 	mode = Mode.SESSION
 	_busy = false
 	Events.session_started.emit(session)
@@ -58,6 +60,7 @@ func finish_session(report: Dictionary) -> void:
 		return
 	_busy = true
 	last_report = report
+	Student.hold_exam({})
 	if not report.is_empty():
 		Student.record_session(report)
 		Events.session_finished.emit(report)
