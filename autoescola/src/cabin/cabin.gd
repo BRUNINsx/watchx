@@ -30,6 +30,8 @@ const DRIVING_OK := ["freio_mao", "cambio", "setas", "limpador", "alerta", "buzi
 var session: Session
 var v: SimVehicle
 var state := CabinState.new()
+var _found := {}                   ## Ajuste com que a sessão começou.
+var _strict := false               ## Exame e primeira aula: vem desajustado de propósito.
 var gate := GearGate.new()
 var belt: SeatBelt
 var glasses := {}                  ## l|c|r -> MirrorGlass
@@ -81,8 +83,14 @@ func setup(s: Session) -> void:
 
 
 func _exit_tree() -> void:
+	remember()
 	if _overlay:
 		_overlay.get_parent().queue_free()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and v:
+		remember()
 
 
 func _on_setting(key: String) -> void:
@@ -96,9 +104,9 @@ func _on_setting(key: String) -> void:
 ## No exame e na primeira aula o carro vem como o aluno anterior deixou. Nas outras
 ## vezes, volta como a pessoa ajustou, se ela quiser.
 func _initial() -> void:
-	var strict: bool = session.config.kind == "exame" or session.config.get("lesson", "") in ["b_preparar", "a_equipar"]
+	_strict = session.config.kind == "exame" or session.config.get("lesson", "") in ["b_preparar", "a_equipar"]
 	var saved: Dictionary = Save.read_json("cabine.json").get(String(v.spec.get("model", "")), {})
-	if not strict and Settings.get_value("game/keep_cabin") and not saved.is_empty():
+	if not _strict and Settings.get_value("game/keep_cabin") and not saved.is_empty():
 		state.from_dict(saved)
 	else:
 		state.disturb(session.rng)
@@ -106,10 +114,15 @@ func _initial() -> void:
 	if v.is_moto():
 		v.helmet = false
 		v.visor_closed = false
+	_found = state.to_dict()
 
 
+## Guarda o que a pessoa ajustou. O veículo que veio desajustado de propósito só conta
+## depois de todo arrumado, para não apagar um ajuste bom.
 func remember() -> void:
-	if not Settings.get_value("game/keep_cabin"):
+	if not Settings.get_value("game/keep_cabin") or state.to_dict() == _found:
+		return
+	if _strict and not (state.seat_ok() and state.mirrors_ok()):
 		return
 	var all := Save.read_json("cabine.json")
 	all[String(v.spec.get("model", ""))] = state.to_dict()

@@ -87,7 +87,7 @@ func open(id: String, args := {}) -> void:
 		if trail[i].id == id:
 			trail.resize(i)
 			break
-	trail.append({"id": id, "args": args})
+	trail.append({"id": id, "args": args.duplicate()})   # A tela escreve neles; os atalhos são constantes.
 	_mount()
 
 
@@ -116,7 +116,7 @@ func restart(id: String) -> void:
 ## Remonta a tela da vez com os dados de agora. `args` null mantém os mesmos.
 func refresh(args: Variant = null) -> void:
 	if args != null:
-		trail[-1].args = args
+		trail[-1].args = (args as Dictionary).duplicate()
 	_mount()
 
 
@@ -179,6 +179,18 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		back()
+	elif event.is_action_pressed("ui_down", true) or event.is_action_pressed("ui_up", true):
+		_scroll_text(1 if event.is_action_pressed("ui_down", true) else -1)
+
+
+## A seta que não achou outro botão rola o texto: há páginas só de leitura.
+func _scroll_text(way: int) -> void:
+	for s: ScrollContainer in page.find_children("*", "ScrollContainer", true, false):
+		var bar := s.get_v_scroll_bar()
+		if s.is_visible_in_tree() and bar.max_value > bar.page:
+			s.scroll_vertical += way * 120
+			get_viewport().set_input_as_handled()
+			return
 
 
 func _notification(what: int) -> void:

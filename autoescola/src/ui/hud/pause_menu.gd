@@ -6,6 +6,7 @@ signal resumed()
 
 var session: Session
 var _body := Control.new()
+var _first: Button                 ## Por onde o foco entra.
 
 
 static func open(host: Node, s: Session) -> PauseMenu:
@@ -45,15 +46,15 @@ func show_home() -> void:
 	c.custom_minimum_size.x = 480
 	_body.add_child(c)
 	c.add_child(Ui.centered(Ui.title("Pausa", 44, Ui.WHITE)))
-	var first: Button = null
+	_first = null
 	for o: Array in [["Continuar", "tocar", "go", resume], ["Trocar a câmera", "camera", "", _camera], ["Configurações", "config", "", show_settings],
 			["Recomeçar", "reiniciar", "", _restart], ["Sair", "sair", "stop", leave]]:
 		var b := Ui.mark(Ui.button(o[0], o[2]), o[1])
 		b.pressed.connect(o[3])
 		c.add_child(b)
-		first = first if first else b
+		_first = _first if _first else b
 	if Controls.using_gamepad:
-		first.grab_focus()
+		_first.grab_focus()
 
 
 func show_settings() -> void:
@@ -65,6 +66,9 @@ func show_settings() -> void:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.pressed.connect(show_home)
 	c.add_child(b)
+	_first = b
+	if Controls.using_gamepad:
+		b.grab_focus()
 	var p := SettingsPanel.make("controls", self, false)
 	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	c.add_child(p)
@@ -97,6 +101,13 @@ func leave() -> void:
 	if await Placard.confirm(self, "Sair agora?", text, "Sair", "stop", "Ficar"):
 		Game.set_paused(false)
 		session.mode.quit()
+
+
+## Pelo teclado, a primeira seta mostra onde o foco está.
+func _input(event: InputEvent) -> void:
+	if not Placard.top and get_viewport().gui_get_focus_owner() == null and MainMenu.is_nav(event):
+		get_viewport().set_input_as_handled()
+		_first.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:

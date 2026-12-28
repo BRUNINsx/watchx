@@ -138,7 +138,7 @@ func _weather(c: Control) -> void:
 	c.add_child(s)
 	s.changed.connect(func(id: String) -> void:
 		_climate = id
-		_hour_slider.value = float(Climate.PRESETS[id].hour))
+		_hour_slider.bar.value = float(Climate.PRESETS[id].hour))
 	_hour_slider = Gauge.make(0.0, 23.5, 0.5, _hour)
 	_hour_slider.text_of = func(v: float) -> String: return "%02d:%02d" % [int(v), int(fposmod(v, 1.0) * 60)]
 	_hour_slider.moved.connect(func(v: float) -> void: _hour = v)
