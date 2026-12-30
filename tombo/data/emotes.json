@@ -24,6 +24,7 @@
   {"id": "pose_sentado", "name": "Sentado no chão", "kind": "pose", "clip": "Pose_Sentado", "loop": true, "icon": "pose", "expr": "neutro"},
   {"id": "pose_deitado", "name": "Tirando um cochilo", "kind": "pose", "clip": "Pose_Deitado", "loop": true, "icon": "pose", "expr": "feliz"},
   {"id": "pose_agachado", "name": "Agachado", "kind": "pose", "clip": "Pose_Agachado", "loop": true, "icon": "agachar", "expr": "neutro"},
+  {"id": "pose_socorro", "name": "Socorrer", "kind": "pose", "clip": "Fixing_Kneeling", "loop": false, "icon": "agachar", "expr": "neutro"},
   {"id": "pose_meditacao", "name": "Meditação", "kind": "pose", "clip": "Pose_Meditacao", "loop": true, "icon": "pose", "expr": "neutro"},
   {"id": "pose_foto", "name": "Selfie", "kind": "pose", "clip": "Pose_Foto", "loop": true, "icon": "camera", "expr": "feliz"},
   {"id": "pose_equilibrio", "name": "Um pé só", "kind": "pose", "clip": "Pose_Equilibrio", "loop": true, "icon": "pose", "expr": "surpreso"},

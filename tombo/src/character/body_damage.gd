@@ -43,6 +43,34 @@ func _apply(region: StringName, dv: float, along: float) -> void:
 		Events.body_damaged.emit(region, now, broke)
 
 
+## Machuca direto, sem passar pela resistência do osso (soco). Não fratura.
+func bruise(region: StringName, amount: float) -> void:
+	values[region] = maxf(values.get(region, 0.0), minf(float(values.get(region, 0.0)) + amount, 0.9))
+	if actor.is_player:
+		Events.body_damaged.emit(region, values[region], false)
+
+
+## Cura um pouco de tudo. Devolve true quando não sobra nada.
+func mend(amount: float) -> bool:
+	actor.fight.health = minf(actor.fight.health + amount, 1.0)
+	for region: StringName in values.keys():
+		values[region] = float(values[region]) - amount
+		if values[region] < 1.0:
+			fractures.erase(region)
+		if values[region] <= 0.0:
+			values.erase(region)
+		if actor.is_player:
+			Events.body_damaged.emit(region, values.get(region, 0.0), false)
+	return values.is_empty()
+
+
+func worst() -> float:
+	var w := 0.0
+	for region: StringName in values:
+		w = maxf(w, values[region])
+	return w
+
+
 ## 0..1 ponderado pela importância da região.
 func total() -> float:
 	var sum := 0.0

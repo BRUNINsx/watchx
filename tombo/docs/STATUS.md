@@ -1,7 +1,20 @@
 # TOMBO: o que está pronto e o que falta
 
-Versão 0.4.0, sobre a primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
+Versão 0.5.0, sobre a primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
 real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado em celular ainda.**
+
+## Novo na 0.5.0
+- Bonecos do Sandbox com cabeça própria (`src/npc/`): nome, jeito, medo, raiva, confiança e memória. Falam em balões
+  (dá para desligar), cumprimentam, conversam, dançam junto, desviam de carro, fogem de explosão. São regras rodando no
+  aparelho, sem internet; não é um modelo de linguagem. `test_npc`
+- Quem apanha vai para cima: devolve empurrão, briga no soco (`FightMoves`) até alguém cair; o botão de empurrar vira
+  soco contra quem está brigando com você. Amigos defendem, medrosos fogem. `test_npc`
+- Primeiros socorros (`NpcCare`, `PersonCarry`): carregam quem apagou para longe do perigo, ajoelham e curam; machucados
+  e em paz, sentam e se curam sozinhos. `test_npc`
+- Pistola (Sandbox > Força): derruba, mata, fura pneu, trinca vidro, estoura objeto. Todos correm do tiro, e quem viu
+  uma morte não deixa mais o jogador chegar perto. Sem sangue; Desfazer ou Levantar ressuscita. `test_npc`
+- Ordens no painel do boneco: fica aqui, passeia, me segue, arruma briga, sem reação. Vão no salvamento. `test_npc`
+- Cotovelo não dobra mais para trás em queda violenta. `test_character`
 
 ## Novo na 0.4.0
 - Tombo ativo: empurrado, dá passos e abre os braços para não cair (`RagdollBalance`); se perde o equilíbrio, põe as

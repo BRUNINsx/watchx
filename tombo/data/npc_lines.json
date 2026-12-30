@@ -1,0 +1,632 @@
+[
+ {
+  "id": "oi",
+  "lines": [
+   "E aí!",
+   "Opa, tudo certo?",
+   "Oi! Veio ver o tombo?",
+   "Fala, chefe!",
+   "Bom dia pra quem não caiu hoje.",
+   "Olha quem apareceu!"
+  ]
+ },
+ {
+  "id": "desconfiado",
+  "lines": [
+   "Lá vem você de novo...",
+   "Mãos onde eu possa ver.",
+   "Hoje não, hein?",
+   "Tô de olho em você.",
+   "Fica aí mesmo, por favor."
+  ]
+ },
+ {
+  "id": "tedio",
+  "lines": [
+   "Será que hoje chove?",
+   "Alguém viu meu capacete?",
+   "Assinei pra testar carro, não pra ficar em pé.",
+   "Que lugar pra marcar serviço...",
+   "Tá calmo demais. Não gosto.",
+   "Meu joelho avisa quando vai dar ruim.",
+   "Um cafezinho agora caía bem.",
+   "Quem empilhou essas caixas?"
+  ]
+ },
+ {
+  "id": "chateado",
+  "lines": [
+   "Vou reclamar com o sindicato.",
+   "Ninguém me respeita aqui.",
+   "Eu tinha uma carreira, sabia?",
+   "Mais um dia desses e eu me demito."
+  ]
+ },
+ {
+  "id": "empurrado_1",
+  "lines": [
+   "Ei! Que isso?",
+   "Opa! Cuidado aí!",
+   "Precisava empurrar?",
+   "Tá maluco?"
+  ]
+ },
+ {
+  "id": "empurrado_2",
+  "lines": [
+   "De novo?!",
+   "Já é a segunda vez, hein!",
+   "Para com isso!",
+   "Tô avisando..."
+  ]
+ },
+ {
+  "id": "empurrado_3",
+  "lines": [
+   "CHEGA!",
+   "Agora você vai ver!",
+   "Perdi a paciência!",
+   "Tá pedindo, né?!"
+  ]
+ },
+ {
+  "id": "desequilibrio",
+  "lines": [
+   "Ôpa, ôpa, ôpa!",
+   "Êpa!",
+   "Segura, segura!",
+   "Eita!",
+   "Uooou!"
+  ]
+ },
+ {
+  "id": "ufa",
+  "lines": [
+   "Ufa! Quase.",
+   "Não caí! Viram?",
+   "Equilíbrio de bailarino.",
+   "Foi por pouco."
+  ]
+ },
+ {
+  "id": "levantou",
+  "lines": [
+   "Tô bem, tô bem.",
+   "Nem doeu.",
+   "Ninguém viu, né?",
+   "Faz parte."
+  ]
+ },
+ {
+  "id": "levantou_dor",
+  "lines": [
+   "Ai... tudo dói.",
+   "Dói até pra piscar.",
+   "Acho que entortei alguma coisa.",
+   "Devagar... devagar..."
+  ]
+ },
+ {
+  "id": "acordou",
+  "lines": [
+   "Que dia é hoje?",
+   "Tá tudo rodando!",
+   "Onde é que eu tô?",
+   "Quem apagou a luz?",
+   "Vi três de você."
+  ]
+ },
+ {
+  "id": "dor_cabeca",
+  "lines": [
+   "Ai, minha cabeça!",
+   "Tô vendo passarinho...",
+   "Minha cabeça!"
+  ]
+ },
+ {
+  "id": "dor_costas",
+  "lines": [
+   "Ai, minhas costelas!",
+   "Minhas costas!",
+   "Travou tudo aqui!"
+  ]
+ },
+ {
+  "id": "dor_braco",
+  "lines": [
+   "Ai, meu braço!",
+   "Meu cotovelo, não!",
+   "Bati a mão!"
+  ]
+ },
+ {
+  "id": "dor_perna",
+  "lines": [
+   "Ai, minha perna!",
+   "Meu joelho!",
+   "A canela, não!"
+  ]
+ },
+ {
+  "id": "fratura",
+  "lines": [
+   "Ouvi um estalo... fui eu?",
+   "Isso não dobra pra esse lado!",
+   "Quebrou! Quebrou!"
+  ]
+ },
+ {
+  "id": "voando",
+  "lines": [
+   "AAAAAH!",
+   "Socorrooo!",
+   "Eu tô voandooo!",
+   "MÃÃÃE!",
+   "Isso não tava no contrato!"
+  ]
+ },
+ {
+  "id": "pego",
+  "lines": [
+   "Ei, me larga!",
+   "O que é isso?!",
+   "Me põe no chão!"
+  ]
+ },
+ {
+  "id": "pendurado",
+  "lines": [
+   "Me solta! Não, espera, não solta!",
+   "Tô ficando enjoado...",
+   "Dá pra descer agora?",
+   "Que vista bonita. ME DESCE!",
+   "Isso não tem graça!"
+  ]
+ },
+ {
+  "id": "solto",
+  "lines": [
+   "Nunca mais faz isso!",
+   "Chão! Que saudade!",
+   "Minhas pernas viraram gelatina."
+  ]
+ },
+ {
+  "id": "atropelado",
+  "lines": [
+   "Você me atropelou!",
+   "Tirou a carteira onde?",
+   "Anotei a placa!",
+   "Eu tava na calçada!"
+  ]
+ },
+ {
+  "id": "carro_vindo",
+  "lines": [
+   "Cuidado!",
+   "SAI DA FRENTE!",
+   "Olha o carro!",
+   "Uou!"
+  ]
+ },
+ {
+  "id": "viu_batida",
+  "lines": [
+   "Nossa, essa doeu!",
+   "Eita, bateu feio!",
+   "Isso vai sair caro.",
+   "Alguém tem seguro?"
+  ]
+ },
+ {
+  "id": "buzina",
+  "lines": [
+   "Já vou, já vou!",
+   "Que susto!",
+   "Buzina na sua casa!",
+   "Calma, apressado!"
+  ]
+ },
+ {
+  "id": "explosao",
+  "lines": [
+   "EXPLODIU!",
+   "Corre que vai pegar fogo!",
+   "TODO MUNDO PRO CHÃO!",
+   "Não fui eu!"
+  ]
+ },
+ {
+  "id": "medo",
+  "lines": [
+   "Tô fora!",
+   "Corre, corre!",
+   "Eu quero ir pra casa!",
+   "Sai de perto de mim!"
+  ]
+ },
+ {
+  "id": "bravo",
+  "lines": [
+   "Vem cá, vem!",
+   "Agora é comigo!",
+   "Você passou do limite!",
+   "Volta aqui!"
+  ]
+ },
+ {
+  "id": "revide",
+  "lines": [
+   "Toma essa!",
+   "Sente como é bom!",
+   "Tá aqui o troco!"
+  ]
+ },
+ {
+  "id": "desiste",
+  "lines": [
+   "Deixa pra lá, não vale a pena.",
+   "Isso, foge mesmo!",
+   "Cansei.",
+   "Dessa vez passa."
+  ]
+ },
+ {
+  "id": "sai_do_carro",
+  "lines": [
+   "Sai do carro! Vem resolver a pé!",
+   "Desce daí!",
+   "Atrás do volante é fácil!"
+  ]
+ },
+ {
+  "id": "bem_feito",
+  "lines": [
+   "Bem feito!",
+   "Quem ri por último...",
+   "A gravidade não falha."
+  ]
+ },
+ {
+  "id": "soco",
+  "lines": [
+   "Toma!",
+   "Essa é minha!",
+   "Há!",
+   "Pega essa!"
+  ]
+ },
+ {
+  "id": "apanhou",
+  "lines": [
+   "Ai! Agora ficou sério!",
+   "Só isso?",
+   "No rosto, não!",
+   "Você bate fraco!"
+  ]
+ },
+ {
+  "id": "arrego",
+  "lines": [
+   "Tá bom, você venceu!",
+   "Paz! Paz!",
+   "Parei, parei!",
+   "Tenho família!"
+  ]
+ },
+ {
+  "id": "venceu",
+  "lines": [
+   "Campeão!",
+   "Quem é o próximo?",
+   "E fica no chão!",
+   "Treinei com minha avó."
+  ]
+ },
+ {
+  "id": "perdeu",
+  "lines": [
+   "Eu deixei você ganhar.",
+   "Escorreguei, tá?",
+   "Foi golpe baixo.",
+   "Quero revanche... amanhã."
+  ]
+ },
+ {
+  "id": "aparta",
+  "lines": [
+   "Parem com isso!",
+   "Gente, calma!",
+   "Vocês são colegas!"
+  ]
+ },
+ {
+  "id": "torcida",
+  "lines": [
+   "Briga! Briga!",
+   "Aposto no de lá!",
+   "Olha a direita!",
+   "Uuuuh!"
+  ]
+ },
+ {
+  "id": "defende",
+  "lines": [
+   "Deixa em paz!",
+   "Ei, com ele não!",
+   "Escolhe alguém do seu tamanho!"
+  ]
+ },
+ {
+  "id": "viu_queda",
+  "lines": [
+   "Nossa! Você tá bem?",
+   "Eita, que tombo!",
+   "Alguém ajuda!",
+   "Essa eu senti daqui."
+  ]
+ },
+ {
+  "id": "riu",
+  "lines": [
+   "Hahaha! Que tombo!",
+   "Nota dez!",
+   "Faz de novo!",
+   "Queria ter filmado!"
+  ]
+ },
+ {
+  "id": "ajuda",
+  "lines": [
+   "Calma, {nome}, já vai passar.",
+   "Respira, {nome}!",
+   "Não se mexe, eu cuido.",
+   "Deixa eu ver isso.",
+   "Quantos dedos tem aqui?"
+  ]
+ },
+ {
+  "id": "ajuda_fim",
+  "lines": [
+   "Prontinho, novo em folha.",
+   "Vai com calma agora.",
+   "Da próxima, usa capacete.",
+   "De nada!"
+  ]
+ },
+ {
+  "id": "tiro",
+  "lines": [
+   "TIRO! CORRE!",
+   "Ele tá armado!",
+   "Abaixa! ABAIXA!",
+   "Não atira! Não atira!",
+   "Socorro, tiro!"
+  ]
+ },
+ {
+  "id": "baleado",
+  "lines": [
+   "Me acertou! ME ACERTOU!",
+   "Por favor, não atira mais!",
+   "Eu me rendo!",
+   "Tá doido?! Isso é arma!"
+  ]
+ },
+ {
+  "id": "matou",
+  "lines": [
+   "Você matou ele!",
+   "MEU DEUS! Corre!",
+   "Ele não tá respirando!",
+   "Chama a polícia!"
+  ]
+ },
+ {
+  "id": "fica_longe",
+  "lines": [
+   "Fica longe de mim!",
+   "Eu vi o que você fez!",
+   "Não chega perto!",
+   "Por favor, eu não conto pra ninguém!"
+  ]
+ },
+ {
+  "id": "carrega",
+  "lines": [
+   "Vem, eu te levo!",
+   "Segura firme!",
+   "Vou te tirar daqui!",
+   "Você é pesado, hein?"
+  ]
+ },
+ {
+  "id": "obrigado",
+  "lines": [
+   "Valeu, {nome}!",
+   "{nome}, te devo uma!",
+   "Obrigado, {nome}!",
+   "Você me salvou, {nome}!"
+  ]
+ },
+ {
+  "id": "cura",
+  "lines": [
+   "Vou sentar um pouco...",
+   "Um esparadrapo resolve.",
+   "Preciso de um minuto.",
+   "Só um descanso..."
+  ]
+ },
+ {
+  "id": "curado",
+  "lines": [
+   "Novinho em folha!",
+   "Pronto pra outra!",
+   "Passou! Quem é o próximo?",
+   "Já tô bom!"
+  ]
+ },
+ {
+  "id": "danca",
+  "lines": [
+   "Essa é a minha música!",
+   "Olha o passinho!",
+   "Bora dançar!",
+   "Solta o som!"
+  ]
+ },
+ {
+  "id": "pose",
+  "lines": [
+   "Tá se achando!",
+   "Belo ângulo!",
+   "Vai sair na capa!"
+  ]
+ },
+ {
+  "id": "provocado",
+  "lines": [
+   "Tá me chamando pra briga?",
+   "Repete isso!",
+   "Olha que eu vou aí!"
+  ]
+ },
+ {
+  "id": "uau",
+  "lines": [
+   "Uau!",
+   "Que isso, hein!",
+   "Você viu aquilo?!",
+   "Ensina essa!"
+  ]
+ },
+ {
+  "id": "carona",
+  "lines": [
+   "Posso ir na janela?",
+   "Bora!",
+   "Cinto. Cadê o cinto?",
+   "Dirige direito, hein?"
+  ]
+ },
+ {
+  "id": "rapido",
+  "lines": [
+   "Vai devagar!",
+   "Freia! FREIA!",
+   "Eu tenho família!",
+   "Isso é uma curva!"
+  ]
+ },
+ {
+  "id": "passeio",
+  "lines": [
+   "Que passeio gostoso.",
+   "Liga o rádio aí.",
+   "Falta muito?",
+   "Olha a paisagem!"
+  ]
+ },
+ {
+  "id": "batida_dentro",
+  "lines": [
+   "Olha o muro!",
+   "Eu avisei!",
+   "Meu café!",
+   "Cadê o airbag?!"
+  ]
+ },
+ {
+  "id": "capotou",
+  "lines": [
+   "Tô de cabeça pra baixo!",
+   "Me tira daqui!",
+   "O mundo virou!"
+  ]
+ },
+ {
+  "id": "fogo_no_carro",
+  "lines": [
+   "TÁ PEGANDO FOGO!",
+   "Sai do carro! SAI!",
+   "Tá quente aqui, não?"
+  ]
+ },
+ {
+  "id": "conversas",
+  "talks": [
+   [
+    "Você também assinou aquele contrato, {nome}?",
+    "Assinei sem ler.",
+    "Eu também..."
+   ],
+   [
+    "Ontem eu caí do telhado.",
+    "E doeu?",
+    "Só o chão."
+   ],
+   [
+    "{nome}, qual seu recorde de tombo?",
+    "Doze metros.",
+    "Respeito."
+   ],
+   [
+    "Será que a gente ganha hora extra?",
+    "A gente ganha?",
+    "Boa pergunta."
+   ],
+   [
+    "Esse carro freia?",
+    "Nunca vi ninguém testar.",
+    "Reconfortante."
+   ],
+   [
+    "Você tá mancando?",
+    "É estilo.",
+    "Ah, tá."
+   ],
+   [
+    "Tá ouvindo esse barulho?",
+    "Que barulho?",
+    "Exato. Quieto demais."
+   ],
+   [
+    "Comi pastel antes do teste.",
+    "Coragem, {nome}.",
+    "Me arrependi no looping."
+   ],
+   [
+    "Se eu cair, você me ajuda?",
+    "Claro! Depois de rir.",
+    "Justo."
+   ]
+  ]
+ },
+ {
+  "id": "discussoes",
+  "talks": [
+   [
+    "Foi você que pegou meu capacete?",
+    "Era seu? Tava no lixo.",
+    "Repete isso, {nome}!"
+   ],
+   [
+    "Meu tombo foi melhor que o seu.",
+    "Nem nos seus sonhos.",
+    "Quer resolver isso agora?"
+   ],
+   [
+    "Você me deve um almoço.",
+    "Eu? Você que me deve!",
+    "Então vem cobrar!"
+   ],
+   [
+    "Quem disse que você pode ficar aí?",
+    "O chão é de todo mundo.",
+    "Agora é meu!"
+   ]
+  ]
+ }
+]

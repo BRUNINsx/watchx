@@ -26,6 +26,14 @@ signal vehicle_damaged(vehicle: Node3D, health: float)
 ## `value`: altura (m), distância (m) ou número de giros, conforme a manobra.
 signal stunt(actor: Node3D, id: StringName, value: float)
 
+## Alguém mexeu com um personagem: shove (empurrão), punch (soco), shot (tiro), kill (morreu), grab e release (Mão física).
+signal provoked(victim: Node3D, by: Node3D, how: StringName)
+## Alguém atirou: de onde e para onde foi a bala.
+signal gunshot(by: Node3D, from: Vector3, to: Vector3)
+signal horn(from: Node3D)
+## Fala de um personagem, em balão, por `seconds`.
+signal said(who: Node3D, text: String, seconds: float)
+
 ## Texto de ação contextual ("Entrar", "Sentar"); vazio esconde o botão.
 signal interact_prompt(text: String)
 ## Mensagem curta na tela.

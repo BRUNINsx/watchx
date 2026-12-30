@@ -28,6 +28,7 @@ const DEFAULTS := {
 	"game/seat_belt": false,
 	"game/car_explosions": true,
 	"game/show_damage_numbers": true,
+	"game/speech": true,
 }
 
 var _values: Dictionary = {}

@@ -34,6 +34,7 @@ godot --headless --path . --export-debug Android build/tombo.apk
 |---|---|
 | `src/core/` | Eventos, catálogo, save, configurações, perfil, entrada, qualidade, fluxo |
 | `src/character/` | Movimento, parkour, animação, ragdoll, emotes, câmera |
+| `src/npc/` | Cabeça dos bonecos: percepção, sentimentos, falas, briga, socorro |
 | `src/vehicles/` | Física veicular, dano, peças |
 | `src/world/` | Mapas, objetos, destruição, interações |
 | `src/sandbox/` | Physics Gun, ferramentas, construção, salvamento de cenas |

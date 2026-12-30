@@ -172,6 +172,8 @@ func _attach(e: Node3D, body: PhysicsBody3D, at: Vector3) -> void:
 	_yaw = _camera_yaw()
 	_reel = 0.0
 	_rotating = false
+	if e is Actor:
+		Events.provoked.emit(e, mode.game.player, &"grab")
 	Sfx.ui("gun_grab")
 	Controls.vibrate(15)
 	changed.emit()
@@ -182,6 +184,8 @@ func _drop(extra := Vector3.ZERO) -> void:
 		return
 	var e := gun.entity
 	gun.release(extra)
+	if e is Actor:
+		Events.provoked.emit(e, mode.game.player, &"release")
 	if e is Actor and mode.links.links_of(mode.world.uid_of(e)).is_empty():
 		SandboxActors.let_go(e as Actor)
 	_rotating = false

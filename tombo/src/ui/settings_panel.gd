@@ -31,6 +31,7 @@ const ROWS := {
 	"game/camera_shake": ["Tremor da câmera", "slider", [0.0, 1.0, 0.05], ""],
 	"game/seat_belt": ["Cinto de segurança", "switch", [], "Com cinto, a batida não arremessa você para fora."],
 	"game/car_explosions": ["Carros explodem", "switch", [], "Batida violenta demais termina em explosão."],
+	"game/speech": ["Balões de fala", "switch", [], "Mostra o que os bonecos dizem."],
 	"game/show_damage_numbers": ["Mostrar força das batidas", "switch", [], "A velocidade do impacto aparece no ponto da batida."],
 }
 

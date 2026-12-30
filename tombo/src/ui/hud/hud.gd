@@ -24,6 +24,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_look = LookArea.new()
 	add_child(_look)
+	add_child(SpeechBubbles.new())
 	_numbers = ImpactNumbers.new()
 	add_child(_numbers)
 	var bare := SafeArea.new(Vector2.ZERO)

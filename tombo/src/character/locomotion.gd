@@ -9,6 +9,7 @@ const SPEED_SLOW := 1.3
 const SPEED_RUN := 5.4
 const SPEED_SPRINT := 9.0            # 32 km/h
 const SPEED_CROUCH := 1.7
+const SPEED_CARRY := 2.1             # com alguém no colo
 const SPEED_PRONE := 0.8
 const ACCEL := 22.0
 const BRAKE := 26.0
@@ -239,6 +240,8 @@ func _target_speed() -> float:
 			return SPEED_PRONE * push
 	if a.hands.is_pushing():
 		return 1.6 * push
+	if a.carry.is_active():
+		return SPEED_CARRY * push
 	if a.intent.walk or push < 0.5:
 		return maxf(SPEED_SLOW * push * 1.6, 0.6)
 	if a.intent.sprint and not aiming and not a.hands.is_busy():

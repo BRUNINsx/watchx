@@ -54,6 +54,10 @@ func occupants() -> Array[Actor]:
 	return out
 
 
+func count() -> int:
+	return _nodes.size()
+
+
 func node(index: int) -> Node3D:
 	return _nodes[clampi(index, 0, _nodes.size() - 1)]
 

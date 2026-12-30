@@ -60,6 +60,7 @@ SFX = {
     "zumbido": (1, 0, 30, 3, 1.5, ["ear_ring"]),
     "solda": (.8, .05, 40, 2, .08, ["weld"]),
     "criar": (.75, .05, 40, 1, .05, ["spawn"]),
+    "tiro": (1, .04, 260, 3, .04, ["gunshot"]),
     "apagar": (.75, .05, 40, 1, .05, ["delete", "undo"]),
 }
 LOOPS = {

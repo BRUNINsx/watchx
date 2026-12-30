@@ -120,6 +120,10 @@ func _choose(delta: float, speed: float, grounded: bool, knock: float) -> Act:
 		return Act.TUCK
 	if knock > 0.85:
 		return Act.LIMP
+	if r.actor.carried_by:
+		_curl = 0.0
+		_nod = 0.0
+		return Act.HANG
 	var chest: RagdollBone = r.by_name["spine_03"]
 	if not chest.touching and speed > 0.9:
 		var hit := _impact(chest)
@@ -237,7 +241,7 @@ func _drive(knock: float) -> void:
 	if anim.current_action() != clip:
 		anim.play_action(clip, 0.2, 2.2 if act == Act.FLAIL else 1.0)
 	var tone: Array = TONES[act]
-	var will := 1.0 - knock
+	var will := maxf(1.0 - knock, 0.0)
 	for i in r.joints.size():
 		var k: float = tone[_group[i]] * will
 		if act == Act.HURT and _group[i] == 3:

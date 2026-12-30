@@ -28,7 +28,7 @@ func _init(actor: Actor) -> void:
 
 
 func is_busy() -> bool:
-	return hold != Hold.NONE
+	return hold != Hold.NONE or a.carry.is_active()
 
 
 func is_pushing() -> bool:
@@ -38,6 +38,8 @@ func is_pushing() -> bool:
 func step(delta: float) -> void:
 	if _shove_left > 0.0:
 		_follow_shove(delta)
+		return
+	if a.carry.is_active():
 		return
 	if hold == Hold.NONE:
 		if a.intent.grab_pressed and a.is_on_floor():
@@ -69,6 +71,9 @@ func _try_shove() -> bool:
 			best = other
 	if best == null:
 		return false
+	if best.fight.foe == a:
+		a.fight.combo(best)
+		return true
 	var way := best.global_position - a.global_position
 	way.y = 0.0
 	way = (way.normalized() + a.forward()).normalized()
@@ -77,6 +82,7 @@ func _try_shove() -> bool:
 	var at := best.global_position + Vector3.UP * 1.3 - way * 0.15
 	best.go_ragdoll(way * (SHOVE_SPEED + a.locomotion.speed() * 0.45), at)
 	Sfx.play_3d("arremesso", at, 0.8)
+	Events.provoked.emit(best, a, &"shove")
 	if a.is_player:
 		Controls.vibrate(25)
 	return true

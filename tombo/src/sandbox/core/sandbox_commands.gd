@@ -34,6 +34,16 @@ func toggle_ragdoll(a: Actor) -> void:
 	mode.touch()
 
 
+## Passa para a próxima ordem: ficar, passear, seguir, sem reação.
+func next_orders(a: Actor) -> void:
+	var brain := NpcBrain.attach(a)
+	mode.undo.begin("Ordem", [mode.world.uid_of(a)])
+	brain.set_orders(((brain.orders + 1) % NpcBrain.Orders.size()) as NpcBrain.Orders)
+	mode.undo.commit()
+	mode.touch()
+	Events.toast.emit("%s: %s" % [brain.persona.name, NpcBrain.ORDER_NAMES[brain.orders].to_lower()])
+
+
 func emote(a: Actor, emote_id: String) -> void:
 	mode.undo.begin("Pose", [mode.world.uid_of(a)])
 	SandboxActors.play(a, emote_id)

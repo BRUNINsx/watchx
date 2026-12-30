@@ -27,6 +27,13 @@ var parkour: Parkour
 var ragdoll: Ragdoll
 var damage: BodyDamage
 var hands: ActorHands
+var carry: PersonCarry
+var fight: FightMoves
+## Quem está me levando no colo, e quem está cuidando de mim.
+var carried_by: Actor
+var tended_by: Actor
+## Morto: fica caído até alguém mandar levantar (ferramenta ou desfazer).
+var dead := false
 var interaction: ActorInteraction
 var emotes: EmotePlayer
 var recovery: Recovery
@@ -72,6 +79,8 @@ func _ready() -> void:
 	locomotion = Locomotion.new(self)
 	parkour = Parkour.new(self)
 	hands = ActorHands.new(self)
+	carry = PersonCarry.new(self)
+	fight = FightMoves.new(self)
 	interaction = ActorInteraction.new(self)
 	emotes = EmotePlayer.new(self)
 	recovery = Recovery.new(self)
@@ -110,6 +119,8 @@ func _physics_process(delta: float) -> void:
 			recovery.step(delta)
 		Mode.SEATED:
 			interaction.step_seated(delta)
+	carry.step(delta)
+	fight.step(delta)
 	intent.clear_presses()
 
 
@@ -150,6 +161,7 @@ func teleport(xf: Transform3D) -> void:
 	capsule.disabled = false
 	set_capsule_height(HEIGHT)
 	hands.release()
+	carry.put_down()
 	locomotion.reset()
 	parkour.reset()
 	animator.set_state("stand", 0.0)
@@ -244,8 +256,27 @@ func launch(v: Vector3) -> void:
 
 
 func recover() -> void:
+	if dead:
+		revive()
 	if mode == Mode.RAGDOLL:
 		recovery.start()
+
+
+## Desenho animado: cai mole de vez, sem sangue.
+func die(by: Actor) -> void:
+	if dead:
+		return
+	dead = true
+	if mode != Mode.RAGDOLL:
+		go_ragdoll()
+	Events.provoked.emit(self, by, &"kill")
+
+
+func revive() -> void:
+	dead = false
+	damage.heal()
+	fight.health = 1.0
+	ragdoll.wake_up(9.0)
 
 
 func play_emote(id: String) -> void:
@@ -277,6 +308,8 @@ func serialize() -> Dictionary:
 		"look": look.duplicate(true),
 		"emote": emotes.current,
 		"damage": damage.serialize(),
+		"dead": dead,
+		"health": fight.health,
 	}
 	if mode == Mode.RAGDOLL:
 		out["ragdoll"] = ragdoll.serialize()
@@ -288,6 +321,8 @@ func apply_state(state: Dictionary) -> void:
 	teleport(Transform3D(Basis(Vector3.UP, float(state.get("yaw", 0.0))), Vector3(p[0], p[1], p[2])))
 	apply_look(state.get("look", {}))
 	damage.apply_state(state.get("damage", {}))
+	dead = bool(state.get("dead", false))
+	fight.health = float(state.get("health", 1.0))
 	if state.has("ragdoll"):
 		go_ragdoll()
 		ragdoll.apply_state(state.ragdoll)

@@ -94,6 +94,15 @@ def weld(i):
     return room(mix((norm(arc), .8), (norm(pops), .9), (sweep(190, 120, .1) * decay(.1, .03), .5)), .15, .08)
 
 
+def gunshot(i):
+    """Estampido seco: estalo, corpo grave curto e eco de rua."""
+    s = 1.1
+    crack = norm(bp(noise(.05), 900, 9500)) * decay(.05, .007, .0002)
+    body = norm(lp_env(noise(s, .4), 7000 * np.exp(-t_(s) / .035) + 260)) * decay(s, .075, .0006)
+    y = mix((crack, 1.1), (body, 1), (sweep(210, 55, .16, .5) * decay(.16, .035), 1.2), (latch(1500), .16, .07))
+    return room(drive(norm(y), 2.4), .55, .24)
+
+
 def spawn(i):
     return room(mix((sweep(260, 780, .09, .8) * points(.09, [(0, 0), (.01, 1), (.09, 0)]), 1), (modal([780, 1560], [.05, .03], [1, .4], .16), .7, .07), (click(.003, 1500, 7000), .4, .07)), .15, .1)
 
@@ -110,6 +119,7 @@ def build():
         ("trampolim", trampoline, 3, -16, .4), ("martelo", hammer_swing, 3, -19, .4), ("martelo_batida", hammer_hit, 3, -11.5, .5), ("canhao", cannon, 2, -9.5, .7),
         ("fisica_pegar", gun_grab, 2, -19, 0), ("fisica_soltar", gun_release, 2, -21, 0), ("fisica_lancar", gun_launch, 2, -14.5, .3),
         ("fisica_congelar", gun_freeze, 2, -20, 0), ("solda", weld, 2, -19, 0), ("criar", spawn, 2, -20, 0), ("apagar", erase, 2, -21, 0),
+        ("tiro", gunshot, 3, -11.5, .6),
     ]
     for k, (name, make, count, level, tilt) in enumerate(jobs):
         seed(900 + k)

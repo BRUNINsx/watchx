@@ -74,6 +74,9 @@ func _specs(list: Array[Node3D]) -> Array:
 		var a := first as Actor
 		if a != mode.game.player:
 			out.append(["possess", "Assumir", false, mode.commands.possess.bind(a)])
+			var brain := NpcBrain.of(a)
+			var orders := brain.orders if brain else NpcBrain.Orders.OFF
+			out.append(["mind", NpcBrain.ORDER_NAMES[orders], orders != NpcBrain.Orders.OFF, mode.commands.next_orders.bind(a)])
 		out.append(["stand" if SandboxItem.is_ragdoll(a) else "ragdoll", "Levantar" if SandboxItem.is_ragdoll(a) else "Derrubar", false,
 			mode.commands.toggle_ragdoll.bind(a)])
 		out.append(["pose", "Poses", false, func() -> void: poses_requested.emit(a)])

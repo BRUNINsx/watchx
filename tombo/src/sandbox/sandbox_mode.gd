@@ -22,7 +22,7 @@ const GROUPS := [
 	{"id": "duplicate", "label": "Editar", "tools": ["duplicate", "paint", "delete"]},
 	{"id": "freeze", "label": "Estado", "tools": ["freeze", "physics", "collision"]},
 	{"id": "weld", "label": "Ligar", "tools": ["weld", "rope", "elastic", "hinge", "axle"]},
-	{"id": "impulse", "label": "Força", "tools": ["impulse", "explode"]},
+	{"id": "impulse", "label": "Força", "tools": ["impulse", "explode", "pistol"]},
 ]
 
 ## Ações extras de quem joga com teclado, mouse ou controle.
@@ -86,7 +86,7 @@ func _ready() -> void:
 func _make_tools() -> void:
 	var list: Array[SandboxTool] = [ToolGun.new(), ToolSpawn.new(), ToolSelect.new(), ToolMove.new(), ToolRotate.new(),
 		ToolScale.new(), ToolDuplicate.new(), ToolPaint.new(), ToolDelete.new(), ToolFreeze.new(), ToolPhysics.new(),
-		ToolCollision.new(), ToolImpulse.new(), ToolExplode.new()]
+		ToolCollision.new(), ToolImpulse.new(), ToolExplode.new(), ToolPistol.new()]
 	for type: String in SandboxLink.TYPES:
 		list.append(ToolLink.new(type))
 	for t: SandboxTool in list:
@@ -141,6 +141,7 @@ func take_player(a: Actor) -> void:
 		world.adopt(a)
 	elif is_instance_valid(game.player):
 		game.player.is_player = false
+		NpcBrain.attach(game.player)          # o corpo deixado para trás ganha vida própria
 	a.is_player = true
 	game.player = a
 	_flying = false

@@ -12,7 +12,8 @@ const ORDER := [
 	"catalog", "grid", "tilt", "align", "up", "down", "right", "far",
 	"near", "throw", "snap", "axis", "power", "reverse", "area", "one",
 	"close", "search", "check", "possess", "ragdoll", "stand", "pose", "seat",
-	"drive", "wrench", "flip", "unlink", "save", "stop", "plus",
+	"drive", "wrench", "flip", "unlink", "save", "stop", "plus", "mind",
+	"pistol",
 ]
 
 

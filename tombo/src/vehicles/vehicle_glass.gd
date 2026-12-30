@@ -30,6 +30,26 @@ func on_hit(hit: VehicleCrash.Hit) -> void:
 			vehicle.visual.set_pane(pane, 1, hit.local)
 
 
+## Bala no ponto `local`: trinca o vidro mais perto; no segundo tiro, estoura.
+func on_bullet(local: Vector3) -> bool:
+	var best: StringName = &""
+	var best_d := 0.75
+	for pane: StringName in states:
+		var d := local.distance_to(vehicle.visual.panes[pane].center)
+		if states[pane] < 2 and d < best_d:
+			best_d = d
+			best = pane
+	if best.is_empty():
+		return false
+	if states[best] == 0:
+		states[best] = 1
+		vehicle.visual.set_pane(best, 1, local)
+		Sfx.play_3d("vidro_trinca", vehicle.to_global(local), 0.8)
+	else:
+		shatter(best, vehicle.linear_velocity)
+	return true
+
+
 func shatter(pane: StringName, velocity := Vector3.ZERO) -> void:
 	if states.get(pane, 2) == 2:
 		return

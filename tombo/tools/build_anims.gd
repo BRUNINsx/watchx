@@ -9,12 +9,12 @@ const SOURCES := {
 	"AnimationLibrary_Godot_Standard.glb": [
 		"A_TPose", "Crouch_Fwd_Loop", "Crouch_Idle_Loop", "Dance_Loop", "Driving_Loop", "Fixing_Kneeling",
 		"Hit_Chest", "Hit_Head", "Idle_Loop", "Idle_Talking_Loop", "Interact", "Jog_Fwd_Loop", "Jump_Land",
-		"Jump_Loop", "Jump_Start", "PickUp_Table", "Push_Loop", "Roll", "Sitting_Enter", "Sitting_Exit",
+		"Jump_Loop", "Jump_Start", "PickUp_Table", "Punch_Cross", "Punch_Jab", "Push_Loop", "Roll", "Sitting_Enter", "Sitting_Exit",
 		"Sitting_Idle_Loop", "Sprint_Loop", "Swim_Fwd_Loop", "Swim_Idle_Loop", "Walk_Formal_Loop", "Walk_Loop",
 	],
 	"UAL2_Standard.glb": [
 		"ClimbUp_1m_RM", "Hit_Knockback", "Idle_FoldArms_Loop", "Idle_No_Loop", "Idle_Rail_Call", "Idle_Rail_Loop",
-		"Idle_TalkingPhone_Loop", "LayToIdle", "NinjaJump_Idle_Loop", "NinjaJump_Land", "NinjaJump_Start",
+		"Idle_TalkingPhone_Loop", "LayToIdle", "Melee_Hook", "NinjaJump_Idle_Loop", "NinjaJump_Land", "NinjaJump_Start",
 		"OverhandThrow", "Slide_Exit", "Slide_Loop", "Slide_Start", "Walk_Carry_Loop", "Yes", "Zombie_Idle_Loop",
 		"Zombie_Walk_Fwd_Loop",
 	],

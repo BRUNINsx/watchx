@@ -155,6 +155,22 @@ func hurt_wheel(i: int, amount: float, throw := Vector3.ZERO) -> void:
 		parts.drop_wheel(i, throw)
 
 
+## Bala: fura o pneu em que pegar, estoura o vidro ou judia do motor.
+func on_bullet(at: Vector3, way: Vector3) -> void:
+	var local := vehicle.to_local(at)
+	for w in vehicle.dynamics.wheels:
+		if w.attached and Vector2(local.y - w.anchor.y, local.z - w.anchor.z).length() < w.radius + 0.12 and absf(local.x - w.anchor.x) < 0.35:
+			hurt_wheel(w.index, 0.3, vehicle.linear_velocity)
+			reapply()
+			return
+	if glass.on_bullet(local):
+		return
+	if local.distance_to(_engine_pos) < 1.1:
+		_set_health(vehicle.health - 0.08)
+		reapply()
+	vehicle.apply_impulse(way * 180.0, at - vehicle.global_position)
+
+
 func _hurt_lamps(hit: VehicleCrash.Hit) -> void:
 	if hit.full < 3.5:
 		return

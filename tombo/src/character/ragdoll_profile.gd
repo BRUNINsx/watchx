@@ -17,7 +17,7 @@ const PARTS := [
 	{"bone": "upperarm", "parent": "spine_03", "region": "bracos", "mass": 2.6, "shape": ["limb", "lowerarm", 0.05], "axis": "bone",
 		"x": [-70, 70], "y": [-125, 45], "z": [-95, 80], "torque": 75.0},
 	{"bone": "lowerarm", "parent": "upperarm", "region": "antebracos", "mass": 1.8, "shape": ["limb", "hand", 0.042], "axis": "elbow",
-		"x": [-4, 145], "y": [-60, 60], "z": [-6, 6], "torque": 45.0},
+		"x": [5, 145], "y": [-60, 60], "z": [-6, 6], "torque": 45.0},
 	{"bone": "hand", "parent": "lowerarm", "region": "maos", "mass": 0.8, "shape": ["tip", 0.17, 0.042],
 		"x": [-55, 55], "y": [-30, 30], "z": [-55, 55], "torque": 10.0},
 	{"bone": "thigh", "parent": "pelvis", "region": "coxas", "mass": 8.5, "shape": ["limb", "calf", 0.078],

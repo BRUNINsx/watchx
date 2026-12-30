@@ -52,8 +52,13 @@ static func display_name(e: Node3D) -> String:
 		"vehicle":
 			return String(Catalog.get_def("vehicles", id_of(e)).get("name", "Veículo"))
 		"actor":
-			return "Você" if (e as Actor).is_player else "Voluntário"
+			return "Você" if (e as Actor).is_player else _npc_name(e as Actor)
 	return "Peça solta"
+
+
+static func _npc_name(a: Actor) -> String:
+	var brain := NpcBrain.of(a)
+	return "%s, %s" % [brain.persona.name, brain.persona.trait_name()] if brain else "Voluntário"
 
 
 static func is_ragdoll(e: Node3D) -> bool:

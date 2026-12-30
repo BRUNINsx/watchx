@@ -27,6 +27,7 @@ func _physics_process(_delta: float) -> void:
 	vehicle.steer = Controls.steer()
 	if Input.is_action_just_pressed("veh_horn"):
 		Sfx.play_3d(HORNS.get(vehicle.vehicle_id, "buzina"), vehicle.global_position + Vector3.UP)
+		Events.horn.emit(vehicle)
 
 
 func _release() -> void:

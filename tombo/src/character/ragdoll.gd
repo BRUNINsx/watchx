@@ -238,6 +238,19 @@ func push(dv: Vector3, at := Vector3.INF) -> void:
 	quiet_time = 0.0
 
 
+## Apaga (1) ou acorda (0) a pessoa. Nocaute e primeiros socorros usam.
+func knock_out(amount: float) -> void:
+	_knock = maxf(_knock, amount)
+
+
+func wake_up(amount: float) -> void:
+	_knock = maxf(_knock - amount, 0.0)
+
+
+func is_out() -> bool:
+	return _knock > 0.35
+
+
 ## Recomeça a contar o tempo mínimo no chão.
 func hold(min_time: float) -> void:
 	time = 0.0
@@ -269,7 +282,7 @@ func _make_room() -> void:
 			if extra <= 0:
 				return
 			# Quem ainda se equilibra não vira estátua: em 3 s está em pé ou no chão.
-			if r.actor.is_player or r._frozen or r.reflex.is_balancing() or (still and r.quiet_time < 0.3):
+			if r.actor.is_player or r._frozen or r.actor.carried_by or r.reflex.is_balancing() or (still and r.quiet_time < 0.3):
 				continue
 			r.set_frozen(true)
 			extra -= 1
@@ -280,7 +293,7 @@ func _make_room() -> void:
 func step(delta: float) -> void:
 	time += delta
 	_hit_cooldown -= delta
-	_knock = maxf(_knock - delta * 0.45, 0.0)
+	_knock = 1.0 if actor.dead else maxf(_knock - delta * 0.45, 0.0)
 	var speed := average_velocity().length()
 	var grounded := is_touching()
 	_air = 0.0 if grounded else _air + delta
@@ -378,7 +391,7 @@ func is_quiet() -> bool:
 
 
 func can_recover() -> bool:
-	return active and not _frozen and not reflex.is_balancing() and time > _min_time and _knock < 0.35 and is_touching() \
+	return active and not actor.dead and not _frozen and actor.carried_by == null and not reflex.is_balancing() and time > _min_time and _knock < 0.35 and is_touching() \
 		and average_velocity().length() < 1.6
 
 

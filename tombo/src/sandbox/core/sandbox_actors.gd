@@ -18,6 +18,9 @@ static func capture(a: Actor, data: Dictionary) -> void:
 	data["look"] = (a.get_meta(LOOK, {}) as Dictionary).duplicate(true)
 	data["player"] = a.is_player
 	data["emote"] = a.get_meta(EMOTE, "")
+	var brain := NpcBrain.of(a)
+	if brain:
+		data["npc"] = brain.save()
 	if SandboxItem.is_ragdoll(a):
 		var bones := {}
 		for b: PhysicsBody3D in SandboxItem.bodies(a):
@@ -29,6 +32,9 @@ static func apply(a: Actor, raw: Dictionary) -> void:
 	var look := SandboxJson.dict(raw.get("look"))
 	if raw.has("look") or not a.has_meta(LOOK):
 		set_look(a, look)
+	var npc := SandboxJson.dict(raw.get("npc"))
+	var brain := NpcBrain.attach(a, int(SandboxJson.num(npc.get("id"), 0.0)))
+	brain.restore(npc)
 	var state := SandboxJson.dict(raw.get("state"))
 	if not state.is_empty():
 		a.apply_state(state)

@@ -2,7 +2,7 @@ extends Node
 ## Carrega os dados do jogo (data/*.json) e responde por id. Conteúdo novo entra
 ## por JSON, sem mexer em código.
 
-const TABLES := ["vehicles", "upgrades", "props", "maps", "levels", "emotes", "cosmetics", "sounds"]
+const TABLES := ["vehicles", "upgrades", "props", "maps", "levels", "emotes", "cosmetics", "sounds", "npc_lines"]
 
 var _tables: Dictionary = {}   # tabela -> {id -> Dictionary}
 var _order: Dictionary = {}    # tabela -> Array[String]
