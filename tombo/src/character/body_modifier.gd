@@ -40,6 +40,8 @@ var _time := 0.0
 var _breath := 0.0
 ## 0 = descansado, 1 = sem fôlego. Sobe correndo e desce parado.
 var effort := 0.0
+## Dor que sobra depois do tombo.
+var sore := SorePose.new()
 
 var _tracked_idx: PackedInt32Array
 var _pose: Array[Transform3D] = []
@@ -171,6 +173,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_time += delta
 	delta = minf(delta, 0.05)
 	_spring(delta)
+	sore.left = maxf(sore.left - delta, 0.0)
 	if _detailed():
 		_apply(delta)
 	_pose_dt = maxf(delta, 0.001)
@@ -226,6 +229,7 @@ func _apply(delta: float) -> void:
 		_turn(_b.neck_01, Vector3.RIGHT, -0.10 * effort + 0.05 * puff)
 		_turn(_b.clavicle_l, Vector3.BACK, 0.10 * puff)
 		_turn(_b.clavicle_r, Vector3.BACK, -0.10 * puff)
+	sore.apply(self, _skel, delta)
 	if plant:
 		var drop := minf(minf(_foot_h.l, _foot_h.r), 0.0) * _feet_w + _dip
 		_move_hip(Vector3.UP * drop)

@@ -415,7 +415,7 @@ func t_state_roundtrip() -> bool:
 	var g: Variant = await _gym()
 	var a: Variant = g.actor(Vector3(2, 0.05, 1), 0.7)
 	await sim(0.2)
-	a.go_ragdoll(Vector3(2, 1, 0))
+	a.go_ragdoll(Vector3(3, 3, 0))
 	await sim(1.5)
 	var s: Dictionary = JSON.parse_string(JSON.stringify(a.serialize()))
 	var b: Variant = g.actor(Vector3(20, 0.05, 0))
@@ -530,4 +530,113 @@ func t_ejected_driver_stands_upright() -> bool:
 	check(a.mode == 4 and roof < 1.36, "sai sem furar o teto (cabeça a %.2f m)" % roof)
 	await sim(8.0)
 	check(a.mode == 0 and a.global_basis.y.y > 0.999, "levanta reto (modo %d, prumo %.3f)" % [a.mode, a.global_basis.y.y])
+	return true
+
+
+## Empurra de 8 lados e conta quem ficou em pé. Devolve [em pé, caídos, pico de velocidade].
+func _shove_ring(force: float) -> Array:
+	var g: Variant = await _gym()
+	var all := []
+	for i in 8:
+		var a: Variant = g.actor(Vector3((i % 4) * 6.0 - 9.0, 0.05, (i / 4) * 6.0 - 3.0))
+		all.append(a)
+	await sim(0.4)
+	for i in 8:
+		all[i].go_ragdoll(Vector3(force, 0, 0).rotated(Vector3.UP, i * TAU / 8.0), all[i].global_position + Vector3.UP * 1.3)
+	var peak := 0.0
+	var down := {}
+	for f in 200:
+		await physics_frame
+		for i in 8:
+			if all[i].mode != 4:
+				continue
+			for b: Variant in all[i].ragdoll.bones:
+				peak = maxf(peak, b.linear_velocity.length())
+			if all[i].ragdoll.center().y < 0.4:
+				down[i] = true
+	var up := 0
+	for a: Variant in all:
+		if a.mode == 0 and absf(a.global_position.y) < 0.06:
+			up += 1
+	return [up, down.size(), peak]
+
+
+func t_light_push_is_caught_by_steps() -> bool:
+	var r: Array = await _shove_ring(2.0)
+	check(r[0] >= 7, "empurrão leve: se equilibra (%d de 8)" % r[0])
+	check(r[2] < 12.0, "sem explosão (pico %.1f m/s)" % r[2])
+	return true
+
+
+func t_hard_push_knocks_down() -> bool:
+	var r: Array = await _shove_ring(4.8)
+	check(r[1] >= 7, "empurrão forte: cai (%d de 8)" % r[1])
+	check(r[2] < 16.0, "sem explosão (pico %.1f m/s)" % r[2])
+	return true
+
+
+## Caindo de frente, as mãos chegam ao chão antes do peito e da cabeça.
+func t_hands_break_the_fall() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	await sim(0.4)
+	a.go_ragdoll(FWD * 4.8, a.global_position + Vector3.UP * 1.3)
+	var hand := -1
+	var chest := -1
+	for i in 150:
+		await physics_frame
+		for b: Variant in a.ragdoll.bones:
+			if b.touching and hand < 0 and String(b.name).get_slice("_", 0) in ["hand", "lowerarm"]:
+				hand = i
+			if b.touching and chest < 0 and String(b.name) in ["spine_03", "Head"]:
+				chest = i
+	check(hand >= 0 and (chest < 0 or hand <= chest), "mãos no passo %d, peito no %d" % [hand, chest])
+	return true
+
+
+## Apagado não reage: nenhum músculo puxa.
+func t_unconscious_is_limp() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	await sim(0.4)
+	a.go_ragdoll(FWD * 2.0)
+	check(a.ragdoll.reflex.is_balancing(), "consciente tenta se equilibrar")
+	a.ragdoll._knock = 1.0
+	await sim(0.2)
+	check(not a.ragdoll.reflex.is_balancing() and a.ragdoll.reflex.act == 0, "apagado: corpo mole")
+	await sim(1.0)
+	check(a.ragdoll.center().y < 0.45, "e cai (%.2f)" % a.ragdoll.center().y)
+	return true
+
+
+## Depois de um tombo feio ele levanta com dor, e a dor passa.
+func t_soreness_shows_and_fades() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	await sim(0.4)
+	a.go_ragdoll(Vector3(3, 2, 0))
+	await sim(2.6)
+	a.ragdoll.reflex.hurt(&"pernas_e", 8.0)
+	a.recover()
+	await sim(2.4)
+	check(a.mode == 0, "de pé")
+	check(a.body_mod.sore.left > 0.0 and a.body_mod.sore.region == &"pernas_e", "sente a perna (%.1f s)" % a.body_mod.sore.left)
+	await sim(6.0)
+	check(a.body_mod.sore.left <= 0.0, "a dor passa")
+	return true
+
+
+func t_grab_button_shoves_people() -> bool:
+	var g: Variant = await _gym()
+	var a: Variant = g.actor(Vector3(0, 0.05, 0))
+	var b: Variant = g.actor(Vector3(0, 0.05, -1.0))
+	var c: Variant = g.actor(Vector3(0, 0.05, 1.0))
+	await sim(0.4)
+	a.intent.grab_pressed = true
+	await sim(0.1)
+	check(b.mode == 4 and b.ragdoll.reflex.is_balancing(), "quem está na frente leva o empurrão e se equilibra")
+	check(c.mode == 0, "quem está atrás não")
+	await sim(3.0)
+	check(b.global_position.z < -1.4, "andou para trás (%.2f)" % b.global_position.z)
+	check(a.body_mod.hand_target.is_empty() and a.mode == 0, "as mãos voltam")
 	return true

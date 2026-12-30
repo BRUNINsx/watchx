@@ -345,3 +345,71 @@ func do_strafe() -> void:
 	a.intent.move = Vector3(1, 0, -0.6).normalized()
 	await _wait(0.5)
 	await _film()
+
+
+# --- Tombos: empurrão de frente, de costas e de lado; quedas de altura; dor ----------
+
+func _pushed(dv: Vector3) -> void:
+	side = Vector3(3.9, 0.7, 0.0) if absf(dv.x) < 0.5 else Vector3(0, 0.7, -3.9)
+	a.go_ragdoll(dv, a.global_position + Vector3.UP * 1.3)
+	await _film()
+
+
+func do_push_soft() -> void:
+	await _pushed(FWD * 2.2)
+
+
+func do_push_back() -> void:
+	await _pushed(FWD * -2.4)
+
+
+func do_push_side() -> void:
+	await _pushed(Vector3.RIGHT * 2.2)
+
+
+func do_push_hard() -> void:
+	await _pushed(FWD * 4.2)
+
+
+func do_push_hard_back() -> void:
+	await _pushed(FWD * -4.2)
+
+
+func do_launched() -> void:
+	side = Vector3(5.0, 0.8, 0.0)
+	a.go_ragdoll(FWD * 5.0 + Vector3.UP * 8.0, a.global_position + Vector3.UP * 0.6)
+	await _film()
+
+
+## Tombo com dor, levantar e sair mancando.
+func do_sore() -> void:
+	side = Vector3(2.4, 0.7, -2.4)
+	a.go_ragdoll(FWD * 3.0 + Vector3.UP * 3.5, a.global_position + Vector3.UP * 0.4)
+	await _wait(1.5)
+	a.ragdoll.reflex.hurt(&"pernas_e", 9.0)
+	await _film(3)
+	a.recover()
+	await _wait(1.5)
+	a.intent.move = FWD * 0.7
+	await _film(cols - 3)
+
+
+func do_sore_head() -> void:
+	side = Vector3(1.6, 0.6, -2.6)
+	a.go_ragdoll(FWD * -3.0 + Vector3.UP * 3.0, a.global_position + Vector3.UP * 1.6)
+	await _wait(1.6)
+	a.ragdoll.reflex.hurt(&"cabeca", 11.0)
+	await _film(5)
+	a.recover()
+	await _wait(1.7)
+	await _film(cols - 5)
+
+
+## O jogador empurra alguém.
+func do_shove() -> void:
+	side = Vector3(4.2, 0.6, -0.4)
+	var b: Variant = gym.actor(Vector3(0, 0.02, -1.0), PI)
+	b.apply_look({"top": "camiseta", "top_color": "#e5402f", "hair": "cabelo_comprido"})
+	await _wait(0.3)
+	a.intent.grab_pressed = true
+	await _film()

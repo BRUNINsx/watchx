@@ -9,6 +9,8 @@ const CARRY_MAX := 25.0        # kg
 const PUSH_MAX := 700.0
 const PUSH_FORCE := 1500.0     # N
 const THROW_SPEED := 9.0
+const SHOVE_SPEED := 2.3       # m/s que um empurrão parado dá em alguém; correndo, mais
+const SHOVE_TIME := 0.24
 
 var a: Actor
 var hold: Hold = Hold.NONE
@@ -17,6 +19,8 @@ var body: RigidBody3D
 var _extent := Vector3.ONE * 0.3
 var _grip := Vector3.ZERO      # no espaço do corpo empurrado
 var _dist := 0.6
+var _shoved: Actor
+var _shove_left := 0.0
 
 
 func _init(actor: Actor) -> void:
@@ -32,9 +36,13 @@ func is_pushing() -> bool:
 
 
 func step(delta: float) -> void:
+	if _shove_left > 0.0:
+		_follow_shove(delta)
+		return
 	if hold == Hold.NONE:
 		if a.intent.grab_pressed and a.is_on_floor():
-			_try_grab()
+			if not _try_shove():
+				_try_grab()
 		return
 	if not is_instance_valid(body) or not body.is_inside_tree() or body.freeze or a.intent.grab_pressed or not a.is_on_floor() and hold == Hold.PUSH:
 		release()
@@ -43,6 +51,51 @@ func step(delta: float) -> void:
 		_carry(delta)
 	else:
 		_push()
+
+
+## Alguém em pé bem na frente leva um empurrão no peito (ou nas costas).
+func _try_shove() -> bool:
+	var best: Actor = null
+	var best_d := 1.35
+	for n: Node in a.get_tree().get_nodes_in_group("actors"):
+		var other := n as Actor
+		if other == null or other == a or not (other.mode in [Actor.Mode.CONTROLLED, Actor.Mode.EMOTE, Actor.Mode.STAGGER]):
+			continue
+		var to := other.global_position - a.global_position
+		if absf(to.y) > 0.8 or Vector3(to.x, 0, to.z).normalized().dot(a.forward()) < 0.55:
+			continue
+		if to.length() < best_d:
+			best_d = to.length()
+			best = other
+	if best == null:
+		return false
+	var way := best.global_position - a.global_position
+	way.y = 0.0
+	way = (way.normalized() + a.forward()).normalized()
+	_shoved = best
+	_shove_left = SHOVE_TIME
+	var at := best.global_position + Vector3.UP * 1.3 - way * 0.15
+	best.go_ragdoll(way * (SHOVE_SPEED + a.locomotion.speed() * 0.45), at)
+	Sfx.play_3d("arremesso", at, 0.8)
+	if a.is_player:
+		Controls.vibrate(25)
+	return true
+
+
+## As mãos acompanham o corpo empurrado e voltam.
+func _follow_shove(delta: float) -> void:
+	_shove_left -= delta
+	if _shove_left <= 0.0 or not is_instance_valid(_shoved):
+		_shove_left = 0.0
+		_shoved = null
+		a.body_mod.hand_target.clear()
+		return
+	var from := a.global_position + Vector3.UP * 1.32
+	var chest := _shoved.ragdoll.center() + Vector3.UP * 0.35 if _shoved.mode == Actor.Mode.RAGDOLL else _shoved.global_position + Vector3.UP * 1.3
+	var way := (chest - from).limit_length(0.62)
+	var right := a.global_basis.x
+	a.body_mod.hand_target["l"] = from + way - right * 0.13
+	a.body_mod.hand_target["r"] = from + way + right * 0.13
 
 
 func _try_grab() -> void:
@@ -149,6 +202,9 @@ func throw() -> void:
 
 
 func release() -> void:
+	if _shove_left > 0.0:
+		_shove_left = 0.0
+		a.body_mod.hand_target.clear()
 	if hold == Hold.NONE:
 		return
 	if is_instance_valid(body):

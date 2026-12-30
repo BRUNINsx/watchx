@@ -99,7 +99,7 @@ Scripts pequenos, uma responsabilidade. Acima de ~300 linhas, dividir.
 |---|---|---|
 | CONTROLLED, EMOTE, STAGGER | `Locomotion` + `ActorHands` + `ActorInteraction` | parkour, ragdoll, assento |
 | PARKOUR | `Parkour` escolhe; `ClimbPath` (salto por cima, subida), `LedgeHang`, `WallRun`, `LadderClimb` executam | controle, ragdoll |
-| RAGDOLL | `Ragdoll` (16 corpos, 15 juntas 6DOF com motor) | `Recovery` |
+| RAGDOLL | `Ragdoll` (16 corpos, 15 juntas 6DOF com motor); `RagdollReflex` escolhe pose e força; `RagdollBalance` tenta ficar em pé | `Recovery` (levanta, ou segue em pé se equilibrou) |
 | RECOVERING | `Recovery` cruza a pose física com o clipe de levantar | controle |
 | SEATED | `ActorInteraction` (banco ou veículo) | controle, ragdoll |
 

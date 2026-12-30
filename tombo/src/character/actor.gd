@@ -141,6 +141,7 @@ func capsule_height() -> float:
 func teleport(xf: Transform3D) -> void:
 	if mode == Mode.RAGDOLL or mode == Mode.RECOVERING:
 		ragdoll.deactivate()
+	body_mod.sore.clear()
 	if mode == Mode.SEATED:
 		interaction.leave_seat()
 	velocity = Vector3.ZERO
@@ -200,6 +201,7 @@ func go_ragdoll(velocity_add := Vector3.ZERO, at := Vector3.INF, min_time := 0.8
 		if mode == Mode.RAGDOLL:
 			ragdoll.hold(min_time)
 			return
+	var stumble := min_time <= 1.0 and _can_stumble(velocity_add)
 	hands.release()
 	parkour.reset()
 	emotes.cancel()
@@ -207,21 +209,27 @@ func go_ragdoll(velocity_add := Vector3.ZERO, at := Vector3.INF, min_time := 0.8
 	velocity = Vector3.ZERO
 	capsule.set_deferred("disabled", true)
 	set_mode(Mode.RAGDOLL)
-	ragdoll.activate(v, velocity_add, at, min_time)
+	ragdoll.activate(v, velocity_add, at, min_time, stumble)
 	express("susto", 1.2)
 	if is_player:
 		Controls.vibrate(40)
 
 
+## Em pé, consciente e com um empurrão que dá para aguentar: luta para não cair.
+func _can_stumble(dv: Vector3) -> bool:
+	if not (mode in [Mode.CONTROLLED, Mode.EMOTE, Mode.STAGGER]) or not is_on_floor() or intent.ragdoll_pressed:
+		return false
+	var flat := Vector2(velocity.x + dv.x, velocity.z + dv.z).length()
+	return locomotion.stance == Locomotion.Stance.STAND and dv.length() > 0.5 and dv.y < 1.7 and flat < 5.8
+
+
 ## Empurrão externo (explosão, ventilador, martelo): só derruba se for forte.
 func shove(velocity_add: Vector3, at := Vector3.INF) -> void:
-	if mode == Mode.RAGDOLL or velocity_add.length() > 3.5:
+	if mode == Mode.RAGDOLL or velocity_add.length() > 1.8:
 		go_ragdoll(velocity_add, at)
 	elif mode != Mode.SEATED and mode != Mode.RECOVERING:
 		velocity += velocity_add
 		body_mod.kick(velocity_add, at)
-		if velocity_add.length() > 1.8:
-			locomotion.stagger(velocity_add)
 
 
 ## Lançamento sem queda (trampolim): troca a velocidade na direção de `v`.

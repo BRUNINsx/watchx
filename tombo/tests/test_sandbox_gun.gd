@@ -71,6 +71,8 @@ func t_ragdoll_joints_survive() -> bool:
 			worst = maxf(worst, hand.global_position.distance_to(chest.global_position))
 	near(hand.global_position.distance_to(Vector3(0, 7, -4)), 0.0, 0.1, "mão segura o corpo inteiro no alvo")
 	check(worst < 0.95, "junta não estica (máximo %.2f m, braço esticado 0,79)" % worst)
+	# Ele se debate até cansar; só então o balanço morre.
+	await sim(1.0)
 	near(chest.linear_velocity.length(), 0.0, 0.6, "corpo pendurado para de balançar")
 	await close()
 	return true

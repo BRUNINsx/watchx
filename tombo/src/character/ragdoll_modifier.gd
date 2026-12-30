@@ -64,6 +64,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _skel == null:
 		return
 	if _follow:
+		ragdoll.reflex.pose(_skel)
 		_read_targets()
 		_write_physics()
 	elif _blend_left > 0.0:

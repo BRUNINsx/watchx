@@ -14,6 +14,8 @@ var actor: Actor
 var bones: Array[RagdollBone] = []
 var joints: Array[Generic6DOFJoint3D] = []   # joints[i] liga bones[i + 1] ao pai
 var modifier: RagdollModifier
+var reflex: RagdollReflex
+var by_name := {}            # nome do osso -> RagdollBone
 var active := false
 var time := 0.0
 var quiet_time := 0.0
@@ -22,7 +24,6 @@ var targets: Array[Quaternion] = []
 
 var _min_time := 0.8
 var _knock := 0.0            # 0 consciente .. 1 apagado
-var _tone := -1.0
 var _air := 0.0
 var _frozen := false
 var _hit_cooldown := 0.0
@@ -37,6 +38,7 @@ func setup(a: Actor) -> void:
 	modifier.ragdoll = self
 	modifier.active = false
 	actor.skeleton.add_child(modifier)
+	reflex = RagdollReflex.new(self)
 
 
 func _exit_tree() -> void:
@@ -63,7 +65,7 @@ func _build() -> void:
 	var skel := actor.skeleton
 	var s := skel.global_basis.get_scale().x
 	_built_scale = s
-	var by_name := {}
+	by_name.clear()
 	for part: Dictionary in RagdollProfile.parts():
 		var idx := skel.find_bone(part.bone)
 		var rest := skel.get_bone_global_rest(idx)
@@ -85,7 +87,8 @@ func _build() -> void:
 		by_name[part.bone] = body
 		if part.parent != "":
 			_add_joint(by_name[part.parent], body, part, skel, rest, s)
-	_ignore_neighbors(by_name)
+	_ignore_neighbors()
+	reflex.bind()
 	modifier.bind()
 
 
@@ -154,7 +157,7 @@ func _add_joint(a: RagdollBone, b: RagdollBone, part: Dictionary, skel: Skeleton
 
 
 ## Peças que se encostam na pose normal não colidem entre si.
-func _ignore_neighbors(by_name: Dictionary) -> void:
+func _ignore_neighbors() -> void:
 	var pairs := [["pelvis", "spine_03"], ["thigh_l", "thigh_r"], ["Head", "upperarm_l"], ["Head", "upperarm_r"],
 		["spine_01", "thigh_l"], ["spine_01", "thigh_r"], ["spine_01", "upperarm_l"], ["spine_01", "upperarm_r"],
 		["spine_01", "Head"], ["pelvis", "calf_l"], ["pelvis", "calf_r"], ["spine_03", "lowerarm_l"], ["spine_03", "lowerarm_r"]]
@@ -170,7 +173,8 @@ static func _align_y(dir: Vector3) -> Basis:
 
 # --- Ligar e desligar -------------------------------------------------------------
 
-func activate(v: Vector3, dv: Vector3, at: Vector3, min_time: float) -> void:
+## `stumble`: estava em pé e tenta se equilibrar antes de cair.
+func activate(v: Vector3, dv: Vector3, at: Vector3, min_time: float, stumble := false) -> void:
 	var s := actor.skeleton.global_basis.get_scale().x
 	if bones.is_empty() or not is_equal_approx(s, _built_scale):
 		_build()
@@ -182,7 +186,6 @@ func activate(v: Vector3, dv: Vector3, at: Vector3, min_time: float) -> void:
 	_air = 0.0
 	_min_time = min_time
 	_knock = 0.0
-	_tone = -1.0
 	for b in bones:
 		b.global_transform = modifier.bone_world(b.bone_idx)
 		b.freeze = false
@@ -195,7 +198,7 @@ func activate(v: Vector3, dv: Vector3, at: Vector3, min_time: float) -> void:
 		b.reset_physics_interpolation()
 	modifier.start_following()
 	push(dv, at)
-	actor.animator.play_action(&"Swim_Idle_Loop", 0.25, 2.2)
+	reflex.start(v * 0.35 + dv if stumble else Vector3.ZERO)
 	_active_list.append(self)
 
 
@@ -261,10 +264,13 @@ func is_frozen() -> bool:
 func _make_room() -> void:
 	var limit := Quality.ragdoll_limit()
 	var extra := _active_list.size() - limit + 1
-	for r: Ragdoll in _active_list.duplicate():
-		if extra <= 0:
-			break
-		if not r.actor.is_player and not r._frozen:
+	for still: bool in [true, false]:
+		for r: Ragdoll in _active_list.duplicate():
+			if extra <= 0:
+				return
+			# Quem ainda se equilibra não vira estátua: em 3 s está em pé ou no chão.
+			if r.actor.is_player or r._frozen or r.reflex.is_balancing() or (still and r.quiet_time < 0.3):
+				continue
 			r.set_frozen(true)
 			extra -= 1
 
@@ -285,7 +291,9 @@ func step(delta: float) -> void:
 	actor.velocity = Vector3.ZERO
 	if _frozen:
 		return
-	_drive(speed, grounded)
+	if reflex.step(delta, speed, grounded, _knock):
+		actor.recovery.stand()
+		return
 	if actor.intent.move.length() > 0.2 and not grounded and speed < 25.0:
 		for b in bones:
 			b.apply_central_force(actor.intent.move * b.mass * 3.0)
@@ -295,35 +303,12 @@ func step(delta: float) -> void:
 			actor.recover()
 
 
-## Escolhe a pose-alvo e a força: no ar se debate, no chão protege, parado relaxa.
-func _drive(speed: float, grounded: bool) -> void:
-	var tone := 0.0
-	var clip := &"Swim_Idle_Loop"
-	if actor.intent.crouch_held:
-		tone = 0.9
-		clip = &"NinjaJump_Idle_Loop"
-	elif not grounded:
-		tone = 0.3
-	elif speed > 1.5:
-		tone = 0.14
-		clip = &"NinjaJump_Idle_Loop"
-	elif quiet_time < 0.6:
-		tone = 0.04
-	tone *= 1.0 - _knock
-	if actor.animator.current_action() != clip:
-		actor.animator.play_action(clip, 0.3, 2.2 if clip == &"Swim_Idle_Loop" else 1.0)
-	var retune := absf(tone - _tone) > 0.03
-	if retune:
-		_tone = tone
-	for i in joints.size():
-		var j := joints[i]
-		if retune:
-			var limit: float = bones[i + 1].part.torque * tone
-			j.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_DRIVE_TORQUE_LIMIT, limit)
-			j.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_DRIVE_TORQUE_LIMIT, limit)
-			j.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_DRIVE_TORQUE_LIMIT, limit)
-		if tone > 0.02:
-			j.set_angular_target_rotation(targets[i])
+## Força da junta `i`, em fração do músculo.
+func set_muscle(i: int, k: float) -> void:
+	var limit: float = bones[i + 1].part.torque * k
+	joints[i].set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_DRIVE_TORQUE_LIMIT, limit)
+	joints[i].set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_DRIVE_TORQUE_LIMIT, limit)
+	joints[i].set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_DRIVE_TORQUE_LIMIT, limit)
 
 
 ## Um osso levou um tranco de `dv` m/s.
@@ -333,6 +318,7 @@ func on_bone_hit(b: RagdollBone, dv: Vector3, at: Vector3, normal: Vector3, othe
 	actor.damage.hit(b.region, hard, along)
 	if b.region == &"cabeca":
 		_knock = maxf(_knock, clampf((hard - 4.0) / 6.0, 0.0, 1.0))
+	reflex.hurt(b.region, hard)
 	if hard < 2.2 or (_hit_cooldown > 0.0 and hard < 7.0):
 		return
 	_hit_cooldown = 0.07
@@ -348,6 +334,23 @@ func on_bone_hit(b: RagdollBone, dv: Vector3, at: Vector3, normal: Vector3, othe
 
 
 # --- Consultas ----------------------------------------------------------------------
+
+## Lugar e orientação de um osso com o descanso descontado: X = esquerda, Y = cima, Z = frente.
+func frame(bone: String) -> Transform3D:
+	var b: RagdollBone = by_name[bone]
+	return Transform3D(b.global_basis * b.bind.basis.inverse(), b.global_position)
+
+
+## Para onde o quadril aponta, no plano.
+func facing() -> Vector3:
+	var f := frame("pelvis").basis.z
+	f.y = 0.0
+	return f.normalized() if f.length() > 0.2 else actor.forward()
+
+
+func scale_factor() -> float:
+	return _built_scale
+
 
 func center() -> Vector3:
 	return bones[0].global_position if not bones.is_empty() else actor.global_position
@@ -375,7 +378,7 @@ func is_quiet() -> bool:
 
 
 func can_recover() -> bool:
-	return active and not _frozen and time > _min_time and _knock < 0.35 and is_touching() \
+	return active and not _frozen and not reflex.is_balancing() and time > _min_time and _knock < 0.35 and is_touching() \
 		and average_velocity().length() < 1.6
 
 

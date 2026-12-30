@@ -10,7 +10,7 @@ const DEFS := {
 	"jump": ["actor", Vector2(1, 1), Vector2(-92, -96), Vector2(132, 132), "jump", "pular", "Pular", "round"],
 	"parkour": ["actor", Vector2(1, 1), Vector2(-206, -190), Vector2(104, 104), "parkour", "parkour", "Parkour", "round"],
 	"crouch": ["actor", Vector2(1, 1), Vector2(-236, -72), Vector2(92, 92), "crouch", "agachar", "Agachar", "round"],
-	"grab": ["actor", Vector2(1, 1), Vector2(-88, -232), Vector2(92, 92), "grab", "pegar", "Pegar", "round"],
+	"grab": ["actor", Vector2(1, 1), Vector2(-88, -232), Vector2(92, 92), "grab", "pegar", "Pegar ou empurrar", "round"],
 	"sprint": ["actor", Vector2(1, 1), Vector2(-344, -72), Vector2(84, 84), "sprint", "correr", "Correr", "round"],
 	"ragdoll": ["actor", Vector2(1, 1), Vector2(-80, -340), Vector2(84, 84), "ragdoll", "ragdoll", "Cair", "danger"],
 	"emote": ["actor", Vector2(1, 1), Vector2(-196, -304), Vector2(84, 84), "emote_wheel", "emotes", "Emotes", "round"],

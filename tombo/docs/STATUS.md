@@ -1,7 +1,14 @@
 # TOMBO: o que está pronto e o que falta
 
-Versão 0.3.0, sobre a primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
+Versão 0.4.0, sobre a primeira versão jogável (item 19 do pedido). "Testado" quer dizer teste automático com a física
 real, sem tela, em `tests/` (rode tudo com `tests/run.sh`). **Nada foi testado em celular ainda.**
+
+## Novo na 0.4.0
+- Tombo ativo: empurrado, dá passos e abre os braços para não cair (`RagdollBalance`); se perde o equilíbrio, põe as
+  mãos no chão, protege a cabeça, se debate no ar e se contorce segurando onde dói (`RagdollReflex`). `test_character`
+- Levanta com a mão onde dói e manca se foi a perna, por alguns segundos (`SorePose`). `test_character`
+- Botão Pegar empurra quem está na frente; correndo, empurra mais forte. `test_character`
+- Com muita gente caindo, quem ainda está se equilibrando não congela mais no meio da queda.
 
 ## Novo na 0.3.0
 - Personagem trocado por um corpo humano esculpido (MakeHuman, CC0): rosto, olhos, dentes, 10 expressões, cabelos com

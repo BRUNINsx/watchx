@@ -14,6 +14,17 @@ func _init(actor: Actor) -> void:
 	a = actor
 
 
+## Se equilibrou: volta ao controle de onde está, em pé.
+func stand() -> void:
+	var facing := a.ragdoll.facing()
+	var hip := a.ragdoll.center()
+	_place(hip, facing, 0.3)
+	a.locomotion.reset()
+	a.set_capsule_height(Actor.HEIGHT)
+	a.animator.set_state("stand", 0.0)
+	a.set_mode(Actor.Mode.CONTROLLED)
+
+
 func start() -> void:
 	var chest: RagdollBone = a.ragdoll.bones[2]
 	var skel := a.skeleton
@@ -25,12 +36,25 @@ func start() -> void:
 	if facing.length() < 0.2:
 		facing = Vector3(-a.global_basis.z.x, 0, -a.global_basis.z.z)
 	facing = facing.normalized()
-	var hip := a.ragdoll.center()
+	var reflex := a.ragdoll.reflex
+	if reflex.pain_worst > 4.0:
+		a.body_mod.sore.start(reflex.pain_region, reflex.pain_worst / 11.0)
+	_place(a.ragdoll.center(), facing, 0.4)
+	a.locomotion.reset()
+	a.set_mode(Actor.Mode.RECOVERING)
+	# Nos dois clipes o quadril começa em cima da raiz: o corpo levanta de onde caiu.
+	var clip := &"Levantar_Costas" if _face_up else &"Levantar_Frente"
+	a.animator.play_action(clip, 0.0, RATE)
+	_left = a.animator.clip_length(clip) / RATE - 0.12
+
+
+## Põe o Actor no chão embaixo do quadril, virado para `facing`.
+func _place(hip: Vector3, facing: Vector3, blend: float) -> void:
 	var space := a.get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(hip + Vector3.UP * 0.4, hip + Vector3.DOWN * 1.5, Layers.SOLID)
 	var ground := space.intersect_ray(q)
 	var y: float = ground.position.y if not ground.is_empty() else hip.y - 0.12
-	a.ragdoll.deactivate(0.4)
+	a.ragdoll.deactivate(blend)
 	a.global_position = _room(Vector3(hip.x, y + 0.02, hip.z), hip)
 	a.rotation = Vector3(0, atan2(-facing.x, -facing.z), 0)
 	a.velocity = Vector3.ZERO
@@ -39,12 +63,6 @@ func start() -> void:
 	a.capsule.disabled = false
 	a.reset_physics_interpolation()
 	a.body_mod.reset()
-	a.locomotion.reset()
-	a.set_mode(Actor.Mode.RECOVERING)
-	# Nos dois clipes o quadril começa em cima da raiz: o corpo levanta de onde caiu.
-	var clip := &"Levantar_Costas" if _face_up else &"Levantar_Frente"
-	a.animator.play_action(clip, 0.0, RATE)
-	_left = a.animator.clip_length(clip) / RATE - 0.12
 
 
 ## Lugar mais perto onde a cápsula cabe. O corpo mole escorrega para vãos de um
