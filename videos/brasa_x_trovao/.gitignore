@@ -1,0 +1,5 @@
+node_modules/
+build/
+__pycache__/
+# gerados por: python3 sculpt/lutadoras.py
+assets/
